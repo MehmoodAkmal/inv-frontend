@@ -13,14 +13,14 @@ import SideNav from './SideNav';
 function Brand() {
   const { t } = useTranslation();
   return (
-    <div className="flex h-16 shrink-0 items-center gap-3 border-b border-border px-5">
+    <div className="flex h-16 shrink-0 items-center gap-3 border-b border-sidebar-border px-5">
       <span
         className="flex h-9 w-9 items-center justify-center rounded-md bg-primary text-primary-foreground"
         aria-hidden="true"
       >
         <NavIcon name="box" />
       </span>
-      <span className="text-body font-bold text-fg">{t('app.name')}</span>
+      <span className="text-body font-bold text-white">{t('app.name')}</span>
     </div>
   );
 }
@@ -49,7 +49,7 @@ export default function AppShell({ children }) {
             {t('app.skipToContent')}
           </a>
 
-          <aside className="hidden w-64 shrink-0 flex-col border-e border-border bg-surface-raised lg:flex">
+          <aside className="hidden w-64 shrink-0 flex-col border-e border-sidebar-border bg-sidebar lg:flex">
             <Brand />
             <div className="flex-1 overflow-y-auto">
               <SideNav sections={sections} />
@@ -57,7 +57,12 @@ export default function AppShell({ children }) {
           </aside>
 
           <Drawer open={menuOpen} onOpenChange={setMenuOpen}>
-            <DrawerContent side="start" title={t('nav.main')} hideTitle>
+            <DrawerContent
+              side="start"
+              title={t('nav.main')}
+              hideTitle
+              className="border-sidebar-border bg-sidebar text-sidebar-fg [&_button]:text-sidebar-fg"
+            >
               <SideNav sections={sections} onNavigate={() => setMenuOpen(false)} />
             </DrawerContent>
           </Drawer>

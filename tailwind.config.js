@@ -1,4 +1,16 @@
 /** @type {import('tailwindcss').Config} */
+
+// "Warm retail" palette (chosen Dec 2026): charcoal/stone neutrals + burnt orange.
+// Tailwind's stone and orange scales.
+const STONE = {
+  50: "#fafaf9", 100: "#f5f5f4", 200: "#e7e5e4", 300: "#d6d3d1", 400: "#a8a29e",
+  500: "#78716c", 600: "#57534e", 700: "#44403c", 800: "#292524", 900: "#1c1917", 950: "#0c0a09",
+};
+const ORANGE = {
+  50: "#fff7ed", 100: "#ffedd5", 200: "#fed7aa", 300: "#fdba74", 400: "#fb923c",
+  500: "#f97316", 600: "#ea580c", 700: "#c2410c", 800: "#9a3412", 900: "#7c2d12", 950: "#431407",
+};
+
 export default {
   darkMode: "class",
   content: ["./index.html", "./src/**/*.{js,jsx,ts,tsx}"],
@@ -9,37 +21,17 @@ export default {
         mono: ['"JetBrains Mono"', '"IBM Plex Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
       },
       colors: {
-        // ── Brand — Slate (sidebar, neutrals, text hierarchy) ─────────────
+        // ── Brand — warm charcoal ("Warm retail"; was slate) ─────────────
         brand: {
-          950: "#020617",   // near-black
-          900: "#0f172a",   // sidebar background
-          800: "#1e293b",   // sidebar hover / active bg
-          700: "#334155",   // section dividers, sub-labels
-          600: "#475569",   // muted text
-          500: "#64748b",   // placeholder / sub-text
-          400: "#94a3b8",   // light muted
-          300: "#cbd5e1",   // borders on light bg
-          200: "#e2e8f0",   // card borders
-          100: "#f1f5f9",   // table header bg
-          50:  "#f8fafc",   // page section bg
-          accent: "#34d399", // emerald-400 — active nav highlight
+          ...STONE,
+          accent: ORANGE[300], // active nav highlight on charcoal (was emerald)
         },
 
-        // ── Primary — Emerald (buttons, active links, badges) ─────────────
+        // ── Primary — burnt orange (was emerald) ──────────────────────────
         primary: {
-          950: "#022c22",
-          900: "#064e3b",
-          800: "#065f46",
-          700: "#047857",
-          600: "#059669",   // primary button bg
-          500: "#10b981",   // hover state
-          400: "#34d399",   // active accent / focus ring
-          300: "#6ee7b7",
-          200: "#a7f3d0",
-          100: "#d1fae5",
-          50:  "#ecfdf5",
-          accent: "#34d399",
-          // Semantic token (design system). Was "#059669"; no page used bare `primary`.
+          ...ORANGE,
+          accent: ORANGE[300],
+          // Semantic token (design system)
           DEFAULT: "rgb(var(--primary) / <alpha-value>)",
           foreground: "rgb(var(--primary-foreground) / <alpha-value>)",
         },
@@ -90,21 +82,11 @@ export default {
           foreground: "rgb(var(--danger-foreground) / <alpha-value>)",
         },
 
-        // ── Neutral ───────────────────────────────────────────────────────
-        neutral: {
-          50:  "#f9fafb",
-          100: "#f3f4f6",
-          200: "#e5e7eb",
-          300: "#d1d5db",
-          400: "#9ca3af",
-          500: "#6b7280",
-          600: "#4b5563",
-          700: "#374151",
-          800: "#1f2937",
-          900: "#111827",
-          950: "#030712",
-          DEFAULT: "#6b7280",
-        },
+        // ── Neutral — warm stone greys (was cool grey) ────────────────────
+        neutral: { ...STONE, DEFAULT: STONE[500] },
+        // Raw Tailwind greys used directly in older pages follow the same warm tone
+        slate: STONE,
+        gray: STONE,
 
         // ── Design-system semantic tokens (src/design-system/tokens.css) ──
         surface: {
@@ -116,6 +98,15 @@ export default {
         muted: "rgb(var(--text-muted) / <alpha-value>)",
         info: "rgb(var(--info) / <alpha-value>)",
         ring: "rgb(var(--ring) / <alpha-value>)",
+        sidebar: {
+          DEFAULT: "rgb(var(--sidebar) / <alpha-value>)",
+          border: "rgb(var(--sidebar-border) / <alpha-value>)",
+          hover: "rgb(var(--sidebar-hover) / <alpha-value>)",
+          active: "rgb(var(--sidebar-active) / <alpha-value>)",
+          fg: "rgb(var(--sidebar-fg) / <alpha-value>)",
+          muted: "rgb(var(--sidebar-muted) / <alpha-value>)",
+          accent: "rgb(var(--sidebar-accent) / <alpha-value>)",
+        },
         branch: {
           1: "rgb(var(--branch-1) / <alpha-value>)",
           2: "rgb(var(--branch-2) / <alpha-value>)",
@@ -129,11 +120,11 @@ export default {
 
         // ── Dark mode surfaces ────────────────────────────────────────────
         dark: {
-          900: "#020617",
-          800: "#0f172a",
-          700: "#1e293b",
-          600: "#334155",
-          400: "#94a3b8",
+          900: STONE[950],
+          800: STONE[900],
+          700: STONE[800],
+          600: STONE[700],
+          400: STONE[400],
         },
       },
 

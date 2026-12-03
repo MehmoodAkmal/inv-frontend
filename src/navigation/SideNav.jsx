@@ -16,7 +16,7 @@ export default function SideNav({ sections, onNavigate, className }) {
             {showHeading && (
               <h2
                 id={headingId}
-                className="mb-1 px-3 text-caption font-semibold uppercase tracking-wide text-muted"
+                className="mb-1 px-3 text-caption font-semibold uppercase tracking-wide text-sidebar-muted"
               >
                 {t(section.labelKey)}
               </h2>
@@ -33,8 +33,8 @@ export default function SideNav({ sections, onNavigate, className }) {
                         'flex min-h-touch items-center gap-3 rounded-md px-3 text-body-sm font-medium transition-colors',
                         focusRing,
                         isActive
-                          ? 'bg-primary/10 font-semibold text-primary'
-                          : 'text-fg hover:bg-fg/5'
+                          ? 'bg-sidebar-active font-semibold text-sidebar-accent'
+                          : 'text-sidebar-fg hover:bg-sidebar-hover hover:text-white'
                       )
                     }
                   >

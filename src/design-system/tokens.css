@@ -12,24 +12,33 @@
 
 :root,
 .ds-light {
-  /* Surfaces */
-  --surface: 248 250 252; /* page background */
+  /* Surfaces (warm stone) */
+  --surface: 250 250 249; /* page background */
   --surface-raised: 255 255 255; /* cards, menus, dialogs */
-  --border: 226 232 240;
+  --border: 231 229 228;
 
   /* Text */
-  --text: 15 23 42;
-  --text-muted: 71 85 105;
+  --text: 28 25 23;
+  --text-muted: 87 83 78;
 
-  /* Actions and status */
-  --primary: 4 120 87;
+  /* Actions and status: "Warm retail" — burnt orange on charcoal */
+  --primary: 194 65 12; /* #C2410C, 5.2:1 with white text */
   --primary-foreground: 255 255 255;
   --success: 21 128 61;
   --warning: 180 83 9;
   --danger: 220 38 38;
   --danger-foreground: 255 255 255;
   --info: 37 99 235;
-  --ring: 4 120 87;
+  --ring: 194 65 12;
+
+  /* Side menu: charcoal in both themes */
+  --sidebar: 28 25 23; /* #1C1917 */
+  --sidebar-border: 41 37 36;
+  --sidebar-hover: 41 37 36;
+  --sidebar-active: 68 64 60;
+  --sidebar-fg: 214 211 209;
+  --sidebar-muted: 168 162 158;
+  --sidebar-accent: 253 186 116; /* #FDBA74 on #44403C: 6.3:1 */
 
   /* Branch colours — Okabe-Ito based, colour-blind safe, same in light and dark */
   --branch-1: 0 114 178; /* blue */
@@ -56,21 +65,26 @@
 }
 
 .dark {
-  --surface: 3 7 18;
-  --surface-raised: 17 24 39;
-  --border: 51 65 85;
+  --surface: 12 10 9;
+  --surface-raised: 28 25 23;
+  --border: 68 64 60;
 
-  --text: 243 244 246;
-  --text-muted: 156 163 175;
+  --text: 245 245 244;
+  --text-muted: 168 162 158;
 
-  --primary: 52 211 153;
-  --primary-foreground: 2 44 34;
+  --primary: 251 146 60; /* #FB923C */
+  --primary-foreground: 67 20 7;
   --success: 74 222 128;
   --warning: 251 191 36;
   --danger: 248 113 113;
   --danger-foreground: 69 10 10;
   --info: 96 165 250;
-  --ring: 52 211 153;
+  --ring: 251 146 60;
+
+  --sidebar: 20 18 17;
+  --sidebar-border: 41 37 36;
+  --sidebar-hover: 41 37 36;
+  --sidebar-active: 68 64 60;
 }
 
 /* Money and other numbers that line up in columns */
