@@ -14,6 +14,9 @@ const FULL_STAFF_PERMS = {
   expenses: { view: true },
   salary: { view: true },
   reports: { dashboard: true },
+  transfers: { view: true },
+  adjustments: { view: true },
+  stockCounts: { view: true },
 };
 
 describe('navConfig filterNav', () => {
@@ -47,8 +50,22 @@ describe('navConfig filterNav', () => {
   it('gives a cashier only cashier routes they have permission for', () => {
     const nav = filterNav({ role: 'cashier' }, FULL_STAFF_PERMS);
     const p = paths(nav);
-    expect(p).toEqual(['/pos', '/sales', '/customers', '/payments', '/customer-ledgers', '/items', '/categories', '/stock', '/reports']);
+    expect(p).toEqual([
+      '/pos', '/sales', '/customers', '/payments', '/customer-ledgers', '/items', '/categories', '/stock',
+      '/stock/transfers', '/stock/adjustments', '/stock/counts', '/reports',
+    ]);
     expect(ids(nav)).toEqual(['sell', 'stock', 'reports']);
+  });
+
+  it('adds transfers, stock corrections and counts to Stock (owner always, staff by permission)', () => {
+    const stockPaths = (nav) => nav.find((sec) => sec.id === 'stock').items.map((i) => i.to);
+    expect(stockPaths(filterNav({ role: 'admin' }, null))).toEqual([
+      '/items', '/categories', '/stock', '/stock/transfers', '/stock/adjustments', '/stock/counts', '/purchase-entry',
+    ]);
+    const manager = filterNav({ role: 'manager' }, { stock: { view: true }, transfers: { view: true } });
+    expect(stockPaths(manager)).toEqual(['/stock', '/stock/transfers']);
+    // "Stock levels" must not also light up on /stock/transfers
+    expect(NAV_SECTIONS.find((sec) => sec.id === 'stock').items.find((i) => i.to === '/stock').end).toBe(true);
   });
 
   it('shows nothing permission-gated while permissions are loading', () => {

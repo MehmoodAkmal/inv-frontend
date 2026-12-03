@@ -35,7 +35,10 @@
       "branches": "Branches",
       "team": "Team",
       "accessRights": "Access rights",
-      "account": "Account"
+      "account": "Account",
+      "transfers": "Transfers",
+      "adjustments": "Stock corrections",
+      "stockCounts": "Stock counts"
     },
     "collapsePanel": "Hide menu panel",
     "expandPanel": "Show menu panel"
@@ -122,7 +125,18 @@
       "noSales_other": "{{count}} branches have no sale yet today",
       "view": "View",
       "allClear": "All clear",
-      "allClearDetail": "Nothing needs you right now."
+      "allClearDetail": "Nothing needs you right now.",
+      "incoming_one": "{{count}} transfer waiting to be received",
+      "incoming_other": "{{count}} transfers waiting to be received",
+      "incomingDetail": "{{number}}: {{from}} → {{to}}",
+      "receive": "Receive",
+      "adjustments_one": "{{count}} stock correction needs your OK",
+      "adjustments_other": "{{count}} stock corrections need your OK",
+      "adjustmentsDetail": "Stock changes only after you approve",
+      "counts_one": "{{count}} stock count needs your OK",
+      "counts_other": "{{count}} stock counts need your OK",
+      "countsDetail": "Check what was counted against the system",
+      "review": "Review"
     },
     "branches": {
       "title": "Branches today",
@@ -164,6 +178,436 @@
         "day_one": "{{count}} day ago",
         "day_other": "{{count}} days ago"
       }
+    }
+  },
+  "ledger": {
+    "types": {
+      "sale": "Sale",
+      "payment": "Payment",
+      "return": "Goods returned"
+    }
+  },
+  "stock": {
+    "title": "Stock",
+    "description": "How much of each product you have, branch by branch.",
+    "subnav": "Stock screens",
+    "actions": {
+      "stockIn": "Stock in",
+      "transfer": "Transfer",
+      "transferThis": "Send to a branch",
+      "adjust": "Adjust stock",
+      "count": "Count stock",
+      "goBack": "Go back"
+    },
+    "filters": {
+      "search": "Search products",
+      "category": "Category",
+      "allCategories": "All categories",
+      "show": "Show",
+      "all": "All",
+      "low": "Low",
+      "out": "Out of stock",
+      "clear": "Clear filters"
+    },
+    "table": {
+      "product": "Product",
+      "total": "Total",
+      "status": "Status"
+    },
+    "level": {
+      "out": "Out of stock",
+      "low": "Low",
+      "ok": "In stock"
+    },
+    "empty": {
+      "title": "No products yet",
+      "message": "Add your products first, then record stock coming in.",
+      "addProducts": "Add products",
+      "noMatchTitle": "Nothing matches",
+      "noMatch": "Try a different word or clear the filters."
+    },
+    "errors": {
+      "loadTitle": "Could not load",
+      "load": "Something went wrong while loading. Check your connection and try again.",
+      "retry": "Try again",
+      "reasonRequired": "Please write a reason."
+    },
+    "drawer": {
+      "reorderAt": "Reorder when {{qty}} or fewer are left",
+      "lots": "Lots in stock",
+      "noLots": "No lots recorded yet. Lots appear when stock comes in.",
+      "lotName": "Lot {{name}}",
+      "costEach": "cost {{cost}} each",
+      "lotLeft": "{{left}} of {{total}} left",
+      "recent": "Recent changes",
+      "noMoves": "Nothing has happened to this product yet.",
+      "leftAfter": "{{qty}} left"
+    },
+    "moves": {
+      "stockIn": "Stock in",
+      "sold": "Sold",
+      "returned": "Returned by customer",
+      "sentTo": "Sent to {{branch}}",
+      "sentOther": "Sent to another branch",
+      "receivedFrom": "Received from {{branch}}",
+      "receivedOther": "Received from another branch",
+      "cameBack": "Came back (transfer cancelled)",
+      "adjusted": "Adjusted ({{reason}})",
+      "other": "Stock changed"
+    },
+    "status": {
+      "transfer": {
+        "sent": "In transit",
+        "received": "Received",
+        "cancelled": "Cancelled"
+      },
+      "adjustment": {
+        "applied": "Applied",
+        "pending": "Waiting for approval",
+        "rejected": "Rejected"
+      },
+      "count": {
+        "draft": "Counting",
+        "submitted": "Waiting for approval",
+        "approved": "Approved",
+        "rejected": "Rejected"
+      }
+    },
+    "pager": {
+      "label": "Pages",
+      "previous": "Previous",
+      "next": "Next",
+      "pageOf": "Page {{page}} of {{total}}"
+    }
+  },
+  "transfers": {
+    "title": "Transfers",
+    "description": "Stock sent from one branch to another.",
+    "to": "to",
+    "tabs": {
+      "label": "Transfer status",
+      "sent": "In transit",
+      "received": "Received",
+      "cancelled": "Cancelled",
+      "all": "All"
+    },
+    "actions": {
+      "new": "New transfer",
+      "receive": "Receive",
+      "cancel": "Cancel transfer"
+    },
+    "list": {
+      "summary_one": "{{count}} product, {{qty}} units",
+      "summary_other": "{{count}} products, {{qty}} units",
+      "short": "{{qty}} short"
+    },
+    "empty": {
+      "sent": {
+        "title": "Nothing in transit",
+        "message": "When a branch sends stock, it shows here until the other branch receives it."
+      },
+      "received": {
+        "title": "No received transfers yet",
+        "message": "Transfers appear here once the receiving branch books them in."
+      },
+      "cancelled": {
+        "title": "No cancelled transfers",
+        "message": "Good news: nothing was called back."
+      },
+      "all": {
+        "title": "No transfers yet",
+        "message": "Send stock from a branch that has extra to one that is running low."
+      }
+    },
+    "form": {
+      "title": "Send stock to another branch",
+      "from": "From branch",
+      "to": "To branch",
+      "chooseBranch": "Choose a branch",
+      "items": "Products",
+      "findProduct": "Find a product",
+      "noProductMatch": "No product matches",
+      "pickFromFirst": "Choose the sending branch first.",
+      "available": "Available: {{qty}}",
+      "quantity": "How many to send",
+      "remove": "Remove {{name}}",
+      "note": "Note (optional)",
+      "send": "Send stock",
+      "noBranches": "There is no other branch you can send to. Ask the owner to let you see branches."
+    },
+    "errors": {
+      "fromRequired": "Choose the branch sending the stock.",
+      "toRequired": "Choose the branch receiving the stock.",
+      "sameBranch": "Sending and receiving branch must be different.",
+      "noItems": "Add at least one product.",
+      "qtyRequired": "Enter how many to send.",
+      "tooMany": "Only {{available}} available."
+    },
+    "detail": {
+      "title": "Transfer {{number}}",
+      "loading": "Transfer",
+      "sent": "Sent",
+      "arrived": "Arrived",
+      "short": "Short",
+      "value": "Value",
+      "shortValue": "Missing stock worth {{value}}",
+      "sentStep": "Sent",
+      "receivedStep": "Received",
+      "cancelledStep": "Cancelled"
+    },
+    "receive": {
+      "title": "Receive {{number}}",
+      "help": "Count what actually arrived. If something is missing, enter the smaller number.",
+      "arrived": "Arrived (sent {{sent}})",
+      "tooMany": "Cannot be more than {{sent}} sent.",
+      "short": "{{qty}} short",
+      "allHere": "All here",
+      "confirm": "Receive stock",
+      "totalShort_one": "{{count}} unit did not arrive. It will be recorded as missing.",
+      "totalShort_other": "{{count}} units did not arrive. They will be recorded as missing."
+    },
+    "cancel": {
+      "title": "Cancel transfer {{number}}?",
+      "description": "The stock goes back to the sending branch.",
+      "reason": "Reason (optional)",
+      "confirm": "Cancel transfer"
+    },
+    "toast": {
+      "sent": "Stock sent ({{number}})",
+      "sendFailed": "Could not send the stock",
+      "received": "{{number}} received",
+      "receiveFailed": "Could not receive the transfer",
+      "cancelled": "{{number}} cancelled, stock returned",
+      "cancelFailed": "Could not cancel the transfer"
+    }
+  },
+  "adjustments": {
+    "title": "Stock corrections",
+    "description": "Stock added or removed by hand: damaged, expired, lost or found.",
+    "filter": "Show",
+    "statusFilter": {
+      "all": "All",
+      "pending": "Waiting for approval",
+      "applied": "Applied",
+      "rejected": "Rejected"
+    },
+    "reasons": {
+      "damaged": "Damaged",
+      "expired": "Expired",
+      "theft": "Stolen",
+      "lost": "Lost",
+      "found": "Found",
+      "count_correction": "Count correction",
+      "other": "Other"
+    },
+    "actions": {
+      "approve": "Approve",
+      "reject": "Reject"
+    },
+    "list": {
+      "rejectedBecause": "Rejected: {{reason}}",
+      "fromCount": "From a stock count"
+    },
+    "empty": {
+      "all": {
+        "title": "No stock corrections yet",
+        "message": "Use \"Adjust stock\" when goods are damaged, expired, lost or found."
+      },
+      "pending": {
+        "title": "Nothing waiting for approval",
+        "message": "Big corrections by managers wait here for the owner."
+      },
+      "applied": {
+        "title": "No applied corrections",
+        "message": "Corrections that changed the stock show here."
+      },
+      "rejected": {
+        "title": "No rejected corrections",
+        "message": "Corrections the owner refused show here."
+      }
+    },
+    "form": {
+      "title": "Adjust stock",
+      "branch": "Branch",
+      "product": "Product",
+      "inStock": "In stock now: {{qty}}",
+      "change": "Change",
+      "direction": "Add or remove",
+      "remove": "Remove stock",
+      "add": "Add stock",
+      "quantity": "Quantity",
+      "after": "After this: {{qty}}",
+      "reason": "Reason",
+      "chooseReason": "Choose a reason",
+      "note": "Note",
+      "value": "Value: {{value}}",
+      "needsApproval": "This is above {{limit}}, so it needs the owner's approval. Stock changes only after approval.",
+      "rightAway": "Stock changes right away.",
+      "save": "Save correction",
+      "sendForApproval": "Send for approval"
+    },
+    "errors": {
+      "branch": "Choose a branch.",
+      "item": "Choose a product.",
+      "quantity": "Enter a quantity of 1 or more.",
+      "tooMany": "Only {{available}} in stock.",
+      "reason": "Choose a reason.",
+      "note": "Write a short note when the reason is \"Other\"."
+    },
+    "reject": {
+      "title": "Reject this correction?",
+      "description": "{{name}} ({{qty}}). Stock will not change.",
+      "reason": "Reason (optional)"
+    },
+    "toast": {
+      "applied": "Stock corrected",
+      "pending": "Sent to the owner for approval",
+      "approved": "Correction approved, stock updated",
+      "rejected": "Correction rejected",
+      "failed": "Could not save the correction"
+    }
+  },
+  "counts": {
+    "title": "Stock counts",
+    "description": "Count what is on the shelf and fix the stock to match.",
+    "statusFilter": {
+      "all": "All",
+      "draft": "Counting",
+      "submitted": "Waiting for approval",
+      "approved": "Approved",
+      "rejected": "Rejected"
+    },
+    "actions": {
+      "start": "Start count",
+      "continue": "Continue counting",
+      "review": "Review",
+      "view": "View",
+      "allCounts": "All counts",
+      "approve": "Approve and fix stock"
+    },
+    "list": {
+      "progress": "{{counted}} of {{total}} counted",
+      "differences_one": "{{count}} difference",
+      "differences_other": "{{count}} differences"
+    },
+    "empty": {
+      "all": {
+        "title": "No stock counts yet",
+        "message": "Start a count to check your shelves against the system."
+      },
+      "draft": {
+        "title": "No counts in progress",
+        "message": "Start a count when you are ready to check a branch."
+      },
+      "submitted": {
+        "title": "Nothing waiting for approval",
+        "message": "Finished counts wait here for the owner."
+      },
+      "approved": {
+        "title": "No approved counts",
+        "message": "Approved counts show here."
+      },
+      "rejected": {
+        "title": "No rejected counts",
+        "message": "Counts the owner refused show here."
+      }
+    },
+    "start": {
+      "title": "Start a stock count",
+      "help": "You will get a list of products to count. Stock is not changed until the owner approves.",
+      "category": "Products to count",
+      "allProducts": "All products",
+      "confirm": "Start counting"
+    },
+    "sheet": {
+      "title": "Count stock",
+      "search": "Find a product",
+      "all": "All",
+      "notCounted": "Not counted",
+      "unsaved_one": "{{count}} change not saved",
+      "unsaved_other": "{{count}} changes not saved",
+      "noMatch": "No products to show.",
+      "save": "Save",
+      "submit": "Submit for approval"
+    },
+    "submit": {
+      "title": "Submit this count?",
+      "description": "{{counted}} of {{total}} products counted. Products you did not count are left as they are. You cannot change the numbers after this."
+    },
+    "review": {
+      "title": "Stock count",
+      "counted": "Counted",
+      "withDifference": "With a difference",
+      "extraMissing": "Extra / missing",
+      "netValue": "Value of difference",
+      "onlyDifferences": "Differences",
+      "onlyCounted": "Counted",
+      "noDifferences": "Everything matches.",
+      "expected": "System",
+      "countedCol": "Counted",
+      "difference": "Difference",
+      "notCounted": "Not counted",
+      "match": "Match",
+      "approvedNote": "Approved: stock was corrected to match the count."
+    },
+    "approve": {
+      "title": "Approve this count?",
+      "description_one": "Stock will be corrected for {{count}} product to match what was counted.",
+      "description_other": "Stock will be corrected for {{count}} products to match what was counted."
+    },
+    "reject": {
+      "title": "Reject this count?",
+      "description": "Stock will not change."
+    },
+    "errors": {
+      "notFound": "This count could not be found.",
+      "cannotCount": "You don't have permission to count stock."
+    },
+    "toast": {
+      "started": "Count started",
+      "saved": "Counts saved",
+      "submitted": "Sent to the owner for approval",
+      "approved": "Count approved, stock corrected",
+      "rejected": "Count rejected",
+      "failed": "Could not save the count"
+    }
+  },
+  "returns": {
+    "title": "Return items",
+    "action": "Return items",
+    "sectionTitle": "Returns",
+    "help": "Enter how many of each product the customer brought back.",
+    "soldReturned": "Sold {{sold}}, already returned {{returned}}",
+    "quantity": "Quantity to return (up to {{max}})",
+    "tooMany": "Only {{max}} can be returned.",
+    "allBack": "All returned already.",
+    "pickSomething": "Enter a quantity for at least one product.",
+    "reason": "Reason (optional)",
+    "chooseReason": "Choose a reason",
+    "reasons": {
+      "damaged": "Damaged",
+      "wrongItem": "Wrong item",
+      "notNeeded": "Not needed",
+      "expired": "Expired",
+      "other": "Other"
+    },
+    "note": "Note (optional)",
+    "refund": "Refund",
+    "discountShare": "{{gross}} less {{discount}} share of the discount",
+    "giveCash": "Give {{amount}} back in cash.",
+    "lowersBalance": "Lowers {{name}}'s balance by {{amount}}. If they owe less, give the rest back in cash.",
+    "theCustomer": "the customer",
+    "confirm": "Return items",
+    "totalBack": "{{amount}} given back so far",
+    "balanceLowered": "Balance lowered by {{amount}}",
+    "cashBack": "{{amount}} cash back",
+    "badge": {
+      "partial": "Partly returned",
+      "full": "Returned"
+    },
+    "toast": {
+      "done": "Return saved: {{amount}}",
+      "failed": "Could not save the return"
     }
   }
 }

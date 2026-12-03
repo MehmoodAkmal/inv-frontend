@@ -6,6 +6,8 @@ import { StatCard, DataTable, Modal } from '../components/ui';
 import { useCurrency, formatCurrency } from '../utils/currency';
 import { useAuth } from '../context/AuthContext';
 import { printThermalReceipt } from '../utils/printReceipt';
+import SaleReturns, { ReturnBadge } from './sales/SaleReturns';
+import ReturnDialog from './sales/ReturnDialog';
 
 const formatTime = (isoStr) => {
   if (!isoStr) return '—';
@@ -36,6 +38,7 @@ export default function CashierSalesHistory() {
   // Receipt Modal
   const [receiptModalOpen, setReceiptModalOpen] = useState(false);
   const [selectedSale, setSelectedSale] = useState(null);
+  const [returnSale, setReturnSale] = useState(null);
 
   const fetchSales = useCallback(async () => {
     setLoading(true);
@@ -160,7 +163,8 @@ export default function CashierSalesHistory() {
       key: 'paymentType',
       label: 'Payment Method',
       sortable: true,
-      render: (type) => (
+      render: (type, row) => (
+        <span className="inline-flex flex-wrap items-center gap-1">
         <span
           className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold uppercase ${
             type === 'cash'
@@ -169,6 +173,8 @@ export default function CashierSalesHistory() {
           }`}
         >
           {type === 'cash' ? 'Cash' : 'Credit'}
+        </span>
+        <ReturnBadge sale={row} />
         </span>
       ),
     },
@@ -495,6 +501,14 @@ export default function CashierSalesHistory() {
               </div>
             </div>
 
+            <SaleReturns
+              sale={selectedSale}
+              onReturn={() => {
+                setReturnSale(selectedSale);
+                setReceiptModalOpen(false);
+              }}
+            />
+
             <div className="flex items-center justify-end gap-2 pt-2">
               <button
                 type="button"
@@ -523,6 +537,18 @@ export default function CashierSalesHistory() {
           </div>
         )}
       </Modal>
+
+      <ReturnDialog
+        sale={returnSale}
+        open={Boolean(returnSale)}
+        onOpenChange={(o) => {
+          if (o) return;
+          const sale = returnSale;
+          setReturnSale(null);
+          if (sale) handleViewReceipt(sale);
+        }}
+        onDone={() => fetchSales()}
+      />
     </MinimalLayout>
   );
 }

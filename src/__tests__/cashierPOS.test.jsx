@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import MinimalLayout, { CASHIER_NAV_ITEMS } from '../components/layout/MinimalLayout';
 import CashierPOS from '../pages/CashierPOS';
@@ -433,10 +434,13 @@ describe('Cashier Sales History & Stock Lookup Views', () => {
   });
 
   it('renders cashier sales history scoped to branch with receipt modal', async () => {
+    // The sale detail now shows past returns (TanStack Query), like the real app.
     render(
-      <MemoryRouter initialEntries={['/pos/sales']}>
-        <CashierSalesHistory />
-      </MemoryRouter>
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <MemoryRouter initialEntries={['/pos/sales']}>
+          <CashierSalesHistory />
+        </MemoryRouter>
+      </QueryClientProvider>
     );
 
     await waitFor(() => {

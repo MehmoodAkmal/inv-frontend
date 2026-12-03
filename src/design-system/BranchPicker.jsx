@@ -73,8 +73,8 @@ export default function BranchPicker({
       value={value}
       onValueChange={onChange}
       options={options}
-      className={className}
-      triggerClassName="w-48 sm:w-56"
+      className={cn('min-w-0 w-full max-w-[14rem]', className)}
+      triggerClassName="w-full min-w-0 [&>span:first-child]:truncate"
     />
   );
 }

@@ -1,0 +1,104 @@
+import { useState } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+import toast from 'react-hot-toast';
+import { Button, Dialog, DialogContent, DialogFooter, cn } from '../../../design-system';
+import { receiveTransfer } from '../../../services/transferService';
+import { errorMessage, formatQty, unwrap } from '../stockShared';
+import { receiveSummary } from './transferUtils';
+import NumberInput from '../parts/NumberInput';
+import TextArea from '../parts/TextArea';
+
+function ReceiveForm({ transfer, onDone, onCancel }) {
+  const { t } = useTranslation();
+  const qc = useQueryClient();
+  const [received, setReceived] = useState({});
+  const [note, setNote] = useState('');
+  const summary = receiveSummary(transfer.items, received);
+
+  const mutation = useMutation({
+    mutationFn: (body) => receiveTransfer(transfer._id, body).then(unwrap),
+    onSuccess: () => {
+      toast.success(t('transfers.toast.received', { number: transfer.transferNumber }));
+      qc.invalidateQueries({ queryKey: ['stock'] });
+      qc.invalidateQueries({ queryKey: ['transfers'] });
+      qc.invalidateQueries({ queryKey: ['transfer', transfer._id] });
+      qc.invalidateQueries({ queryKey: ['home'] });
+      onDone();
+    },
+    onError: (err) => toast.error(errorMessage(err, t('transfers.toast.receiveFailed'))),
+  });
+
+  const submit = (e) => {
+    e.preventDefault();
+    if (!summary.valid) return;
+    mutation.mutate({
+      items: summary.lines.map((l) => ({ itemId: l.itemId, receivedQuantity: l.received })),
+      ...(note.trim() ? { note: note.trim() } : {}),
+    });
+  };
+
+  return (
+    <form onSubmit={submit} noValidate>
+      <p className="mb-3 text-body-sm text-muted">{t('transfers.receive.help')}</p>
+      <ul className="flex flex-col gap-3">
+        {summary.lines.map((l) => (
+          <li key={l.itemId} className="rounded-md border border-border p-3">
+            <p className="text-body-sm font-semibold text-fg">{l.itemName}</p>
+            <div className="mt-2 grid grid-cols-[1fr_auto] items-end gap-3">
+              <NumberInput
+                label={t('transfers.receive.arrived', { sent: formatQty(l.sent) })}
+                value={received[l.itemId] ?? String(l.sent)}
+                onChange={(v) => setReceived((r) => ({ ...r, [l.itemId]: v }))}
+                error={!l.valid ? t('transfers.receive.tooMany', { sent: formatQty(l.sent) }) : undefined}
+              />
+              <p
+                className={cn(
+                  'money min-h-touch pb-2.5 text-body-sm font-semibold',
+                  l.shortfall > 0 ? 'text-danger' : 'text-success'
+                )}
+                aria-live="polite"
+              >
+                {l.shortfall > 0 ? t('transfers.receive.short', { qty: formatQty(l.shortfall) }) : t('transfers.receive.allHere')}
+              </p>
+            </div>
+          </li>
+        ))}
+      </ul>
+      {summary.totalShortfall > 0 && (
+        <p className="mt-3 rounded-md bg-danger/10 p-3 text-body-sm font-medium text-danger" role="status">
+          {t('transfers.receive.totalShort', { count: summary.totalShortfall })}
+        </p>
+      )}
+      <TextArea
+        className="mt-3"
+        label={t('transfers.form.note')}
+        value={note}
+        onChange={(e) => setNote(e.target.value)}
+        maxLength={500}
+      />
+      <DialogFooter>
+        <Button variant="secondary" onClick={onCancel}>
+          {t('stock.actions.goBack')}
+        </Button>
+        <Button type="submit" loading={mutation.isPending} disabled={!summary.valid}>
+          {t('transfers.receive.confirm')}
+        </Button>
+      </DialogFooter>
+    </form>
+  );
+}
+
+/** Book a transfer in: how many of each line actually arrived. */
+export default function ReceiveDialog({ transfer, open, onOpenChange }) {
+  const { t } = useTranslation();
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent title={t('transfers.receive.title', { number: transfer?.transferNumber ?? '' })}>
+        {open && transfer && (
+          <ReceiveForm transfer={transfer} onDone={() => onOpenChange(false)} onCancel={() => onOpenChange(false)} />
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}

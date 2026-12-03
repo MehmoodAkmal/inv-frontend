@@ -1,0 +1,81 @@
+import { useMemo } from 'react';
+import { useAuth } from '../../context/AuthContext';
+import { useBranchSelection } from '../../navigation/branchSelection';
+
+/** `res.data.data` from an axios response. */
+export const unwrap = (res) => res?.data?.data;
+
+/** Id of a populated or plain reference. */
+export const idOf = (ref) => String(ref?._id ?? ref?.id ?? ref ?? '');
+
+/** Name of a populated reference, or the name found in a list by id. */
+export function nameOf(ref, list = []) {
+  if (ref && typeof ref === 'object' && ref.name) return ref.name;
+  const id = idOf(ref);
+  return list.find((x) => idOf(x) === id)?.name ?? '';
+}
+
+/** The server's message, else the fallback. */
+export const errorMessage = (err, fallback) => err?.response?.data?.message || fallback;
+
+/** A fresh key for one send attempt (reused if the same attempt is retried). */
+export function newIdempotencyKey() {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+}
+
+/** Whole number >= 0 from an input string, or null when empty / not a number. */
+export function toWholeNumber(raw) {
+  if (raw === '' || raw === null || raw === undefined) return null;
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n < 0 || !Number.isInteger(n)) return null;
+  return n;
+}
+
+/**
+ * Who is looking and what they may do, plus the branch the page should show:
+ * - owner: the top-bar choice ('all' or a branch id)
+ * - manager / cashier: always their own branch
+ */
+export function useStockAccess() {
+  const { user, permissions } = useAuth();
+  const { branches, selectedBranchId, ownBranch } = useBranchSelection();
+  const isOwner = user?.role === 'admin';
+  const can = (module, action) => isOwner || Boolean(permissions?.[module]?.[action]);
+  const branchId = isOwner ? selectedBranchId : (ownBranch?.id ?? 'all');
+  const activeBranches = useMemo(() => (branches ?? []).filter((b) => b.isActive !== false), [branches]);
+  return { user, isOwner, can, branchId, branches: branches ?? [], activeBranches, ownBranch };
+}
+
+/** Query params for a list filtered by the chosen branch. */
+export const branchParam = (branchId) => (branchId && branchId !== 'all' ? { branchId } : {});
+
+/** Short date + time in the current language. */
+export function formatDateTime(iso, lang) {
+  if (!iso) return '';
+  return new Intl.DateTimeFormat(lang === 'ur' ? 'ur-PK' : 'en-GB', {
+    day: 'numeric',
+    month: 'short',
+    hour: 'numeric',
+    minute: '2-digit',
+  }).format(new Date(iso));
+}
+
+export function formatDate(iso, lang) {
+  if (!iso) return '';
+  return new Intl.DateTimeFormat(lang === 'ur' ? 'ur-PK' : 'en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  }).format(new Date(iso));
+}
+
+/** Number with thousands separators, sign shown when asked. */
+export function formatQty(n, { sign = false } = {}) {
+  const v = Number(n) || 0;
+  const s = Math.abs(v).toLocaleString('en-US');
+  if (!sign || v === 0) return v < 0 ? `−${s}` : s;
+  return v > 0 ? `+${s}` : `−${s}`;
+}

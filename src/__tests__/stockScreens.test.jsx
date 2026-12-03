@@ -1,0 +1,257 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, within, act, fireEvent } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { setLanguage } from '../i18n';
+import { BranchSelectionContext } from '../navigation/branchSelection';
+import StockPage from '../pages/stock/StockPage';
+import ReceiveDialog from '../pages/stock/transfers/ReceiveDialog';
+import AdjustDrawer from '../pages/stock/adjustments/AdjustDrawer';
+import { buildStockRows, filterStockRows, describeMovement, stockLevel } from '../pages/stock/stockUtils';
+import { validateTransfer, hasErrors, receiveSummary, transferRights } from '../pages/stock/transfers/transferUtils';
+import { needsApproval, adjustmentValue, validateAdjustment } from '../pages/stock/adjustments/adjustmentUtils';
+import { countSummary, changedLines, lineDifference } from '../pages/stock/counts/countUtils';
+
+let mockUser;
+let mockPermissions;
+
+vi.mock('../context/AuthContext', () => ({
+  useAuth: () => ({ user: mockUser, permissions: mockPermissions, permissionsLoading: false }),
+}));
+
+const ok = (data) => Promise.resolve({ data: { success: true, data } });
+
+const ITEMS = [
+  { _id: 'i1', name: 'Urea 50kg', sku: 'FERT-1', categoryId: { _id: 'c1', name: 'Fertilizer' }, reorderLevel: 10, costPrice: 4000, isActive: true },
+  { _id: 'i2', name: 'Cotton Seed', sku: 'SEED-1', categoryId: { _id: 'c2', name: 'Seeds' }, reorderLevel: 5, costPrice: 1000, isActive: true },
+  { _id: 'i3', name: 'Spray 1L', sku: 'PEST-1', categoryId: { _id: 'c3', name: 'Pesticides' }, reorderLevel: 5, costPrice: 1800, isActive: true },
+];
+const STOCK = [
+  { branchId: { _id: 'b1', name: 'Lahore' }, itemId: ITEMS[0], quantity: 30 },
+  { branchId: { _id: 'b2', name: 'Multan' }, itemId: ITEMS[0], quantity: 4 },
+  { branchId: { _id: 'b1', name: 'Lahore' }, itemId: ITEMS[1], quantity: 20 },
+  { branchId: { _id: 'b2', name: 'Multan' }, itemId: ITEMS[1], quantity: 0 },
+  { branchId: { _id: 'b1', name: 'Lahore' }, itemId: ITEMS[2], quantity: 9 },
+  { branchId: { _id: 'b2', name: 'Multan' }, itemId: ITEMS[2], quantity: 8 },
+];
+
+vi.mock('../services/stockService', () => ({
+  getStock: vi.fn((params = {}) =>
+    ok(params.branchId ? STOCK.filter((s) => s.branchId._id === params.branchId) : STOCK)
+  ),
+  getStockBatches: vi.fn(() => ok([])),
+  getMovements: vi.fn(() => ok([])),
+}));
+vi.mock('../services/itemService', () => ({ getItems: vi.fn(() => ok(ITEMS)) }));
+vi.mock('../services/categoryService', () => ({
+  getCategories: vi.fn(() => ok([{ _id: 'c1', name: 'Fertilizer' }, { _id: 'c2', name: 'Seeds' }, { _id: 'c3', name: 'Pesticides' }])),
+}));
+vi.mock('../services/accountService', () => ({
+  getAccountProfile: vi.fn(() => ok({ organization: { adjustmentApprovalLimit: 10000 } })),
+}));
+vi.mock('../services/transferService', () => ({
+  receiveTransfer: vi.fn(() => ok({})),
+  getTransferById: vi.fn(() => ok(null)),
+  sendTransfer: vi.fn(() => ok({})),
+}));
+vi.mock('../services/adjustmentService', () => ({ createAdjustment: vi.fn(() => ok({ status: 'pending' })) }));
+
+const BRANCHES = [
+  { _id: 'b1', name: 'Lahore', isActive: true, createdAt: '2024-01-01' },
+  { _id: 'b2', name: 'Multan', isActive: true, createdAt: '2024-02-01' },
+];
+
+function renderWith(ui, { selectedBranchId = 'all', ownBranch = null } = {}) {
+  return render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <BranchSelectionContext.Provider value={{ branches: BRANCHES, selectedBranchId, setSelectedBranchId: () => {}, ownBranch }}>
+        <MemoryRouter>{ui}</MemoryRouter>
+      </BranchSelectionContext.Provider>
+    </QueryClientProvider>
+  );
+}
+
+beforeEach(async () => {
+  vi.clearAllMocks();
+  await act(() => setLanguage('en'));
+});
+
+describe('Stock screen', () => {
+  it('shows the owner one column per branch plus a total, and filters low / out of stock', async () => {
+    mockUser = { id: 'u1', role: 'admin' };
+    mockPermissions = null;
+    renderWith(<StockPage />);
+
+    const table = await screen.findByRole('table');
+    const headers = within(table).getAllByRole('columnheader').map((h) => h.textContent);
+    expect(headers).toEqual(['Product', 'Lahore', 'Multan', 'Total', 'Status']);
+    const urea = within(table).getByText('Urea 50kg').closest('tr');
+    expect(within(urea).getByText('34')).toBeInTheDocument(); // 30 + 4
+
+    // Low: Urea (4 at Multan) and Cotton (0 at Multan); Spray is fine everywhere
+    fireEvent.click(screen.getByRole('button', { name: /^Low/ }));
+    expect(within(table).queryByText('Spray 1L')).not.toBeInTheDocument();
+    expect(within(table).getByText('Urea 50kg')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /^Out of stock/ }));
+    expect(within(table).getAllByRole('row')).toHaveLength(2); // header + Cotton
+    expect(within(table).getByText('Cotton Seed')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /^All/ }));
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search products' }), { target: { value: 'pest' } });
+    expect(within(table).getAllByRole('row')).toHaveLength(2);
+    expect(within(table).getByText('Spray 1L')).toBeInTheDocument();
+  });
+
+  it('shows a manager only their own branch and no total column', async () => {
+    mockUser = { id: 'u2', role: 'manager', branchId: 'b2' };
+    mockPermissions = { stock: { view: true } };
+    renderWith(<StockPage />, { ownBranch: { id: 'b2', name: 'Multan' } });
+
+    const table = await screen.findByRole('table');
+    expect(within(table).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Product', 'Multan', 'Status']);
+    // No rights to move or correct stock: no buttons for it
+    expect(screen.queryByRole('button', { name: 'Transfer' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Adjust stock' })).not.toBeInTheDocument();
+  });
+
+  it('builds rows and levels from items and stock', () => {
+    const rows = buildStockRows(ITEMS, STOCK, ['b1', 'b2']);
+    expect(rows.map((r) => [r.name, r.total, r.isLow, r.isOut])).toEqual([
+      ['Cotton Seed', 20, true, true],
+      ['Spray 1L', 17, false, false],
+      ['Urea 50kg', 34, true, false],
+    ]);
+    expect(filterStockRows(rows, { categoryId: 'c1' }).map((r) => r.name)).toEqual(['Urea 50kg']);
+    expect([stockLevel(0, 5), stockLevel(5, 5), stockLevel(6, 5)]).toEqual(['out', 'low', 'ok']);
+  });
+
+  it('describes stock movements in plain words', () => {
+    const transfers = new Map([['t1', { _id: 't1', fromBranchId: { _id: 'b1', name: 'Lahore' }, toBranchId: { _id: 'b2', name: 'Multan' } }]]);
+    expect(describeMovement({ type: 'transfer_out', refId: 't1', branchId: 'b1' }, transfers).values.branch).toBe('Multan');
+    expect(describeMovement({ type: 'transfer_in', refId: 't1', branchId: 'b2' }, transfers)).toMatchObject({ key: 'stock.moves.receivedFrom', values: { branch: 'Lahore' } });
+    expect(describeMovement({ type: 'transfer_in', refId: 't1', branchId: 'b1' }, transfers).key).toBe('stock.moves.cameBack');
+    expect(describeMovement({ type: 'adjustment', note: 'Adjustment (damaged) -2', previousQuantity: 5, newQuantity: 3 })).toMatchObject({ reasonKey: 'adjustments.reasons.damaged', direction: 'out' });
+    expect(describeMovement({ type: 'sale_return' }).key).toBe('stock.moves.returned');
+  });
+});
+
+describe('Transfers', () => {
+  it('validates the new-transfer form', () => {
+    const lines = [
+      { itemId: 'i1', quantity: '5', available: 30 },
+      { itemId: 'i2', quantity: '21', available: 20 },
+      { itemId: 'i3', quantity: '', available: 9 },
+    ];
+    const e = validateTransfer({ fromBranchId: 'b1', toBranchId: 'b1', lines });
+    expect(e.to).toBe('transfers.errors.sameBranch');
+    expect(e.lines.i1).toBeUndefined();
+    expect(e.lines.i2).toEqual({ key: 'transfers.errors.tooMany', values: { available: 20 } });
+    expect(e.lines.i3.key).toBe('transfers.errors.qtyRequired');
+    expect(validateTransfer({ fromBranchId: '', toBranchId: '', lines: [] })).toMatchObject({
+      from: 'transfers.errors.fromRequired',
+      to: 'transfers.errors.toRequired',
+      items: 'transfers.errors.noItems',
+    });
+    expect(hasErrors(validateTransfer({ fromBranchId: 'b1', toBranchId: 'b2', lines: [lines[0]] }))).toBe(false);
+  });
+
+  it('works out the shortfall while receiving', () => {
+    const items = [
+      { itemId: 'i1', itemName: 'Urea', quantity: 5 },
+      { itemId: { _id: 'i2' }, itemName: 'Seed', quantity: 4 },
+    ];
+    expect(receiveSummary(items, {}).totalShortfall).toBe(0);
+    const s = receiveSummary(items, { i2: '1' });
+    expect(s.lines.map((l) => l.shortfall)).toEqual([0, 3]);
+    expect(s.totalShortfall).toBe(3);
+    expect(receiveSummary(items, { i1: '6' }).valid).toBe(false);
+  });
+
+  it('lets a manager receive only into, and cancel only from, their branch', () => {
+    const tr = { status: 'sent', fromBranchId: { _id: 'b1' }, toBranchId: { _id: 'b2' } };
+    const can = () => true;
+    expect(transferRights(tr, { isOwner: false, can, ownBranchId: 'b2' })).toEqual({ canReceive: true, canCancel: false });
+    expect(transferRights(tr, { isOwner: false, can, ownBranchId: 'b1' })).toEqual({ canReceive: false, canCancel: true });
+    expect(transferRights({ ...tr, status: 'received' }, { isOwner: true, can, ownBranchId: null })).toEqual({ canReceive: false, canCancel: false });
+  });
+
+  it('shows the shortfall live in the receive dialog', async () => {
+    mockUser = { id: 'u1', role: 'admin' };
+    const transfer = {
+      _id: 't1',
+      transferNumber: 'TRF-1',
+      items: [
+        { itemId: 'i1', itemName: 'Urea 50kg', quantity: 5 },
+        { itemId: 'i2', itemName: 'Cotton Seed', quantity: 4 },
+      ],
+    };
+    renderWith(<ReceiveDialog transfer={transfer} open onOpenChange={() => {}} />);
+    const box = await screen.findByLabelText('Arrived (sent 4)');
+    expect(box).toHaveValue('4');
+    expect(screen.getAllByText('All here')).toHaveLength(2);
+    fireEvent.change(box, { target: { value: '1' } });
+    expect(screen.getByText('3 short')).toBeInTheDocument();
+    expect(screen.getByText('3 units did not arrive. They will be recorded as missing.')).toBeInTheDocument();
+    fireEvent.change(box, { target: { value: '9' } });
+    expect(screen.getByText('Cannot be more than 4 sent.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Receive stock' })).toBeDisabled();
+  });
+});
+
+describe('Stock corrections', () => {
+  it('needs approval only for non-owners above the limit', () => {
+    expect(adjustmentValue(-3, 4000)).toBe(12000);
+    expect(needsApproval({ isOwner: false, value: 12000, limit: 10000 })).toBe(true);
+    expect(needsApproval({ isOwner: false, value: 10000, limit: 10000 })).toBe(false);
+    expect(needsApproval({ isOwner: true, value: 999999, limit: 10000 })).toBe(false);
+    expect(validateAdjustment({ branchId: 'b1', itemId: 'i1', direction: 'remove', quantity: 5, available: 4, reason: 'other', note: '' })).toEqual({
+      quantity: 'adjustments.errors.tooMany',
+      note: 'adjustments.errors.note',
+    });
+  });
+
+  it("tells a manager up front when the correction will wait for the owner's approval", async () => {
+    mockUser = { id: 'u2', role: 'manager', branchId: 'b2' };
+    mockPermissions = { adjustments: { create: true } };
+    renderWith(<AdjustDrawer open onOpenChange={() => {}} presetItemId="i1" />, { ownBranch: { id: 'b2', name: 'Multan' } });
+
+    expect(await screen.findByText('In stock now: 4')).toBeInTheDocument();
+    const qty = screen.getByLabelText(/Quantity/);
+    fireEvent.change(qty, { target: { value: '2' } });
+    expect(await screen.findByText('Stock changes right away.')).toBeInTheDocument();
+    expect(screen.getByText('Value: Rs. 8,000')).toBeInTheDocument();
+
+    fireEvent.change(qty, { target: { value: '3' } });
+    expect(screen.getByText(/needs the owner's approval/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Send for approval' })).toBeInTheDocument();
+  });
+});
+
+describe('Stock counts', () => {
+  it('works out differences, totals and value', () => {
+    const lines = [
+      { itemId: 'i1', itemName: 'Urea', expectedQuantity: 10, countedQuantity: 8 },
+      { itemId: 'i2', itemName: 'Seed', expectedQuantity: 5, countedQuantity: 7 },
+      { itemId: 'i3', itemName: 'Spray', expectedQuantity: 3, countedQuantity: 3 },
+      { itemId: 'i4', itemName: 'Other', expectedQuantity: 3, countedQuantity: null },
+    ];
+    expect(lineDifference(lines[0])).toBe(-2);
+    expect(lineDifference(lines[3])).toBeNull();
+    const s = countSummary(lines, new Map([['i1', 4000], ['i2', 1000]]));
+    expect(s).toMatchObject({ total: 4, countedCount: 3, differenceCount: 2, extraQty: 2, missingQty: 2, netQty: 0, netValue: -6000 });
+    expect(s.rows.map((r) => r.value)).toEqual([-8000, 2000, 0, 0]);
+  });
+
+  it('sends only the counts that changed', () => {
+    const lines = [
+      { itemId: 'i1', countedQuantity: null },
+      { itemId: 'i2', countedQuantity: 4 },
+      { itemId: 'i3', countedQuantity: 2 },
+    ];
+    expect(changedLines(lines, { i1: '5', i2: '4', i3: '' })).toEqual([
+      { itemId: 'i1', countedQuantity: 5 },
+      { itemId: 'i3', countedQuantity: null },
+    ]);
+  });
+});

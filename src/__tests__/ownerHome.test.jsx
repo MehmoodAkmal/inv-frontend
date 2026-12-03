@@ -3,7 +3,8 @@ import { render, screen, within, act } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import OwnerHome from '../pages/home/OwnerHome';
-import { monthToDateRanges } from '../pages/home/useOwnerHomeData';
+import { monthToDateRanges, incomingTransfers } from '../pages/home/useOwnerHomeData';
+import { BranchSelectionContext } from '../navigation/branchSelection';
 import { percentChange } from '../pages/home/homeUtils';
 import { setLanguage } from '../i18n';
 import * as reportService from '../services/reportService';
@@ -78,12 +79,30 @@ vi.mock('../services/saleService', () => ({
   ),
 }));
 
-const renderHome = () =>
+vi.mock('../services/transferService', () => ({
+  getTransfers: vi.fn(() =>
+    ok([
+      { _id: 't1', transferNumber: 'TRF-1', fromBranchId: { _id: 'b1', name: 'Lahore' }, toBranchId: { _id: 'b2', name: 'Multan' } },
+    ])
+  ),
+}));
+vi.mock('../services/adjustmentService', () => ({
+  getAdjustments: vi.fn(() => Promise.resolve({ data: { data: [], pagination: { total: 2 } } })),
+}));
+vi.mock('../services/stockCountService', () => ({
+  getStockCounts: vi.fn(() => Promise.resolve({ data: { data: [], pagination: { total: 1 } } })),
+}));
+
+const renderHome = (selectedBranchId = 'all') =>
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <MemoryRouter>
-        <OwnerHome />
-      </MemoryRouter>
+      <BranchSelectionContext.Provider
+        value={{ branches: [], selectedBranchId, setSelectedBranchId: () => {}, ownBranch: null }}
+      >
+        <MemoryRouter>
+          <OwnerHome />
+        </MemoryRouter>
+      </BranchSelectionContext.Provider>
     </QueryClientProvider>
   );
 
@@ -126,6 +145,52 @@ describe('OwnerHome', () => {
     expect(reportService.getBranchComparison).not.toHaveBeenCalled();
     expect(reportService.getProfitLoss).not.toHaveBeenCalled();
     expect(screen.queryByRole('link', { name: 'Stock in' })).not.toBeInTheDocument();
+  });
+});
+
+describe('OwnerHome and the top-bar branch choice', () => {
+  beforeEach(async () => {
+    vi.clearAllMocks();
+    await act(() => setLanguage('en'));
+  });
+
+  it('asks every query for the chosen branch and hides the branches strip', async () => {
+    mockUser = { id: 'u1', firstName: 'Ali', role: 'admin' };
+    mockPermissions = null;
+    renderHome('b1');
+
+    expect(await screen.findByRole('region', { name: "Today's till" })).toBeInTheDocument();
+    expect(reportService.getDashboardSummary).toHaveBeenCalledWith({ branchId: 'b1' });
+    expect(reportService.getLowStock).toHaveBeenCalledWith({ branchId: 'b1' });
+    expect(reportService.getProfitLoss).toHaveBeenCalledWith(expect.objectContaining({ branchId: 'b1' }));
+    expect(screen.queryByRole('region', { name: 'Branches today' })).not.toBeInTheDocument();
+    // Lahore sends, it does not receive: nothing to book in for b1
+    expect(screen.queryByText(/waiting to be received/)).not.toBeInTheDocument();
+  });
+
+  it('asks for all branches when none is chosen and lists stock work waiting for the owner', async () => {
+    mockUser = { id: 'u1', firstName: 'Ali', role: 'admin' };
+    mockPermissions = null;
+    renderHome('all');
+
+    expect(await screen.findByText('1 transfer waiting to be received')).toBeInTheDocument();
+    expect(await screen.findByText('2 stock corrections need your OK')).toBeInTheDocument();
+    expect(await screen.findByText('1 stock count needs your OK')).toBeInTheDocument();
+    expect(reportService.getDashboardSummary).toHaveBeenCalledWith({});
+    expect(screen.getAllByRole('link', { name: 'Review' }).map((a) => a.getAttribute('href'))).toEqual([
+      '/stock/adjustments?status=pending',
+      '/stock/counts?status=submitted',
+    ]);
+  });
+
+  it('counts only transfers coming into the given branch', () => {
+    const list = [
+      { toBranchId: { _id: 'b2' } },
+      { toBranchId: 'b1' },
+      { toBranchId: { _id: 'b2' } },
+    ];
+    expect(incomingTransfers(list, 'b2').count).toBe(2);
+    expect(incomingTransfers(list, 'all').count).toBe(3);
   });
 });
 

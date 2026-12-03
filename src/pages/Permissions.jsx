@@ -15,6 +15,10 @@ const MODULE_LABELS = {
   categories: 'Categories',
   items: 'Items',
   branches: 'Branches',
+  transfers: 'Send stock between branches',
+  adjustments: 'Stock corrections',
+  stockCounts: 'Stock counts',
+  returns: 'Customer returns',
 };
 const ACTION_LABELS = {
   view: 'View',
@@ -27,6 +31,9 @@ const ACTION_LABELS = {
   dashboard: 'Dashboard',
   profitLoss: 'Profit & loss',
   lowStock: 'Low stock',
+  send: 'Send',
+  receive: 'Receive',
+  approve: 'Approve',
 };
 
 function RoleCard({ role, permissions, catalog, custom, onToggle }) {

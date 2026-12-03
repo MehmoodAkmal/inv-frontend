@@ -22,6 +22,7 @@ import {
   CustomSelect,
   Spinner,
 } from '../components/ui';
+import { lowersBalance, ledgerTypeLabel } from '../utils/ledgerTypes';
 import { useCurrency, getCurrencySymbol } from '../utils/currency';
 import { exportToCsv } from '../utils/exportCsv';
 
@@ -63,8 +64,10 @@ function StatementChartTooltip({ active, payload }) {
         <span className="font-semibold text-neutral-800 dark:text-neutral-200">{data.formattedDate}</span>
         <span
           className={`inline-flex px-1.5 py-0.2 rounded text-[10px] font-bold uppercase ${
-            data.type === 'payment'
+            data.type === 'Payment' || data.type === 'payment'
               ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300'
+              : data.type === ledgerTypeLabel('return')
+                ? 'bg-info/10 text-info'
               : data.type === 'sale'
                 ? 'bg-sky-100 dark:bg-sky-950 text-sky-700 dark:text-sky-300'
                 : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600'
@@ -265,7 +268,7 @@ export default function CustomerStatement() {
         date: entry.createdAt,
         formattedDate: fmtdShort(entry.createdAt),
         fullDate: fmtd(entry.createdAt),
-        type: entry.type === 'payment' ? 'Payment' : 'Sale',
+        type: entry.type === 'payment' ? 'Payment' : entry.type === 'return' ? ledgerTypeLabel('return') : 'Sale',
         amount: entry.amount,
         balanceAfter: entry.balanceAfter,
       });
@@ -305,9 +308,9 @@ export default function CustomerStatement() {
       }
       return [
         r.createdAt ? new Date(r.createdAt).toLocaleString() : '—',
-        r.type ? r.type.toUpperCase() : '—',
+        r.type === 'return' ? ledgerTypeLabel('return') : r.type ? r.type.toUpperCase() : '—',
         ref,
-        `${r.type === 'payment' ? '-' : '+'}${r.amount || 0}`,
+        `${lowersBalance(r.type) ? '-' : '+'}${r.amount || 0}`,
         r.balanceAfter !== undefined ? r.balanceAfter : 0,
         r.note || '—',
       ];
@@ -341,6 +344,9 @@ export default function CustomerStatement() {
       align: 'center',
       render: (val) => {
         const isPayment = val === 'payment';
+        if (val === 'return') {
+          return <Badge variant="warning" label={ledgerTypeLabel('return')} dot />;
+        }
         return (
           <Badge
             variant={isPayment ? 'success' : 'info'}
@@ -382,7 +388,7 @@ export default function CustomerStatement() {
       type: 'currency',
       align: 'right',
       render: (val, row) => {
-        const isPayment = row.type === 'payment';
+        const isPayment = lowersBalance(row.type);
         return (
           <span
             className={`font-mono text-sm font-bold ${

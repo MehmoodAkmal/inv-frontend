@@ -11,6 +11,8 @@ import api from '../services/api';
 import Modal from '../components/ui/Modal';
 import Spinner from '../components/ui/Spinner';
 import SkeletonRow from '../components/ui/SkeletonRow';
+import SaleReturns, { ReturnBadge } from './sales/SaleReturns';
+import ReturnDialog from './sales/ReturnDialog';
 
 // ── Helpers ───────────────────────────────────────────────────────────────
 const fmt = (n) => Number(n ?? 0).toFixed(2);
@@ -418,7 +420,7 @@ function NewSaleForm({
 }
 
 // ── Sale detail modal ─────────────────────────────────────────────────────
-function SaleDetail({ sale, onClose }) {
+function SaleDetail({ sale, onClose, onReturn }) {
   const { fmtCurr, currencySymbol } = useCurrency();
   if (!sale) return null;
   return (
@@ -534,6 +536,8 @@ function SaleDetail({ sale, onClose }) {
         )}
       </div>
 
+      <SaleReturns sale={sale} onReturn={onReturn} />
+
       <div className="flex justify-end pt-2">
         <button className="btn-secondary" onClick={onClose}>
           Close
@@ -574,6 +578,9 @@ export default function Sales() {
   const [detailSale, setDetailSale] = useState(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailOpen, setDetailOpen] = useState(false);
+
+  // Return dialog (the detail modal closes while it is open)
+  const [returnSale, setReturnSale] = useState(null);
 
   // ── Load reference data ─────────────────────────────────────────────────
   useEffect(() => {
@@ -823,7 +830,10 @@ export default function Sales() {
                         {sale.customerId?.name ?? <span className="text-gray-400">—</span>}
                       </td>
                       <td className="px-4 py-3">
-                        <PaymentBadge type={sale.paymentType} />
+                        <span className="inline-flex flex-wrap items-center gap-1">
+                          <PaymentBadge type={sale.paymentType} />
+                          <ReturnBadge sale={sale} />
+                        </span>
                       </td>
                       <td className="px-4 py-3 text-sm font-semibold text-gray-900">
                         {fmtCurr(sale.totalAmount)}
@@ -892,9 +902,28 @@ export default function Sales() {
             <Spinner size="lg" className="text-primary-600" />
           </div>
         ) : (
-          <SaleDetail sale={detailSale} onClose={() => setDetailOpen(false)} />
+          <SaleDetail
+            sale={detailSale}
+            onClose={() => setDetailOpen(false)}
+            onReturn={() => {
+              setReturnSale(detailSale);
+              setDetailOpen(false);
+            }}
+          />
         )}
       </Modal>
+
+      <ReturnDialog
+        sale={returnSale}
+        open={Boolean(returnSale)}
+        onOpenChange={(o) => {
+          if (o) return;
+          const id = returnSale?._id;
+          setReturnSale(null);
+          if (id) openDetail(id);
+        }}
+        onDone={() => fetchSales()}
+      />
     </div>
   );
 }

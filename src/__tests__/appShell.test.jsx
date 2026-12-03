@@ -77,9 +77,9 @@ describe('AppShell (new design)', () => {
     fireEvent.click(within(nav).getByRole('button', { name: 'Settings' }));
     expect(within(nav).getByRole('link', { name: 'Access rights' })).toBeInTheDocument();
 
-    // Picker is hidden until pages read the selection (OWNER_BRANCH_PICKER_ENABLED)
-    expect(screen.queryByRole('combobox', { name: 'Choose branch' })).not.toBeInTheDocument();
-    expect(screen.getByTestId('branch-label')).toHaveTextContent('All branches');
+    // Owners pick "All branches" or one branch in the top bar
+    expect(screen.getByRole('combobox', { name: 'Choose branch' })).toHaveTextContent('All branches');
+    expect(screen.queryByTestId('branch-label')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Switch to Urdu' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /dark mode|light mode/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Your account' })).toBeInTheDocument();
@@ -121,6 +121,6 @@ describe('AppShell (new design)', () => {
     expect(document.documentElement).toHaveAttribute('lang', 'ur');
     expect(window.localStorage.getItem('language')).toBe('ur');
     expect(within(screen.getByRole('navigation', { name: 'مرکزی مینو' })).getByRole('link', { name: 'گاہکوں کا ادھار' })).toBeInTheDocument();
-    expect(screen.getByTestId('branch-label')).toHaveTextContent('تمام برانچیں');
+    expect(screen.getByRole('combobox', { name: 'برانچ منتخب کریں' })).toHaveTextContent('تمام برانچیں');
   });
 });

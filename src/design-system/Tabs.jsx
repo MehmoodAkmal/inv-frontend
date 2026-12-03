@@ -7,7 +7,9 @@ export function TabsList({ className, ...props }) {
   return (
     <RadixTabs.List
       className={cn(
-        'inline-flex max-w-full gap-1 overflow-x-auto border-b border-border',
+        // overflow-x-auto alone also makes the y axis scrollable, and the
+        // triggers' -mb-px then shows a stray vertical scrollbar
+        'inline-flex max-w-full gap-1 overflow-x-auto overflow-y-hidden border-b border-border [scrollbar-width:none]',
         className
       )}
       {...props}

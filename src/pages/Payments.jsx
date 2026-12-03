@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
+import { lowersBalance, ledgerTypeLabel, RETURN_ICON_PATH } from '../utils/ledgerTypes';
 import { useCurrency } from '../utils/currency';
 import {
   recordPayment,
@@ -23,6 +24,13 @@ const fmtd = (d) =>
 
 // ── Entry badge ───────────────────────────────────────────────────────────
 function EntryBadge({ type }) {
+  if (type === 'return') {
+    return (
+      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-info/10 text-info ring-1 ring-info/25">
+        {ledgerTypeLabel('return')}
+      </span>
+    );
+  }
   return type === 'payment' ? (
     <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/50">
       Payment
@@ -302,13 +310,24 @@ function LedgerDrawer({ customerId, customers, onClose }) {
                 <div
                   key={entry._id}
                   className={`flex items-start gap-3 p-3 rounded-xl border
-                    ${entry.type === 'payment' ? 'bg-emerald-50/60 border-emerald-100' : 'bg-brand-50/60 border-brand-100'}`}
+                    ${entry.type === 'payment' ? 'bg-emerald-50/60 border-emerald-100' : entry.type === 'return' ? 'bg-info/5 border-info/20' : 'bg-brand-50/60 border-brand-100'}`}
                 >
                   <div
                     className={`mt-0.5 w-7 h-7 rounded-full flex items-center justify-center shrink-0
-                    ${entry.type === 'payment' ? 'bg-emerald-100' : 'bg-violet-100'}`}
+                    ${entry.type === 'payment' ? 'bg-emerald-100' : entry.type === 'return' ? 'bg-info/10' : 'bg-violet-100'}`}
                   >
-                    {entry.type === 'payment' ? (
+                    {entry.type === 'return' ? (
+                      <svg
+                        className="w-3.5 h-3.5 text-info"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                        strokeWidth={2.5}
+                        aria-hidden="true"
+                      >
+                        <path strokeLinecap="round" strokeLinejoin="round" d={RETURN_ICON_PATH} />
+                      </svg>
+                    ) : entry.type === 'payment' ? (
                       <svg
                         className="w-3.5 h-3.5 text-emerald-600"
                         fill="none"
@@ -341,9 +360,9 @@ function LedgerDrawer({ customerId, customers, onClose }) {
                     </div>
                     <div className="flex items-baseline justify-between mt-1">
                       <span
-                        className={`text-sm font-bold ${entry.type === 'payment' ? 'text-emerald-700' : 'text-brand-700'}`}
+                        className={`text-sm font-bold ${entry.type === 'payment' ? 'text-emerald-700' : entry.type === 'return' ? 'text-info' : 'text-brand-700'}`}
                       >
-                        {entry.type === 'payment' ? '− ' : '+ '}
+                        {lowersBalance(entry.type) ? '− ' : '+ '}
                         {fmtCurr(entry.amount)}
                       </span>
                       <span className="text-xs text-brand-400">

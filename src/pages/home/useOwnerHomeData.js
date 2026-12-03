@@ -4,6 +4,10 @@ import { getDashboardSummary, getProfitLoss, getLowStock, getBranchComparison } 
 import { getOutstandingBalance } from '../../services/paymentService';
 import { getBranches } from '../../services/branchService';
 import { getSales } from '../../services/saleService';
+import { getTransfers } from '../../services/transferService';
+import { getAdjustments } from '../../services/adjustmentService';
+import { getStockCounts } from '../../services/stockCountService';
+import { useBranchSelection } from '../../navigation/branchSelection';
 import { toISODate } from '../../design-system';
 
 /** Month-to-date range, and the same days of the previous month (for "vs last month"). */
@@ -21,6 +25,16 @@ export function monthToDateRanges(now = new Date()) {
 }
 
 const unwrap = (res) => res?.data?.data;
+const idOf = (ref) => String(ref?._id ?? ref ?? '');
+
+/**
+ * Transfers in transit that `branchId` (or any branch, for 'all') still has
+ * to book in: { count, first }.
+ */
+export function incomingTransfers(list = [], branchId = 'all') {
+  const mine = branchId === 'all' ? list : list.filter((tr) => idOf(tr.toBranchId) === branchId);
+  return { count: mine.length, first: mine[0] ?? null };
+}
 
 /**
  * Everything the Owner Home needs, fetched in parallel. Each part loads and
@@ -30,27 +44,47 @@ export function useOwnerHomeData() {
   const { user, permissions } = useAuth();
   const isOwner = user?.role === 'admin';
   const can = (module, action) => isOwner || Boolean(permissions?.[module]?.[action]);
+  const { selectedBranchId, ownBranch } = useBranchSelection();
+  // Owner: the top-bar choice. Others: the server already limits them to their branch.
+  const branchId = isOwner ? selectedBranchId : 'all';
+  const oneBranch = branchId !== 'all';
+  const b = oneBranch ? { branchId } : {};
+  const receivingBranch = isOwner ? branchId : (ownBranch?.id ?? 'all');
   const r = monthToDateRanges();
 
   const queries = useQueries({
     queries: [
-      { queryKey: ['home', 'summary'], queryFn: () => getDashboardSummary().then(unwrap), enabled: can('reports', 'dashboard') },
-      { queryKey: ['home', 'pnl', r.month], queryFn: () => getProfitLoss(r.month).then(unwrap), enabled: can('reports', 'profitLoss') },
-      { queryKey: ['home', 'pnl', r.prevMonth], queryFn: () => getProfitLoss(r.prevMonth).then(unwrap), enabled: can('reports', 'profitLoss') },
-      { queryKey: ['home', 'lowStock'], queryFn: () => getLowStock().then(unwrap), enabled: can('reports', 'lowStock') },
+      { queryKey: ['home', 'summary', branchId], queryFn: () => getDashboardSummary(b).then(unwrap), enabled: can('reports', 'dashboard') },
+      { queryKey: ['home', 'pnl', r.month, branchId], queryFn: () => getProfitLoss({ ...r.month, ...b }).then(unwrap), enabled: can('reports', 'profitLoss') },
+      { queryKey: ['home', 'pnl', r.prevMonth, branchId], queryFn: () => getProfitLoss({ ...r.prevMonth, ...b }).then(unwrap), enabled: can('reports', 'profitLoss') },
+      { queryKey: ['home', 'lowStock', branchId], queryFn: () => getLowStock(b).then(unwrap), enabled: can('reports', 'lowStock') },
       { queryKey: ['home', 'dues'], queryFn: () => getOutstandingBalance({ limit: 5 }).then(unwrap), enabled: can('payments', 'viewLedger') },
       { queryKey: ['home', 'branches'], queryFn: () => getBranches().then(unwrap), enabled: isOwner },
       { queryKey: ['home', 'branchesToday', r.today], queryFn: () => getBranchComparison({ startDate: r.today, endDate: r.today }).then(unwrap), enabled: isOwner },
       { queryKey: ['home', 'branchesMonth', r.month], queryFn: () => getBranchComparison(r.month).then(unwrap), enabled: isOwner },
-      { queryKey: ['home', 'recentSales'], queryFn: () => getSales({ limit: 6 }).then(unwrap), enabled: can('sales', 'view') },
+      { queryKey: ['home', 'recentSales', branchId], queryFn: () => getSales({ limit: 6, ...b }).then(unwrap), enabled: can('sales', 'view') },
+      {
+        queryKey: ['home', 'incoming', receivingBranch],
+        queryFn: () =>
+          getTransfers({ status: 'sent', limit: 100, ...(receivingBranch !== 'all' ? { branchId: receivingBranch } : {}) })
+            .then(unwrap)
+            .then((list) => incomingTransfers(list ?? [], receivingBranch)),
+        enabled: can('transfers', 'receive'),
+      },
+      {
+        queryKey: ['home', 'pendingAdjustments', branchId],
+        queryFn: () => getAdjustments({ status: 'pending', limit: 1, ...b }).then((res) => res?.data?.pagination?.total ?? 0),
+        enabled: isOwner,
+      },
+      {
+        queryKey: ['home', 'pendingCounts', branchId],
+        queryFn: () => getStockCounts({ status: 'submitted', limit: 1, ...b }).then((res) => res?.data?.pagination?.total ?? 0),
+        enabled: isOwner,
+      },
     ],
   });
 
-  const [summary, monthPnl, prevMonthPnl, lowStock, dues, branches, branchesToday, branchesMonth, recentSales] = queries;
-
-  return {
-    isOwner,
-    can,
+  const [
     summary,
     monthPnl,
     prevMonthPnl,
@@ -60,5 +94,27 @@ export function useOwnerHomeData() {
     branchesToday,
     branchesMonth,
     recentSales,
+    incoming,
+    pendingAdjustments,
+    pendingCounts,
+  ] = queries;
+
+  return {
+    isOwner,
+    can,
+    branchId,
+    oneBranch,
+    summary,
+    monthPnl,
+    prevMonthPnl,
+    lowStock,
+    dues,
+    branches,
+    branchesToday,
+    branchesMonth,
+    recentSales,
+    incoming,
+    pendingAdjustments,
+    pendingCounts,
   };
 }

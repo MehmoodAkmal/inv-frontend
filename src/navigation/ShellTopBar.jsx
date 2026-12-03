@@ -8,12 +8,11 @@ import UserMenu from './UserMenu';
 import NavIcon from './navIcons';
 
 /**
- * Pages don't read the top-bar branch choice yet (planned for Phase 3). Until
- * they do, owners see a plain "All branches" label instead of a picker that
- * would appear to do nothing. Flip this to true once pages use
- * useBranchSelection().
+ * Owners choose "All branches" or one branch here. Owner Home and the stock
+ * screens (stock, transfers, adjustments, counts) follow the choice through
+ * useBranchSelection(); other pages keep their own branch filters.
  */
-const OWNER_BRANCH_PICKER_ENABLED = false;
+const OWNER_BRANCH_PICKER_ENABLED = true;
 
 /** Top bar: menu button (mobile), branch, language, theme, account. */
 export default function ShellTopBar({ onMenuClick }) {
@@ -23,11 +22,11 @@ export default function ShellTopBar({ onMenuClick }) {
 
   return (
     <header className="flex h-16 shrink-0 items-center justify-between gap-2 border-b border-border bg-surface-raised px-2 sm:px-4 lg:px-6">
-      <div className="flex min-w-0 items-center gap-2">
+      <div className="flex min-w-0 flex-1 items-center gap-2">
         <Button
           variant="ghost"
           size="icon"
-          className="lg:hidden"
+          className="shrink-0 lg:hidden"
           onClick={onMenuClick}
           aria-label={t('shell.openMenu')}
         >

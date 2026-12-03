@@ -24,6 +24,11 @@ const MyTeam = lazy(() => import('./pages/MyTeam'));
 const Categories = lazy(() => import('./pages/Categories'));
 const ItemsCatalog = lazy(() => import('./pages/ItemsCatalog'));
 const StockInventory = lazy(() => import('./pages/StockInventory'));
+const StockPage = lazy(() => import('./pages/stock/StockPage'));
+const TransfersPage = lazy(() => import('./pages/stock/transfers/TransfersPage'));
+const AdjustmentsPage = lazy(() => import('./pages/stock/adjustments/AdjustmentsPage'));
+const CountsPage = lazy(() => import('./pages/stock/counts/CountsPage'));
+const CountScreen = lazy(() => import('./pages/stock/counts/CountScreen'));
 const PurchaseEntry = lazy(() => import('./pages/PurchaseEntry'));
 const Sales = lazy(() => import('./pages/Sales'));
 const Customers = lazy(() => import('./pages/Customers'));
@@ -64,6 +69,11 @@ function HomePage() {
   return useNewDesign() ? <OwnerHome /> : <Dashboard />;
 }
 
+// New design: one stock table with a column per branch. Old design keeps its page.
+function StockLevelsPage() {
+  return useNewDesign() ? <StockPage /> : <StockInventory />;
+}
+
 function HomeRedirect() {
   const { user } = useAuth();
   if (!user) return <Navigate to="/login" replace />;
@@ -89,6 +99,7 @@ function AppContent() {
       import('./pages/CustomerLedgers');
       import('./pages/Customers');
       import('./pages/StockInventory');
+      import('./pages/stock/StockPage');
       import('./pages/PurchaseEntry');
       import('./pages/ItemsCatalog');
       import('./pages/Categories');
@@ -222,7 +233,7 @@ function AppContent() {
               </Route>
 
               <Route element={<RoleRoute allowedRoles={['admin', 'manager', 'cashier']} />}>
-                <Route path="/stock" element={<StockInventory />} />
+                <Route path="/stock" element={<StockLevelsPage />} />
                 <Route path="/stock-inventory" element={<Navigate to="/stock" replace />} />
                 <Route path="/purchase-entry" element={<PurchaseEntry />} />
                 <Route path="/sales" element={<Sales />} />
@@ -230,6 +241,39 @@ function AppContent() {
                 <Route path="/customer-ledgers" element={<CustomerLedgers />} />
                 <Route path="/customers/:id/ledger" element={<CustomerStatement />} />
                 <Route path="/payments" element={<Payments />} />
+              </Route>
+
+              {/* Stock moves between branches, corrections and counts (Phase 3) */}
+              <Route
+                element={
+                  <RoleRoute
+                    allowedRoles={['admin', 'manager', 'cashier']}
+                    permission={['transfers', 'view']}
+                  />
+                }
+              >
+                <Route path="/stock/transfers" element={<TransfersPage />} />
+              </Route>
+              <Route
+                element={
+                  <RoleRoute
+                    allowedRoles={['admin', 'manager', 'cashier']}
+                    permission={['adjustments', 'view']}
+                  />
+                }
+              >
+                <Route path="/stock/adjustments" element={<AdjustmentsPage />} />
+              </Route>
+              <Route
+                element={
+                  <RoleRoute
+                    allowedRoles={['admin', 'manager', 'cashier']}
+                    permission={['stockCounts', 'view']}
+                  />
+                }
+              >
+                <Route path="/stock/counts" element={<CountsPage />} />
+                <Route path="/stock/counts/:id" element={<CountScreen />} />
               </Route>
 
               <Route element={<RoleRoute allowedRoles={['admin', 'manager', 'cashier', 'superAdmin']} />}>

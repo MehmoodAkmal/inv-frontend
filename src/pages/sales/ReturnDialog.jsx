@@ -1,0 +1,162 @@
+import { useRef, useState } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+import toast from 'react-hot-toast';
+import { Button, Dialog, DialogContent, DialogFooter, Select, cn } from '../../design-system';
+import { useCurrency } from '../../utils/currency';
+import { createSaleReturn } from '../../services/saleService';
+import { errorMessage, newIdempotencyKey, toWholeNumber, unwrap } from '../stock/stockShared';
+import NumberInput from '../stock/parts/NumberInput';
+import TextArea from '../stock/parts/TextArea';
+import { refundFor, returnableItems, settlementFor } from './returnUtils';
+
+// Stored on the return in English (a record), shown translated.
+const REASONS = { damaged: 'Damaged', wrongItem: 'Wrong item', notNeeded: 'Not needed', expired: 'Expired', other: 'Other' };
+
+function ReturnForm({ sale, onDone, onCancel }) {
+  const { t } = useTranslation();
+  const { fmtCurr } = useCurrency();
+  const qc = useQueryClient();
+  const [qty, setQty] = useState({});
+  const [reason, setReason] = useState('');
+  const [note, setNote] = useState('');
+  const [tried, setTried] = useState(false);
+  const keyRef = useRef(null);
+
+  const items = returnableItems(sale);
+  const parsed = Object.fromEntries(Object.entries(qty).map(([k, v]) => [k, toWholeNumber(v) ?? 0]));
+  const overMax = items.filter((i) => (parsed[i.itemId] ?? 0) > i.max);
+  const chosen = items.filter((i) => (parsed[i.itemId] ?? 0) > 0);
+  const money = refundFor(sale, parsed);
+  const settle = settlementFor(sale, money.refund);
+  const customerName = sale.customerId?.name ?? t('returns.theCustomer');
+
+  const mutation = useMutation({
+    mutationFn: ({ body, key }) => createSaleReturn(sale._id, body, key).then(unwrap),
+    onSuccess: (ret) => {
+      keyRef.current = null;
+      toast.success(t('returns.toast.done', { amount: fmtCurr(ret?.totalRefund ?? money.refund, 0) }));
+      qc.invalidateQueries({ queryKey: ['sale', sale._id] });
+      qc.invalidateQueries({ queryKey: ['sales'] });
+      qc.invalidateQueries({ queryKey: ['stock'] });
+      qc.invalidateQueries({ queryKey: ['home'] });
+      onDone(ret);
+    },
+    onError: (e) => toast.error(errorMessage(e, t('returns.toast.failed'))),
+  });
+
+  const edit = (fn) => (...a) => {
+    keyRef.current = null;
+    fn(...a);
+  };
+
+  const submit = (e) => {
+    e.preventDefault();
+    setTried(true);
+    if (!chosen.length || overMax.length) return;
+    if (!keyRef.current) keyRef.current = newIdempotencyKey();
+    mutation.mutate({
+      key: keyRef.current,
+      body: {
+        items: chosen.map((i) => ({ itemId: i.itemId, quantity: parsed[i.itemId] })),
+        ...(reason ? { reason: REASONS[reason] } : {}),
+        ...(note.trim() ? { note: note.trim() } : {}),
+      },
+    });
+  };
+
+  return (
+    <form onSubmit={submit} noValidate className="flex flex-col gap-3">
+      <p className="text-body-sm text-muted">{t('returns.help')}</p>
+      <ul className="flex flex-col gap-2">
+        {items.map((i) => {
+          const over = (parsed[i.itemId] ?? 0) > i.max;
+          return (
+            <li key={i.itemId} className="rounded-md border border-border p-3">
+              <div className="flex items-start justify-between gap-2">
+                <p className="text-body-sm font-semibold text-fg">{i.itemName}</p>
+                <p className="money shrink-0 text-caption text-muted">{fmtCurr(i.price, 0)}</p>
+              </div>
+              <p className="text-caption text-muted">
+                {t('returns.soldReturned', { sold: i.sold, returned: i.returned })}
+              </p>
+              {i.max > 0 ? (
+                <NumberInput
+                  className="mt-2"
+                  label={t('returns.quantity', { max: i.max })}
+                  value={qty[i.itemId] ?? ''}
+                  onChange={edit((v) => setQty((q) => ({ ...q, [i.itemId]: v })))}
+                  max={i.max}
+                  error={over ? t('returns.tooMany', { max: i.max }) : undefined}
+                />
+              ) : (
+                <p className="mt-1 text-caption font-medium text-muted">{t('returns.allBack')}</p>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {tried && !chosen.length && (
+        <p className="text-caption font-medium text-danger" role="alert">{t('returns.pickSomething')}</p>
+      )}
+
+      <Select
+        label={t('returns.reason')}
+        value={reason}
+        onValueChange={edit(setReason)}
+        placeholder={t('returns.chooseReason')}
+        options={Object.keys(REASONS).map((k) => ({ value: k, label: t(`returns.reasons.${k}`) }))}
+      />
+      <TextArea label={t('returns.note')} value={note} onChange={edit((e) => setNote(e.target.value))} maxLength={500} />
+
+      <div className="rounded-md bg-primary/10 p-3 text-body-sm" aria-live="polite">
+        <div className="flex items-center justify-between gap-2">
+          <span className="font-semibold text-fg">{t('returns.refund')}</span>
+          <span className="money text-title-sm font-bold text-fg">{fmtCurr(money.refund)}</span>
+        </div>
+        {money.discountShare > 0 && (
+          <p className="text-caption text-muted">
+            {t('returns.discountShare', { gross: fmtCurr(money.gross), discount: fmtCurr(money.discountShare) })}
+          </p>
+        )}
+        {money.refund > 0 && (
+          <p className={cn('mt-1 text-body-sm', settle.kind === 'credit' ? 'text-info' : 'text-fg')}>
+            {settle.kind === 'credit'
+              ? t('returns.lowersBalance', { name: customerName, amount: fmtCurr(money.refund) })
+              : t('returns.giveCash', { amount: fmtCurr(money.refund) })}
+          </p>
+        )}
+      </div>
+
+      <DialogFooter>
+        <Button variant="secondary" onClick={onCancel}>
+          {t('stock.actions.goBack')}
+        </Button>
+        <Button type="submit" loading={mutation.isPending} disabled={Boolean(overMax.length)}>
+          {t('returns.confirm')}
+        </Button>
+      </DialogFooter>
+    </form>
+  );
+}
+
+/** A customer brings goods back: choose how many of each and see the refund. */
+export default function ReturnDialog({ sale, open, onOpenChange, onDone }) {
+  const { t } = useTranslation();
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent title={t('returns.title')}>
+        {open && sale && (
+          <ReturnForm
+            sale={sale}
+            onCancel={() => onOpenChange(false)}
+            onDone={(ret) => {
+              onDone?.(ret);
+              onOpenChange(false);
+            }}
+          />
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}

@@ -28,10 +28,61 @@ function Row({ tone, title, detail, actionLabel, to }) {
  * The owner's to-do list for today, most urgent first. Only things that need a
  * decision appear here; when nothing does, it says so plainly.
  */
-export default function AttentionList({ lowStock, dues, summary, branchesToday, isOwner, loading }) {
+export default function AttentionList({
+  lowStock,
+  dues,
+  summary,
+  branchesToday,
+  incoming,
+  pendingAdjustments,
+  pendingCounts,
+  isOwner,
+  loading,
+}) {
   const { t } = useTranslation();
   const { fmtCurr } = useCurrency();
   const rows = [];
+
+  // Stock sent by another branch that still has to be booked in
+  if (incoming?.count > 0) {
+    const first = incoming.first;
+    rows.push({
+      key: 'incoming',
+      tone: 'info',
+      title: t('home.attention.incoming', { count: incoming.count }),
+      detail: first
+        ? t('home.attention.incomingDetail', {
+            number: first.transferNumber,
+            from: first.fromBranchId?.name ?? '',
+            to: first.toBranchId?.name ?? '',
+          })
+        : null,
+      actionLabel: t('home.attention.receive'),
+      to: '/stock/transfers',
+    });
+  }
+
+  // Owner approvals
+  if (isOwner && pendingAdjustments > 0) {
+    rows.push({
+      key: 'adjustments',
+      tone: 'warning',
+      title: t('home.attention.adjustments', { count: pendingAdjustments }),
+      detail: t('home.attention.adjustmentsDetail'),
+      actionLabel: t('home.attention.review'),
+      to: '/stock/adjustments?status=pending',
+    });
+  }
+  if (isOwner && pendingCounts > 0) {
+    rows.push({
+      key: 'counts',
+      tone: 'warning',
+      title: t('home.attention.counts', { count: pendingCounts }),
+      detail: t('home.attention.countsDetail'),
+      actionLabel: t('home.attention.review'),
+      to: '/stock/counts?status=submitted',
+    });
+  }
 
   const lowItems = Array.isArray(lowStock) ? lowStock : [];
   const lowCount = summary?.lowStockItemCount ?? lowItems.length;

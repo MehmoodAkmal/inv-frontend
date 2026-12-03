@@ -95,6 +95,29 @@ export const NAV_SECTIONS = [
         icon: 'levels',
         roles: ALL_STAFF,
         permission: ['stock', 'view'],
+        // /stock/transfers etc. have their own items
+        end: true,
+      },
+      {
+        to: '/stock/transfers',
+        labelKey: 'nav.items.transfers',
+        icon: 'transfer',
+        roles: ALL_STAFF,
+        permission: ['transfers', 'view'],
+      },
+      {
+        to: '/stock/adjustments',
+        labelKey: 'nav.items.adjustments',
+        icon: 'adjust',
+        roles: ALL_STAFF,
+        permission: ['adjustments', 'view'],
+      },
+      {
+        to: '/stock/counts',
+        labelKey: 'nav.items.stockCounts',
+        icon: 'count',
+        roles: ALL_STAFF,
+        permission: ['stockCounts', 'view'],
       },
       {
         to: '/purchase-entry',

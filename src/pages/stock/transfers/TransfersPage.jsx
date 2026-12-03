@@ -1,0 +1,127 @@
+import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+import toast from 'react-hot-toast';
+import { Button, PageHeader, Tabs, TabsContent, TabsList, TabsTrigger } from '../../../design-system';
+import { cancelTransfer } from '../../../services/transferService';
+import { errorMessage, unwrap, useStockAccess } from '../stockShared';
+import { transferRights } from './transferUtils';
+import TransferList from './TransferList';
+import TransferDetailDrawer from './TransferDetailDrawer';
+import NewTransferDrawer from './NewTransferDrawer';
+import ReceiveDialog from './ReceiveDialog';
+import ConfirmDialog from '../parts/ConfirmDialog';
+import StockSubnav from '../parts/StockSubnav';
+
+const TABS = ['sent', 'received', 'cancelled', 'all'];
+
+/** Stock moving between branches: in transit, received, cancelled. */
+export default function TransfersPage() {
+  const { t } = useTranslation();
+  const qc = useQueryClient();
+  const { isOwner, can, branchId, branches, ownBranch } = useStockAccess();
+  const [params, setParams] = useSearchParams();
+  const [tab, setTab] = useState('sent');
+  const [page, setPage] = useState(1);
+  const [openId, setOpenId] = useState(null);
+  const [receiving, setReceiving] = useState(null);
+  const [cancelling, setCancelling] = useState(null);
+  const newOpen = params.get('new') === '1';
+  const setNewOpen = (o) =>
+    setParams(
+      (p) => {
+        if (o) p.set('new', '1');
+        else p.delete('new');
+        return p;
+      },
+      { replace: true }
+    );
+
+  const canSend = can('transfers', 'send');
+  const showValue = isOwner || can('stock', 'addPurchase');
+  const rightsFor = (tr) => transferRights(tr, { isOwner, can, ownBranchId: ownBranch?.id });
+
+  const cancel = useMutation({
+    mutationFn: ({ id, reason }) => cancelTransfer(id, reason ? { reason } : {}).then(unwrap),
+    onSuccess: (tr) => {
+      toast.success(t('transfers.toast.cancelled', { number: tr?.transferNumber ?? '' }));
+      qc.invalidateQueries({ queryKey: ['stock'] });
+      qc.invalidateQueries({ queryKey: ['transfers'] });
+      qc.invalidateQueries({ queryKey: ['transfer'] });
+      qc.invalidateQueries({ queryKey: ['home'] });
+      setCancelling(null);
+    },
+    onError: (err) => toast.error(errorMessage(err, t('transfers.toast.cancelFailed'))),
+  });
+
+  return (
+    <div className="mx-auto max-w-[1280px]">
+      <StockSubnav />
+      <PageHeader
+        title={t('transfers.title')}
+        description={t('transfers.description')}
+        actions={canSend && <Button onClick={() => setNewOpen(true)}>{t('transfers.actions.new')}</Button>}
+      />
+      <Tabs
+        value={tab}
+        onValueChange={(v) => {
+          setTab(v);
+          setPage(1);
+        }}
+      >
+        <TabsList aria-label={t('transfers.tabs.label')}>
+          {TABS.map((s) => (
+            <TabsTrigger key={s} value={s}>
+              {t(`transfers.tabs.${s}`)}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+        {TABS.map((s) => (
+          <TabsContent key={s} value={s}>
+            <TransferList
+              status={s}
+              branchId={branchId}
+              page={page}
+              onPage={setPage}
+              branches={branches}
+              showValue={showValue}
+              rightsFor={rightsFor}
+              onOpen={setOpenId}
+              onReceive={setReceiving}
+              onNew={canSend && s !== 'cancelled' ? () => setNewOpen(true) : undefined}
+            />
+          </TabsContent>
+        ))}
+      </Tabs>
+
+      <TransferDetailDrawer
+        transferId={openId}
+        branches={branches}
+        showValue={showValue}
+        rightsFor={rightsFor}
+        onOpenChange={(o) => !o && setOpenId(null)}
+        onReceive={(tr) => {
+          setOpenId(null);
+          setReceiving(tr);
+        }}
+        onCancel={(tr) => {
+          setOpenId(null);
+          setCancelling(tr);
+        }}
+      />
+      <ReceiveDialog transfer={receiving} open={Boolean(receiving)} onOpenChange={(o) => !o && setReceiving(null)} />
+      <ConfirmDialog
+        open={Boolean(cancelling)}
+        onOpenChange={(o) => !o && setCancelling(null)}
+        title={t('transfers.cancel.title', { number: cancelling?.transferNumber ?? '' })}
+        description={t('transfers.cancel.description')}
+        reasonLabel={t('transfers.cancel.reason')}
+        confirmLabel={t('transfers.cancel.confirm')}
+        loading={cancel.isPending}
+        onConfirm={(reason) => cancel.mutate({ id: cancelling._id, reason })}
+      />
+      {canSend && <NewTransferDrawer open={newOpen} onOpenChange={setNewOpen} />}
+    </div>
+  );
+}
