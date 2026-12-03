@@ -149,11 +149,6 @@ export default function AppUsers() {
     }
   }, [isAdmin, fetchStaffData, fetchBranchesData]);
 
-  // Non-admins redirected to dashboard
-  if (!isAdmin) {
-    return <Navigate to="/dashboard" replace />;
-  }
-
   // Metrics
   const metrics = useMemo(() => {
     const total = staffList.length;
@@ -186,6 +181,11 @@ export default function AppUsers() {
       return true;
     });
   }, [staffList, searchQuery, branchFilter, roleFilter, statusFilter]);
+
+  // Non-admins redirected to dashboard
+  if (!isAdmin) {
+    return <Navigate to="/dashboard" replace />;
+  }
 
   // Create Staff
   const handleCreateStaff = async (e) => {

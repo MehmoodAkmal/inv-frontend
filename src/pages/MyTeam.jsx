@@ -132,10 +132,6 @@ export default function MyTeam() {
     }
   }, [isAdmin, fetchEmployeesData, fetchBranchesData]);
 
-  if (!isAdmin) {
-    return <Navigate to="/dashboard" replace />;
-  }
-
   // Metrics
   const metrics = useMemo(() => {
     const total = employeeList.length;
@@ -173,6 +169,10 @@ export default function MyTeam() {
       return true;
     });
   }, [employeeList, searchQuery, branchFilter, statusFilter]);
+
+  if (!isAdmin) {
+    return <Navigate to="/dashboard" replace />;
+  }
 
   // Create Employee
   const handleCreateEmployee = async (e) => {

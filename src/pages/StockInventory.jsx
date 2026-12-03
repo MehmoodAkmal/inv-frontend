@@ -88,6 +88,9 @@ export default function StockInventory() {
   const [categories, setCategories] = useState([]);
   const [stockList, setStockList] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [page, setPage] = useState(1);
+  const [pagination, setPagination] = useState(null);
+  const [summary, setSummary] = useState(null);
 
   // Filters
   const [selectedBranch, setSelectedBranch] = useState('');
@@ -152,16 +155,22 @@ export default function StockInventory() {
   const fetchStockData = useCallback(async () => {
     setLoading(true);
     try {
-      const params = {};
+      const params = { page, limit: 20 };
       if (isAdmin) {
         if (selectedBranch) params.branchId = selectedBranch;
       } else if (userBranchId) {
         params.branchId = userBranchId;
       }
+      if (selectedCategory) params.categoryId = selectedCategory;
+      if (searchQuery.trim()) params.search = searchQuery.trim();
 
       const res = await getStock(params);
       if (res.data?.success) {
         setStockList(res.data.data || []);
+        setPagination(res.data.pagination || null);
+        if (res.data.summary) {
+          setSummary(res.data.summary);
+        }
       }
     } catch (err) {
       console.error('getStock error:', err);
@@ -169,7 +178,7 @@ export default function StockInventory() {
     } finally {
       setLoading(false);
     }
-  }, [isAdmin, selectedBranch, userBranchId]);
+  }, [isAdmin, selectedBranch, userBranchId, selectedCategory, searchQuery, page]);
 
   useEffect(() => {
     fetchStockData();
@@ -236,6 +245,15 @@ export default function StockInventory() {
 
   // ── 4. StatCards Calculations ─────────────────────────────────────────────
   const statMetrics = useMemo(() => {
+    if (summary) {
+      return {
+        totalSKUs: summary.totalSKUs ?? 0,
+        totalStockValue: summary.totalStockValue ?? 0,
+        criticalCount: summary.criticalCount ?? 0,
+        lowCount: summary.lowCount ?? 0,
+        healthyCount: summary.healthyCount ?? 0,
+      };
+    }
     const totalSKUs = processedStock.length;
     let totalStockValue = 0;
     let criticalCount = 0;
@@ -256,36 +274,19 @@ export default function StockInventory() {
       lowCount,
       healthyCount,
     };
-  }, [processedStock]);
+  }, [summary, processedStock]);
 
   // ── 5. Filtered Table Rows ────────────────────────────────────────────────
   const filteredRows = useMemo(() => {
     let rows = processedStock;
-
-    // Filter by category
-    if (selectedCategory) {
-      rows = rows.filter((r) => String(r.categoryId) === String(selectedCategory));
-    }
 
     // Filter by stock status
     if (statusFilter !== 'all') {
       rows = rows.filter((r) => r.status === statusFilter);
     }
 
-    // Filter by search query
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase();
-      rows = rows.filter(
-        (r) =>
-          r.itemName.toLowerCase().includes(q) ||
-          r.sku.toLowerCase().includes(q) ||
-          r.categoryName.toLowerCase().includes(q) ||
-          r.branchName.toLowerCase().includes(q)
-      );
-    }
-
     return rows;
-  }, [processedStock, selectedCategory, statusFilter, searchQuery]);
+  }, [processedStock, statusFilter]);
 
   // ── 6. Open Purchase Entry Modal Handlers ─────────────────────────────────
   const handleOpenAddStock = (itemRow = null) => {
@@ -582,7 +583,10 @@ export default function StockInventory() {
                 {isAdmin ? (
                   <CustomSelect
                     value={selectedBranch}
-                    onChange={(e) => setSelectedBranch(e.target.value)}
+                    onChange={(e) => {
+                      setSelectedBranch(e.target.value);
+                      setPage(1);
+                    }}
                     className="text-xs py-1.5 bg-neutral-50 dark:bg-neutral-800/80 border border-neutral-200 dark:border-neutral-700 rounded-md"
                   >
                     <option value="">All Branches</option>
@@ -613,7 +617,10 @@ export default function StockInventory() {
                 </label>
                 <CustomSelect
                   value={selectedCategory}
-                  onChange={(e) => setSelectedCategory(e.target.value)}
+                  onChange={(e) => {
+                    setSelectedCategory(e.target.value);
+                    setPage(1);
+                  }}
                   className="text-xs py-1.5 bg-neutral-50 dark:bg-neutral-800/80 border border-neutral-200 dark:border-neutral-700 rounded-md"
                 >
                   <option value="">All Categories</option>
@@ -634,7 +641,10 @@ export default function StockInventory() {
                 </label>
                 <CustomSelect
                   value={statusFilter}
-                  onChange={(e) => setStatusFilter(e.target.value)}
+                  onChange={(e) => {
+                    setStatusFilter(e.target.value);
+                    setPage(1);
+                  }}
                   className="text-xs py-1.5 bg-neutral-50 dark:bg-neutral-800/80 border border-neutral-200 dark:border-neutral-700 rounded-md"
                 >
                   <option value="all">All Statuses</option>
@@ -653,7 +663,10 @@ export default function StockInventory() {
                   type="text"
                   placeholder="Item name, SKU, branch…"
                   value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onChange={(e) => {
+                    setSearchQuery(e.target.value);
+                    setPage(1);
+                  }}
                   className="w-full text-xs py-1.5 px-2.5 rounded-md bg-neutral-50 dark:bg-neutral-800/80 border border-neutral-200 dark:border-neutral-700 text-neutral-800 dark:text-neutral-200 focus:outline-none focus:ring-1 focus:ring-brand-accent placeholder-neutral-400"
                 />
               </div>
@@ -667,6 +680,7 @@ export default function StockInventory() {
                     setSelectedCategory('');
                     setStatusFilter('all');
                     setSearchQuery('');
+                    setPage(1);
                   }}
                   className="px-3 py-1.5 rounded-md text-xs font-medium text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
                 >
@@ -676,7 +690,8 @@ export default function StockInventory() {
             </div>
 
             <div className="text-xs text-neutral-400 font-mono self-center">
-              {filteredRows.length} {filteredRows.length === 1 ? 'item' : 'items'}
+              {pagination?.total ?? filteredRows.length}{' '}
+              {(pagination?.total ?? filteredRows.length) === 1 ? 'item' : 'items'}
             </div>
           </div>
         </div>
@@ -687,6 +702,8 @@ export default function StockInventory() {
           columns={columns}
           data={filteredRows}
           loading={loading}
+          pagination={pagination}
+          onPageChange={setPage}
           rowClassName={(row) =>
             row.isLowOrCritical
               ? 'border-l-4 border-danger-500 bg-rose-50/20 dark:bg-rose-950/10'

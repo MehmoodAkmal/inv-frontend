@@ -16,14 +16,11 @@ import Signup from './pages/Signup';
 
 const Dashboard = lazy(() => import('./pages/Dashboard'));
 const Branches = lazy(() => import('./pages/Branches'));
-const Staff = lazy(() => import('./pages/Staff'));
 const AppUsersStaff = lazy(() => import('./pages/AppUsersStaff'));
 const AppUsers = lazy(() => import('./pages/AppUsers'));
 const MyTeam = lazy(() => import('./pages/MyTeam'));
 const Categories = lazy(() => import('./pages/Categories'));
-const Items = lazy(() => import('./pages/Items'));
 const ItemsCatalog = lazy(() => import('./pages/ItemsCatalog'));
-const Stock = lazy(() => import('./pages/Stock'));
 const StockInventory = lazy(() => import('./pages/StockInventory'));
 const PurchaseEntry = lazy(() => import('./pages/PurchaseEntry'));
 const Sales = lazy(() => import('./pages/Sales'));
@@ -31,13 +28,10 @@ const Customers = lazy(() => import('./pages/Customers'));
 const CustomerLedgers = lazy(() => import('./pages/CustomerLedgers'));
 const CustomerStatement = lazy(() => import('./pages/CustomerStatement'));
 const Payments = lazy(() => import('./pages/Payments'));
-const Employees = lazy(() => import('./pages/Employees'));
-const Salary = lazy(() => import('./pages/Salary'));
 const SalaryPayroll = lazy(() => import('./pages/SalaryPayroll'));
 const Expenses = lazy(() => import('./pages/Expenses'));
 const Reports = lazy(() => import('./pages/Reports'));
 const PlatformDashboard = lazy(() => import('./pages/superadmin/PlatformDashboard'));
-const SuperAdminDashboard = lazy(() => import('./pages/superadmin/PlatformDashboard'));
 const SuperAdminUsers = lazy(() => import('./pages/SuperAdminUsers'));
 const Permissions = lazy(() => import('./pages/Permissions'));
 const BranchComparison = lazy(() => import('./pages/BranchComparison'));
@@ -119,17 +113,17 @@ function AppContent() {
             {/* Cashier Station / MinimalLayout Routes (Counter Ergonomics) */}
             <Route element={<RoleRoute allowedRoles={['cashier', 'admin', 'manager']} />}>
               <Route path="/pos" element={<CashierPOS />} />
-              <Route path="/cashier-pos" element={<CashierPOS />} />
+              <Route path="/cashier-pos" element={<Navigate to="/pos" replace />} />
               <Route path="/pos/sales" element={<CashierSalesHistory />} />
-              <Route path="/pos/history" element={<CashierSalesHistory />} />
+              <Route path="/pos/history" element={<Navigate to="/pos/sales" replace />} />
               <Route path="/pos/stock" element={<CashierStockLookup />} />
-              <Route path="/pos/lookup" element={<CashierStockLookup />} />
+              <Route path="/pos/lookup" element={<Navigate to="/pos/stock" replace />} />
             </Route>
 
             {/* SuperAdmin Platform Management Section */}
             <Route element={<RoleRoute allowedRoles={['superAdmin']} />}>
               <Route path="/superadmin" element={<PlatformDashboard view="overview" />} />
-              <Route path="/superadmin/dashboard" element={<PlatformDashboard view="overview" />} />
+              <Route path="/superadmin/dashboard" element={<Navigate to="/superadmin" replace />} />
               <Route path="/superadmin/organizations" element={<PlatformDashboard view="organizations" />} />
               <Route path="/superadmin/signup-trends" element={<PlatformDashboard view="trends" />} />
               <Route path="/superadmin/activity" element={<PlatformDashboard view="activity" />} />
@@ -146,14 +140,14 @@ function AppContent() {
               <Route element={<RoleRoute allowedRoles={['admin']} />}>
                 <Route path="/branches" element={<Branches />} />
                 <Route path="/staff" element={<AppUsersStaff />} />
-                <Route path="/app-users-staff" element={<AppUsersStaff />} />
+                <Route path="/app-users-staff" element={<Navigate to="/staff" replace />} />
                 <Route path="/app-users" element={<AppUsers />} />
                 <Route path="/my-team" element={<MyTeam />} />
                 <Route path="/permissions" element={<Permissions />} />
                 <Route path="/employees" element={<AppUsersStaff />} />
                 <Route path="/branch-comparison" element={<BranchComparison />} />
                 <Route path="/admin/reports" element={<ExecutiveReports />} />
-                <Route path="/executive-reports" element={<ExecutiveReports />} />
+                <Route path="/executive-reports" element={<Navigate to="/admin/reports" replace />} />
               </Route>
 
               <Route element={<RoleRoute allowedRoles={['admin', 'manager']} />}>
@@ -180,7 +174,7 @@ function AppContent() {
                   }
                 >
                   <Route path="/items" element={<ItemsCatalog />} />
-                  <Route path="/items-catalog" element={<ItemsCatalog />} />
+                  <Route path="/items-catalog" element={<Navigate to="/items" replace />} />
                 </Route>
                 <Route
                   element={
@@ -201,7 +195,7 @@ function AppContent() {
                   }
                 >
                   <Route path="/salary" element={<SalaryPayroll />} />
-                  <Route path="/salary-payroll" element={<SalaryPayroll />} />
+                  <Route path="/salary-payroll" element={<Navigate to="/salary" replace />} />
                 </Route>
                 <Route
                   element={
@@ -217,7 +211,7 @@ function AppContent() {
 
               <Route element={<RoleRoute allowedRoles={['admin', 'manager', 'cashier']} />}>
                 <Route path="/stock" element={<StockInventory />} />
-                <Route path="/stock-inventory" element={<StockInventory />} />
+                <Route path="/stock-inventory" element={<Navigate to="/stock" replace />} />
                 <Route path="/purchase-entry" element={<PurchaseEntry />} />
                 <Route path="/sales" element={<Sales />} />
                 <Route path="/customers" element={<Customers />} />
@@ -228,12 +222,12 @@ function AppContent() {
 
               <Route element={<RoleRoute allowedRoles={['admin', 'manager', 'cashier', 'superAdmin']} />}>
                 <Route path="/account-settings" element={<AccountSettings />} />
-                <Route path="/settings" element={<AccountSettings />} />
+                <Route path="/settings" element={<Navigate to="/account-settings" replace />} />
               </Route>
             </Route>
           </Route>
 
-          <Route path="/landing" element={<LandingPage />} />
+          <Route path="/landing" element={<Navigate to="/" replace />} />
           <Route path="/" element={<LandingPage />} />
           <Route path="*" element={<HomeRedirect />} />
         </Routes>

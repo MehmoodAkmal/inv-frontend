@@ -1,5 +1,4 @@
 import { forwardRef, useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
 
 export const SharedModal = forwardRef(
   ({ isOpen, onClose, title, children, size = "md", overlayClassName, contentClassName, ...rest }, ref) => {
@@ -10,8 +9,6 @@ export const SharedModal = forwardRef(
     }, [isOpen]);
 
     if (!mounted) return null;
-
-    const navigate = useNavigate();
 
     const handleClose = (e) => {
       e.stopPropagation();
@@ -51,7 +48,7 @@ export const SharedModal = forwardRef(
             </svg>
           </button>
         </div>
-        <div className="p-6 {contentClassName || ""}">
+        <div className={`p-6 ${contentClassName || ""}`}>
           {children}
         </div>
       </div>

@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react';
+import Pagination from './Pagination';
 
 export default function DataTable({
   columns = [],
@@ -10,6 +11,8 @@ export default function DataTable({
   className = '',
   tableClassName = '',
   rowClassName,
+  pagination,
+  onPageChange,
 }) {
   const [sortKey, setSortKey] = useState(null);
   const [sortDir, setSortDir] = useState('asc');
@@ -139,6 +142,9 @@ export default function DataTable({
           </tbody>
         </table>
       </div>
+      {pagination && onPageChange && (
+        <Pagination pagination={pagination} onPageChange={onPageChange} />
+      )}
     </div>
   );
 }

@@ -1,6 +1,3 @@
-import { forwardRef } from "react";
-import { useState } from "react";
-
 export const SharedSelect = ({
   label,
   options,
@@ -54,14 +51,14 @@ export const SharedSelect = ({
           <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-5.3-5.3a.75.75 0 01-1.06.02l-3.13 3.13a.75.75 0 11-1.06.02l5.3-5.3a.75.75 0 011.06.02l-3.13 3.13a.75.75 0 11-1.06.02l5.3-5.3a.75.75 0 011.06.02z" />
         </svg>
       </div>
-    </div>
 
-    {/* Error */}
-    {error && (
-      <p className="text-xs text-amber-600 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
-        {error}
-      </p>
-    )}
+      {/* Error */}
+      {error && (
+        <p className="text-xs text-amber-600 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+          {error}
+        </p>
+      )}
+    </div>
   );
 };
 SharedSelect.displayName = "SharedSelect";

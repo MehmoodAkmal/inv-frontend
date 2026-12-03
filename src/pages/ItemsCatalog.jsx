@@ -22,6 +22,7 @@ import {
   Input,
   SkeletonRow,
   SkeletonCard,
+  Pagination,
 } from '../components/ui';
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
@@ -121,11 +122,18 @@ export default function ItemsCatalog() {
   const [items, setItems] = useState([]);
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [page, setPage] = useState(1);
+  const [pagination, setPagination] = useState(null);
 
   // Filters & Views
   const [selectedCategory, setSelectedCategory] = useState('all'); // 'all' | categoryId
   const [viewMode, setViewMode] = useState('grid'); // 'grid' | 'table'
   const [searchQuery, setSearchQuery] = useState('');
+
+  // Reset to page 1 on filter change
+  useEffect(() => {
+    setPage(1);
+  }, [selectedCategory, searchQuery]);
 
   // Add Item Modal
   const [addModalOpen, setAddModalOpen] = useState(false);
@@ -165,7 +173,7 @@ export default function ItemsCatalog() {
   const fetchItemsData = useCallback(async () => {
     setLoading(true);
     try {
-      const params = { includeInactive: false };
+      const params = { includeInactive: false, page, limit: 20 };
       if (selectedCategory !== 'all') {
         params.categoryId = selectedCategory;
       }
@@ -176,6 +184,7 @@ export default function ItemsCatalog() {
       const res = await getItems(params);
       if (res.data?.success) {
         setItems(res.data.data || []);
+        setPagination(res.data.pagination || null);
       }
     } catch (err) {
       console.error('getItems error:', err);
@@ -183,7 +192,7 @@ export default function ItemsCatalog() {
     } finally {
       setLoading(false);
     }
-  }, [selectedCategory, searchQuery]);
+  }, [selectedCategory, searchQuery, page]);
 
   useEffect(() => {
     fetchCategoriesData();
@@ -894,7 +903,8 @@ export default function ItemsCatalog() {
           </div>
         ) : viewMode === 'grid' ? (
           /* ── Grid View (Cards) ── */
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+          <>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
             {filteredItems.map((item) => {
               const margin = calcMargin(item.costPrice, item.sellingPrice);
               const catName =
@@ -1011,6 +1021,12 @@ export default function ItemsCatalog() {
               );
             })}
           </div>
+          {pagination && pagination.totalPages > 1 && (
+            <div className="mt-4 rounded-card border border-neutral-200 dark:border-neutral-800 overflow-hidden">
+              <Pagination pagination={pagination} onPageChange={setPage} />
+            </div>
+          )}
+        </>
         ) : (
           /* ── Table View ── */
           <DataTable
@@ -1018,6 +1034,8 @@ export default function ItemsCatalog() {
             data={filteredItems}
             loading={loading}
             emptyMessage="No items match your filter criteria"
+            pagination={pagination}
+            onPageChange={setPage}
           />
         )}
 

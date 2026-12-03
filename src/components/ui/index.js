@@ -21,3 +21,4 @@ export { default as MinimalLayout } from './MinimalLayout';
 export { default as SkeletonRow } from './SkeletonRow';
 export { default as SkeletonCard } from './SkeletonCard';
 export { default as InfoTooltip } from './InfoTooltip';
+export { default as Pagination } from './Pagination';

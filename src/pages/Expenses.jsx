@@ -157,6 +157,8 @@ export default function Expenses() {
   const [expenses, setExpenses] = useState([]);
   const [branches, setBranches] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [page, setPage] = useState(1);
+  const [pagination, setPagination] = useState(null);
 
   // Month-over-month stat calculations
   const [thisMonthTotal, setThisMonthTotal] = useState(0);
@@ -168,6 +170,11 @@ export default function Expenses() {
   const [filterEndDate, setFilterEndDate] = useState('');
   const [filterBranch, setFilterBranch] = useState('');
   const [filterCategory, setFilterCategory] = useState('');
+
+  // Reset to page 1 on filter changes
+  useEffect(() => {
+    setPage(1);
+  }, [filterStartDate, filterEndDate, filterBranch, filterCategory]);
 
   // Chart View Toggle ('bar' | 'donut')
   const [chartView, setChartView] = useState('bar');
@@ -251,7 +258,7 @@ export default function Expenses() {
   const fetchExpensesList = useCallback(async () => {
     setLoading(true);
     try {
-      const params = { limit: 200 };
+      const params = { page, limit: 20 };
       if (isAdmin && filterBranch) params.branchId = filterBranch;
       if (filterCategory) params.category = filterCategory;
       if (filterStartDate) params.startDate = filterStartDate;
@@ -260,6 +267,7 @@ export default function Expenses() {
       const res = await getExpenses(params);
       if (res.data?.success) {
         setExpenses(res.data.data || []);
+        setPagination(res.data.pagination || null);
       }
     } catch (err) {
       console.error('fetchExpenses error:', err);
@@ -267,7 +275,7 @@ export default function Expenses() {
     } finally {
       setLoading(false);
     }
-  }, [isAdmin, filterBranch, filterCategory, filterStartDate, filterEndDate]);
+  }, [isAdmin, filterBranch, filterCategory, filterStartDate, filterEndDate, page]);
 
   useEffect(() => {
     fetchExpensesList();
@@ -940,6 +948,8 @@ export default function Expenses() {
           loading={loading}
           emptyMessage="No operating expenses recorded"
           emptySubMessage="Click '+ Add Expense' above to log a new expenditure entry."
+          pagination={pagination}
+          onPageChange={setPage}
         />
 
         {/* ── Add Expense Modal ───────────────────────────────────────── */}

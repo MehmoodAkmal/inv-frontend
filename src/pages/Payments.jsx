@@ -14,6 +14,7 @@ import { getCustomers } from '../services/customerService';
 import { getBranches } from '../services/branchService';
 import Modal from '../components/ui/Modal';
 import Spinner from '../components/ui/Spinner';
+import Pagination from '../components/ui/Pagination';
 
 const fmt = (n) =>
   Number(n ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -30,35 +31,6 @@ function EntryBadge({ type }) {
     <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-violet-50 text-violet-700 ring-1 ring-violet-200/50">
       Sale
     </span>
-  );
-}
-
-// ── Pagination ────────────────────────────────────────────────────────────
-function Pagination({ pagination, onPageChange }) {
-  if (!pagination || pagination.totalPages <= 1) return null;
-  const { page, totalPages, total } = pagination;
-  return (
-    <div className="flex items-center justify-between px-5 py-3 border-t border-brand-100 text-xs text-brand-500">
-      <span>
-        Page {page} of {totalPages} · {total} entries
-      </span>
-      <div className="flex gap-2">
-        <button
-          className="btn-secondary py-1 px-3 text-xs"
-          disabled={page <= 1}
-          onClick={() => onPageChange(page - 1)}
-        >
-          Prev
-        </button>
-        <button
-          className="btn-secondary py-1 px-3 text-xs"
-          disabled={page >= totalPages}
-          onClick={() => onPageChange(page + 1)}
-        >
-          Next
-        </button>
-      </div>
-    </div>
   );
 }
 
@@ -414,6 +386,9 @@ export default function Payments() {
   const [outLoading, setOutLoading] = useState(true);
   const [filterBranch, setFilterBranch] = useState('');
   const [searchCustomer, setSearchCustomer] = useState('');
+  const [page, setPage] = useState(1);
+  const [pagination, setPagination] = useState(null);
+  const [summary, setSummary] = useState(null);
 
   // Record payment modal
   const [payOpen, setPayOpen] = useState(false);
@@ -436,16 +411,21 @@ export default function Payments() {
   const fetchOutstanding = useCallback(async () => {
     setOutLoading(true);
     try {
-      const params = {};
+      const params = { page, limit: 20 };
       if (isAdmin && filterBranch) params.branchId = filterBranch;
+      if (searchCustomer.trim()) params.search = searchCustomer.trim();
       const { data } = await getOutstandingBalance(params);
-      setOutstanding(data.data);
+      setOutstanding(data.data || []);
+      setPagination(data.pagination || null);
+      if (data.summary) {
+        setSummary(data.summary);
+      }
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to load outstanding balances');
     } finally {
       setOutLoading(false);
     }
-  }, [isAdmin, filterBranch]);
+  }, [isAdmin, filterBranch, searchCustomer, page]);
 
   useEffect(() => {
     fetchOutstanding();
@@ -475,17 +455,9 @@ export default function Payments() {
     setPayOpen(true);
   };
 
-  const totalOutstanding = outstanding.reduce((s, c) => s + c.currentBalance, 0);
-
-  const filteredOutstanding = useMemo(() => {
-    if (!searchCustomer.trim()) return outstanding;
-    const q = searchCustomer.toLowerCase().trim();
-    return outstanding.filter(
-      (c) =>
-        c.name?.toLowerCase().includes(q) ||
-        c.phone?.toLowerCase().includes(q)
-    );
-  }, [outstanding, searchCustomer]);
+  const totalOutstanding =
+    summary?.totalOutstanding ?? outstanding.reduce((s, c) => s + (c.currentBalance || 0), 0);
+  const customerCount = summary?.customerCount ?? pagination?.total ?? outstanding.length;
 
   return (
     <div className="space-y-6">
@@ -518,7 +490,7 @@ export default function Payments() {
       </div>
 
       {/* ── Summary banner ────────────────────────────────────────────── */}
-      {!outLoading && outstanding.length > 0 && (
+      {!outLoading && (outstanding.length > 0 || customerCount > 0) && (
         <div className="card p-4 flex flex-wrap items-center gap-6">
           <div className="flex items-center gap-3">
             <div className="p-2.5 rounded-xl bg-amber-50">
@@ -551,7 +523,7 @@ export default function Payments() {
               Customers with Balance
             </p>
             <p className="text-2xl font-extrabold text-brand-900 tracking-tight">
-              {outstanding.length}
+              {customerCount}
             </p>
           </div>
         </div>
@@ -567,7 +539,10 @@ export default function Payments() {
               type="text"
               placeholder="Search by customer or phone…"
               value={searchCustomer}
-              onChange={(e) => setSearchCustomer(e.target.value)}
+              onChange={(e) => {
+                setSearchCustomer(e.target.value);
+                setPage(1);
+              }}
               className="input-field w-full text-sm py-2 pl-9"
             />
             <svg
@@ -587,7 +562,10 @@ export default function Payments() {
             <label className="label text-xs">Branch</label>
             <CustomSelect
               value={filterBranch}
-              onChange={(e) => setFilterBranch(e.target.value)}
+              onChange={(e) => {
+                setFilterBranch(e.target.value);
+                setPage(1);
+              }}
               className="input-field w-auto text-sm py-2"
             >
               <option value="">All branches</option>
@@ -613,7 +591,7 @@ export default function Payments() {
           <div className="flex justify-center py-10">
             <Spinner size="lg" className="text-primary-500" />
           </div>
-        ) : filteredOutstanding.length === 0 ? (
+        ) : outstanding.length === 0 ? (
           <div className="empty-state">
             <svg className="empty-state-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path
@@ -645,7 +623,7 @@ export default function Payments() {
                 </tr>
               </thead>
               <tbody className="bg-white divide-y divide-brand-50">
-                {filteredOutstanding.map((c) => {
+                {outstanding.map((c) => {
                   const pct =
                     totalOutstanding > 0 ? (c.currentBalance / totalOutstanding) * 100 : 0;
                   return (
@@ -700,6 +678,7 @@ export default function Payments() {
             </table>
           </div>
         )}
+        <Pagination pagination={pagination} onPageChange={setPage} />
       </div>
 
       {/* ── Record Payment modal ─────────────────────────────────────── */}

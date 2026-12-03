@@ -73,12 +73,11 @@ function ActivityTooltip({ active, payload, label }) {
   return null;
 }
 
-export default function PlatformDashboard({ initialTab = 'overview', view }) {
+export default function PlatformDashboard(props) {
   const { user } = useAuth();
-  const location = useLocation();
-  const navigate = useNavigate();
 
-  // Route-level security check
+  // Route-level security check. It lives in this small wrapper so that the
+  // dashboard's own hooks below always run in the same order (React requires it).
   if (!user) {
     return <Navigate to="/login" replace />;
   }
@@ -86,6 +85,13 @@ export default function PlatformDashboard({ initialTab = 'overview', view }) {
     const fallback = user.role === 'cashier' ? '/pos' : '/dashboard';
     return <Navigate to={fallback} replace />;
   }
+
+  return <PlatformDashboardContent {...props} />;
+}
+
+function PlatformDashboardContent({ initialTab = 'overview', view }) {
+  const location = useLocation();
+  const navigate = useNavigate();
 
   // Determine active view: 'overview' | 'organizations' | 'trends' | 'activity'
   const activeView = useMemo(() => {

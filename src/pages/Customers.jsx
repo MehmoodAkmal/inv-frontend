@@ -17,6 +17,7 @@ import { recordPayment, getCustomerLedger } from '../services/paymentService';
 import Modal from '../components/ui/Modal';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 import Spinner from '../components/ui/Spinner';
+import Pagination from '../components/ui/Pagination';
 
 // ── Helpers ───────────────────────────────────────────────────────────────
 const fmt = (n) =>
@@ -527,6 +528,13 @@ export default function Customers() {
   const [search, setSearch] = useState('');
   const [filterBranch, setFilterBranch] = useState('');
   const [includeInactive, setIncludeInactive] = useState(false);
+  const [page, setPage] = useState(1);
+  const [pagination, setPagination] = useState(null);
+
+  // Reset to page 1 on filter changes
+  useEffect(() => {
+    setPage(1);
+  }, [search, filterBranch, includeInactive]);
 
   // Drawer
   const [selectedCustomer, setSelectedCustomer] = useState(null);
@@ -562,18 +570,19 @@ export default function Customers() {
   const fetchCustomers = useCallback(async () => {
     setLoading(true);
     try {
-      const params = {};
+      const params = { page, limit: 20 };
       if (isAdmin && filterBranch) params.branchId = filterBranch;
       if (search) params.search = search;
       if (includeInactive) params.includeInactive = true;
       const { data } = await getCustomers(params);
       setCustomers(data.data);
+      setPagination(data.pagination || null);
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to load customers');
     } finally {
       setLoading(false);
     }
-  }, [isAdmin, filterBranch, search, includeInactive]);
+  }, [isAdmin, filterBranch, search, includeInactive, page]);
 
   useEffect(() => {
     fetchCustomers();
@@ -842,6 +851,9 @@ export default function Customers() {
               </tbody>
             </table>
           </div>
+        )}
+        {pagination && pagination.totalPages > 1 && (
+          <Pagination pagination={pagination} onPageChange={setPage} />
         )}
       </div>
 
