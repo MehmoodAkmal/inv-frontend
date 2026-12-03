@@ -10,6 +10,12 @@ export const getBranches = (params = {}) => api.get('/branches', { params });
  * GET /api/v1/branches/:id
  * @param {string} id
  */
+/**
+ * GET /api/v1/branches/directory — active branch names for any staff member
+ * (managers/cashiers who can't list branches in full).
+ */
+export const getBranchDirectory = () => api.get('/branches/directory');
+
 export const getBranchById = (id) => api.get(`/branches/${id}`);
 
 export const createBranch = (data) => api.post('/branches', data);

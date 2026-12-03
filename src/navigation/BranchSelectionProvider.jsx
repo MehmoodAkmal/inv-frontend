@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { getBranchById, getBranches } from '../services/branchService';
+import { getBranchById, getBranchDirectory, getBranches } from '../services/branchService';
 import {
   BranchSelectionContext,
   ownBranchOf,
@@ -20,9 +20,11 @@ export default function BranchSelectionProvider({ children }) {
   const [selected, setSelected] = useState(readStoredBranch);
 
   useEffect(() => {
-    if (!canListBranches) return undefined;
     let alive = true;
-    getBranches({ includeInactive: true })
+    // Full list when allowed; otherwise just the active branch names (enough
+    // for branch colours and the transfer form's destination).
+    const load = canListBranches ? getBranches({ includeInactive: true }) : getBranchDirectory();
+    load
       .then((res) => {
         if (alive) setBranches(Array.isArray(res?.data?.data) ? res.data.data : []);
       })

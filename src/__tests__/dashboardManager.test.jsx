@@ -34,6 +34,7 @@ vi.mock('../context/AuthContext', () => ({
 
 // Mock Branch Service
 vi.mock('../services/branchService', () => ({
+  getBranchDirectory: vi.fn(() => Promise.resolve({ data: { data: [] } })),
   getBranches: vi.fn(() =>
     Promise.resolve({
       data: {

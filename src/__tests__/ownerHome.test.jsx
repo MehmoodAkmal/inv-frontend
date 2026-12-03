@@ -57,6 +57,7 @@ vi.mock('../services/paymentService', () => ({
   getOutstandingBalance: vi.fn(() => ok([{ _id: 'c1', name: 'Tariq Farms', currentBalance: 30000 }])),
 }));
 vi.mock('../services/branchService', () => ({
+  getBranchDirectory: vi.fn(() => Promise.resolve({ data: { data: [] } })),
   getBranches: vi.fn(() =>
     ok([
       { _id: 'b1', name: 'Lahore', isActive: true, createdAt: '2024-01-01' },
