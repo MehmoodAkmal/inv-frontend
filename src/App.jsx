@@ -10,11 +10,13 @@ import RoleRoute from './components/layout/RoleRoute';
 import DashboardLayout from './components/layout/DashboardLayout';
 import SuperAdminLayout from './components/layout/SuperAdminLayout';
 import ErrorBoundary from './components/ui/ErrorBoundary';
+import { useNewDesign } from './navigation/designPreference';
 
 import Login from './pages/Login';
 import Signup from './pages/Signup';
 
 const Dashboard = lazy(() => import('./pages/Dashboard'));
+const OwnerHome = lazy(() => import('./pages/home/OwnerHome'));
 const Branches = lazy(() => import('./pages/Branches'));
 const AppUsersStaff = lazy(() => import('./pages/AppUsersStaff'));
 const AppUsers = lazy(() => import('./pages/AppUsers'));
@@ -56,6 +58,11 @@ const queryClient = new QueryClient({
     },
   },
 });
+
+// New design: Owner Home. "Use old design" keeps the previous dashboard.
+function HomePage() {
+  return useNewDesign() ? <OwnerHome /> : <Dashboard />;
+}
 
 function HomeRedirect() {
   const { user } = useAuth();
@@ -140,7 +147,7 @@ function AppContent() {
 
             {/* General Dashboard Layout for Admin / Manager */}
             <Route element={<DashboardLayout />}>
-              <Route path="/dashboard" element={<Dashboard />} />
+              <Route path="/dashboard" element={<HomePage />} />
 
               <Route element={<RoleRoute allowedRoles={['admin']} />}>
                 <Route path="/branches" element={<Branches />} />

@@ -87,5 +87,81 @@
     "noChange": "No change",
     "up": "Up",
     "down": "Down"
+  },
+  "home": {
+    "greeting": {
+      "morning": "Good morning, {{name}}",
+      "afternoon": "Good afternoon, {{name}}",
+      "evening": "Good evening, {{name}}"
+    },
+    "actions": {
+      "newSale": "New sale",
+      "stockIn": "Stock in"
+    },
+    "till": {
+      "title": "Today's till",
+      "vsYesterday": "{{value}}% vs yesterday",
+      "noCompare": "No sales yesterday to compare",
+      "cash": "Cash",
+      "credit": "On credit",
+      "sales": "Sales",
+      "splitLabel": "Cash {{cash}}%, on credit {{credit}}%"
+    },
+    "attention": {
+      "title": "Needs your attention",
+      "lowStock_one": "{{count}} item is running low",
+      "lowStock_other": "{{count}} items are running low",
+      "lowStockDetail": "Lowest: {{name}}, {{qty}} left at {{branch}}",
+      "reorder": "Reorder",
+      "owed": "Customers owe you {{amount}}",
+      "owedDetail": "Most: {{name}}, {{amount}}",
+      "collect": "Collect",
+      "noSales_one": "{{count}} branch has no sale yet today",
+      "noSales_other": "{{count}} branches have no sale yet today",
+      "view": "View",
+      "allClear": "All clear",
+      "allClearDetail": "Nothing needs you right now."
+    },
+    "branches": {
+      "title": "Branches today",
+      "compare": "Compare branches",
+      "share": "{{value}}% of today",
+      "todaySales_one": "{{count}} sale today",
+      "todaySales_other": "{{count}} sales today",
+      "month": "This month",
+      "netProfit": "Net profit"
+    },
+    "month": {
+      "title": "This month so far",
+      "vsLast": "vs same days last month",
+      "sales": "Sales",
+      "cost": "Cost of goods sold",
+      "grossProfit": "Gross profit",
+      "expenses": "Expenses and salaries",
+      "netProfit": "Net profit",
+      "noAccess": "You don't have access to profit figures."
+    },
+    "week": {
+      "title": "Last 7 days",
+      "today": "Today",
+      "chartLabel": "Sales for each of the last 7 days"
+    },
+    "recent": {
+      "title": "Latest sales",
+      "all": "All sales",
+      "empty": "No sales yet",
+      "makeFirst": "Make your first sale",
+      "sale": "Sale",
+      "more_one": "+{{count}} more",
+      "more_other": "+{{count}} more",
+      "ago": {
+        "min_one": "{{count}} min ago",
+        "min_other": "{{count}} min ago",
+        "hour_one": "{{count}} hour ago",
+        "hour_other": "{{count}} hours ago",
+        "day_one": "{{count}} day ago",
+        "day_other": "{{count}} days ago"
+      }
+    }
   }
 }

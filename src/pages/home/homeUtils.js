@@ -1,0 +1,23 @@
+/** Percent change from `previous` to `current`; null when there is nothing to compare with. */
+export function percentChange(current, previous) {
+  const prev = Number(previous) || 0;
+  if (prev <= 0) return null;
+  return ((Number(current) || 0) - prev) / prev * 100;
+}
+
+/** "Good morning" / "Good afternoon" / "Good evening" key for the hour. */
+export function greetingKey(date = new Date()) {
+  const h = date.getHours();
+  if (h < 12) return 'home.greeting.morning';
+  if (h < 17) return 'home.greeting.afternoon';
+  return 'home.greeting.evening';
+}
+
+/** Short relative time: "5 min", "3 h", "2 d". Returns { value, unit } for i18n. */
+export function timeAgo(iso, now = new Date()) {
+  const mins = Math.max(0, Math.round((now - new Date(iso)) / 60000));
+  if (mins < 60) return { value: mins, unit: 'min' };
+  const hours = Math.round(mins / 60);
+  if (hours < 24) return { value: hours, unit: 'hour' };
+  return { value: Math.round(hours / 24), unit: 'day' };
+}

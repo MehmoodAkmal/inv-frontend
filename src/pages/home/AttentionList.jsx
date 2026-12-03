@@ -1,0 +1,114 @@
+import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import { Card, Skeleton, cn, buttonVariants } from '../../design-system';
+import { useCurrency } from '../../utils/currency';
+
+const TONES = {
+  danger: 'bg-danger',
+  warning: 'bg-warning',
+  info: 'bg-info',
+};
+
+function Row({ tone, title, detail, actionLabel, to }) {
+  return (
+    <li className="flex items-center gap-3 px-4 py-3">
+      <span aria-hidden="true" className={cn('h-2.5 w-2.5 shrink-0 rounded-full', TONES[tone])} />
+      <div className="min-w-0 flex-1">
+        <p className="text-body-sm font-semibold text-fg">{title}</p>
+        {detail && <p className="truncate text-caption text-muted">{detail}</p>}
+      </div>
+      <Link to={to} className={buttonVariants({ variant: 'secondary', size: 'sm' })}>
+        {actionLabel}
+      </Link>
+    </li>
+  );
+}
+
+/**
+ * The owner's to-do list for today, most urgent first. Only things that need a
+ * decision appear here; when nothing does, it says so plainly.
+ */
+export default function AttentionList({ lowStock, dues, summary, branchesToday, isOwner, loading }) {
+  const { t } = useTranslation();
+  const { fmtCurr } = useCurrency();
+  const rows = [];
+
+  const lowItems = Array.isArray(lowStock) ? lowStock : [];
+  const lowCount = summary?.lowStockItemCount ?? lowItems.length;
+  if (lowCount > 0) {
+    const worst = [...lowItems].sort((a, b) => (a.currentQuantity ?? 0) - (b.currentQuantity ?? 0))[0];
+    rows.push({
+      key: 'low',
+      tone: worst && worst.currentQuantity <= 0 ? 'danger' : 'warning',
+      title: t('home.attention.lowStock', { count: lowCount }),
+      detail: worst
+        ? t('home.attention.lowStockDetail', {
+            name: worst.itemName,
+            qty: worst.currentQuantity,
+            branch: worst.branchName ?? '',
+          })
+        : null,
+      actionLabel: t('home.attention.reorder'),
+      to: '/stock',
+    });
+  }
+
+  const owed = Number(summary?.outstandingCreditTotal) || 0;
+  const dueList = Array.isArray(dues) ? dues : [];
+  if (owed > 0) {
+    const top = dueList[0];
+    rows.push({
+      key: 'dues',
+      tone: 'info',
+      title: t('home.attention.owed', { amount: fmtCurr(owed, 0) }),
+      detail: top ? t('home.attention.owedDetail', { name: top.name, amount: fmtCurr(top.currentBalance, 0) }) : null,
+      actionLabel: t('home.attention.collect'),
+      to: '/customer-ledgers',
+    });
+  }
+
+  const todayRows = branchesToday?.branches ?? [];
+  if (isOwner && todayRows.length > 1) {
+    const quiet = todayRows.filter((b) => !b.saleCount);
+    if (quiet.length > 0 && quiet.length < todayRows.length) {
+      rows.push({
+        key: 'quiet',
+        tone: 'warning',
+        title: t('home.attention.noSales', { count: quiet.length }),
+        detail: quiet.map((b) => b.branchName).join(', '),
+        actionLabel: t('home.attention.view'),
+        to: '/branch-comparison',
+      });
+    }
+  }
+
+  return (
+    <Card className="flex flex-col">
+      <div className="flex items-center justify-between border-b border-border px-4 py-3">
+        <h2 className="text-body font-semibold text-fg">{t('home.attention.title')}</h2>
+        {!loading && rows.length > 0 && (
+          <span className="rounded-full bg-primary px-2 py-0.5 text-caption font-bold text-primary-foreground">
+            {rows.length}
+          </span>
+        )}
+      </div>
+      {loading ? (
+        <div className="space-y-3 p-4">
+          <Skeleton className="h-10 w-full" />
+          <Skeleton className="h-10 w-full" />
+        </div>
+      ) : rows.length === 0 ? (
+        <div className="flex flex-1 flex-col items-center justify-center gap-1 p-6 text-center">
+          <p className="text-body-sm font-semibold text-fg">{t('home.attention.allClear')}</p>
+          <p className="text-caption text-muted">{t('home.attention.allClearDetail')}</p>
+        </div>
+      ) : (
+        <ul className="divide-y divide-border">
+          {rows.map(({ key, ...row }) => (
+            <Row key={key} {...row} />
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}

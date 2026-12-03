@@ -87,5 +87,81 @@
     "noChange": "کوئی تبدیلی نہیں",
     "up": "اضافہ",
     "down": "کمی"
+  },
+  "home": {
+    "greeting": {
+      "morning": "صبح بخیر، {{name}}",
+      "afternoon": "سلام، {{name}}",
+      "evening": "شام بخیر، {{name}}"
+    },
+    "actions": {
+      "newSale": "نئی سیل",
+      "stockIn": "اسٹاک وصول کریں"
+    },
+    "till": {
+      "title": "آج کا گلہ",
+      "vsYesterday": "کل کے مقابلے میں {{value}}٪",
+      "noCompare": "کل کوئی سیل نہیں ہوئی",
+      "cash": "نقد",
+      "credit": "ادھار",
+      "sales": "سیلز",
+      "splitLabel": "نقد {{cash}}٪، ادھار {{credit}}٪"
+    },
+    "attention": {
+      "title": "آپ کی توجہ چاہیے",
+      "lowStock_one": "{{count}} چیز کم رہ گئی ہے",
+      "lowStock_other": "{{count}} چیزیں کم رہ گئی ہیں",
+      "lowStockDetail": "سب سے کم: {{name}}، {{branch}} میں {{qty}} باقی",
+      "reorder": "دوبارہ منگوائیں",
+      "owed": "گاہکوں پر آپ کے {{amount}} واجب ہیں",
+      "owedDetail": "سب سے زیادہ: {{name}}، {{amount}}",
+      "collect": "وصول کریں",
+      "noSales_one": "{{count}} برانچ میں آج ابھی کوئی سیل نہیں",
+      "noSales_other": "{{count}} برانچوں میں آج ابھی کوئی سیل نہیں",
+      "view": "دیکھیں",
+      "allClear": "سب ٹھیک ہے",
+      "allClearDetail": "ابھی کسی چیز پر آپ کی ضرورت نہیں۔"
+    },
+    "branches": {
+      "title": "آج برانچیں",
+      "compare": "برانچوں کا موازنہ",
+      "share": "آج کا {{value}}٪",
+      "todaySales_one": "آج {{count}} سیل",
+      "todaySales_other": "آج {{count}} سیلز",
+      "month": "اس مہینے",
+      "netProfit": "خالص منافع"
+    },
+    "month": {
+      "title": "اس مہینے اب تک",
+      "vsLast": "پچھلے مہینے کے انہی دنوں سے",
+      "sales": "سیلز",
+      "cost": "بکے مال کی لاگت",
+      "grossProfit": "مجموعی منافع",
+      "expenses": "اخراجات اور تنخواہیں",
+      "netProfit": "خالص منافع",
+      "noAccess": "آپ کو منافع کے اعداد دیکھنے کی اجازت نہیں۔"
+    },
+    "week": {
+      "title": "پچھلے 7 دن",
+      "today": "آج",
+      "chartLabel": "پچھلے 7 دنوں کی روزانہ سیلز"
+    },
+    "recent": {
+      "title": "تازہ سیلز",
+      "all": "تمام سیلز",
+      "empty": "ابھی کوئی سیل نہیں",
+      "makeFirst": "پہلی سیل کریں",
+      "sale": "سیل",
+      "more_one": "+{{count}} مزید",
+      "more_other": "+{{count}} مزید",
+      "ago": {
+        "min_one": "{{count}} منٹ پہلے",
+        "min_other": "{{count}} منٹ پہلے",
+        "hour_one": "{{count}} گھنٹہ پہلے",
+        "hour_other": "{{count}} گھنٹے پہلے",
+        "day_one": "{{count}} دن پہلے",
+        "day_other": "{{count}} دن پہلے"
+      }
+    }
   }
 }

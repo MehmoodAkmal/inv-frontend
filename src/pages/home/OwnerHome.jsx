@@ -1,0 +1,97 @@
+import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import { useAuth } from '../../context/AuthContext';
+import { buttonVariants, formatPeriod, getPeriod } from '../../design-system';
+import OnboardingChecklist from '../../components/ui/OnboardingChecklist';
+import { useOwnerHomeData } from './useOwnerHomeData';
+import { greetingKey } from './homeUtils';
+import TillCard from './TillCard';
+import AttentionList from './AttentionList';
+import BranchStrip from './BranchStrip';
+import MonthLedger from './MonthLedger';
+import WeekBars from './WeekBars';
+import RecentSales from './RecentSales';
+
+/**
+ * Owner Home (new design). Reads top to bottom the way an owner thinks:
+ * how is today going → what needs me → how is each branch doing → how is the
+ * month going → what just happened.
+ */
+export default function OwnerHome() {
+  const { t, i18n } = useTranslation();
+  const { user } = useAuth();
+  const d = useOwnerHomeData();
+  const now = new Date();
+  const dateLabel = new Intl.DateTimeFormat(i18n.language === 'ur' ? 'ur-PK' : 'en-GB', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  }).format(now);
+  const quarterLabel = formatPeriod(getPeriod('quarter', now), t, i18n.language);
+
+  return (
+    <div className="mx-auto max-w-[1280px] space-y-6">
+      {/* Greeting and the two things owners do most */}
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="text-body-sm text-muted">
+            {dateLabel} <span aria-hidden="true">·</span> {quarterLabel}
+          </p>
+          <h1 className="mt-1 text-title font-bold text-fg sm:text-display">
+            {t(greetingKey(now), { name: user?.firstName ?? '' })}
+          </h1>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {(d.isOwner || d.can('stock', 'addPurchase')) && (
+            <Link to="/purchase-entry" className={buttonVariants({ variant: 'secondary' })}>
+              {t('home.actions.stockIn')}
+            </Link>
+          )}
+          {d.can('sales', 'create') && (
+            <Link to="/pos" className={buttonVariants({ variant: 'primary' })}>
+              {t('home.actions.newSale')}
+            </Link>
+          )}
+        </div>
+      </header>
+
+      {/* Setup steps only for a business that hasn't sold anything yet */}
+      {d.isOwner && d.recentSales.isSuccess && (d.recentSales.data ?? []).length === 0 && <OnboardingChecklist />}
+
+      {/* Today: the till and the to-do list */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <TillCard summary={d.summary.data} loading={d.summary.isLoading} />
+        <AttentionList
+          lowStock={d.lowStock.data}
+          dues={d.dues.data}
+          summary={d.summary.data}
+          branchesToday={d.branchesToday.data}
+          isOwner={d.isOwner}
+          loading={d.summary.isLoading}
+        />
+      </div>
+
+      {d.isOwner && (
+        <BranchStrip
+          branches={d.branches.data}
+          todayRows={d.branchesToday.data?.branches}
+          monthRows={d.branchesMonth.data?.branches}
+          loading={d.branches.isLoading || d.branchesToday.isLoading}
+        />
+      )}
+
+      {/* The month and the week */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <MonthLedger
+          pnl={d.monthPnl.data}
+          prev={d.prevMonthPnl.data}
+          loading={d.monthPnl.isLoading}
+          unavailable={!d.can('reports', 'profitLoss') || d.monthPnl.isError}
+        />
+        <WeekBars trend={d.summary.data?.trend7Days} loading={d.summary.isLoading} />
+      </div>
+
+      <RecentSales sales={d.recentSales.data} branches={d.branches.data} loading={d.recentSales.isLoading} />
+    </div>
+  );
+}
