@@ -1,0 +1,59 @@
+import Field from './Field';
+import { controlClasses } from './controlClasses';
+import { cn } from './cn';
+import { useCurrency } from '../utils/currency';
+import { sanitizeMoney } from './money';
+
+/**
+ * Money amount input. Shows the organisation's currency symbol (from the
+ * signed-in user's currency settings). `value` is a string; `onChange(value)`
+ * receives the cleaned string, e.g. "1250.5".
+ */
+export default function MoneyInput({
+  label,
+  hint,
+  error,
+  required,
+  id,
+  value,
+  onChange,
+  currencySymbol,
+  className,
+  ...props
+}) {
+  const { symbol: orgSymbol } = useCurrency();
+  const symbol = currencySymbol ?? orgSymbol;
+
+  return (
+    <Field
+      label={label}
+      hint={hint}
+      error={error}
+      required={required}
+      id={id}
+      className={className}
+    >
+      {(fieldProps) => (
+        <div className="relative" dir="ltr">
+          <span
+            className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-body-sm font-medium text-muted"
+            aria-hidden="true"
+          >
+            {symbol}
+          </span>
+          <input
+            type="text"
+            inputMode="decimal"
+            autoComplete="off"
+            className={cn(controlClasses, 'money text-right')}
+            style={{ paddingLeft: `calc(${symbol.length}ch + 1.5rem)` }}
+            value={value ?? ''}
+            onChange={(e) => onChange?.(sanitizeMoney(e.target.value))}
+            {...fieldProps}
+            {...props}
+          />
+        </div>
+      )}
+    </Field>
+  );
+}

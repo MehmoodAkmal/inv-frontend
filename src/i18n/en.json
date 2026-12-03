@@ -1,0 +1,91 @@
+{
+  "app": {
+    "name": "Inventory POS",
+    "skipToContent": "Skip to main content",
+    "loading": "Loading…"
+  },
+  "nav": {
+    "main": "Main menu",
+    "sections": {
+      "home": "Home",
+      "sell": "Sell",
+      "stock": "Stock",
+      "money": "Money",
+      "reports": "Reports",
+      "settings": "Settings"
+    },
+    "items": {
+      "home": "Home",
+      "pos": "Counter (POS)",
+      "sales": "Sales",
+      "customers": "Customers",
+      "receivePayment": "Receive payment",
+      "customerDues": "Customer dues",
+      "products": "Products",
+      "categories": "Categories",
+      "stockLevels": "Stock levels",
+      "stockIn": "Stock in",
+      "expenses": "Expenses",
+      "salaries": "Salaries",
+      "employees": "Employees",
+      "businessSummary": "Business summary",
+      "branchResults": "Branch results",
+      "profitLoss": "Profit and loss",
+      "allReports": "All reports",
+      "branches": "Branches",
+      "team": "Team",
+      "accessRights": "Access rights",
+      "account": "Account"
+    }
+  },
+  "shell": {
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "branch": "Branch",
+    "allBranches": "All branches",
+    "chooseBranch": "Choose branch",
+    "yourBranch": "Your branch",
+    "language": "Language",
+    "switchLanguage": "اردو",
+    "switchLanguageLabel": "Switch to Urdu",
+    "darkMode": "Switch to dark mode",
+    "lightMode": "Switch to light mode",
+    "userMenu": "Your account",
+    "accountSettings": "Account settings",
+    "openCounter": "Open counter (POS)",
+    "useOldDesign": "Use old design",
+    "useNewDesign": "Use new design",
+    "signOut": "Sign out",
+    "signedOut": "Signed out"
+  },
+  "roles": {
+    "admin": "Owner",
+    "manager": "Branch manager",
+    "cashier": "Cashier",
+    "superAdmin": "Platform admin"
+  },
+  "period": {
+    "label": "Period",
+    "today": "Today",
+    "week": "This week",
+    "month": "Month",
+    "quarter": "Quarter",
+    "year": "Year",
+    "custom": "Custom",
+    "from": "From",
+    "to": "To",
+    "previous": "Previous period",
+    "next": "Next period",
+    "quarterLabel": "Q{{quarter}} · FY {{fy}}",
+    "yearLabel": "FY {{fy}}"
+  },
+  "common": {
+    "search": "Search",
+    "clear": "Clear",
+    "close": "Close",
+    "vsPrevious": "vs previous period",
+    "noChange": "No change",
+    "up": "Up",
+    "down": "Down"
+  }
+}

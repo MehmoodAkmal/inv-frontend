@@ -1,0 +1,127 @@
+/*
+ * Design tokens (Phase 2).
+ * Colours are stored as space-separated RGB channels so Tailwind can apply
+ * opacity, e.g. `bg-primary/10`. Use them through the semantic Tailwind names
+ * (bg-surface, bg-surface-raised, border-border, text-fg, text-muted, bg-primary,
+ * text-primary-foreground, bg-success, bg-warning, bg-danger, bg-info, bg-branch-1 ...).
+ *
+ * `.ds-light` forces light values inside a dark page (used by the dev gallery).
+ *
+ * Contrast: every text colour below reaches at least 4.5:1 on its intended background.
+ */
+
+:root,
+.ds-light {
+  /* Surfaces */
+  --surface: 248 250 252; /* page background */
+  --surface-raised: 255 255 255; /* cards, menus, dialogs */
+  --border: 226 232 240;
+
+  /* Text */
+  --text: 15 23 42;
+  --text-muted: 71 85 105;
+
+  /* Actions and status */
+  --primary: 4 120 87;
+  --primary-foreground: 255 255 255;
+  --success: 21 128 61;
+  --warning: 180 83 9;
+  --danger: 220 38 38;
+  --danger-foreground: 255 255 255;
+  --info: 37 99 235;
+  --ring: 4 120 87;
+
+  /* Branch colours — Okabe-Ito based, colour-blind safe, same in light and dark */
+  --branch-1: 0 114 178; /* blue */
+  --branch-2: 230 159 0; /* orange */
+  --branch-3: 0 158 115; /* bluish green */
+  --branch-4: 204 121 167; /* reddish purple */
+  --branch-5: 86 180 233; /* sky blue */
+  --branch-6: 213 94 0; /* vermillion */
+  --branch-7: 240 228 66; /* yellow */
+  --branch-8: 153 153 153; /* grey */
+
+  /* Radius: 6 / 8 / 12 (Tailwind rounded-md / rounded-lg / rounded-xl) */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+
+  /* Spacing base unit (Tailwind spacing is 4px based: p-1 = 4px) */
+  --space: 4px;
+
+  /* Minimum touch target */
+  --touch: 44px;
+
+  --font-urdu: 'Noto Nastaliq Urdu', serif;
+}
+
+.dark {
+  --surface: 3 7 18;
+  --surface-raised: 17 24 39;
+  --border: 51 65 85;
+
+  --text: 243 244 246;
+  --text-muted: 156 163 175;
+
+  --primary: 52 211 153;
+  --primary-foreground: 2 44 34;
+  --success: 74 222 128;
+  --warning: 251 191 36;
+  --danger: 248 113 113;
+  --danger-foreground: 69 10 10;
+  --info: 96 165 250;
+  --ring: 52 211 153;
+}
+
+/* Money and other numbers that line up in columns */
+.money {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Urdu: Latin text keeps Inter, Urdu glyphs fall back to Noto Nastaliq Urdu,
+   which needs extra line height */
+html[lang='ur'] body {
+  line-height: 1.9;
+}
+
+/* Motion for overlays (disabled for people who prefer reduced motion) */
+@keyframes ds-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes ds-pop-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -48%) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+@keyframes ds-slide-from-left {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+@keyframes ds-slide-from-right {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ds-motion {
+    animation: none !important;
+  }
+}

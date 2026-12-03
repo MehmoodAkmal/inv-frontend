@@ -42,6 +42,10 @@ const CashierStockLookup = lazy(() => import('./pages/CashierStockLookup'));
 const ExecutiveReports = lazy(() => import('./pages/ExecutiveReports'));
 const AccountSettings = lazy(() => import('./pages/AccountSettings'));
 const LandingPage = lazy(() => import('./pages/LandingPage'));
+// Design-system gallery: only registered in development builds.
+const ComponentGallery = import.meta.env.DEV
+  ? lazy(() => import('./pages/dev/ComponentGallery'))
+  : null;
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -108,6 +112,7 @@ function AppContent() {
         <Routes>
           <Route path="/login" element={<Login />} />
           <Route path="/signup" element={<Signup />} />
+          {ComponentGallery && <Route path="/dev/components" element={<ComponentGallery />} />}
 
           <Route element={<PrivateRoute />}>
             {/* Cashier Station / MinimalLayout Routes (Counter Ergonomics) */}

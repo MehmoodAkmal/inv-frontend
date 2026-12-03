@@ -1,0 +1,68 @@
+import { useEffect, useMemo, useState } from 'react';
+import { useAuth } from '../context/AuthContext';
+import { getBranchById, getBranches } from '../services/branchService';
+import {
+  BranchSelectionContext,
+  ownBranchOf,
+  readStoredBranch,
+  storeBranch,
+} from './branchSelection';
+
+/** Loads the branch list (when allowed) and keeps the top-bar branch choice. */
+export default function BranchSelectionProvider({ children }) {
+  const { user, permissions } = useAuth();
+  const isOwner = user?.role === 'admin';
+  const canListBranches = isOwner || Boolean(permissions?.branches?.view);
+  const own = useMemo(() => ownBranchOf(user), [user]);
+
+  const [branches, setBranches] = useState([]);
+  const [fetchedName, setFetchedName] = useState('');
+  const [selected, setSelected] = useState(readStoredBranch);
+
+  useEffect(() => {
+    if (!canListBranches) return undefined;
+    let alive = true;
+    getBranches({ includeInactive: true })
+      .then((res) => {
+        if (alive) setBranches(Array.isArray(res?.data?.data) ? res.data.data : []);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [canListBranches, user?.organizationId]);
+
+  useEffect(() => {
+    if (isOwner || !own?.id || own.name) return undefined;
+    let alive = true;
+    getBranchById(own.id)
+      .then((res) => {
+        if (alive && res?.data?.data?.name) setFetchedName(res.data.data.name);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [isOwner, own?.id, own?.name]);
+
+  const value = useMemo(() => {
+    const activeIds = branches.filter((b) => b.isActive !== false).map((b) => String(b._id));
+    // Forget a stored branch that no longer exists (or was closed).
+    const selectedBranchId =
+      selected === 'all' || !branches.length || activeIds.includes(selected) ? selected : 'all';
+    const listedOwn = own && branches.find((b) => String(b._id) === own.id);
+    return {
+      branches,
+      selectedBranchId: isOwner ? selectedBranchId : (own?.id ?? 'all'),
+      setSelectedBranchId: (id) => {
+        storeBranch(id);
+        setSelected(id);
+      },
+      ownBranch: own ? { ...own, name: own.name || listedOwn?.name || fetchedName } : null,
+    };
+  }, [branches, selected, isOwner, own, fetchedName]);
+
+  return (
+    <BranchSelectionContext.Provider value={value}>{children}</BranchSelectionContext.Provider>
+  );
+}

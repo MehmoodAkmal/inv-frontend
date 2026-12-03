@@ -4,6 +4,7 @@ import { useAuth } from '../../context/AuthContext';
 import { getBranchById, getBranches } from '../../services/branchService';
 import ThemeToggle from './ThemeToggle';
 import NotificationBell from './NotificationBell';
+import { setUseNewDesign } from '../../navigation/designPreference';
 
 export default function TopBar({
   branchSelector,
@@ -259,6 +260,24 @@ export default function TopBar({
                       </button>
                     )}
                   </div>
+
+                  {!isSuperAdmin && (
+                    <div className="p-1 border-t border-neutral-100 dark:border-neutral-800">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setUserMenuOpen(false);
+                          setUseNewDesign(true);
+                        }}
+                        className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-neutral-700 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800/80 rounded-xl transition-colors text-left"
+                      >
+                        <svg className="w-4 h-4 text-brand-700 dark:text-brand-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
+                        </svg>
+                        <span>Use new design</span>
+                      </button>
+                    </div>
+                  )}
 
                   <div className="p-1 border-t border-neutral-100 dark:border-neutral-800">
                     <button

@@ -1,0 +1,91 @@
+{
+  "app": {
+    "name": "انوینٹری POS",
+    "skipToContent": "مرکزی حصے پر جائیں",
+    "loading": "لوڈ ہو رہا ہے…"
+  },
+  "nav": {
+    "main": "مرکزی مینو",
+    "sections": {
+      "home": "ہوم",
+      "sell": "فروخت",
+      "stock": "اسٹاک",
+      "money": "رقم",
+      "reports": "رپورٹس",
+      "settings": "ترتیبات"
+    },
+    "items": {
+      "home": "ہوم",
+      "pos": "کاؤنٹر (POS)",
+      "sales": "بکری",
+      "customers": "گاہک",
+      "receivePayment": "رقم وصول کریں",
+      "customerDues": "گاہکوں کا ادھار",
+      "products": "اشیاء",
+      "categories": "اقسام",
+      "stockLevels": "اسٹاک کی مقدار",
+      "stockIn": "مال کی آمد",
+      "expenses": "اخراجات",
+      "salaries": "تنخواہیں",
+      "employees": "ملازمین",
+      "businessSummary": "کاروبار کا خلاصہ",
+      "branchResults": "برانچ کے نتائج",
+      "profitLoss": "نفع و نقصان",
+      "allReports": "تمام رپورٹس",
+      "branches": "برانچیں",
+      "team": "ٹیم",
+      "accessRights": "رسائی کے حقوق",
+      "account": "اکاؤنٹ"
+    }
+  },
+  "shell": {
+    "openMenu": "مینو کھولیں",
+    "closeMenu": "مینو بند کریں",
+    "branch": "برانچ",
+    "allBranches": "تمام برانچیں",
+    "chooseBranch": "برانچ منتخب کریں",
+    "yourBranch": "آپ کی برانچ",
+    "language": "زبان",
+    "switchLanguage": "English",
+    "switchLanguageLabel": "انگریزی میں دیکھیں",
+    "darkMode": "ڈارک موڈ",
+    "lightMode": "لائٹ موڈ",
+    "userMenu": "آپ کا اکاؤنٹ",
+    "accountSettings": "اکاؤنٹ کی ترتیبات",
+    "openCounter": "کاؤنٹر (POS) کھولیں",
+    "useOldDesign": "پرانا ڈیزائن استعمال کریں",
+    "useNewDesign": "نیا ڈیزائن استعمال کریں",
+    "signOut": "سائن آؤٹ",
+    "signedOut": "آپ سائن آؤٹ ہو گئے"
+  },
+  "roles": {
+    "admin": "مالک",
+    "manager": "برانچ مینیجر",
+    "cashier": "کیشیئر",
+    "superAdmin": "پلیٹ فارم ایڈمن"
+  },
+  "period": {
+    "label": "دورانیہ",
+    "today": "آج",
+    "week": "اس ہفتے",
+    "month": "مہینہ",
+    "quarter": "سہ ماہی",
+    "year": "سال",
+    "custom": "اپنی تاریخیں",
+    "from": "سے",
+    "to": "تک",
+    "previous": "پچھلا دورانیہ",
+    "next": "اگلا دورانیہ",
+    "quarterLabel": "سہ ماہی {{quarter}} · مالی سال {{fy}}",
+    "yearLabel": "مالی سال {{fy}}"
+  },
+  "common": {
+    "search": "تلاش کریں",
+    "clear": "صاف کریں",
+    "close": "بند کریں",
+    "vsPrevious": "پچھلے دورانیے کے مقابلے میں",
+    "noChange": "کوئی تبدیلی نہیں",
+    "up": "اضافہ",
+    "down": "کمی"
+  }
+}

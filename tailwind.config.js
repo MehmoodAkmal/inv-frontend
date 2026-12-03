@@ -5,7 +5,7 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['Inter', '"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Roboto', 'sans-serif'],
+        sans: ['Inter', '"Plus Jakarta Sans"', '"Noto Nastaliq Urdu"', 'system-ui', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Roboto', 'sans-serif'],
         mono: ['"JetBrains Mono"', '"IBM Plex Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
       },
       colors: {
@@ -39,7 +39,9 @@ export default {
           100: "#d1fae5",
           50:  "#ecfdf5",
           accent: "#34d399",
-          DEFAULT: "#059669",
+          // Semantic token (design system). Was "#059669"; no page used bare `primary`.
+          DEFAULT: "rgb(var(--primary) / <alpha-value>)",
+          foreground: "rgb(var(--primary-foreground) / <alpha-value>)",
         },
 
         // ── Success ───────────────────────────────────────────────────────
@@ -54,7 +56,7 @@ export default {
           700: "#15803d",
           800: "#166534",
           900: "#14532d",
-          DEFAULT: "#16a34a",
+          DEFAULT: "rgb(var(--success) / <alpha-value>)",
         },
 
         // ── Warning ───────────────────────────────────────────────────────
@@ -69,7 +71,7 @@ export default {
           700: "#b45309",
           800: "#92400e",
           900: "#78350f",
-          DEFAULT: "#f59e0b",
+          DEFAULT: "rgb(var(--warning) / <alpha-value>)",
         },
 
         // ── Danger ────────────────────────────────────────────────────────
@@ -84,7 +86,8 @@ export default {
           700: "#b91c1c",
           800: "#991b1b",
           900: "#7f1d1d",
-          DEFAULT: "#ef4444",
+          DEFAULT: "rgb(var(--danger) / <alpha-value>)",
+          foreground: "rgb(var(--danger-foreground) / <alpha-value>)",
         },
 
         // ── Neutral ───────────────────────────────────────────────────────
@@ -103,6 +106,27 @@ export default {
           DEFAULT: "#6b7280",
         },
 
+        // ── Design-system semantic tokens (src/design-system/tokens.css) ──
+        surface: {
+          DEFAULT: "rgb(var(--surface) / <alpha-value>)",
+          raised: "rgb(var(--surface-raised) / <alpha-value>)",
+        },
+        border: "rgb(var(--border) / <alpha-value>)",
+        fg: "rgb(var(--text) / <alpha-value>)",
+        muted: "rgb(var(--text-muted) / <alpha-value>)",
+        info: "rgb(var(--info) / <alpha-value>)",
+        ring: "rgb(var(--ring) / <alpha-value>)",
+        branch: {
+          1: "rgb(var(--branch-1) / <alpha-value>)",
+          2: "rgb(var(--branch-2) / <alpha-value>)",
+          3: "rgb(var(--branch-3) / <alpha-value>)",
+          4: "rgb(var(--branch-4) / <alpha-value>)",
+          5: "rgb(var(--branch-5) / <alpha-value>)",
+          6: "rgb(var(--branch-6) / <alpha-value>)",
+          7: "rgb(var(--branch-7) / <alpha-value>)",
+          8: "rgb(var(--branch-8) / <alpha-value>)",
+        },
+
         // ── Dark mode surfaces ────────────────────────────────────────────
         dark: {
           900: "#020617",
@@ -112,6 +136,19 @@ export default {
           400: "#94a3b8",
         },
       },
+
+      // Design-system type scale: 12 / 14 / 16 / 20 / 24 / 32
+      fontSize: {
+        caption: ["12px", { lineHeight: "16px" }],
+        "body-sm": ["14px", { lineHeight: "20px" }],
+        body: ["16px", { lineHeight: "24px" }],
+        "title-sm": ["20px", { lineHeight: "28px" }],
+        title: ["24px", { lineHeight: "32px" }],
+        display: ["32px", { lineHeight: "40px" }],
+      },
+
+      minHeight: { touch: "44px" },
+      minWidth: { touch: "44px" },
 
       borderRadius: {
         card: "8px",

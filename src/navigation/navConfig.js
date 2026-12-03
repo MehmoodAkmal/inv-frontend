@@ -1,0 +1,200 @@
+/**
+ * The app's main navigation, as data. Labels are i18n keys (src/i18n/*.json),
+ * icons are keys into navIcons.jsx.
+ *
+ * Access rules mirror App.jsx routes and the old Sidebar:
+ *  - roles: who may see the item at all.
+ *  - permission: [module, action] that managers/cashiers must have.
+ *    Owners (admin) and superAdmin skip permission checks, like RoleRoute does.
+ */
+
+const ALL_STAFF = ['admin', 'manager', 'cashier'];
+const OWNER_AND_MANAGER = ['admin', 'manager'];
+const OWNER = ['admin'];
+
+export const NAV_SECTIONS = [
+  {
+    id: 'home',
+    labelKey: 'nav.sections.home',
+    items: [
+      // Cashiers are sent from /dashboard to /pos, so Home is not shown to them.
+      {
+        to: '/dashboard',
+        labelKey: 'nav.items.home',
+        icon: 'home',
+        roles: OWNER_AND_MANAGER,
+        end: true,
+      },
+    ],
+  },
+  {
+    id: 'sell',
+    labelKey: 'nav.sections.sell',
+    items: [
+      {
+        to: '/pos',
+        labelKey: 'nav.items.pos',
+        icon: 'counter',
+        roles: ALL_STAFF,
+        permission: ['sales', 'create'],
+      },
+      {
+        to: '/sales',
+        labelKey: 'nav.items.sales',
+        icon: 'receipt',
+        roles: ALL_STAFF,
+        permission: ['sales', 'view'],
+      },
+      {
+        to: '/customers',
+        labelKey: 'nav.items.customers',
+        icon: 'people',
+        roles: ALL_STAFF,
+        permission: ['customers', 'view'],
+      },
+      {
+        to: '/payments',
+        labelKey: 'nav.items.receivePayment',
+        icon: 'cash',
+        roles: ALL_STAFF,
+        permission: ['payments', 'viewLedger'],
+      },
+      {
+        to: '/customer-ledgers',
+        labelKey: 'nav.items.customerDues',
+        icon: 'dues',
+        roles: ALL_STAFF,
+        permission: ['payments', 'viewLedger'],
+      },
+    ],
+  },
+  {
+    id: 'stock',
+    labelKey: 'nav.sections.stock',
+    items: [
+      {
+        to: '/items',
+        labelKey: 'nav.items.products',
+        icon: 'box',
+        roles: ALL_STAFF,
+        permission: ['items', 'view'],
+      },
+      {
+        to: '/categories',
+        labelKey: 'nav.items.categories',
+        icon: 'tag',
+        roles: ALL_STAFF,
+        permission: ['categories', 'view'],
+      },
+      {
+        to: '/stock',
+        labelKey: 'nav.items.stockLevels',
+        icon: 'levels',
+        roles: ALL_STAFF,
+        permission: ['stock', 'view'],
+      },
+      {
+        to: '/purchase-entry',
+        labelKey: 'nav.items.stockIn',
+        icon: 'stockIn',
+        roles: OWNER_AND_MANAGER,
+        permission: ['stock', 'addPurchase'],
+      },
+    ],
+  },
+  {
+    id: 'money',
+    labelKey: 'nav.sections.money',
+    items: [
+      {
+        to: '/expenses',
+        labelKey: 'nav.items.expenses',
+        icon: 'expense',
+        roles: OWNER_AND_MANAGER,
+        permission: ['expenses', 'view'],
+      },
+      {
+        to: '/salary',
+        labelKey: 'nav.items.salaries',
+        icon: 'salary',
+        roles: OWNER_AND_MANAGER,
+        permission: ['salary', 'view'],
+      },
+      { to: '/employees', labelKey: 'nav.items.employees', icon: 'person', roles: OWNER },
+    ],
+  },
+  {
+    id: 'reports',
+    labelKey: 'nav.sections.reports',
+    items: [
+      {
+        to: '/admin/reports',
+        labelKey: 'nav.items.businessSummary',
+        icon: 'summary',
+        roles: OWNER,
+      },
+      {
+        to: '/branch-comparison',
+        labelKey: 'nav.items.branchResults',
+        icon: 'compare',
+        roles: OWNER,
+      },
+      {
+        to: '/profit-loss',
+        labelKey: 'nav.items.profitLoss',
+        icon: 'trend',
+        roles: OWNER_AND_MANAGER,
+      },
+      {
+        to: '/reports',
+        labelKey: 'nav.items.allReports',
+        icon: 'reports',
+        roles: ALL_STAFF,
+        permission: ['reports', 'dashboard'],
+      },
+    ],
+  },
+  {
+    id: 'settings',
+    labelKey: 'nav.sections.settings',
+    ownerOnly: true,
+    items: [
+      { to: '/branches', labelKey: 'nav.items.branches', icon: 'building', roles: OWNER },
+      { to: '/staff', labelKey: 'nav.items.team', icon: 'team', roles: OWNER },
+      { to: '/permissions', labelKey: 'nav.items.accessRights', icon: 'lock', roles: OWNER },
+      { to: '/account-settings', labelKey: 'nav.items.account', icon: 'settings', roles: OWNER },
+    ],
+  },
+];
+
+const PERMISSION_EXEMPT_ROLES = ['admin', 'superAdmin'];
+
+/** Same check as RoleRoute / old Sidebar for a single nav item. */
+export function canSeeItem(item, user, permissions, permissionsLoading = false) {
+  const role = user?.role;
+  if (!role || !item.roles.includes(role)) return false;
+  if (!item.permission || PERMISSION_EXEMPT_ROLES.includes(role)) return true;
+  if (permissionsLoading) return false;
+  const [module, action] = item.permission;
+  return Boolean(permissions?.[module]?.[action]);
+}
+
+/**
+ * Navigation for one user: hides items they can't open and sections left empty.
+ * Pure function, so it can be unit-tested.
+ */
+export function filterNav(
+  user,
+  permissions,
+  { permissionsLoading = false, sections = NAV_SECTIONS } = {}
+) {
+  return sections
+    .filter((section) => !section.ownerOnly || user?.role === 'admin')
+    .map((section) => ({
+      ...section,
+      items: section.items.filter((item) =>
+        canSeeItem(item, user, permissions, permissionsLoading)
+      ),
+    }))
+    .filter((section) => section.items.length > 0);
+}

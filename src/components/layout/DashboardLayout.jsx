@@ -2,6 +2,9 @@ import { createContext, useContext, useState, useEffect, useCallback, Suspense }
 import { Outlet, useNavigate } from 'react-router-dom';
 import Sidebar from '../ui/Sidebar';
 import TopBar from '../ui/TopBar';
+import { useAuth } from '../../context/AuthContext';
+import AppShell from '../../navigation/AppShell';
+import { useNewDesign } from '../../navigation/designPreference';
 
 const DASHBOARD_CONTEXT_KEY = Symbol.for('__DASHBOARD_LAYOUT_CONTEXT__');
 export const DashboardLayoutContext =
@@ -28,6 +31,8 @@ export default function DashboardLayout({
     return localStorage.getItem('sidebar-collapsed') === 'true';
   });
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const newDesign = useNewDesign();
 
   useEffect(() => {
     const handler = () => navigate('/login');
@@ -61,6 +66,31 @@ export default function DashboardLayout({
 
   const effectiveBranchSelector =
     injectedBranchSelector !== null ? injectedBranchSelector : branchSelector;
+
+  const content = (
+    <Suspense
+      fallback={
+        <div className="flex flex-col items-center justify-center py-28 gap-3">
+          <div className="w-8 h-8 rounded-full border-2 border-brand-800 dark:border-brand-500 border-t-transparent animate-spin" />
+          <span className="text-xs font-medium text-neutral-400 dark:text-neutral-500 animate-pulse">
+            Loading view...
+          </span>
+        </div>
+      }
+    >
+      {children || <Outlet />}
+    </Suspense>
+  );
+
+  // Phase 2: new shell for owner / manager / cashier pages. SuperAdmin pages
+  // (custom navGroups) and people who chose "Use old design" keep the old one.
+  if (newDesign && !navGroups && user?.role !== 'superAdmin') {
+    return (
+      <DashboardLayoutContext.Provider value={contextValue}>
+        <AppShell>{content}</AppShell>
+      </DashboardLayoutContext.Provider>
+    );
+  }
 
   return (
     <DashboardLayoutContext.Provider value={contextValue}>
@@ -97,18 +127,7 @@ export default function DashboardLayout({
           {/* Main scrollable content area with consistent padding */}
           <main className="flex-1 overflow-y-auto">
             <div className="px-6 py-6 w-full max-w-[1600px] mx-auto">
-              <Suspense
-                fallback={
-                  <div className="flex flex-col items-center justify-center py-28 gap-3">
-                    <div className="w-8 h-8 rounded-full border-2 border-brand-800 dark:border-brand-500 border-t-transparent animate-spin" />
-                    <span className="text-xs font-medium text-neutral-400 dark:text-neutral-500 animate-pulse">
-                      Loading view...
-                    </span>
-                  </div>
-                }
-              >
-                {children || <Outlet />}
-              </Suspense>
+              {content}
             </div>
           </main>
         </div>
