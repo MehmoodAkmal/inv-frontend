@@ -294,8 +294,8 @@ export default function Employees() {
     <div>
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Employees</h1>
-          <p className="text-sm text-gray-500 mt-0.5">
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-fg">Employees</h1>
+          <p className="text-sm text-gray-500 mt-0.5 dark:text-muted">
             Manage salaried staff (helpers, drivers, etc.)
           </p>
         </div>
@@ -346,7 +346,7 @@ export default function Employees() {
             ))}
           </CustomSelect>
         </div>
-        <label className="flex items-center gap-2 text-sm text-gray-600 cursor-pointer select-none pb-2">
+        <label className="flex items-center gap-2 text-sm text-gray-600 cursor-pointer select-none pb-2 dark:text-muted">
           <input
             type="checkbox"
             checked={includeInactive}
@@ -389,8 +389,8 @@ export default function Employees() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
-              <thead className="bg-gray-50">
+            <table className="min-w-full divide-y divide-gray-200 dark:divide-border">
+              <thead className="bg-gray-50 dark:bg-surface">
                 <tr>
                   {[
                     'Name',
@@ -403,21 +403,21 @@ export default function Employees() {
                   ].map((h) => (
                     <th
                       key={h}
-                      className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider whitespace-nowrap"
+                      className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider whitespace-nowrap dark:text-muted"
                     >
                       {h}
                     </th>
                   ))}
                 </tr>
               </thead>
-              <tbody className="bg-white divide-y divide-gray-100">
+              <tbody className="bg-white divide-y divide-gray-100 dark:bg-surface-raised dark:divide-border">
                 {filteredEmployees.map((emp) => (
-                  <tr key={emp._id} className="hover:bg-gray-50 transition-colors">
-                    <td className="px-5 py-4 text-sm font-medium text-gray-900">{emp.name}</td>
-                    <td className="px-5 py-4 text-sm text-gray-500">{branchName(emp.branchId)}</td>
-                    <td className="px-5 py-4 text-sm text-gray-500">{emp.designation || '—'}</td>
-                    <td className="px-5 py-4 text-sm text-gray-500">{emp.phone || '—'}</td>
-                    <td className="px-5 py-4 text-sm font-medium text-gray-900">
+                  <tr key={emp._id} className="hover:bg-gray-50 transition-colors dark:hover:bg-fg/5">
+                    <td className="px-5 py-4 text-sm font-medium text-gray-900 dark:text-fg">{emp.name}</td>
+                    <td className="px-5 py-4 text-sm text-gray-500 dark:text-muted">{branchName(emp.branchId)}</td>
+                    <td className="px-5 py-4 text-sm text-gray-500 dark:text-muted">{emp.designation || '—'}</td>
+                    <td className="px-5 py-4 text-sm text-gray-500 dark:text-muted">{emp.phone || '—'}</td>
+                    <td className="px-5 py-4 text-sm font-medium text-gray-900 dark:text-fg">
                       {fmt(emp.monthlySalary)}
                     </td>
                     <td className="px-5 py-4">

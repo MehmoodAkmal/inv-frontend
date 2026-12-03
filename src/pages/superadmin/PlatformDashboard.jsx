@@ -446,7 +446,7 @@ function PlatformDashboardContent({ initialTab = 'overview', view }) {
                   aria-hidden="true"
                   className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
                     val ? 'translate-x-4' : 'translate-x-0'
-                  }`}
+                  } dark:bg-surface-raised`}
                 />
               </button>
             </div>

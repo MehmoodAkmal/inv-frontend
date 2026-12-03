@@ -60,7 +60,7 @@ function StatTile({ label, value, sub, loading, barColor }) {
       />
       <div className="pl-3">
         <p className="text-[10px] font-bold text-brand-500 uppercase tracking-wider">{label}</p>
-        <p className="text-3xl font-extrabold text-brand-900 tracking-tight leading-none mt-1">
+        <p className="text-3xl font-extrabold text-brand-900 tracking-tight leading-none mt-1 dark:text-fg">
           {loading ? <span className="skeleton inline-block h-8 w-12 rounded" /> : value}
         </p>
         {sub && <p className="text-xs text-brand-400 mt-1">{sub}</p>}
@@ -166,9 +166,9 @@ function OrgDetailDrawer({ orgId, onClose, onStatusToggled, onPlanUpdated }) {
   return (
     <div className="fixed inset-0 z-50 flex">
       <div className="flex-1 bg-brand-900/50 backdrop-blur-sm" onClick={onClose} />
-      <div className="w-full max-w-lg bg-white h-full flex flex-col shadow-card-lg overflow-hidden">
+      <div className="w-full max-w-lg bg-white h-full flex flex-col shadow-card-lg overflow-hidden dark:bg-surface-raised">
         {/* Header */}
-        <div className="flex items-start justify-between px-6 py-5 border-b border-brand-100 bg-brand-50/60 shrink-0">
+        <div className="flex items-start justify-between px-6 py-5 border-b border-brand-100 bg-brand-50/60 shrink-0 dark:border-border dark:bg-surface">
           {loading ? (
             <div className="space-y-2">
               <div className="skeleton h-5 w-40 rounded" />
@@ -180,7 +180,7 @@ function OrgDetailDrawer({ orgId, onClose, onStatusToggled, onPlanUpdated }) {
                 {detail.name[0].toUpperCase()}
               </div>
               <div>
-                <h2 className="text-base font-bold text-brand-900">{detail.name}</h2>
+                <h2 className="text-base font-bold text-brand-900 dark:text-fg">{detail.name}</h2>
                 <p className="text-xs text-brand-400 mt-0.5">
                   {detail.branchCount} branch{detail.branchCount !== 1 ? 'es' : ''} ·{' '}
                   {detail.userCount} user{detail.userCount !== 1 ? 's' : ''}
@@ -190,7 +190,7 @@ function OrgDetailDrawer({ orgId, onClose, onStatusToggled, onPlanUpdated }) {
           ) : null}
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg text-brand-400 hover:bg-brand-100 transition-colors"
+            className="p-1.5 rounded-lg text-brand-400 hover:bg-brand-100 transition-colors dark:hover:bg-fg/5"
           >
             <svg
               className="w-4 h-4"
@@ -274,7 +274,7 @@ function OrgDetailDrawer({ orgId, onClose, onStatusToggled, onPlanUpdated }) {
                   <p className="text-[10px] font-bold text-brand-500 uppercase tracking-wider">
                     Created
                   </p>
-                  <p className="text-sm font-semibold text-brand-900 mt-0.5">
+                  <p className="text-sm font-semibold text-brand-900 mt-0.5 dark:text-fg">
                     {fmtFull(detail.createdAt)}
                   </p>
                 </div>
@@ -282,7 +282,7 @@ function OrgDetailDrawer({ orgId, onClose, onStatusToggled, onPlanUpdated }) {
                   <p className="text-[10px] font-bold text-brand-500 uppercase tracking-wider">
                     Last updated
                   </p>
-                  <p className="text-sm font-semibold text-brand-900 mt-0.5">
+                  <p className="text-sm font-semibold text-brand-900 mt-0.5 dark:text-fg">
                     {fmtFull(detail.updatedAt)}
                   </p>
                 </div>
@@ -300,7 +300,7 @@ function OrgDetailDrawer({ orgId, onClose, onStatusToggled, onPlanUpdated }) {
                     {detail.branches.map((b) => (
                       <div
                         key={b._id}
-                        className="flex items-center justify-between px-3 py-2 bg-brand-50 rounded-lg"
+                        className="flex items-center justify-between px-3 py-2 bg-brand-50 rounded-lg dark:bg-surface"
                       >
                         <div className="flex items-center gap-2">
                           <svg
@@ -339,13 +339,13 @@ function OrgDetailDrawer({ orgId, onClose, onStatusToggled, onPlanUpdated }) {
                     {detail.users.map((u) => (
                       <div
                         key={u._id}
-                        className="flex items-center gap-3 px-3 py-2 bg-brand-50 rounded-lg"
+                        className="flex items-center gap-3 px-3 py-2 bg-brand-50 rounded-lg dark:bg-surface"
                       >
                         <div className="w-7 h-7 rounded-full bg-primary-600 flex items-center justify-center text-[10px] font-bold text-white shrink-0">
                           {u.firstName?.[0]?.toUpperCase()}
                         </div>
                         <div className="min-w-0 flex-1">
-                          <p className="text-xs font-semibold text-brand-900 truncate">
+                          <p className="text-xs font-semibold text-brand-900 truncate dark:text-fg">
                             {u.firstName} {u.lastName}
                           </p>
                           <p className="text-[10px] text-brand-400 truncate">{u.email}</p>
@@ -526,7 +526,7 @@ export default function SuperAdminDashboard() {
           <p className="text-xs font-bold text-brand-400 uppercase tracking-widest mb-0.5">
             Platform Console
           </p>
-          <h1 className="text-3xl font-extrabold tracking-tight text-brand-900 leading-none">
+          <h1 className="text-3xl font-extrabold tracking-tight text-brand-900 leading-none dark:text-fg">
             Super Admin
           </h1>
           <p className="text-sm text-brand-500 mt-1.5">
@@ -565,7 +565,7 @@ export default function SuperAdminDashboard() {
         <div className="lg:col-span-2 card p-5">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <h3 className="text-sm font-bold text-brand-900">New Organization Signups</h3>
+              <h3 className="text-sm font-bold text-brand-900 dark:text-fg">New Organization Signups</h3>
               <p className="text-xs text-brand-400 mt-0.5">Organizations created per day</p>
             </div>
             <CustomSelect
@@ -627,7 +627,7 @@ export default function SuperAdminDashboard() {
         {/* Most active orgs — 1/3 width */}
         <div className="card p-5">
           <div className="mb-4">
-            <h3 className="text-sm font-bold text-brand-900">Most Active Orgs</h3>
+            <h3 className="text-sm font-bold text-brand-900 dark:text-fg">Most Active Orgs</h3>
             <p className="text-xs text-brand-400 mt-0.5">By sale count — last 30 days</p>
           </div>
           {activeLoad ? (
@@ -675,9 +675,9 @@ export default function SuperAdminDashboard() {
       {/* ── Organizations table ───────────────────────────────────────── */}
       <div className="card overflow-hidden">
         {/* Table toolbar */}
-        <div className="flex flex-col sm:flex-row sm:items-center gap-3 px-5 py-4 border-b border-brand-100 flex-wrap">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3 px-5 py-4 border-b border-brand-100 flex-wrap dark:border-border">
           <div className="flex-1">
-            <h2 className="text-sm font-bold text-brand-900">All Organizations</h2>
+            <h2 className="text-sm font-bold text-brand-900 dark:text-fg">All Organizations</h2>
             {orgPag && <p className="text-xs text-brand-400 mt-0.5">{orgPag.total} total</p>}
           </div>
           {/* Search */}
@@ -737,7 +737,7 @@ export default function SuperAdminDashboard() {
 
         {/* Table */}
         <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-brand-100">
+          <table className="min-w-full divide-y divide-brand-100 dark:divide-border">
             <thead>
               <tr>
                 {['Organization', 'Plan', 'Status', 'Branches', 'Users', 'Joined', ''].map((h) => (
@@ -747,7 +747,7 @@ export default function SuperAdminDashboard() {
                 ))}
               </tr>
             </thead>
-            <tbody className="bg-white divide-y divide-brand-50">
+            <tbody className="bg-white divide-y divide-brand-50 dark:bg-surface-raised dark:divide-border">
               {orgsLoad ? (
                 [1, 2, 3, 4, 5].map((i) => <SkeletonRow key={i} />)
               ) : orgs.length === 0 ? (
@@ -771,7 +771,7 @@ export default function SuperAdminDashboard() {
                           {org.name[0].toUpperCase()}
                         </div>
                         <div>
-                          <p className="text-sm font-semibold text-brand-900">{org.name}</p>
+                          <p className="text-sm font-semibold text-brand-900 dark:text-fg">{org.name}</p>
                           <p className="text-[10px] text-brand-400 font-mono">
                             {org._id.toString().slice(-8)}
                           </p>
@@ -801,10 +801,10 @@ export default function SuperAdminDashboard() {
                     </td>
                     <td className="table-td">
                       <div className="flex items-center gap-1.5">
-                        <span className="text-sm font-bold text-brand-900">{org.branchCount}</span>
+                        <span className="text-sm font-bold text-brand-900 dark:text-fg">{org.branchCount}</span>
                         <span className="text-xs text-brand-400">/ {org.maxBranches}</span>
                       </div>
-                      <div className="mt-1 h-1 w-14 bg-brand-100 rounded-full overflow-hidden">
+                      <div className="mt-1 h-1 w-14 bg-brand-100 rounded-full overflow-hidden dark:bg-fg/10">
                         <div
                           className="h-full rounded-full"
                           style={{
@@ -833,7 +833,7 @@ export default function SuperAdminDashboard() {
 
         {/* Pagination */}
         {orgPag && orgPag.totalPages > 1 && (
-          <div className="flex items-center justify-between px-5 py-3 border-t border-brand-100 text-xs text-brand-500">
+          <div className="flex items-center justify-between px-5 py-3 border-t border-brand-100 text-xs text-brand-500 dark:border-border">
             <span>
               Page {page} of {orgPag.totalPages} · {orgPag.total} organizations
             </span>

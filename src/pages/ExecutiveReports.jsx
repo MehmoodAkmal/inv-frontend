@@ -644,7 +644,7 @@ export default function ExecutiveReports() {
       <div className="hidden print:block border-b-2 border-neutral-900 pb-4 mb-4">
         <div className="flex justify-between items-start">
           <div>
-            <h1 className="text-2xl font-extrabold text-neutral-900 uppercase tracking-tight">
+            <h1 className="text-2xl font-extrabold text-neutral-900 uppercase tracking-tight dark:text-fg">
               {businessName}
             </h1>
             <p className="text-sm font-semibold text-neutral-600">
@@ -655,7 +655,7 @@ export default function ExecutiveReports() {
             </p>
           </div>
           <div className="text-right text-xs text-neutral-600">
-            <p className="font-bold text-neutral-900">Period: {reportData?.meta?.periodLabel}</p>
+            <p className="font-bold text-neutral-900 dark:text-fg">Period: {reportData?.meta?.periodLabel}</p>
             <p>Generated: {new Date().toLocaleString()}</p>
             <p>Auditor: {user?.firstName} {user?.lastName} (Admin)</p>
           </div>

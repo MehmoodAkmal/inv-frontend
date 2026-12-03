@@ -224,11 +224,11 @@ function LedgerDrawer({ customerId, customers, onClose }) {
   return createPortal(
     <div className="fixed inset-0 z-[100] flex">
       <div className="flex-1 bg-brand-900/50 backdrop-blur-sm" onClick={onClose} />
-      <div className="w-full max-w-lg bg-white h-full flex flex-col shadow-card-lg">
+      <div className="w-full max-w-lg bg-white h-full flex flex-col shadow-card-lg dark:bg-surface-raised">
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-brand-100 bg-brand-50/50">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-brand-100 bg-brand-50/50 dark:border-border dark:bg-surface">
           <div>
-            <h2 className="text-sm font-bold text-brand-900">
+            <h2 className="text-sm font-bold text-brand-900 dark:text-fg">
               {data?.customer?.name ?? customerInfo?.name ?? 'Customer'} — Ledger
             </h2>
             <p className="text-xs text-brand-400 mt-0.5">
@@ -242,7 +242,7 @@ function LedgerDrawer({ customerId, customers, onClose }) {
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg text-brand-400 hover:bg-brand-100 transition-colors"
+            className="p-1.5 rounded-lg text-brand-400 hover:bg-brand-100 transition-colors dark:hover:bg-fg/5"
           >
             <svg
               className="w-4 h-4"
@@ -536,12 +536,12 @@ export default function Payments() {
               </p>
             </div>
           </div>
-          <div className="h-10 w-px bg-brand-100 hidden sm:block" />
+          <div className="h-10 w-px bg-brand-100 hidden sm:block dark:bg-fg/10" />
           <div>
             <p className="text-[10px] font-bold text-brand-500 uppercase tracking-wider">
               Customers with Balance
             </p>
-            <p className="text-2xl font-extrabold text-brand-900 tracking-tight">
+            <p className="text-2xl font-extrabold text-brand-900 tracking-tight dark:text-fg">
               {customerCount}
             </p>
           </div>
@@ -600,7 +600,7 @@ export default function Payments() {
 
       {/* ── Outstanding table ─────────────────────────────────────────── */}
       <div className="card overflow-hidden">
-        <div className="px-5 py-3.5 border-b border-brand-100 bg-brand-50/50">
+        <div className="px-5 py-3.5 border-b border-brand-100 bg-brand-50/50 dark:border-border dark:bg-surface">
           <h3 className="text-xs font-bold text-brand-700 uppercase tracking-wider">
             Outstanding Balances
           </h3>
@@ -631,7 +631,7 @@ export default function Payments() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-brand-100">
+            <table className="min-w-full divide-y divide-brand-100 dark:divide-border">
               <thead>
                 <tr>
                   {['Customer', 'Phone', 'Balance', '% of Total', 'Actions'].map((h) => (
@@ -641,7 +641,7 @@ export default function Payments() {
                   ))}
                 </tr>
               </thead>
-              <tbody className="bg-white divide-y divide-brand-50">
+              <tbody className="bg-white divide-y divide-brand-50 dark:bg-surface-raised dark:divide-border">
                 {outstanding.map((c) => {
                   const pct =
                     totalOutstanding > 0 ? (c.currentBalance / totalOutstanding) * 100 : 0;
@@ -652,7 +652,7 @@ export default function Payments() {
                           <div className="w-8 h-8 rounded-full bg-primary-600 flex items-center justify-center text-xs font-bold text-white shrink-0">
                             {c.name[0].toUpperCase()}
                           </div>
-                          <span className="font-semibold text-brand-900 text-sm">{c.name}</span>
+                          <span className="font-semibold text-brand-900 text-sm dark:text-fg">{c.name}</span>
                         </div>
                       </td>
                       <td className="table-td">{c.phone || '—'}</td>
@@ -663,7 +663,7 @@ export default function Payments() {
                       </td>
                       <td className="table-td">
                         <div className="flex items-center gap-2">
-                          <div className="flex-1 h-1.5 bg-brand-100 rounded-full overflow-hidden w-20">
+                          <div className="flex-1 h-1.5 bg-brand-100 rounded-full overflow-hidden w-20 dark:bg-fg/10">
                             <div
                               className="h-full bg-amber-400 rounded-full"
                               style={{ width: `${pct}%` }}

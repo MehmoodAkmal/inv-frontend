@@ -55,16 +55,16 @@ function RoleCard({ role, permissions, catalog, custom, onToggle }) {
     <section className="card overflow-hidden">
       <div className="px-5 py-4 bg-gradient-to-r from-primary-50 to-white border-b border-primary-100 flex items-center justify-between gap-3">
         <div>
-          <h2 className="text-base font-bold text-gray-900 capitalize">{role}</h2>
-          <p className="mt-0.5 text-xs text-gray-500">
+          <h2 className="text-base font-bold text-gray-900 capitalize dark:text-fg">{role}</h2>
+          <p className="mt-0.5 text-xs text-gray-500 dark:text-muted">
             {custom ? 'Custom organization defaults' : 'Built-in system defaults'}
           </p>
         </div>
-        <span className="shrink-0 rounded-full bg-white border border-primary-100 px-2.5 py-1 text-xs font-semibold text-primary-700">
+        <span className="shrink-0 rounded-full bg-white border border-primary-100 px-2.5 py-1 text-xs font-semibold text-primary-700 dark:bg-surface-raised">
           {enabledCount}/{totalCount} enabled
         </span>
       </div>
-      <div className="divide-y divide-gray-100">
+      <div className="divide-y divide-gray-100 dark:divide-border">
         {Object.entries(catalog).map(([module, actions]) => {
           const isOpen = openModules.has(module);
           const enabled = actions.filter((action) => permissions?.[module]?.[action]).length;
@@ -74,7 +74,7 @@ function RoleCard({ role, permissions, catalog, custom, onToggle }) {
                 type="button"
                 onClick={() => toggleModule(module)}
                 aria-expanded={isOpen}
-                className="w-full px-5 py-3 flex items-center justify-between text-left hover:bg-gray-50 transition-colors"
+                className="w-full px-5 py-3 flex items-center justify-between text-left hover:bg-gray-50 transition-colors dark:hover:bg-fg/5"
               >
                 <span className="flex items-center gap-2">
                   <svg
@@ -90,11 +90,11 @@ function RoleCard({ role, permissions, catalog, custom, onToggle }) {
                       d={isOpen ? 'M5 9l7 7 7-7' : 'M9 5l7 7-7 7'}
                     />
                   </svg>
-                  <span className="text-sm font-semibold text-gray-800">
+                  <span className="text-sm font-semibold text-gray-800 dark:text-fg">
                     {MODULE_LABELS[module]}
                   </span>
                 </span>
-                <span className="text-xs text-gray-500">
+                <span className="text-xs text-gray-500 dark:text-muted">
                   {enabled}/{actions.length}
                 </span>
               </button>
@@ -103,7 +103,7 @@ function RoleCard({ role, permissions, catalog, custom, onToggle }) {
                   {actions.map((action) => (
                     <label
                       key={action}
-                      className="flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm text-gray-700 cursor-pointer hover:bg-primary-50"
+                      className="flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm text-gray-700 cursor-pointer hover:bg-primary-50 dark:text-muted"
                     >
                       <input
                         type="checkbox"
@@ -176,8 +176,8 @@ export default function Permissions() {
     <div className="w-full max-w-6xl">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Roles &amp; Access</h1>
-          <p className="text-sm text-gray-500 mt-1">
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-fg">Roles &amp; Access</h1>
+          <p className="text-sm text-gray-500 mt-1 dark:text-muted">
             Set default access for new managers and cashiers. Individual users can have custom
             overrides.
           </p>

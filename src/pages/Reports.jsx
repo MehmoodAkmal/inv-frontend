@@ -256,8 +256,8 @@ function BranchComparisonTab() {
       {!loading && data && (
         <div className="card overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
-              <thead className="bg-gray-50">
+            <table className="min-w-full divide-y divide-gray-200 dark:divide-border">
+              <thead className="bg-gray-50 dark:bg-surface">
                 <tr>
                   {[
                     'Branch',
@@ -271,20 +271,20 @@ function BranchComparisonTab() {
                   ].map((h) => (
                     <th
                       key={h}
-                      className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider whitespace-nowrap"
+                      className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider whitespace-nowrap dark:text-muted"
                     >
                       {h}
                     </th>
                   ))}
                 </tr>
               </thead>
-              <tbody className="bg-white divide-y divide-gray-100">
+              <tbody className="bg-white divide-y divide-gray-100 dark:bg-surface-raised dark:divide-border">
                 {data.branches.map((b) => (
-                  <tr key={b.branchId} className="hover:bg-gray-50">
-                    <td className="px-4 py-3 text-sm font-semibold text-gray-900">
+                  <tr key={b.branchId} className="hover:bg-gray-50 dark:hover:bg-fg/5">
+                    <td className="px-4 py-3 text-sm font-semibold text-gray-900 dark:text-fg">
                       {b.branchName}
                     </td>
-                    <td className="px-4 py-3 text-sm text-gray-900">{fmtCurr(b.totalRevenue)}</td>
+                    <td className="px-4 py-3 text-sm text-gray-900 dark:text-fg">{fmtCurr(b.totalRevenue)}</td>
                     <td className="px-4 py-3 text-sm text-amber-700">{fmtCurr(b.totalCOGS)}</td>
                     <td className="px-4 py-3 text-sm font-medium">{fmtCurr(b.grossProfit)}</td>
                     <td className="px-4 py-3 text-sm text-amber-700">{fmtCurr(b.totalExpenses)}</td>
@@ -294,7 +294,7 @@ function BranchComparisonTab() {
                         {fmtCurr(b.netProfit)}
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-sm text-gray-500">{b.saleCount}</td>
+                    <td className="px-4 py-3 text-sm text-gray-500 dark:text-muted">{b.saleCount}</td>
                   </tr>
                 ))}
               </tbody>
@@ -403,14 +403,14 @@ function LowStockTab({ isAdmin, branches }) {
             </p>
           </div>
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
-              <thead className="bg-gray-50">
+            <table className="min-w-full divide-y divide-gray-200 dark:divide-border">
+              <thead className="bg-gray-50 dark:bg-surface">
                 <tr>
                   {['Item', 'SKU', 'Branch', 'Unit', 'Current Qty', 'Reorder Level', 'Deficit'].map(
                     (h) => (
                       <th
                         key={h}
-                        className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider whitespace-nowrap"
+                        className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider whitespace-nowrap dark:text-muted"
                       >
                         {h}
                       </th>
@@ -418,18 +418,18 @@ function LowStockTab({ isAdmin, branches }) {
                   )}
                 </tr>
               </thead>
-              <tbody className="bg-white divide-y divide-gray-100">
+              <tbody className="bg-white divide-y divide-gray-100 dark:bg-surface-raised dark:divide-border">
                 {alerts.map((a, i) => {
                   const deficit = a.reorderLevel - a.currentQuantity;
                   return (
                     <tr
                       key={i}
-                      className={`${a.currentQuantity === 0 ? 'bg-red-50' : 'hover:bg-gray-50'} transition-colors`}
+                      className={`${a.currentQuantity === 0 ? 'bg-red-50 dark:bg-danger/15' : 'hover:bg-gray-50 dark:hover:bg-fg/5'} transition-colors`}
                     >
-                      <td className="px-5 py-3 text-sm font-medium text-gray-900">{a.itemName}</td>
-                      <td className="px-5 py-3 text-sm text-gray-500 font-mono">{a.sku || '—'}</td>
-                      <td className="px-5 py-3 text-sm text-gray-500">{a.branchName}</td>
-                      <td className="px-5 py-3 text-sm text-gray-500">{a.unit}</td>
+                      <td className="px-5 py-3 text-sm font-medium text-gray-900 dark:text-fg">{a.itemName}</td>
+                      <td className="px-5 py-3 text-sm text-gray-500 font-mono dark:text-muted">{a.sku || '—'}</td>
+                      <td className="px-5 py-3 text-sm text-gray-500 dark:text-muted">{a.branchName}</td>
+                      <td className="px-5 py-3 text-sm text-gray-500 dark:text-muted">{a.unit}</td>
                       <td className="px-5 py-3">
                         <span
                           className={`text-sm font-bold ${a.currentQuantity === 0 ? 'text-red-700' : 'text-amber-700'}`}
@@ -437,7 +437,7 @@ function LowStockTab({ isAdmin, branches }) {
                           {a.currentQuantity}
                         </span>
                       </td>
-                      <td className="px-5 py-3 text-sm text-gray-500">{a.reorderLevel}</td>
+                      <td className="px-5 py-3 text-sm text-gray-500 dark:text-muted">{a.reorderLevel}</td>
                       <td className="px-5 py-3 text-sm text-red-600 font-medium">
                         {deficit > 0 ? deficit : 0}
                       </td>
@@ -477,12 +477,12 @@ export default function Reports() {
   return (
     <div>
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-gray-900">Reports</h1>
-        <p className="text-sm text-gray-500 mt-0.5">Financial summaries and inventory alerts</p>
+        <h1 className="text-2xl font-bold text-gray-900 dark:text-fg">Reports</h1>
+        <p className="text-sm text-gray-500 mt-0.5 dark:text-muted">Financial summaries and inventory alerts</p>
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-1 mb-6 border-b border-gray-200">
+      <div className="flex gap-1 mb-6 border-b border-gray-200 dark:border-border">
         {TABS.map(({ key, label }) => (
           <button
             key={key}

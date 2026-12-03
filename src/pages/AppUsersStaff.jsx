@@ -848,7 +848,7 @@ export default function AppUsersStaff() {
                 aria-hidden="true"
                 className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out ${
                   isActive ? 'translate-x-5' : 'translate-x-0'
-                }`}
+                } dark:bg-surface-raised`}
               />
             </button>
             <span className="text-xs font-medium text-neutral-600 dark:text-neutral-400 w-14 text-left">

@@ -40,7 +40,7 @@ export const SharedModal = forwardRef(
           </h2>
           <button
             onClick={handleClose}
-            className="p-2 rounded hover:bg-brand-100 transition-colors"
+            className="p-2 rounded hover:bg-brand-100 transition-colors dark:hover:bg-fg/5"
             aria-label="Close modal"
           >
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>

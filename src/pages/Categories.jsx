@@ -114,12 +114,12 @@ export default function Categories() {
       {/* Page header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Categories</h1>
-          <p className="text-sm text-gray-500 mt-0.5">Group your inventory items into categories</p>
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-fg">Categories</h1>
+          <p className="text-sm text-gray-500 mt-0.5 dark:text-muted">Group your inventory items into categories</p>
         </div>
         <div className="flex items-center gap-3">
           {(canEdit || canDeactivate) && (
-            <label className="flex items-center gap-2 text-sm text-gray-600 cursor-pointer select-none">
+            <label className="flex items-center gap-2 text-sm text-gray-600 cursor-pointer select-none dark:text-muted">
               <input
                 type="checkbox"
                 checked={includeInactive}
@@ -170,8 +170,8 @@ export default function Categories() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
-              <thead className="bg-gray-50">
+            <table className="min-w-full divide-y divide-gray-200 dark:divide-border">
+              <thead className="bg-gray-50 dark:bg-surface">
                 <tr>
                   {[
                     'Name',
@@ -181,17 +181,17 @@ export default function Categories() {
                   ].map((h) => (
                     <th
                       key={h}
-                      className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider"
+                      className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider dark:text-muted"
                     >
                       {h}
                     </th>
                   ))}
                 </tr>
               </thead>
-              <tbody className="bg-white divide-y divide-gray-100">
+              <tbody className="bg-white divide-y divide-gray-100 dark:bg-surface-raised dark:divide-border">
                 {categories.map((cat) => (
-                  <tr key={cat._id} className="hover:bg-gray-50 transition-colors">
-                    <td className="px-5 py-4 text-sm font-medium text-gray-900 capitalize">
+                  <tr key={cat._id} className="hover:bg-gray-50 transition-colors dark:hover:bg-fg/5">
+                    <td className="px-5 py-4 text-sm font-medium text-gray-900 capitalize dark:text-fg">
                       {formatCategoryName(cat.name)}
                     </td>
                     <td className="px-5 py-4">
@@ -199,7 +199,7 @@ export default function Categories() {
                         {cat.isActive ? 'Active' : 'Inactive'}
                       </span>
                     </td>
-                    <td className="px-5 py-4 text-sm text-gray-500">
+                    <td className="px-5 py-4 text-sm text-gray-500 dark:text-muted">
                       {new Date(cat.createdAt).toLocaleDateString()}
                     </td>
                     {(canEdit || canDeactivate) && (

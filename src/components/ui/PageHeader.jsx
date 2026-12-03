@@ -27,7 +27,7 @@ export default function PageHeader({ title, subtitle, breadcrumbs, actions }) {
                     {crumb.label}
                   </NavLink>
                 ) : (
-                  <span className="text-brand-900 font-semibold">{crumb.label}</span>
+                  <span className="text-brand-900 font-semibold dark:text-fg">{crumb.label}</span>
                 )}
               </span>
             ))}

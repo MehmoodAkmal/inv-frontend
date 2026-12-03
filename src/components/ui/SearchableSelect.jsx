@@ -35,7 +35,7 @@ export default function SearchableSelect({
         className="input-field text-sm"
       />
       {open && (
-        <div className="absolute z-50 mt-1 w-full max-h-60 overflow-y-auto rounded-lg border border-brand-200 bg-white shadow-card-lg">
+        <div className="absolute z-50 mt-1 w-full max-h-60 overflow-y-auto rounded-lg border border-brand-200 bg-white shadow-card-lg dark:bg-surface-raised dark:border-border">
           {loading ? (
             <div className="p-3 text-sm text-brand-400 text-center">Loading...</div>
           ) : filtered.length === 0 ? (
@@ -52,8 +52,8 @@ export default function SearchableSelect({
                 }}
                 className={`flex w-full items-center gap-2 px-3 py-2 text-left text-sm transition-colors ${
                   value === opt.value
-                    ? 'bg-primary-50 text-primary-700 font-medium'
-                    : 'text-brand-800 hover:bg-brand-50'
+                    ? 'bg-primary-50 text-primary-700 font-medium dark:bg-primary/15 dark:text-primary'
+                    : 'text-brand-800 hover:bg-brand-50 dark:text-fg dark:hover:bg-fg/5'
                 }`}
               >
                 <span className="truncate">{opt.label}</span>

@@ -43,7 +43,7 @@ function Pagination({ pagination, onPageChange }) {
   if (!pagination || pagination.totalPages <= 1) return null;
   const { page, totalPages, total } = pagination;
   return (
-    <div className="flex items-center justify-between px-5 py-3 border-t border-brand-100 text-xs text-brand-500">
+    <div className="flex items-center justify-between px-5 py-3 border-t border-brand-100 text-xs text-brand-500 dark:border-border">
       <span>
         Page {page} of {totalPages} · {total} total
       </span>
@@ -87,7 +87,7 @@ function StatsStrip({ users }) {
           <p className="text-[10px] font-bold text-brand-500 uppercase tracking-wider pl-3">
             {s.label}
           </p>
-          <p className="text-2xl font-extrabold text-brand-900 tracking-tight pl-3 mt-0.5">
+          <p className="text-2xl font-extrabold text-brand-900 tracking-tight pl-3 mt-0.5 dark:text-fg">
             {s.value}
           </p>
         </div>
@@ -137,7 +137,7 @@ export default function SuperAdminUsers() {
           <p className="text-xs font-bold text-brand-400 uppercase tracking-widest mb-0.5">
             Platform Console
           </p>
-          <h1 className="text-3xl font-extrabold tracking-tight text-brand-900 leading-none">
+          <h1 className="text-3xl font-extrabold tracking-tight text-brand-900 leading-none dark:text-fg">
             Users
           </h1>
           <p className="text-sm text-brand-500 mt-1.5">
@@ -219,7 +219,7 @@ export default function SuperAdminUsers() {
       {/* ── Table ─────────────────────────────────────────────────────── */}
       <div className="card overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-brand-100">
+          <table className="min-w-full divide-y divide-brand-100 dark:divide-border">
             <thead>
               <tr>
                 {['User', 'Email', 'Role', 'Organization', 'Status', 'Joined'].map((h) => (
@@ -229,7 +229,7 @@ export default function SuperAdminUsers() {
                 ))}
               </tr>
             </thead>
-            <tbody className="bg-white divide-y divide-brand-50">
+            <tbody className="bg-white divide-y divide-brand-50 dark:bg-surface-raised dark:divide-border">
               {loading ? (
                 [1, 2, 3, 4, 5, 6].map((i) => <SkeletonRow key={i} />)
               ) : users.length === 0 ? (
@@ -270,7 +270,7 @@ export default function SuperAdminUsers() {
                           {u.firstName?.[0]?.toUpperCase()}
                         </div>
                         <div>
-                          <p className="text-sm font-semibold text-brand-900">
+                          <p className="text-sm font-semibold text-brand-900 dark:text-fg">
                             {u.firstName} {u.lastName}
                           </p>
                           <p className="text-[10px] text-brand-400 font-mono">

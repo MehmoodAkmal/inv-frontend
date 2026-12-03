@@ -135,22 +135,22 @@ function CustomerDetailDrawer({
       <div className="flex-1 bg-brand-900/50 backdrop-blur-sm" onClick={onClose} />
 
       {/* Drawer */}
-      <div className="w-full max-w-lg bg-white h-full flex flex-col shadow-card-lg overflow-hidden">
+      <div className="w-full max-w-lg bg-white h-full flex flex-col shadow-card-lg overflow-hidden dark:bg-surface-raised">
         {/* ── Header ──────────────────────────────────────────────── */}
-        <div className="flex items-start justify-between px-6 py-5 border-b border-brand-100 bg-brand-50/50">
+        <div className="flex items-start justify-between px-6 py-5 border-b border-brand-100 bg-brand-50/50 dark:border-border dark:bg-surface">
           <div className="flex items-center gap-3">
             <div className="w-11 h-11 rounded-xl bg-primary-600 flex items-center justify-center text-lg font-bold text-white shrink-0">
               {customer.name[0].toUpperCase()}
             </div>
             <div>
-              <h2 className="text-base font-bold text-brand-900">{customer.name}</h2>
+              <h2 className="text-base font-bold text-brand-900 dark:text-fg">{customer.name}</h2>
               <p className="text-xs text-brand-500 mt-0.5">{customer.phone || 'No phone'}</p>
               {customer.address && <p className="text-xs text-brand-400">{customer.address}</p>}
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg text-brand-400 hover:bg-brand-100 transition-colors"
+            className="p-1.5 rounded-lg text-brand-400 hover:bg-brand-100 transition-colors dark:hover:bg-fg/5"
           >
             <svg
               className="w-4 h-4"
@@ -200,7 +200,7 @@ function CustomerDetailDrawer({
         {showPay && (
           <form
             onSubmit={handlePayment}
-            className="px-6 py-4 bg-white border-b border-brand-100 space-y-3"
+            className="px-6 py-4 bg-white border-b border-brand-100 space-y-3 dark:bg-surface-raised dark:border-border"
           >
             <p className="text-xs font-bold text-brand-700 uppercase tracking-wider">
               Quick Payment
@@ -247,7 +247,7 @@ function CustomerDetailDrawer({
 
         {/* ── Ledger timeline ───────────────────────────────────────── */}
         <div className="flex-1 overflow-y-auto">
-          <div className="px-6 py-3 flex items-center justify-between sticky top-0 bg-white border-b border-brand-100 z-10">
+          <div className="px-6 py-3 flex items-center justify-between sticky top-0 bg-white border-b border-brand-100 z-10 dark:bg-surface-raised dark:border-border">
             <h3 className="text-xs font-bold text-brand-700 uppercase tracking-wider">
               Ledger History
               {ledgerPag && (
@@ -719,7 +719,7 @@ export default function Customers() {
               <p className="text-[10px] font-bold text-brand-500 uppercase tracking-wider pl-3">
                 {s.label}
               </p>
-              <p className="text-2xl font-extrabold text-brand-900 tracking-tight pl-3 mt-0.5">
+              <p className="text-2xl font-extrabold text-brand-900 tracking-tight pl-3 mt-0.5 dark:text-fg">
                 {s.value}
               </p>
             </div>
@@ -793,7 +793,7 @@ export default function Customers() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-brand-100">
+            <table className="min-w-full divide-y divide-brand-100 dark:divide-border">
               <thead>
                 <tr>
                   {['Customer', 'Phone', 'Address', 'Opening', 'Balance', 'Status', ''].map((h) => (
@@ -803,7 +803,7 @@ export default function Customers() {
                   ))}
                 </tr>
               </thead>
-              <tbody className="bg-white divide-y divide-brand-50">
+              <tbody className="bg-white divide-y divide-brand-50 dark:bg-surface-raised dark:divide-border">
                 {customers.map((c) => (
                   <tr
                     key={c._id}
@@ -815,7 +815,7 @@ export default function Customers() {
                         <div className="w-8 h-8 rounded-full bg-primary-600 flex items-center justify-center text-xs font-bold text-white shrink-0">
                           {c.name[0].toUpperCase()}
                         </div>
-                        <span className="font-semibold text-brand-900 text-sm">{c.name}</span>
+                        <span className="font-semibold text-brand-900 text-sm dark:text-fg">{c.name}</span>
                       </div>
                     </td>
                     <td className="table-td">{c.phone || '—'}</td>
@@ -839,7 +839,7 @@ export default function Customers() {
                       <div className="flex items-center gap-1.5">
                         <Link
                           to={`/customers/${c._id}/ledger`}
-                          className="btn-secondary py-1 px-2.5 text-xs text-brand-700 hover:text-brand-900"
+                          className="btn-secondary py-1 px-2.5 text-xs text-brand-700 hover:text-brand-900 dark:hover:text-fg"
                         >
                           Ledger
                         </Link>

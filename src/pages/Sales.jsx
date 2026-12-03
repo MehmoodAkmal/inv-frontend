@@ -36,7 +36,7 @@ function Pagination({ pagination, onPageChange }) {
   if (!pagination || pagination.totalPages <= 1) return null;
   const { page, totalPages, total } = pagination;
   return (
-    <div className="flex items-center justify-between px-5 py-3 border-t border-gray-100 text-sm text-gray-600">
+    <div className="flex items-center justify-between px-5 py-3 border-t border-gray-100 text-sm text-gray-600 dark:text-muted dark:border-border">
       <span>
         Page {page} of {totalPages} · {total} total
       </span>
@@ -286,7 +286,7 @@ function NewSaleForm({
                 }}
                 className="text-primary-600 focus:ring-primary-500"
               />
-              <span className="text-sm text-gray-700 capitalize">{t}</span>
+              <span className="text-sm text-gray-700 capitalize dark:text-muted">{t}</span>
             </label>
           ))}
         </div>
@@ -345,12 +345,12 @@ function NewSaleForm({
       </div>
 
       {/* Discount + totals summary */}
-      <div className="bg-gray-50 rounded-lg p-3 space-y-1.5 text-sm">
-        <div className="flex justify-between text-gray-600">
+      <div className="bg-gray-50 rounded-lg p-3 space-y-1.5 text-sm dark:bg-surface">
+        <div className="flex justify-between text-gray-600 dark:text-muted">
           <span>Subtotal</span>
           <span className="font-medium">{fmtCurr(subtotal)}</span>
         </div>
-        <div className="flex justify-between items-center text-gray-600">
+        <div className="flex justify-between items-center text-gray-600 dark:text-muted">
           <span>Discount</span>
           <input
             type="number"
@@ -362,7 +362,7 @@ function NewSaleForm({
             placeholder="0.00"
           />
         </div>
-        <div className="flex justify-between font-semibold text-gray-900 border-t border-gray-200 pt-1.5">
+        <div className="flex justify-between font-semibold text-gray-900 border-t border-gray-200 pt-1.5 dark:text-fg dark:border-border">
           <span>Total</span>
           <span>{fmtCurr(totalAmount)}</span>
         </div>
@@ -428,29 +428,29 @@ function SaleDetail({ sale, onClose, onReturn }) {
       {/* Header info */}
       <div className="grid grid-cols-2 gap-3 text-sm">
         <div>
-          <p className="text-gray-500">Date</p>
+          <p className="text-gray-500 dark:text-muted">Date</p>
           <p className="font-medium">{new Date(sale.createdAt).toLocaleString()}</p>
         </div>
         <div>
-          <p className="text-gray-500">Payment type</p>
+          <p className="text-gray-500 dark:text-muted">Payment type</p>
           <PaymentBadge type={sale.paymentType} />
         </div>
         <div>
-          <p className="text-gray-500">Customer</p>
+          <p className="text-gray-500 dark:text-muted">Customer</p>
           <p className="font-medium">{sale.customerId?.name ?? '—'}</p>
           {sale.customerId?.phone && (
             <p className="text-gray-400 text-xs">{sale.customerId.phone}</p>
           )}
         </div>
         <div>
-          <p className="text-gray-500">Recorded by</p>
+          <p className="text-gray-500 dark:text-muted">Recorded by</p>
           <p className="font-medium">
             {sale.createdBy ? `${sale.createdBy.firstName} ${sale.createdBy.lastName}` : '—'}
           </p>
         </div>
         {sale.note && (
           <div className="col-span-2">
-            <p className="text-gray-500">Note</p>
+            <p className="text-gray-500 dark:text-muted">Note</p>
             <p className="font-medium">{sale.note}</p>
           </div>
         )}
@@ -458,25 +458,25 @@ function SaleDetail({ sale, onClose, onReturn }) {
 
       {/* Line items table */}
       <div>
-        <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Items</p>
-        <div className="border border-gray-200 rounded-lg overflow-hidden">
-          <table className="min-w-full divide-y divide-gray-200 text-sm">
-            <thead className="bg-gray-50">
+        <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2 dark:text-muted">Items</p>
+        <div className="border border-gray-200 rounded-lg overflow-hidden dark:border-border">
+          <table className="min-w-full divide-y divide-gray-200 text-sm dark:divide-border">
+            <thead className="bg-gray-50 dark:bg-surface">
               <tr>
                 {['Item', 'Qty', 'Unit Price', 'Cost at Sale', 'Line Total'].map((h) => (
                   <th
                     key={h}
-                    className="px-3 py-2 text-left text-xs font-semibold text-gray-500 uppercase"
+                    className="px-3 py-2 text-left text-xs font-semibold text-gray-500 uppercase dark:text-muted"
                   >
                     {h}
                   </th>
                 ))}
               </tr>
             </thead>
-            <tbody className="bg-white divide-y divide-gray-100">
+            <tbody className="bg-white divide-y divide-gray-100 dark:bg-surface-raised dark:divide-border">
               {(sale.items ?? []).map((line, i) => (
-                <tr key={i} className="border-b border-gray-50 last:border-0">
-                  <td className="px-3 py-2 text-gray-900">
+                <tr key={i} className="border-b border-gray-50 last:border-0 dark:border-border">
+                  <td className="px-3 py-2 text-gray-900 dark:text-fg">
                     <div className="font-medium">{line.itemName}</div>
                     {line.batchAllocations && line.batchAllocations.length > 0 && (
                       <div className="flex flex-wrap gap-1 mt-1">
@@ -492,15 +492,15 @@ function SaleDetail({ sale, onClose, onReturn }) {
                       </div>
                     )}
                   </td>
-                  <td className="px-3 py-2 text-gray-600">{line.quantity}</td>
-                  <td className="px-3 py-2 text-gray-600">{fmtCurr(line.sellingPrice)}</td>
-                  <td className="px-3 py-2 text-gray-500 font-mono text-xs">
+                  <td className="px-3 py-2 text-gray-600 dark:text-muted">{line.quantity}</td>
+                  <td className="px-3 py-2 text-gray-600 dark:text-muted">{fmtCurr(line.sellingPrice)}</td>
+                  <td className="px-3 py-2 text-gray-500 font-mono text-xs dark:text-muted">
                     {fmtCurr(line.costPriceAtSale)}
                     {line.batchAllocations && line.batchAllocations.length > 1 && (
                       <span className="block text-[10px] text-gray-400 font-sans">(FIFO avg)</span>
                     )}
                   </td>
-                  <td className="px-3 py-2 font-medium text-gray-900">{fmtCurr(line.lineTotal)}</td>
+                  <td className="px-3 py-2 font-medium text-gray-900 dark:text-fg">{fmtCurr(line.lineTotal)}</td>
                 </tr>
               ))}
             </tbody>
@@ -509,22 +509,22 @@ function SaleDetail({ sale, onClose, onReturn }) {
       </div>
 
       {/* Totals summary */}
-      <div className="bg-gray-50 rounded-lg p-3 space-y-1 text-sm">
-        <div className="flex justify-between text-gray-600">
+      <div className="bg-gray-50 rounded-lg p-3 space-y-1 text-sm dark:bg-surface">
+        <div className="flex justify-between text-gray-600 dark:text-muted">
           <span>Subtotal</span>
           <span>{fmtCurr(sale.subtotal)}</span>
         </div>
         {sale.discount > 0 && (
-          <div className="flex justify-between text-gray-600">
+          <div className="flex justify-between text-gray-600 dark:text-muted">
             <span>Discount</span>
             <span>− {fmtCurr(sale.discount)}</span>
           </div>
         )}
-        <div className="flex justify-between font-semibold text-gray-900 border-t border-gray-200 pt-1">
+        <div className="flex justify-between font-semibold text-gray-900 border-t border-gray-200 pt-1 dark:text-fg dark:border-border">
           <span>Total</span>
           <span>{fmtCurr(sale.totalAmount)}</span>
         </div>
-        <div className="flex justify-between text-gray-600">
+        <div className="flex justify-between text-gray-600 dark:text-muted">
           <span>Amount paid</span>
           <span>{fmtCurr(sale.amountPaid)}</span>
         </div>
@@ -772,14 +772,14 @@ export default function Sales() {
       <div className="card overflow-hidden">
         {loading ? (
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
-              <thead className="bg-gray-50">
+            <table className="min-w-full divide-y divide-gray-200 dark:divide-border">
+              <thead className="bg-gray-50 dark:bg-surface">
                 <tr>
                   {['Date', 'Customer', 'Type', 'Total', 'Paid', 'Balance Due', 'By', ''].map(
                     (h) => (
                       <th
                         key={h}
-                        className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider whitespace-nowrap"
+                        className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider whitespace-nowrap dark:text-muted"
                       >
                         {h}
                       </th>
@@ -805,14 +805,14 @@ export default function Sales() {
         ) : (
           <>
             <div className="overflow-x-auto">
-              <table className="min-w-full divide-y divide-gray-200">
-                <thead className="bg-gray-50">
+              <table className="min-w-full divide-y divide-gray-200 dark:divide-border">
+                <thead className="bg-gray-50 dark:bg-surface">
                   <tr>
                     {['Date', 'Customer', 'Type', 'Total', 'Paid', 'Balance Due', 'By', ''].map(
                       (h) => (
                         <th
                           key={h}
-                          className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider whitespace-nowrap"
+                          className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider whitespace-nowrap dark:text-muted"
                         >
                           {h}
                         </th>
@@ -820,13 +820,13 @@ export default function Sales() {
                     )}
                   </tr>
                 </thead>
-                <tbody className="bg-white divide-y divide-gray-100">
+                <tbody className="bg-white divide-y divide-gray-100 dark:bg-surface-raised dark:divide-border">
                   {sales.map((sale) => (
-                    <tr key={sale._id} className="hover:bg-gray-50 transition-colors">
-                      <td className="px-4 py-3 text-xs text-gray-500 whitespace-nowrap">
+                    <tr key={sale._id} className="hover:bg-gray-50 transition-colors dark:hover:bg-fg/5">
+                      <td className="px-4 py-3 text-xs text-gray-500 whitespace-nowrap dark:text-muted">
                         {new Date(sale.createdAt).toLocaleDateString()}
                       </td>
-                      <td className="px-4 py-3 text-sm text-gray-700">
+                      <td className="px-4 py-3 text-sm text-gray-700 dark:text-muted">
                         {sale.customerId?.name ?? <span className="text-gray-400">—</span>}
                       </td>
                       <td className="px-4 py-3">
@@ -835,10 +835,10 @@ export default function Sales() {
                           <ReturnBadge sale={sale} />
                         </span>
                       </td>
-                      <td className="px-4 py-3 text-sm font-semibold text-gray-900">
+                      <td className="px-4 py-3 text-sm font-semibold text-gray-900 dark:text-fg">
                         {fmtCurr(sale.totalAmount)}
                       </td>
-                      <td className="px-4 py-3 text-sm text-gray-600">{fmtCurr(sale.amountPaid)}</td>
+                      <td className="px-4 py-3 text-sm text-gray-600 dark:text-muted">{fmtCurr(sale.amountPaid)}</td>
                       <td className="px-4 py-3 text-sm">
                         {sale.balanceDue > 0 ? (
                           <span className="font-medium text-amber-700">{fmtCurr(sale.balanceDue)}</span>
@@ -846,7 +846,7 @@ export default function Sales() {
                           <span className="text-green-600">{fmtCurr(0)}</span>
                         )}
                       </td>
-                      <td className="px-4 py-3 text-sm text-gray-500 whitespace-nowrap">
+                      <td className="px-4 py-3 text-sm text-gray-500 whitespace-nowrap dark:text-muted">
                         {sale.createdBy
                           ? `${sale.createdBy.firstName} ${sale.createdBy.lastName}`
                           : '—'}
