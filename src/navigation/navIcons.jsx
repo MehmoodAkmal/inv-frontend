@@ -37,6 +37,8 @@ const PATHS = {
     'M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1',
   swap: 'M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4',
   chevronDown: 'M19 9l-7 7-7-7',
+  panelClose: 'M11 19l-7-7 7-7m8 14l-7-7 7-7',
+  panelOpen: 'M13 5l7 7-7 7M5 5l7 7-7 7',
 };
 
 export default function NavIcon({ name, className = 'h-5 w-5' }) {

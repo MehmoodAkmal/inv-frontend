@@ -1,14 +1,14 @@
 /** @type {import('tailwindcss').Config} */
 
-// "Warm retail" palette (chosen Dec 2026): charcoal/stone neutrals + burnt orange.
-// Tailwind's stone and orange scales.
-const STONE = {
-  50: "#fafaf9", 100: "#f5f5f4", 200: "#e7e5e4", 300: "#d6d3d1", 400: "#a8a29e",
-  500: "#78716c", 600: "#57534e", 700: "#44403c", 800: "#292524", 900: "#1c1917", 950: "#0c0a09",
+// "Clean light" palette (chosen Dec 2026): slate neutrals + indigo.
+// Tailwind's slate and indigo scales.
+const SLATE = {
+  50: "#f8fafc", 100: "#f1f5f9", 200: "#e2e8f0", 300: "#cbd5e1", 400: "#94a3b8",
+  500: "#64748b", 600: "#475569", 700: "#334155", 800: "#1e293b", 900: "#0f172a", 950: "#020617",
 };
-const ORANGE = {
-  50: "#fff7ed", 100: "#ffedd5", 200: "#fed7aa", 300: "#fdba74", 400: "#fb923c",
-  500: "#f97316", 600: "#ea580c", 700: "#c2410c", 800: "#9a3412", 900: "#7c2d12", 950: "#431407",
+const INDIGO = {
+  50: "#eef2ff", 100: "#e0e7ff", 200: "#c7d2fe", 300: "#a5b4fc", 400: "#818cf8",
+  500: "#6366f1", 600: "#4f46e5", 700: "#4338ca", 800: "#3730a3", 900: "#312e81", 950: "#1e1b4b",
 };
 
 export default {
@@ -21,16 +21,16 @@ export default {
         mono: ['"JetBrains Mono"', '"IBM Plex Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
       },
       colors: {
-        // ── Brand — warm charcoal ("Warm retail"; was slate) ─────────────
+        // ── Brand — slate (headings, dark buttons, old sidebar) ───────────
         brand: {
-          ...STONE,
-          accent: ORANGE[300], // active nav highlight on charcoal (was emerald)
+          ...SLATE,
+          accent: INDIGO[300], // active nav highlight
         },
 
-        // ── Primary — burnt orange (was emerald) ──────────────────────────
+        // ── Primary — indigo ─────────────────────────────────────────────
         primary: {
-          ...ORANGE,
-          accent: ORANGE[300],
+          ...INDIGO,
+          accent: INDIGO[300],
           // Semantic token (design system)
           DEFAULT: "rgb(var(--primary) / <alpha-value>)",
           foreground: "rgb(var(--primary-foreground) / <alpha-value>)",
@@ -82,11 +82,11 @@ export default {
           foreground: "rgb(var(--danger-foreground) / <alpha-value>)",
         },
 
-        // ── Neutral — warm stone greys (was cool grey) ────────────────────
-        neutral: { ...STONE, DEFAULT: STONE[500] },
-        // Raw Tailwind greys used directly in older pages follow the same warm tone
-        slate: STONE,
-        gray: STONE,
+        // ── Neutral — slate greys ────────────────────────────────────────
+        neutral: { ...SLATE, DEFAULT: SLATE[500] },
+        // Raw Tailwind greys used directly in older pages follow the same tone
+        slate: SLATE,
+        gray: SLATE,
 
         // ── Design-system semantic tokens (src/design-system/tokens.css) ──
         surface: {
@@ -100,12 +100,20 @@ export default {
         ring: "rgb(var(--ring) / <alpha-value>)",
         sidebar: {
           DEFAULT: "rgb(var(--sidebar) / <alpha-value>)",
+          rail: "rgb(var(--sidebar-rail) / <alpha-value>)",
           border: "rgb(var(--sidebar-border) / <alpha-value>)",
           hover: "rgb(var(--sidebar-hover) / <alpha-value>)",
           active: "rgb(var(--sidebar-active) / <alpha-value>)",
           fg: "rgb(var(--sidebar-fg) / <alpha-value>)",
           muted: "rgb(var(--sidebar-muted) / <alpha-value>)",
           accent: "rgb(var(--sidebar-accent) / <alpha-value>)",
+          strong: "rgb(var(--sidebar-strong) / <alpha-value>)",
+        },
+        hero: {
+          DEFAULT: "rgb(var(--hero) / <alpha-value>)",
+          fg: "rgb(var(--hero-fg) / <alpha-value>)",
+          muted: "rgb(var(--hero-muted) / <alpha-value>)",
+          accent: "rgb(var(--hero-accent) / <alpha-value>)",
         },
         branch: {
           1: "rgb(var(--branch-1) / <alpha-value>)",
@@ -120,11 +128,11 @@ export default {
 
         // ── Dark mode surfaces ────────────────────────────────────────────
         dark: {
-          900: STONE[950],
-          800: STONE[900],
-          700: STONE[800],
-          600: STONE[700],
-          400: STONE[400],
+          900: SLATE[950],
+          800: SLATE[900],
+          700: SLATE[800],
+          600: SLATE[700],
+          400: SLATE[400],
         },
       },
 

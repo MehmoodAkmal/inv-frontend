@@ -7,14 +7,14 @@ import { percentChange } from './homeUtils';
 function ChangeChip({ value }) {
   const { t } = useTranslation();
   if (value === null) {
-    return <span className="text-caption text-sidebar-muted">{t('home.till.noCompare')}</span>;
+    return <span className="text-caption text-hero-muted">{t('home.till.noCompare')}</span>;
   }
   const up = value >= 0;
   return (
     <span
       className={cn(
         'inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-caption font-semibold',
-        up ? 'bg-primary/20 text-sidebar-accent' : 'bg-white/10 text-sidebar-fg'
+        up ? 'bg-white/15 text-hero-accent' : 'bg-white/10 text-hero-fg'
       )}
     >
       <span aria-hidden="true">{up ? '▲' : '▼'}</span>
@@ -41,7 +41,7 @@ export default function TillCard({ summary, loading }) {
   return (
     <section
       aria-labelledby="till-title"
-      className="relative overflow-hidden rounded-t-xl bg-sidebar px-5 pb-9 pt-5 text-sidebar-fg sm:px-7"
+      className="relative overflow-hidden rounded-t-xl bg-hero px-5 pb-9 pt-5 text-hero-fg sm:px-7"
     >
       {/* Torn-receipt edge: notches the page colour into the bottom of the card */}
       <div
@@ -50,7 +50,7 @@ export default function TillCard({ summary, loading }) {
       />
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 id="till-title" className="text-caption font-semibold uppercase tracking-[0.18em] text-sidebar-muted rtl:tracking-normal">
+          <h2 id="till-title" className="text-caption font-semibold uppercase tracking-[0.18em] text-hero-muted rtl:tracking-normal">
             {t('home.till.title')}
           </h2>
           {loading ? (
@@ -70,26 +70,26 @@ export default function TillCard({ summary, loading }) {
           role="img"
           aria-label={t('home.till.splitLabel', { cash: cashShare, credit: total > 0 ? 100 - cashShare : 0 })}
         >
-          <div className="bg-primary" style={{ width: `${cashShare}%` }} />
-          <div className="bg-sidebar-accent/60" style={{ width: `${total > 0 ? 100 - cashShare : 0}%` }} />
+          <div className="bg-hero-accent" style={{ width: `${cashShare}%` }} />
+          <div className="bg-hero-accent/40" style={{ width: `${total > 0 ? 100 - cashShare : 0}%` }} />
         </div>
         <dl className="mt-4 grid grid-cols-3 gap-3 text-body-sm">
           <div>
-            <dt className="flex items-center gap-1.5 text-sidebar-muted">
-              <span aria-hidden="true" className="h-2 w-2 rounded-full bg-primary" />
+            <dt className="flex items-center gap-1.5 text-hero-muted">
+              <span aria-hidden="true" className="h-2 w-2 rounded-full bg-hero-accent" />
               {t('home.till.cash')}
             </dt>
             <dd className="money mt-1 font-semibold text-white">{loading ? '…' : fmtCurr(cash, 0)}</dd>
           </div>
           <div>
-            <dt className="flex items-center gap-1.5 text-sidebar-muted">
-              <span aria-hidden="true" className="h-2 w-2 rounded-full bg-sidebar-accent/60" />
+            <dt className="flex items-center gap-1.5 text-hero-muted">
+              <span aria-hidden="true" className="h-2 w-2 rounded-full bg-hero-accent/40" />
               {t('home.till.credit')}
             </dt>
             <dd className="money mt-1 font-semibold text-white">{loading ? '…' : fmtCurr(credit, 0)}</dd>
           </div>
           <div>
-            <dt className="text-sidebar-muted">{t('home.till.sales')}</dt>
+            <dt className="text-hero-muted">{t('home.till.sales')}</dt>
             <dd className="money mt-1 font-semibold text-white">{loading ? '…' : today.saleCount ?? 0}</dd>
           </div>
         </dl>

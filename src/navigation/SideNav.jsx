@@ -34,7 +34,7 @@ export default function SideNav({ sections, onNavigate, className }) {
                         focusRing,
                         isActive
                           ? 'bg-sidebar-active font-semibold text-sidebar-accent'
-                          : 'text-sidebar-fg hover:bg-sidebar-hover hover:text-white'
+                          : 'text-sidebar-fg hover:bg-sidebar-hover hover:text-sidebar-strong'
                       )
                     }
                   >

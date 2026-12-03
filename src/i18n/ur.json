@@ -36,7 +36,9 @@
       "team": "ٹیم",
       "accessRights": "رسائی کے حقوق",
       "account": "اکاؤنٹ"
-    }
+    },
+    "collapsePanel": "مینو پینل چھپائیں",
+    "expandPanel": "مینو پینل دکھائیں"
   },
   "shell": {
     "openMenu": "مینو کھولیں",

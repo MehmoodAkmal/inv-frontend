@@ -36,7 +36,9 @@
       "team": "Team",
       "accessRights": "Access rights",
       "account": "Account"
-    }
+    },
+    "collapsePanel": "Hide menu panel",
+    "expandPanel": "Show menu panel"
   },
   "shell": {
     "openMenu": "Open menu",

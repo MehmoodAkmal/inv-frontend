@@ -6,24 +6,8 @@ import '../i18n';
 import DirectionProvider from '../i18n/DirectionProvider';
 import BranchSelectionProvider from './BranchSelectionProvider';
 import { filterNav } from './navConfig';
-import NavIcon from './navIcons';
 import ShellTopBar from './ShellTopBar';
-import SideNav from './SideNav';
-
-function Brand() {
-  const { t } = useTranslation();
-  return (
-    <div className="flex h-16 shrink-0 items-center gap-3 border-b border-sidebar-border px-5">
-      <span
-        className="flex h-9 w-9 items-center justify-center rounded-md bg-primary text-primary-foreground"
-        aria-hidden="true"
-      >
-        <NavIcon name="box" />
-      </span>
-      <span className="text-body font-bold text-white">{t('app.name')}</span>
-    </div>
-  );
-}
+import RailNav from './RailNav';
 
 /** New app shell (Phase 2): side menu, top bar, mobile drawer, main area. */
 export default function AppShell({ children }) {
@@ -49,11 +33,8 @@ export default function AppShell({ children }) {
             {t('app.skipToContent')}
           </a>
 
-          <aside className="hidden w-64 shrink-0 flex-col border-e border-sidebar-border bg-sidebar lg:flex">
-            <Brand />
-            <div className="flex-1 overflow-y-auto">
-              <SideNav sections={sections} />
-            </div>
+          <aside className="hidden shrink-0 border-e border-sidebar-border bg-sidebar lg:flex">
+            <RailNav sections={sections} />
           </aside>
 
           <Drawer open={menuOpen} onOpenChange={setMenuOpen}>
@@ -63,7 +44,7 @@ export default function AppShell({ children }) {
               hideTitle
               className="border-sidebar-border bg-sidebar text-sidebar-fg [&_button]:text-sidebar-fg"
             >
-              <SideNav sections={sections} onNavigate={() => setMenuOpen(false)} />
+              <RailNav inDrawer sections={sections} onNavigate={() => setMenuOpen(false)} />
             </DrawerContent>
           </Drawer>
 

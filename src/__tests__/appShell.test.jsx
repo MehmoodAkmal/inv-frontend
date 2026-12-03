@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterAll } from 'vitest';
-import { render, screen, within, act } from '@testing-library/react';
+import { render, screen, within, act, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import AppShell from '../navigation/AppShell';
 import i18n, { setLanguage } from '../i18n';
@@ -57,13 +57,25 @@ describe('AppShell (new design)', () => {
 
     expect(screen.getByText('Page content')).toBeInTheDocument();
     const nav = mainNav();
-    for (const section of ['Sell', 'Stock', 'Money', 'Reports', 'Settings']) {
-      expect(within(nav).getByRole('heading', { name: section })).toBeInTheDocument();
+    // Rail: one entry per section; Home (a single page) is a direct link
+    expect(within(nav).getByRole('link', { name: 'Home' })).toBeInTheDocument();
+    for (const section of ['Stock', 'Money', 'Reports', 'Settings']) {
+      expect(within(nav).getByRole('button', { name: section })).toHaveAttribute('aria-expanded', 'false');
     }
-    for (const label of ['Home', 'Counter (POS)', 'Stock in', 'Customer dues', 'Branch results', 'Access rights']) {
+    // Panel follows the current page (/sales -> Sell)
+    expect(within(nav).getByRole('button', { name: 'Sell' })).toHaveAttribute('aria-expanded', 'true');
+    expect(within(nav).getByRole('heading', { name: 'Sell' })).toBeInTheDocument();
+    for (const label of ['Counter (POS)', 'Customers', 'Receive payment', 'Customer dues']) {
       expect(within(nav).getByRole('link', { name: label })).toBeInTheDocument();
     }
     expect(within(nav).getByRole('link', { name: 'Sales' })).toHaveAttribute('aria-current', 'page');
+
+    // Opening another section shows its pages without leaving the current one
+    fireEvent.click(within(nav).getByRole('button', { name: 'Stock' }));
+    expect(within(nav).getByRole('link', { name: 'Stock in' })).toBeInTheDocument();
+    expect(within(nav).queryByRole('link', { name: 'Customer dues' })).not.toBeInTheDocument();
+    fireEvent.click(within(nav).getByRole('button', { name: 'Settings' }));
+    expect(within(nav).getByRole('link', { name: 'Access rights' })).toBeInTheDocument();
 
     // Picker is hidden until pages read the selection (OWNER_BRANCH_PICKER_ENABLED)
     expect(screen.queryByRole('combobox', { name: 'Choose branch' })).not.toBeInTheDocument();
@@ -85,10 +97,14 @@ describe('AppShell (new design)', () => {
     renderShell();
 
     const nav = mainNav();
-    const links = within(nav).getAllByRole('link').map((a) => a.textContent);
-    expect(links).toEqual(['Counter (POS)', 'Sales', 'Stock levels']);
-    expect(within(nav).queryByRole('heading', { name: 'Settings' })).not.toBeInTheDocument();
-    expect(within(nav).queryByRole('heading', { name: 'Money' })).not.toBeInTheDocument();
+    const names = within(nav)
+      .getAllByRole('link')
+      .map((a) => a.getAttribute('aria-label') || a.textContent);
+    // Stock has one allowed page, so the rail links straight to it
+    expect(names).toEqual(['Stock levels', 'Counter (POS)', 'Sales']);
+    expect(within(nav).queryByRole('button', { name: 'Settings' })).not.toBeInTheDocument();
+    expect(within(nav).queryByRole('button', { name: 'Money' })).not.toBeInTheDocument();
+    expect(within(nav).queryByRole('link', { name: 'Home' })).not.toBeInTheDocument();
 
     expect(screen.queryByRole('combobox', { name: 'Choose branch' })).not.toBeInTheDocument();
     expect(screen.getByTestId('branch-label')).toHaveTextContent('Multan');

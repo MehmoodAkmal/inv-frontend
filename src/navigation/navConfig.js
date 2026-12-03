@@ -16,6 +16,7 @@ export const NAV_SECTIONS = [
   {
     id: 'home',
     labelKey: 'nav.sections.home',
+    icon: 'home',
     items: [
       // Cashiers are sent from /dashboard to /pos, so Home is not shown to them.
       {
@@ -30,6 +31,7 @@ export const NAV_SECTIONS = [
   {
     id: 'sell',
     labelKey: 'nav.sections.sell',
+    icon: 'counter',
     items: [
       {
         to: '/pos',
@@ -71,6 +73,7 @@ export const NAV_SECTIONS = [
   {
     id: 'stock',
     labelKey: 'nav.sections.stock',
+    icon: 'box',
     items: [
       {
         to: '/items',
@@ -105,6 +108,7 @@ export const NAV_SECTIONS = [
   {
     id: 'money',
     labelKey: 'nav.sections.money',
+    icon: 'cash',
     items: [
       {
         to: '/expenses',
@@ -126,6 +130,7 @@ export const NAV_SECTIONS = [
   {
     id: 'reports',
     labelKey: 'nav.sections.reports',
+    icon: 'summary',
     items: [
       {
         to: '/admin/reports',
@@ -157,6 +162,7 @@ export const NAV_SECTIONS = [
   {
     id: 'settings',
     labelKey: 'nav.sections.settings',
+    icon: 'settings',
     ownerOnly: true,
     items: [
       { to: '/branches', labelKey: 'nav.items.branches', icon: 'building', roles: OWNER },
@@ -197,4 +203,12 @@ export function filterNav(
       ),
     }))
     .filter((section) => section.items.length > 0);
+}
+
+const matchesPath = (item, path) =>
+  item.end ? path === item.to : path === item.to || path.startsWith(`${item.to}/`);
+
+/** The (filtered) section that holds the current page; falls back to the first one. */
+export function sectionForPath(sections, path) {
+  return sections.find((s) => s.items.some((i) => matchesPath(i, path))) ?? sections[0] ?? null;
 }

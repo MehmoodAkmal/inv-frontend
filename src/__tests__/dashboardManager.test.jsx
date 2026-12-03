@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import Dashboard from '../pages/Dashboard';
 import Sidebar from '../components/ui/Sidebar';
@@ -299,7 +299,10 @@ describe('Manager Role Dashboard & Navigation', () => {
       const headerLabels = tableHeaders.map((th) => th.textContent?.trim());
       expect(headerLabels).toContain('Branch');
 
-      // Admin has the link(s) to /branches (Sidebar and/or Dashboard tile)
+      // Admin has the link(s) to /branches. In the new menu it sits in the
+      // owner-only Settings section, shown once that section is opened.
+      const settings = screen.queryByRole('button', { name: /^settings$/i });
+      if (settings) fireEvent.click(settings);
       const branchLinks = screen.getAllByRole('link', { name: /^branches$/i });
       expect(branchLinks.length).toBeGreaterThanOrEqual(1);
       branchLinks.forEach((link) => {
