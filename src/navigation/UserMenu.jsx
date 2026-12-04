@@ -1,3 +1,5 @@
+import { useContext } from 'react';
+import { QueryClientContext } from '@tanstack/react-query';
 import * as Menu from '@radix-ui/react-dropdown-menu';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -6,20 +8,43 @@ import { useAuth } from '../context/AuthContext';
 import { cn, focusRing } from '../design-system/cn';
 import NavIcon from './navIcons';
 import { setUseNewDesign } from './designPreference';
-import { canSeeItem, NAV_SECTIONS } from './navConfig';
+import { canSeeItem, NAV_SECTIONS, showSetupLink } from './navConfig';
+import { useSetupStatus } from '../pages/setup/useSetupStatus';
 
 const POS_ITEM = NAV_SECTIONS.find((s) => s.id === 'sell').items.find((i) => i.to === '/pos');
 
 const itemClass =
   'flex min-h-touch cursor-pointer select-none items-center gap-3 rounded-md px-3 text-body-sm text-fg outline-none data-[highlighted]:bg-fg/5';
 
-/** Avatar button with account links, "Use old design" and sign out. */
+/** "Finish setting up" for owners while guided setup is not complete. */
+function SetupMenuItem({ onSelect }) {
+  const { t } = useTranslation();
+  const { user } = useAuth();
+  const setup = useSetupStatus({ enabled: user?.role === 'admin' });
+  if (!showSetupLink(user, setup.data)) return null;
+  return (
+    <Menu.Item className={cn(itemClass, 'font-semibold text-primary')} onSelect={onSelect}>
+      <NavIcon name="checklist" className="h-4 w-4" />
+      {t('shell.finishSetup')}
+    </Menu.Item>
+  );
+}
+
+/** Loads the setup status with the top bar, so the menu item is ready when the menu opens. */
+function SetupStatusPrefetch() {
+  useSetupStatus();
+  return null;
+}
+
+/** Avatar button with account links, "Finish setting up", "Use old design" and sign out. */
 export default function UserMenu() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { user, permissions, permissionsLoading, logout } = useAuth();
   const name = [user?.firstName, user?.lastName].filter(Boolean).join(' ') || user?.email || '';
   const showCounter = canSeeItem(POS_ITEM, user, permissions, permissionsLoading);
+  // Pages rendered without a QueryClient (some older tests) simply skip the setup link
+  const hasQueryClient = Boolean(useContext(QueryClientContext));
 
   const signOut = () => {
     logout?.();
@@ -29,6 +54,7 @@ export default function UserMenu() {
 
   return (
     <Menu.Root>
+      {hasQueryClient && user?.role === 'admin' && <SetupStatusPrefetch />}
       <Menu.Trigger
         className={cn(
           'flex min-h-touch items-center gap-2 rounded-md px-1.5 hover:bg-fg/5 sm:px-2',
@@ -63,6 +89,7 @@ export default function UserMenu() {
             {user?.email && <p className="truncate text-caption text-muted">{user.email}</p>}
           </div>
           <Menu.Group className="py-1">
+            {hasQueryClient && user?.role === 'admin' && <SetupMenuItem onSelect={() => navigate('/setup')} />}
             <Menu.Item className={itemClass} onSelect={() => navigate('/account-settings')}>
               <NavIcon name="settings" className="h-4 w-4 text-muted" />
               {t('shell.accountSettings')}

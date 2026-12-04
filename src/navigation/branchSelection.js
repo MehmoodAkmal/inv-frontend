@@ -7,12 +7,12 @@ export const BranchSelectionContext = createContext({
   selectedBranchId: 'all',
   setSelectedBranchId: () => {},
   ownBranch: null,
+  reloadBranches: () => {},
 });
 
 /**
  * The branch chosen in the top bar. Owners: 'all' or a branch id.
  * Managers / cashiers: always their own branch (ownBranch).
- * Pages are not wired to this yet (Phase 2 only adds the shell).
  */
 export function useBranchSelection() {
   return useContext(BranchSelectionContext);

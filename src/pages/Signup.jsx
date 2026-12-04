@@ -90,7 +90,7 @@ export default function Signup() {
       };
       const data = await signup(payload);
       toast.success(`Welcome, ${data.user.firstName}! Your organization is ready.`);
-      navigate('/dashboard');
+      navigate('/setup'); // guided setup (old design is sent on to /dashboard)
     } catch (err) {
       toast.error(err.response?.data?.message || 'Signup failed. Please try again.');
     } finally {

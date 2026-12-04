@@ -90,6 +90,9 @@ vi.mock('../services/transferService', () => ({
 vi.mock('../services/adjustmentService', () => ({
   getAdjustments: vi.fn(() => Promise.resolve({ data: { data: [], pagination: { total: 2 } } })),
 }));
+vi.mock('../services/setupService', () => ({
+  getSetupStatus: vi.fn(() => ok({ complete: true, steps: [] })),
+}));
 vi.mock('../services/stockCountService', () => ({
   getStockCounts: vi.fn(() => Promise.resolve({ data: { data: [], pagination: { total: 1 } } })),
 }));

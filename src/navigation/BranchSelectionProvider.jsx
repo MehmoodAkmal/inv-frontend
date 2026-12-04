@@ -18,6 +18,7 @@ export default function BranchSelectionProvider({ children }) {
   const [branches, setBranches] = useState([]);
   const [fetchedName, setFetchedName] = useState('');
   const [selected, setSelected] = useState(readStoredBranch);
+  const [version, setVersion] = useState(0); // bumped by reloadBranches()
 
   useEffect(() => {
     let alive = true;
@@ -32,7 +33,7 @@ export default function BranchSelectionProvider({ children }) {
     return () => {
       alive = false;
     };
-  }, [canListBranches, user?.organizationId]);
+  }, [canListBranches, user?.organizationId, version]);
 
   useEffect(() => {
     if (isOwner || !own?.id || own.name) return undefined;
@@ -61,6 +62,8 @@ export default function BranchSelectionProvider({ children }) {
         setSelected(id);
       },
       ownBranch: own ? { ...own, name: own.name || listedOwn?.name || fetchedName } : null,
+      // Pages that add, rename or close a branch call this so the top bar follows.
+      reloadBranches: () => setVersion((v) => v + 1),
     };
   }, [branches, selected, isOwner, own, fetchedName]);
 

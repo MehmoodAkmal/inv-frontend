@@ -2,7 +2,6 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../context/AuthContext';
 import { buttonVariants, formatPeriod, getPeriod } from '../../design-system';
-import OnboardingChecklist from '../../components/ui/OnboardingChecklist';
 import { useOwnerHomeData } from './useOwnerHomeData';
 import { greetingKey } from './homeUtils';
 import TillCard from './TillCard';
@@ -11,6 +10,7 @@ import BranchStrip from './BranchStrip';
 import MonthLedger from './MonthLedger';
 import WeekBars from './WeekBars';
 import RecentSales from './RecentSales';
+import SetupCard from './SetupCard';
 
 /**
  * Owner Home (new design). Reads top to bottom the way an owner thinks:
@@ -55,8 +55,8 @@ export default function OwnerHome() {
         </div>
       </header>
 
-      {/* Setup steps only for a business that hasn't sold anything yet */}
-      {d.isOwner && d.recentSales.isSuccess && (d.recentSales.data ?? []).length === 0 && <OnboardingChecklist />}
+      {/* Guided setup progress until the owner has finished (or skipped) every step */}
+      {d.isOwner && <SetupCard />}
 
       {/* Today: the till and the to-do list */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">

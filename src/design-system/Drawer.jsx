@@ -43,7 +43,7 @@ export function DrawerContent({
             hideTitle && 'justify-end'
           )}
         >
-          <RadixDialog.Title className={cn('text-body font-semibold', hideTitle && 'sr-only')}>
+          <RadixDialog.Title className={cn('text-body font-semibold text-fg', hideTitle && 'sr-only')}>
             {title}
           </RadixDialog.Title>
           <CloseButton />

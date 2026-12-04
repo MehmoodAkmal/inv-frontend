@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { filterNav, NAV_SECTIONS } from '../navigation/navConfig';
+import { filterNav, NAV_SECTIONS, sectionForPath, showSetupLink } from '../navigation/navConfig';
 
 const paths = (sections) => sections.flatMap((s) => s.items.map((i) => i.to));
 const ids = (sections) => sections.map((s) => s.id);
@@ -76,5 +76,21 @@ describe('navConfig filterNav', () => {
   it('shows nothing to superAdmin or signed-out users', () => {
     expect(filterNav({ role: 'superAdmin' }, null)).toEqual([]);
     expect(filterNav(null, null)).toEqual([]);
+  });
+});
+
+describe('navConfig setup link and branch pages', () => {
+  it('offers "Finish setting up" to owners only while setup is not complete', () => {
+    expect(showSetupLink({ role: 'admin' }, { complete: false })).toBe(true);
+    expect(showSetupLink({ role: 'admin' }, { complete: true })).toBe(false);
+    expect(showSetupLink({ role: 'admin' }, undefined)).toBe(false); // not loaded yet
+    expect(showSetupLink({ role: 'manager' }, { complete: false })).toBe(false);
+  });
+
+  it('keeps Settings -> Branches pointing at /branches and highlights it on a branch page', () => {
+    const nav = filterNav({ role: 'admin' }, null);
+    const settings = nav.find((s) => s.id === 'settings');
+    expect(settings.items.map((i) => i.to)).toContain('/branches');
+    expect(sectionForPath(nav, '/branches/abc123').id).toBe('settings');
   });
 });

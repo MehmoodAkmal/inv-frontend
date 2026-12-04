@@ -61,7 +61,8 @@
     "useOldDesign": "Use old design",
     "useNewDesign": "Use new design",
     "signOut": "Sign out",
-    "signedOut": "Signed out"
+    "signedOut": "Signed out",
+    "finishSetup": "Finish setting up"
   },
   "roles": {
     "admin": "Owner",
@@ -178,6 +179,12 @@
         "day_one": "{{count}} day ago",
         "day_other": "{{count}} days ago"
       }
+    },
+    "setup": {
+      "title": "Finish setting up — {{done}} of {{total}} done",
+      "next": "Next: {{step}}",
+      "progress": "{{done}} of {{total}} setup steps done",
+      "continue": "Continue setup"
     }
   },
   "ledger": {
@@ -608,6 +615,355 @@
     "toast": {
       "done": "Return saved: {{amount}}",
       "failed": "Could not save the return"
+    }
+  },
+  "setup": {
+    "title": "Set up your shop",
+    "saveAndExit": "Save and exit",
+    "stepsLabel": "Setup steps",
+    "stepOf": "Step {{n}} of {{total}}",
+    "allDone": "All steps done",
+    "optional": "optional",
+    "state": {
+      "done": "Done",
+      "current": "You are here",
+      "next": "Not started",
+      "skipped": "Skipped"
+    },
+    "back": "Back",
+    "continue": "Continue",
+    "saveAndContinue": "Save and continue",
+    "skipForNow": "Skip for now",
+    "finish": "Finish",
+    "loadError": "We couldn't load your setup. Check your internet and try again.",
+    "tryAgain": "Try again",
+    "saveFailed": "Couldn't save. Please try again.",
+    "steps": {
+      "business": {
+        "short": "Your business",
+        "title": "Tell us about your business",
+        "description": "Your shop's name and the money you count in. You can change these later in Account settings."
+      },
+      "branches": {
+        "short": "Branches",
+        "title": "Add your branches",
+        "description": "A branch is each shop or godown where you keep stock or sell. Start with the one you are in now."
+      },
+      "products": {
+        "short": "Products",
+        "title": "Add the things you sell",
+        "description": "Put products in groups (categories) like Fertilizer or Seeds. Type a few by hand, or bring your whole list from a spreadsheet."
+      },
+      "openingStock": {
+        "short": "Opening stock",
+        "title": "Count what is on your shelves",
+        "description": "Enter how many of each product every branch has today and what you paid for each. Leave a box empty if a branch doesn't have it."
+      },
+      "team": {
+        "short": "Your team",
+        "title": "Add a manager or cashier",
+        "description": "Give your staff their own sign-in. A cashier sells at the counter; a manager runs one branch. You can do this later."
+      },
+      "firstSale": {
+        "short": "First sale",
+        "title": "Make your first sale",
+        "description": "Try the Counter once so you know how a sale works. You can also do this later."
+      }
+    },
+    "business": {
+      "name": "Business name",
+      "nameHint": "Shown on receipts and reports.",
+      "nameRequired": "Enter your business name (at least 2 letters).",
+      "currency": "Currency",
+      "currencyHint": "All prices and reports use this money.",
+      "phone": "Your phone number (optional)",
+      "phoneHint": "Saved on your own account. Customers don't see it.",
+      "saved": "Business details saved"
+    },
+    "branches": {
+      "yours": "Your branches",
+      "planUsed": "{{used}} of {{max}} branches used on your plan",
+      "none": "No branches yet. Add the shop you are in now.",
+      "noAddress": "No address added",
+      "addTitle": "Add a branch",
+      "name": "Branch name",
+      "nameHint": "For example: Main Bazaar Shop",
+      "nameRequired": "Enter a branch name (at least 2 letters).",
+      "address": "Address (optional)",
+      "addressHint": "Street and city, so your staff know which shop it is.",
+      "add": "Add branch",
+      "added": "{{name}} added",
+      "fullTitle": "You have used all branches on your plan",
+      "fullBody": "Your plan allows {{max}} branch(es). To add another, close one on the Branches page or upgrade your plan.",
+      "needOne": "Add at least one branch to continue."
+    },
+    "products": {
+      "firstCategoryTitle": "First, add a category",
+      "firstCategoryBody": "A category is a group of products, for example Fertilizer, Seeds or Pesticides.",
+      "categoryName": "Category name",
+      "categoryHint": "For example: Fertilizer",
+      "categoryRequired": "Enter a category name (at least 2 letters).",
+      "addCategory": "Add category",
+      "categoryAdded": "Category {{name}} added",
+      "categories": "Categories",
+      "addTitle": "Add a product",
+      "name": "Product name",
+      "nameRequired": "Enter the product name (at least 2 letters).",
+      "category": "Category",
+      "chooseCategory": "Choose a category.",
+      "unit": "Sold by",
+      "cost": "Cost price",
+      "costHint": "What you pay for one.",
+      "costRequired": "Enter what you pay for one.",
+      "price": "Selling price",
+      "priceHint": "What customers pay for one.",
+      "priceRequired": "Enter the selling price.",
+      "skuAuto": "A product code (SKU) is made for you.",
+      "add": "Add product",
+      "added": "{{name}} added (code {{sku}})",
+      "yours_one": "Your products ({{count}})",
+      "yours_other": "Your products ({{count}})",
+      "none": "No products yet.",
+      "more_one": "and {{count}} more",
+      "more_other": "and {{count}} more",
+      "needOne": "Add at least one product to continue."
+    },
+    "units": {
+      "piece": "Piece",
+      "kg": "Kilogram (kg)",
+      "bag": "Bag",
+      "litre": "Litre",
+      "box": "Box"
+    },
+    "import": {
+      "open": "Import from a spreadsheet",
+      "teaser": "Have your products in Excel or Google Sheets? Bring them all in at once.",
+      "title": "Import products from a spreadsheet",
+      "intro": "Save your sheet as CSV, or copy the rows from Excel and paste them below. We check every row before anything is saved.",
+      "columnsTitle": "Columns we read",
+      "columnsBody": "name, category, unit, cost price, selling price, sku, barcode. The first row must be the column names. Unit, sku and barcode can be empty; missing categories are created for you.",
+      "downloadExample": "Download an example file",
+      "chooseFile": "Choose a CSV file",
+      "fileLoaded": "Loaded {{name}}",
+      "fileError": "Couldn't read that file. Try saving it as CSV again.",
+      "pasteLabel": "Or paste your rows here",
+      "checkList": "Check my list",
+      "missingColumns": "These columns are missing from the first row",
+      "noRows": "There are no products under the column names.",
+      "readyCount_one": "{{count}} product is ready to import.",
+      "readyCount_other": "{{count}} products are ready to import.",
+      "problemCount_one": "{{count}} row has a problem and will be skipped.",
+      "problemCount_other": "{{count}} rows have problems and will be skipped.",
+      "tooMany": "Only the first {{max}} rows are read. Import the rest in a second file.",
+      "newCategories": "New categories that will be created: {{names}}",
+      "row": "Row",
+      "check": "Check",
+      "ready": "Ready",
+      "columns": {
+        "name": "Name",
+        "category": "Category",
+        "unit": "Unit",
+        "costPrice": "Cost price",
+        "sellingPrice": "Selling price",
+        "sku": "SKU",
+        "barcode": "Barcode"
+      },
+      "start_one": "Import {{count}} product",
+      "start_other": "Import {{count}} products",
+      "running": "Saving {{done}} of {{total}}…",
+      "progressLabel": "Import progress",
+      "stop": "Stop",
+      "summaryTitle": "Import finished",
+      "summary": "Created {{created}}. Skipped {{skipped}}.",
+      "createdToast_one": "{{count}} product imported",
+      "createdToast_other": "{{count}} products imported",
+      "skippedTitle": "Skipped rows",
+      "rowName": "Row {{line}}: {{name}}",
+      "done": "Done",
+      "errors": {
+        "nameMissing": "The name is empty.",
+        "nameShort": "The name is too short.",
+        "nameExists": "You already have a product with this name.",
+        "nameTwice": "Same name as row {{line}}.",
+        "categoryMissing": "The category is empty.",
+        "unitUnknown": "We don't know the unit \"{{unit}}\". Use piece, kg, bag, litre or box.",
+        "costPriceMissing": "The cost price is empty.",
+        "costPriceInvalid": "The cost price \"{{value}}\" is not a number.",
+        "sellingPriceMissing": "The selling price is empty.",
+        "sellingPriceInvalid": "The selling price \"{{value}}\" is not a number.",
+        "skuTaken": "The code {{value}} is already used by another product.",
+        "skuTwice": "The code {{value}} is also on row {{line}}.",
+        "barcodeTaken": "The barcode {{value}} is already used by another product.",
+        "barcodeTwice": "The barcode {{value}} is also on row {{line}}.",
+        "categoryFailed": "The category \"{{category}}\" couldn't be created."
+      }
+    },
+    "stock": {
+      "needProducts": "Add a branch and at least one product first.",
+      "branchesLabel": "Choose a branch",
+      "forBranch": "Opening stock for {{name}}",
+      "search": "Find a product",
+      "copyAll": "Copy to all branches",
+      "copied_one": "Copied {{name}}'s numbers to {{count}} other branch",
+      "copied_other": "Copied {{name}}'s numbers to {{count}} other branches",
+      "product": "Product",
+      "quantity": "Quantity",
+      "cost": "Cost each",
+      "quantityFor": "Quantity of {{name}}",
+      "costFor": "Cost of one {{name}}",
+      "alreadyHave": "{{qty}} in stock now",
+      "save": "Save stock",
+      "nothingToSave": "Enter a quantity for at least one product.",
+      "saving": "Saving {{done}} of {{total}}…",
+      "savingLabel": "Saving stock",
+      "saved_one": "Stock saved for {{count}} product",
+      "saved_other": "Stock saved for {{count}} products",
+      "someFailed_one": "{{count}} row couldn't be saved",
+      "someFailed_other": "{{count}} rows couldn't be saved",
+      "failedTitle": "These were not saved",
+      "stillEmpty": "Still without stock: {{names}}. Setup finishes when every branch has some stock."
+    },
+    "team": {
+      "addTitle": "Add a person",
+      "firstName": "First name",
+      "lastName": "Last name",
+      "firstNameRequired": "Enter a first name (at least 2 letters).",
+      "lastNameRequired": "Enter a last name (at least 2 letters).",
+      "email": "Email",
+      "emailHint": "They sign in with this.",
+      "emailInvalid": "Enter a valid email address.",
+      "password": "Password",
+      "passwordHint": "At least 6 characters. Give it to them yourself.",
+      "passwordShort": "Use at least 6 characters.",
+      "role": "Job",
+      "roleHint": {
+        "cashier": "Sells at the counter of one branch.",
+        "manager": "Runs one branch: stock, sales and its reports."
+      },
+      "branch": "Branch",
+      "chooseBranch": "Choose a branch",
+      "add": "Add person",
+      "added": "{{name}} can now sign in",
+      "yours_one": "Your team ({{count}})",
+      "yours_other": "Your team ({{count}})",
+      "none": "Nobody added yet. You can run the shop on your own and add people later.",
+      "skipHint": "No staff yet? Skip this step. You can add people any time from Settings → Team."
+    },
+    "firstSale": {
+      "how1": "Open the Counter and pick a product (or scan its barcode).",
+      "how2": "Choose cash or credit and take the money.",
+      "how3": "Press Complete sale. The receipt can be printed.",
+      "comeBack": "Your sale then shows on Home. Come back here with \"Finish setting up\" afterwards.",
+      "openCounter": "Open the Counter",
+      "doneTitle": "You have made your first sale",
+      "doneBody": "Well done. Your sales now show on Home and in reports."
+    },
+    "ready": {
+      "title": "You're ready",
+      "body": "Your shop is set up. Here is what most owners do next.",
+      "sell": {
+        "title": "Make a sale",
+        "body": "Open the Counter and sell."
+      },
+      "stock": {
+        "title": "Check your stock",
+        "body": "See what each branch has and what is running low."
+      },
+      "home": {
+        "title": "See today",
+        "body": "Today's sales, money owed and what needs you."
+      }
+    }
+  },
+  "branches": {
+    "title": "Branches",
+    "description": "Each shop or godown: how it is doing today and this month.",
+    "add": "Add branch",
+    "planUsed": "{{used}} of {{max}} branches used",
+    "fullTitle": "You have used all branches on your plan",
+    "fullBody": "Your plan allows {{max}} branch(es). Close a branch or upgrade your plan to add another.",
+    "loadError": "We couldn't load your branches. Please try again.",
+    "noAddress": "No address added",
+    "status": {
+      "open": "Open",
+      "closed": "Closed"
+    },
+    "closedTitle": "Closed branches",
+    "empty": {
+      "title": "No branches yet",
+      "body": "Add the shop or godown where you keep stock and sell."
+    },
+    "card": {
+      "today": "Today's sales",
+      "month": "This month",
+      "lowStock": "Low stock",
+      "staff": "Staff",
+      "lowStockValue_one": "{{count}} item",
+      "lowStockValue_other": "{{count}} items",
+      "staffValue_one": "{{count}} person",
+      "staffValue_other": "{{count}} people",
+      "open": "Open",
+      "edit": "Edit",
+      "close": "Close branch"
+    },
+    "form": {
+      "addTitle": "Add a branch",
+      "editTitle": "Edit branch",
+      "name": "Branch name",
+      "nameHint": "For example: Main Bazaar Shop",
+      "nameRequired": "Enter a branch name (at least 2 letters).",
+      "address": "Address (optional)",
+      "addressHint": "Street and city.",
+      "add": "Add branch",
+      "save": "Save changes"
+    },
+    "toast": {
+      "added": "{{name}} added",
+      "updated": "{{name}} saved",
+      "saveFailed": "Couldn't save the branch.",
+      "closed": "{{name}} closed",
+      "closeFailed": "Couldn't close the branch."
+    },
+    "confirmClose": {
+      "title": "Close {{name}}?",
+      "body": "It will no longer show in the Counter, stock screens or branch lists. Its past sales stay in your reports. You can't reopen it from the app yet.",
+      "confirm": "Close branch"
+    }
+  },
+  "branchPage": {
+    "switch": "Open another branch",
+    "openReport": "Open this branch's report",
+    "notFound": {
+      "title": "We couldn't open this branch",
+      "body": "It may have been removed, or you may not have access to it.",
+      "back": "Back to Branches"
+    },
+    "stock": {
+      "title": "Stock",
+      "seeAll": "See all stock",
+      "value": "Stock value (at cost)",
+      "lowTitle_one": "Running low ({{count}})",
+      "lowTitle_other": "Running low ({{count}})",
+      "noLow": "Nothing is running low.",
+      "left": "{{qty}} left · reorder at {{reorder}}"
+    },
+    "staff": {
+      "title": "Staff on this branch",
+      "manage": "Manage team",
+      "none": "No staff on this branch yet."
+    },
+    "transfers": {
+      "title": "Stock on the road",
+      "all": "All transfers",
+      "incoming_one": "Coming in ({{count}})",
+      "incoming_other": "Coming in ({{count}})",
+      "outgoing_one": "Going out ({{count}})",
+      "outgoing_other": "Going out ({{count}})",
+      "none": "None right now.",
+      "from": "From {{name}}",
+      "to": "To {{name}}",
+      "items_one": "{{count}} product",
+      "items_other": "{{count}} products"
     }
   }
 }

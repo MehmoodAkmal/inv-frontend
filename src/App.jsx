@@ -18,6 +18,9 @@ import Signup from './pages/Signup';
 const Dashboard = lazy(() => import('./pages/Dashboard'));
 const OwnerHome = lazy(() => import('./pages/home/OwnerHome'));
 const Branches = lazy(() => import('./pages/Branches'));
+const BranchesPage = lazy(() => import('./pages/branches/BranchesPage'));
+const BranchPage = lazy(() => import('./pages/branches/BranchPage'));
+const SetupPage = lazy(() => import('./pages/setup/SetupPage'));
 const AppUsersStaff = lazy(() => import('./pages/AppUsersStaff'));
 const AppUsers = lazy(() => import('./pages/AppUsers'));
 const MyTeam = lazy(() => import('./pages/MyTeam'));
@@ -74,6 +77,11 @@ function StockLevelsPage() {
   return useNewDesign() ? <StockPage /> : <StockInventory />;
 }
 
+// New design: branch cards with today's numbers. Old design keeps its page.
+function BranchesListPage() {
+  return useNewDesign() ? <BranchesPage /> : <Branches />;
+}
+
 function HomeRedirect() {
   const { user } = useAuth();
   if (!user) return <Navigate to="/login" replace />;
@@ -106,6 +114,7 @@ function AppContent() {
       import('./pages/Expenses');
       import('./pages/SalaryPayroll');
       import('./pages/Branches');
+      import('./pages/branches/BranchesPage');
       import('./pages/Payments');
       import('./pages/AppUsersStaff');
       import('./pages/AppUsers');
@@ -143,6 +152,11 @@ function AppContent() {
               <Route path="/pos/lookup" element={<Navigate to="/pos/stock" replace />} />
             </Route>
 
+            {/* Guided setup for new owners: full screen, no side menu (new design only) */}
+            <Route element={<RoleRoute allowedRoles={['admin']} />}>
+              <Route path="/setup" element={<SetupPage />} />
+            </Route>
+
             {/* SuperAdmin Platform Management Section */}
             <Route element={<RoleRoute allowedRoles={['superAdmin']} />}>
               <Route path="/superadmin" element={<PlatformDashboard view="overview" />} />
@@ -161,7 +175,7 @@ function AppContent() {
               <Route path="/dashboard" element={<HomePage />} />
 
               <Route element={<RoleRoute allowedRoles={['admin']} />}>
-                <Route path="/branches" element={<Branches />} />
+                <Route path="/branches" element={<BranchesListPage />} />
                 <Route path="/staff" element={<AppUsersStaff />} />
                 <Route path="/app-users-staff" element={<Navigate to="/staff" replace />} />
                 <Route path="/app-users" element={<AppUsers />} />
@@ -174,6 +188,7 @@ function AppContent() {
               </Route>
 
               <Route element={<RoleRoute allowedRoles={['admin', 'manager']} />}>
+                <Route path="/branches/:id" element={<BranchPage />} />
                 <Route path="/profit-loss" element={<ProfitLoss />} />
               </Route>
 

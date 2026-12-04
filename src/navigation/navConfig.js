@@ -235,3 +235,11 @@ const matchesPath = (item, path) =>
 export function sectionForPath(sections, path) {
   return sections.find((s) => s.items.some((i) => matchesPath(i, path))) ?? sections[0] ?? null;
 }
+
+/**
+ * User menu: "Finish setup" for owners while guided setup is not complete
+ * (hidden until the setup status has loaded).
+ */
+export function showSetupLink(user, setupStatus) {
+  return user?.role === 'admin' && Boolean(setupStatus) && setupStatus.complete === false;
+}
