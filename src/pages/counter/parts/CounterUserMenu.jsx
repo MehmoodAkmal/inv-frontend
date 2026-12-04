@@ -27,6 +27,7 @@ export default function CounterUserMenu() {
   const name = [user?.firstName, user?.lastName].filter(Boolean).join(' ') || user?.email || '';
   const isOwner = user?.role === 'admin';
   const canReview = isOwner || Boolean(permissions?.sales?.review);
+  const canCloseDay = isOwner || Boolean(permissions?.dayClose?.view);
   const onSales = pathname.startsWith('/pos/sales');
 
   const signOut = () => {
@@ -65,6 +66,12 @@ export default function CounterUserMenu() {
                 <CounterIcon name={onSales ? 'cart' : 'clock'} className="h-4 w-4 text-muted" />
                 {onSales ? t('counter.top.newSale') : t('counter.top.todaysSales')}
               </Menu.Item>
+              {canCloseDay && (
+                <Menu.Item className={itemClass} onSelect={() => navigate('/day-close')}>
+                  <NavIcon name="drawer" className="h-4 w-4 text-muted" />
+                  {t('nav.items.dayClose')}
+                </Menu.Item>
+              )}
               {canReview && (
                 <Menu.Item className={itemClass} onSelect={() => navigate('/sales/review')}>
                   <NavIcon name="checklist" className="h-4 w-4 text-muted" />

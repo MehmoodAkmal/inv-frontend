@@ -28,7 +28,7 @@ describe('navConfig filterNav', () => {
 
   it('ignores permissions for the owner (like RoleRoute)', () => {
     const nav = filterNav({ role: 'admin' }, {}, { permissionsLoading: true });
-    expect(paths(nav)).toContain('/purchase-entry');
+    expect(paths(nav)).toContain('/stock/in');
   });
 
   it('hides owner-only items and Settings from a manager with full permissions', () => {
@@ -39,7 +39,7 @@ describe('navConfig filterNav', () => {
       expect(p).not.toContain(ownerOnly);
     }
     expect(p).toEqual(
-      expect.arrayContaining(['/dashboard', '/pos', '/purchase-entry', '/expenses', '/salary', '/reports/business-summary', '/reports'])
+      expect.arrayContaining(['/dashboard', '/pos', '/stock/in', '/expenses', '/salary', '/reports/business-summary', '/reports'])
     );
     // FULL_STAFF_PERMS has no reports.profitLoss / lowStock
     expect(p).not.toContain('/reports/profit-loss');
@@ -66,7 +66,7 @@ describe('navConfig filterNav', () => {
   it('adds transfers, stock corrections and counts to Stock (owner always, staff by permission)', () => {
     const stockPaths = (nav) => nav.find((sec) => sec.id === 'stock').items.map((i) => i.to);
     expect(stockPaths(filterNav({ role: 'admin' }, null))).toEqual([
-      '/items', '/categories', '/stock', '/stock/transfers', '/stock/adjustments', '/stock/counts', '/purchase-entry',
+      '/items', '/categories', '/stock', '/stock/transfers', '/stock/adjustments', '/stock/counts', '/stock/in', '/suppliers',
     ]);
     const manager = filterNav({ role: 'manager' }, { stock: { view: true }, transfers: { view: true } });
     expect(stockPaths(manager)).toEqual(['/stock', '/stock/transfers']);
@@ -104,7 +104,7 @@ describe('navConfig setup link and branch pages', () => {
     const reportPaths = (nav) => nav.find((sec) => sec.id === 'reports')?.items.map((i) => i.to) ?? [];
     expect(reportPaths(filterNav({ role: 'admin' }, null))).toEqual([
       '/reports/business-summary', '/reports/branches', '/reports/profit-loss', '/reports/stock',
-      '/reports/products', '/reports/customer-dues', '/reports',
+      '/reports/products', '/reports/customer-dues', '/reports/supplier-dues', '/reports',
     ]);
     // Old report URLs are no longer in the new menu
     const all = paths(filterNav({ role: 'admin' }, null));

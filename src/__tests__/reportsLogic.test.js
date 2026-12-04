@@ -204,7 +204,7 @@ describe('CSV export', () => {
 
 describe('report catalog', () => {
   it('gives the owner every report and staff only what their permissions allow', () => {
-    expect(reportsFor({ role: 'admin' }, null)).toHaveLength(6);
+    expect(reportsFor({ role: 'admin' }, null)).toHaveLength(7);
     const cashier = reportsFor({ role: 'cashier' }, { reports: { dashboard: true }, payments: { viewLedger: true } }).map((r) => r.id);
     expect(cashier).toEqual(['business-summary', 'products', 'customer-dues']);
     expect(canOpenReport({ ownerOnly: true }, { role: 'manager' }, {})).toBe(false);

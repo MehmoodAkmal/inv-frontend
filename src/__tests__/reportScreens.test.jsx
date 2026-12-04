@@ -256,6 +256,6 @@ describe('Month close', () => {
     renderAt('/reports', <ReportsHome />);
     await waitFor(() => expect(reportService.getMonthCloseStatus).toHaveBeenCalled());
     expect(screen.queryByRole('button', { name: /Close / })).not.toBeInTheDocument();
-    expect(screen.getAllByRole('link')).toHaveLength(6);
+    expect(screen.getAllByRole('link')).toHaveLength(7);
   });
 });

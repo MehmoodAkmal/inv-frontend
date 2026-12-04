@@ -79,6 +79,16 @@ export const NAV_SECTIONS = [
         roles: ALL_STAFF,
         permission: ['payments', 'viewLedger'],
       },
+      {
+        // Count the cash drawer at the end of the day (staff: their own branch)
+        to: '/day-close',
+        labelKey: 'nav.items.dayClose',
+        icon: 'drawer',
+        roles: ALL_STAFF,
+        permission: ['dayClose', 'view'],
+        // /day-close/history has its own item
+        end: true,
+      },
     ],
   },
   {
@@ -131,11 +141,19 @@ export const NAV_SECTIONS = [
         permission: ['stockCounts', 'view'],
       },
       {
-        to: '/purchase-entry',
+        // New-design Stock in (/purchase-entry redirects here in the new design)
+        to: '/stock/in',
         labelKey: 'nav.items.stockIn',
         icon: 'stockIn',
         roles: OWNER_AND_MANAGER,
         permission: ['stock', 'addPurchase'],
+      },
+      {
+        to: '/suppliers',
+        labelKey: 'nav.items.suppliers',
+        icon: 'truck',
+        roles: ALL_STAFF,
+        permission: ['suppliers', 'view'],
       },
     ],
   },
@@ -159,6 +177,13 @@ export const NAV_SECTIONS = [
         permission: ['salary', 'view'],
       },
       { to: '/employees', labelKey: 'nav.items.employees', icon: 'person', roles: OWNER },
+      {
+        to: '/day-close/history',
+        labelKey: 'nav.items.dayCloseHistory',
+        icon: 'calendar',
+        roles: OWNER_AND_MANAGER,
+        permission: ['dayClose', 'view'],
+      },
     ],
   },
   {
@@ -209,6 +234,13 @@ export const NAV_SECTIONS = [
         permission: ['payments', 'viewLedger'],
       },
       {
+        to: '/reports/supplier-dues',
+        labelKey: 'nav.items.supplierDues',
+        icon: 'truck',
+        roles: ALL_STAFF,
+        permission: ['suppliers', 'view'],
+      },
+      {
         to: '/reports',
         labelKey: 'nav.items.allReports',
         icon: 'reports',
@@ -219,6 +251,7 @@ export const NAV_SECTIONS = [
           ['reports', 'profitLoss'],
           ['reports', 'lowStock'],
           ['payments', 'viewLedger'],
+          ['suppliers', 'view'],
         ],
         end: true,
       },

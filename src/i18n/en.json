@@ -42,7 +42,11 @@
       "stockReport": "Stock report",
       "productSales": "Product sales",
       "duesReport": "Customer dues",
-      "salesReview": "Sales to review"
+      "salesReview": "Sales to review",
+      "dayClose": "Close the day",
+      "dayCloseHistory": "Day close history",
+      "suppliers": "Suppliers",
+      "supplierDues": "Supplier dues"
     },
     "collapsePanel": "Hide menu panel",
     "expandPanel": "Show menu panel"
@@ -146,7 +150,11 @@
       "closeMonthDetail": "Save its numbers so they won't change",
       "salesReview_one": "{{count}} offline sale sold more than was in stock",
       "salesReview_other": "{{count}} offline sales sold more than was in stock",
-      "salesReviewDetail": "Check the shelf, then correct the stock or accept"
+      "salesReviewDetail": "Check the shelf, then correct the stock or accept",
+      "dayClose_one": "{{count}} day with sales not closed",
+      "dayClose_other": "{{count}} days with sales not closed",
+      "dayCloseMore": "{{days}} and {{count}} more",
+      "closeDay": "Close"
     },
     "branches": {
       "title": "Branches today",
@@ -992,7 +1000,8 @@
       "profitLoss": "Am I making money?",
       "stock": "What stock do I have, and what moved?",
       "products": "What sells, and what makes money?",
-      "dues": "Who owes me, and for how long?"
+      "dues": "Who owes me, and for how long?",
+      "supplierDues": "What do I owe my suppliers?"
     },
     "compare": {
       "label": "Compare with",
@@ -1046,7 +1055,8 @@
       "netProfit": "Net profit",
       "netMarginPct": "Net margin",
       "cashCollected": "Cash collected",
-      "moneyOwedNow": "Money owed to you now"
+      "moneyOwedNow": "Money owed to you now",
+      "owedToSuppliers": "Owed to suppliers now"
     },
     "kpi": {
       "salesCount_one": "{{count}} sale",
@@ -1054,7 +1064,8 @@
       "margin": "{{pct}} margin",
       "expensesSalariesDetail": "Expenses {{expenses}} · Salaries {{salaries}}",
       "cashDetail": "Cash sales {{sales}} · Payments {{payments}}",
-      "owedDetail": "As of today, not just this period"
+      "owedDetail": "As of today, not just this period",
+      "owedToSuppliersDetail": "All suppliers, whole business, as of today"
     },
     "summary": {
       "chartTitle": "Sales and gross profit",
@@ -1200,6 +1211,23 @@
       "confirm": "Close the month",
       "done": "{{month}} is closed",
       "failed": "Could not close the month. Please try again."
+    },
+    "supplierDues": {
+      "supplier": "Supplier",
+      "balance": "You owe",
+      "ahead": "{{amount}} paid ahead",
+      "lastPurchase": "Last stock in",
+      "lastPayment": "Last payment",
+      "listTitle": "Suppliers with a balance",
+      "totalOwed": "You owe suppliers",
+      "totalAhead": "Paid in advance",
+      "count_one": "{{formatted}} supplier to pay",
+      "count_other": "{{formatted}} suppliers to pay",
+      "aheadDetail": "Paid before the stock came; it comes off the next stock in",
+      "asOf": "As of now, {{date}} — the whole business, every branch",
+      "noneTitle": "You owe no supplier anything",
+      "noneDetail": "When you receive stock from a supplier and don't pay it all, it shows here.",
+      "openHint": "Click a supplier to see their account and pay them."
     }
   },
   "counter": {
@@ -1423,5 +1451,290 @@
     "emptyPendingHelp": "Offline sales that sold more than was in stock show up here.",
     "emptyReviewed": "No reviewed sales yet",
     "priceLine": "Charged {{charged}} but the price is {{price}} (price changed or set without the right)"
+  },
+  "dayClose": {
+    "title": "Close the day",
+    "description": "Count the cash in the drawer and save it. Once a day for each branch.",
+    "subnav": "Day close pages",
+    "choose": {
+      "branch": "Branch",
+      "pickBranch": "Choose a branch",
+      "day": "Day",
+      "today": "Go to today"
+    },
+    "unclosed": {
+      "title": "Days not closed yet",
+      "hint": "Past days with sales whose cash was never counted.",
+      "none": "Every day with sales is closed.",
+      "sales_one": "{{count}} sale",
+      "sales_other": "{{count}} sales",
+      "close": "Close",
+      "closeDay": "Close {{day}}"
+    },
+    "expected": {
+      "title": "What the drawer should hold",
+      "for": "{{day}} · {{branch}}",
+      "cashSales": "Cash sales",
+      "cashSalesDetail_one": "{{count}} cash sale",
+      "cashSalesDetail_other": "{{count}} cash sales",
+      "cashSalesWithUpfront_one": "{{count}} cash sale, plus {{upfront}} paid up front on credit sales",
+      "cashSalesWithUpfront_other": "{{count}} cash sales, plus {{upfront}} paid up front on credit sales",
+      "cashRefunds": "Cash given back",
+      "cashRefundsDetail_one": "{{count}} refund",
+      "cashRefundsDetail_other": "{{count}} refunds",
+      "customerPayments": "Customer payments",
+      "customerPaymentsDetail_one": "{{count}} payment received",
+      "customerPaymentsDetail_other": "{{count}} payments received",
+      "expensesNote": "Expenses paid from the drawer are not included yet. If you paid any, the count will look short by that much — write it in the note."
+    },
+    "counted": {
+      "label": "Cash in the drawer",
+      "hint": "Count all the notes and coins in the drawer.",
+      "fromNotes": "Filled in from the note count. You can still change it.",
+      "required": "Enter the cash you counted."
+    },
+    "notes": {
+      "show": "Count by note",
+      "hide": "Hide the note count",
+      "title": "Count by note",
+      "howMany": "How many {{note}} notes",
+      "coins": "Coins and anything else",
+      "total": "Total"
+    },
+    "diff": {
+      "short": "{{amount}} short",
+      "extra": "{{amount}} extra",
+      "exact": "Exactly right"
+    },
+    "note": {
+      "label": "Note (optional)",
+      "hint": "Anything worth remembering about this day's cash.",
+      "hintDiff": "Why is it different? For example: paid the electrician 500 from the drawer."
+    },
+    "actions": {
+      "close": "Close the day"
+    },
+    "confirm": {
+      "title": "Close {{day}} at {{branch}}?",
+      "numbers": "The drawer should hold {{expected}} and you counted {{counted}}.",
+      "short": "That is {{amount}} short.",
+      "extra": "That is {{amount}} extra.",
+      "exact": "That is exactly right.",
+      "final": "Once saved, it can't be changed.",
+      "yes": "Yes, close the day"
+    },
+    "toast": {
+      "closed": "{{day}} closed for {{branch}}",
+      "failed": "Could not close the day. Please try again."
+    },
+    "errors": {
+      "loadTitle": "Couldn't load the cash for this day",
+      "load": "Check your connection and try again.",
+      "retry": "Try again"
+    },
+    "waitingSales_one": "{{count}} sale on this device is still waiting to send, so it is not in the number below yet. Send it first if you can.",
+    "waitingSales_other": "{{count}} sales on this device are still waiting to send, so they are not in the number below yet. Send them first if you can.",
+    "noCloseRight": "You can see this day's cash, but you don't have the right to close the day. Ask the owner.",
+    "noBranchTitle": "No branch to close",
+    "noBranch": "Add a branch first, then come back to count its cash.",
+    "addBranch": "Go to Branches",
+    "record": {
+      "title": "This day is closed",
+      "savedTitle": "Saved — the day is closed",
+      "closed": "Closed",
+      "expected": "Should have held",
+      "counted": "Counted",
+      "difference": "Difference",
+      "note": "Note",
+      "closedByAt": "Closed by {{name}}, {{time}}",
+      "closedAt": "Closed {{time}}",
+      "howWorkedOut": "How the expected cash was worked out"
+    },
+    "next": {
+      "counter": "Back to the counter",
+      "history": "See day close history"
+    },
+    "history": {
+      "title": "Day close history",
+      "description": "Each day's cash count, and the days with sales nobody closed.",
+      "prevMonth": "Previous",
+      "nextMonth": "Next",
+      "closedDays": "Days closed",
+      "totalShort": "Total short",
+      "totalExtra": "Total extra",
+      "notClosedDays": "Days not closed",
+      "closedLine": "Should hold {{expected}} · counted {{counted}}",
+      "notClosed_one": "Not closed — {{count}} sale",
+      "notClosed_other": "Not closed — {{count}} sales",
+      "emptyTitle": "Nothing this month",
+      "empty": "No day was closed and there were no sales to close in this month."
+    }
+  },
+  "suppliers": {
+    "title": "Suppliers",
+    "description": "Who you buy stock from, and what you owe each of them.",
+    "totalOwed": "You owe suppliers",
+    "owingCount_one": "{{count}} supplier to pay",
+    "owingCount_other": "{{count}} suppliers to pay",
+    "search": "Search name or phone",
+    "show": "Show",
+    "filter": {
+      "active": "Active",
+      "all": "All, with inactive"
+    },
+    "inactive": "Inactive",
+    "balance": {
+      "youOwe": "You owe",
+      "paidAhead": "Paid ahead",
+      "clear": "Nothing owed"
+    },
+    "actions": {
+      "add": "Add supplier",
+      "edit": "Edit",
+      "deactivate": "Deactivate",
+      "pay": "Pay supplier",
+      "stockIn": "Stock in from this supplier"
+    },
+    "empty": {
+      "title": "No suppliers yet",
+      "message": "Add the people you buy stock from to keep track of what you owe them.",
+      "noMatchTitle": "No supplier found",
+      "noMatch": "Try another name, or show inactive suppliers too."
+    },
+    "errors": {
+      "loadTitle": "Couldn't load suppliers",
+      "load": "Check your connection and try again.",
+      "notFoundTitle": "Supplier not found",
+      "notFound": "This supplier doesn't exist or was removed.",
+      "backToList": "Back to suppliers"
+    },
+    "form": {
+      "addTitle": "Add supplier",
+      "editTitle": "Edit supplier",
+      "name": "Name",
+      "phone": "Phone",
+      "address": "Address",
+      "opening": "Already owed to them",
+      "openingHint": "What you owe this supplier today, before using the app. Leave empty if nothing.",
+      "balanceNote": "What you owe changes only with stock in and payments.",
+      "add": "Add supplier",
+      "saveChanges": "Save changes",
+      "errors": {
+        "name": "Enter the supplier's name.",
+        "opening": "Enter 0 or more."
+      }
+    },
+    "toast": {
+      "added": "{{name}} added",
+      "updated": "{{name}} saved",
+      "saveFailed": "Could not save the supplier.",
+      "paid": "Paid {{amount}} to {{name}}",
+      "payFailed": "Could not save the payment.",
+      "deactivated": "{{name}} deactivated",
+      "deactivateFailed": "Could not deactivate the supplier."
+    },
+    "deactivate": {
+      "title": "Deactivate {{name}}?",
+      "description": "They won't show when you receive stock. What you owe them and their history stay."
+    },
+    "ledger": {
+      "title": "Account",
+      "hint": "Newest first. Stock in raises what you owe; payments lower it.",
+      "types": {
+        "opening": "Opening balance",
+        "purchase": "Stock bought",
+        "payment": "Payment"
+      },
+      "balanceAfter": "Balance {{amount}}",
+      "emptyTitle": "Nothing yet",
+      "empty": "Stock in from this supplier and payments to them will show here."
+    },
+    "pay": {
+      "title": "Pay {{name}}",
+      "owedNow": "You owe {{amount}} now.",
+      "aheadNow": "You have already paid {{amount}} ahead.",
+      "nothingNow": "You owe nothing now.",
+      "amount": "Amount",
+      "advance": "Pay in advance",
+      "advanceHint": "Allow paying more than you owe; the extra comes off the next stock in.",
+      "branch": "Paid from branch",
+      "branchHint": "Which branch's cash paid this.",
+      "note": "Note (optional)",
+      "afterOwe": "After this you will still owe {{amount}}.",
+      "afterAhead": "After this you will have paid {{amount}} ahead.",
+      "afterClear": "After this you will owe nothing.",
+      "confirm": "Save payment",
+      "errors": {
+        "amount": "Enter an amount more than 0.",
+        "moreThanOwed": "That is more than you owe ({{owed}}). Tick “Pay in advance” to pay more.",
+        "nothingOwed": "You owe nothing now. Tick “Pay in advance” to pay ahead.",
+        "branch": "Choose the branch that paid."
+      }
+    }
+  },
+  "stockIn": {
+    "title": "Stock in",
+    "description": "Receive products at a branch, from a supplier if you like.",
+    "branch": "Branch receiving the stock",
+    "products": "Products",
+    "productsHint": "Search and add each product you received.",
+    "findProduct": "Find a product to add",
+    "noLines": "No products yet. Search above to add the first one.",
+    "line": {
+      "quantity": "Quantity",
+      "costPrice": "Cost price (each)",
+      "sellingPrice": "New selling price (optional)",
+      "sellingNow": "Now {{price}}",
+      "lotCode": "Lot code (optional)",
+      "lotCodeHint": "Made for you if left empty.",
+      "value": "Value"
+    },
+    "supplier": {
+      "title": "Supplier (optional)",
+      "hint": "Who sent this stock. What you don't pay now is added to what you owe them.",
+      "find": "Search suppliers",
+      "noMatch": "No supplier with that name.",
+      "change": "Change"
+    },
+    "totals": {
+      "products_one": "{{count}} product",
+      "products_other": "{{count}} products",
+      "paidNow": "Paid now",
+      "paidHint": "Leave empty or 0 if you will pay later.",
+      "added": "{{amount}} will be added to what you owe {{name}}."
+    },
+    "saving": "Saving {{done}} of {{total}}…",
+    "save": "Save stock in",
+    "errors": {
+      "branch": "Choose the branch.",
+      "noItems": "Add at least one product.",
+      "quantity": "Enter a quantity more than 0.",
+      "costPrice": "Enter the cost price.",
+      "sellingPrice": "Enter 0 or more.",
+      "paid": "Enter 0 or more.",
+      "paidMoreThanTotal": "Can't be more than the total ({{total}}).",
+      "fix": "Please fix the marked fields."
+    },
+    "toast": {
+      "saved_one": "{{count}} product added to stock",
+      "saved_other": "{{count}} products added to stock",
+      "failed": "Could not save the stock in.",
+      "partly": "{{saved}} saved, {{left}} not saved: {{message}}"
+    },
+    "done": {
+      "title": "Stock added",
+      "subtitle": "The stock is now on the shelf in the app.",
+      "branch": "Branch",
+      "products": "Products",
+      "productCount_one": "{{count}} product, {{units}} units",
+      "productCount_other": "{{count}} products, {{units}} units",
+      "value": "Value",
+      "supplier": "Supplier",
+      "paid": "Paid now",
+      "added": "Added to what you owe",
+      "toStock": "Go to stock",
+      "toSupplier": "Open supplier",
+      "again": "Stock in more"
+    }
   }
 }

@@ -68,7 +68,7 @@ export default function StockPage() {
   const headerActions = (
     <div className="flex flex-wrap gap-2">
       {canStockIn && (
-        <Link to="/purchase-entry" className={buttonVariants({ variant: 'primary' })}>
+        <Link to="/stock/in" className={buttonVariants({ variant: 'primary' })}>
           {t('stock.actions.stockIn')}
         </Link>
       )}

@@ -1,0 +1,351 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { Suspense } from 'react';
+import { render, screen, within, act, fireEvent, waitFor } from '@testing-library/react';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { setLanguage } from '../i18n';
+import { BranchSelectionContext } from '../navigation/branchSelection';
+import { resetDesignPreferenceCache } from '../navigation/designPreference';
+import DayClosePage from '../pages/dayclose/DayClosePage';
+import PaySupplierDialog from '../pages/suppliers/PaySupplierDialog';
+import AttentionList from '../pages/home/AttentionList';
+import PurchaseEntryRoute from '../pages/stock/stockin/PurchaseEntryRoute';
+import StockInPage from '../pages/stock/stockin/StockInPage';
+import * as stockService from '../services/stockService';
+import * as dayCloseService from '../services/dayCloseService';
+import * as supplierService from '../services/supplierService';
+
+let mockUser;
+let mockPermissions;
+
+vi.mock('../context/AuthContext', () => ({
+  useAuth: () => ({ user: mockUser, permissions: mockPermissions, permissionsLoading: false }),
+}));
+vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
+
+const ok = (data) => Promise.resolve({ data: { success: true, data } });
+const today = new Date();
+const pad = (n) => String(n).padStart(2, '0');
+const TODAY = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
+
+vi.mock('../services/dayCloseService', () => ({
+  getExpectedCash: vi.fn(() =>
+    Promise.resolve({
+      data: {
+        data: {
+          expectedCash: 12500,
+          breakdown: { cashSales: 13000, cashRefunds: 1000, customerPaymentsCash: 500 },
+          detail: { cashSaleCount: 7, creditSalesUpfront: 0, refundCount: 1, customerPaymentCount: 1 },
+          expensesIncluded: false,
+        },
+      },
+    })
+  ),
+  closeDay: vi.fn(() => Promise.resolve({ data: { data: {} } })),
+  getDayCloses: vi.fn(),
+}));
+vi.mock('../services/supplierService', () => ({
+  paySupplier: vi.fn(() => Promise.resolve({ data: { data: { entry: {}, currentBalance: 0 } } })),
+  getSuppliers: vi.fn(() =>
+    Promise.resolve({ data: { data: [{ _id: 's1', name: 'Punjab Seeds', currentBalance: 1000, isActive: true }] } })
+  ),
+  getSupplier: vi.fn(),
+}));
+vi.mock('../services/stockService', () => ({
+  addStock: vi.fn((body) => Promise.resolve({ data: { data: { body } } })),
+}));
+vi.mock('../services/itemService', () => ({
+  getItems: vi.fn(() =>
+    Promise.resolve({
+      data: {
+        data: [
+          { _id: 'i1', name: 'Maize Seed', sku: 'S1', costPrice: 850, sellingPrice: 1020 },
+          { _id: 'i2', name: 'Cotton Seed', sku: 'S2', costPrice: 1100, sellingPrice: 1320 },
+        ],
+      },
+    })
+  ),
+}));
+vi.mock('../pages/PurchaseEntry', () => ({ default: () => <p>Old purchase entry page</p> }));
+
+const BRANCHES = [
+  { _id: 'b1', name: 'Lahore', isActive: true },
+  { _id: 'b2', name: 'Multan', isActive: true },
+];
+
+function renderWith(ui, { selectedBranchId = 'all', ownBranch = null, path = '/' } = {}) {
+  return render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <BranchSelectionContext.Provider value={{ branches: BRANCHES, selectedBranchId, setSelectedBranchId: () => {}, ownBranch }}>
+        <MemoryRouter initialEntries={[path]}>{ui}</MemoryRouter>
+      </BranchSelectionContext.Provider>
+    </QueryClientProvider>
+  );
+}
+
+beforeEach(async () => {
+  vi.clearAllMocks();
+  window.localStorage.clear();
+  resetDesignPreferenceCache();
+  await act(() => setLanguage('en'));
+  dayCloseService.getDayCloses.mockImplementation(({ month }) =>
+    ok({
+      month,
+      today: TODAY,
+      closes: [],
+      unclosedDays:
+        month === TODAY.slice(0, 7)
+          ? [{ date: '2000-01-02', branchId: 'b1', branchName: 'Lahore', saleCount: 3 }]
+          : [{ date: '1999-12-30', branchId: 'b1', branchName: 'Lahore', saleCount: 1 }],
+    })
+  );
+});
+
+describe('Close the day', () => {
+  it('shows what the drawer should hold and the live difference as the cash is counted', async () => {
+    mockUser = { id: 'c1', role: 'cashier', branchId: 'b1' };
+    mockPermissions = { dayClose: { view: true, close: true } };
+    renderWith(<DayClosePage />, { ownBranch: { id: 'b1', name: 'Lahore' } });
+
+    expect(await screen.findByTestId('expected-cash')).toHaveTextContent('12,500');
+    expect(screen.getByText('Cash sales')).toBeInTheDocument();
+    expect(screen.getByText('Cash given back')).toBeInTheDocument();
+    expect(screen.getByText('Customer payments')).toBeInTheDocument();
+    expect(screen.getByTestId('expenses-note')).toHaveTextContent('Expenses paid from the drawer are not included yet');
+    // Staff: their own branch, not a picker; no history link for a cashier
+    expect(screen.getByTestId('dayclose-branch')).toHaveTextContent('Lahore');
+    expect(screen.queryByRole('link', { name: 'Day close history' })).not.toBeInTheDocument();
+    expect(dayCloseService.getExpectedCash).toHaveBeenCalledWith({ branchId: 'b1', date: TODAY });
+
+    const cash = screen.getByRole('textbox', { name: 'Cash in the drawer' });
+    fireEvent.change(cash, { target: { value: '12300' } });
+    expect(screen.getByTestId('cash-difference')).toHaveTextContent('Rs. 200 short');
+    expect(screen.getByTestId('cash-difference')).toHaveClass('text-danger');
+    fireEvent.change(cash, { target: { value: '12550' } });
+    expect(screen.getByTestId('cash-difference')).toHaveTextContent('Rs. 50 extra');
+    expect(screen.getByTestId('cash-difference')).toHaveClass('text-warning');
+    fireEvent.change(cash, { target: { value: '12500' } });
+    expect(screen.getByTestId('cash-difference')).toHaveTextContent('Exactly right');
+    expect(screen.getByTestId('cash-difference')).toHaveClass('text-success');
+  });
+
+  it('fills the count from the note counter', async () => {
+    mockUser = { id: 'c1', role: 'cashier', branchId: 'b1' };
+    mockPermissions = { dayClose: { view: true, close: true } };
+    renderWith(<DayClosePage />, { ownBranch: { id: 'b1', name: 'Lahore' } });
+    await screen.findByTestId('expected-cash');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Count by note' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'How many Rs. 5,000 notes' }), { target: { value: '2' } });
+    fireEvent.change(screen.getByRole('textbox', { name: 'How many Rs. 1,000 notes' }), { target: { value: '2' } });
+    fireEvent.change(screen.getByRole('textbox', { name: 'How many Rs. 500 notes' }), { target: { value: '1' } });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Coins and anything else' }), { target: { value: '15' } });
+    expect(screen.getByTestId('note-total')).toHaveTextContent('Rs. 12,515');
+    expect(screen.getByRole('textbox', { name: 'Cash in the drawer' })).toHaveValue('12515');
+    expect(screen.getByTestId('cash-difference')).toHaveTextContent('Rs. 15 extra');
+  });
+
+  it('lists past days not closed yet (newest first) and opens one with "Close"', async () => {
+    mockUser = { id: 'c1', role: 'cashier', branchId: 'b1' };
+    mockPermissions = { dayClose: { view: true, close: true } };
+    renderWith(<DayClosePage />, { ownBranch: { id: 'b1', name: 'Lahore' } });
+
+    const list = await screen.findByTestId('unclosed-days');
+    const rows = within(list).getAllByRole('listitem');
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toHaveTextContent('2 Jan');
+    expect(rows[0]).toHaveTextContent('3 sales');
+    expect(rows[1]).toHaveTextContent('30 Dec');
+
+    fireEvent.click(within(rows[0]).getByRole('button', { name: /Close/ }));
+    await waitFor(() => expect(dayCloseService.getExpectedCash).toHaveBeenCalledWith({ branchId: 'b1', date: '2000-01-02' }));
+  });
+
+  it('saves the count after confirming', async () => {
+    mockUser = { id: 'c1', role: 'cashier', branchId: 'b1' };
+    mockPermissions = { dayClose: { view: true, close: true } };
+    const saved = [];
+    dayCloseService.closeDay.mockImplementationOnce((body) => {
+      const record = { id: 'x1', branchId: 'b1', date: body.date, expectedCash: 12500, countedCash: 12300, difference: -200, note: 'Paid tea', closedAt: new Date().toISOString() };
+      saved.push(record);
+      return ok(record);
+    });
+    dayCloseService.getDayCloses.mockImplementation(({ month }) => ok({ month, today: TODAY, closes: [...saved], unclosedDays: [] }));
+    renderWith(<DayClosePage />, { ownBranch: { id: 'b1', name: 'Lahore' } });
+    await screen.findByTestId('expected-cash');
+
+    fireEvent.change(screen.getByRole('textbox', { name: 'Cash in the drawer' }), { target: { value: '12300' } });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Note (optional)' }), { target: { value: 'Paid tea' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Close the day' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveTextContent('That is Rs. 200 short.');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Yes, close the day' }));
+
+    await waitFor(() =>
+      expect(dayCloseService.closeDay).toHaveBeenCalledWith({ branchId: 'b1', date: TODAY, countedCash: 12300, note: 'Paid tea' })
+    );
+    expect(await screen.findByTestId('close-record')).toHaveTextContent('Saved — the day is closed');
+  });
+
+  it('shows an already-closed day read-only', async () => {
+    mockUser = { id: 'o1', role: 'admin' };
+    mockPermissions = null;
+    dayCloseService.getDayCloses.mockImplementation(({ month }) =>
+      ok({
+        month,
+        today: TODAY,
+        closes: [{ id: 'c9', branchId: 'b2', date: TODAY, expectedCash: 900, countedCash: 950, difference: 50, closedBy: { name: 'Ali Khan' }, closedAt: new Date().toISOString() }],
+        unclosedDays: [],
+      })
+    );
+    renderWith(<DayClosePage />, { selectedBranchId: 'b2' });
+    const record = await screen.findByTestId('close-record');
+    expect(record).toHaveTextContent('This day is closed');
+    expect(record).toHaveTextContent('Rs. 50 extra');
+    expect(record).toHaveTextContent('Closed by Ali Khan');
+    expect(screen.queryByRole('textbox', { name: 'Cash in the drawer' })).not.toBeInTheDocument();
+    expect(dayCloseService.getExpectedCash).not.toHaveBeenCalled();
+    // Owner sees the history link
+    expect(screen.getByRole('link', { name: 'Day close history' })).toBeInTheDocument();
+  });
+});
+
+describe('Pay supplier', () => {
+  const supplier = { _id: 's1', name: 'Punjab Seeds', currentBalance: 5000, isActive: true };
+
+  it('refuses more than owed unless "Pay in advance" is ticked, then pays with an Idempotency-Key', async () => {
+    mockUser = { id: 'm1', role: 'manager', branchId: 'b1' };
+    mockPermissions = { suppliers: { view: true, pay: true } };
+    renderWith(<PaySupplierDialog supplier={supplier} open onOpenChange={() => {}} />, { ownBranch: { id: 'b1', name: 'Lahore' } });
+
+    const amount = screen.getByRole('textbox', { name: /Amount/ });
+    expect(amount).toHaveValue('5000');
+    fireEvent.change(amount, { target: { value: '6000' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save payment' }));
+    expect(await screen.findByText(/That is more than you owe \(Rs\. 5,000\)/)).toBeInTheDocument();
+    expect(supplierService.paySupplier).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('checkbox', { name: /Pay in advance/ }));
+    expect(screen.getByTestId('pay-after')).toHaveTextContent('Rs. 1,000 ahead');
+    fireEvent.click(screen.getByRole('button', { name: 'Save payment' }));
+    await waitFor(() => expect(supplierService.paySupplier).toHaveBeenCalledTimes(1));
+    const [id, body, key] = supplierService.paySupplier.mock.calls[0];
+    expect(id).toBe('s1');
+    // Staff: the server uses their own branch, so no branchId is sent
+    expect(body).toEqual({ amount: 6000, allowAdvance: true });
+    expect(typeof key).toBe('string');
+    expect(key.length).toBeGreaterThan(8);
+  });
+
+  it('makes the owner choose the paying branch', async () => {
+    mockUser = { id: 'o1', role: 'admin' };
+    mockPermissions = null;
+    renderWith(<PaySupplierDialog supplier={supplier} open onOpenChange={() => {}} />);
+    fireEvent.change(screen.getByRole('textbox', { name: /Amount/ }), { target: { value: '1000' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save payment' }));
+    expect(await screen.findByText('Choose the branch that paid.')).toBeInTheDocument();
+    expect(supplierService.paySupplier).not.toHaveBeenCalled();
+  });
+});
+
+describe('Owner Home: days not closed', () => {
+  it('lists days with sales not closed and links to close the newest one', () => {
+    mockUser = { id: 'o1', role: 'admin' };
+    renderWith(
+      <AttentionList
+        isOwner
+        unclosedDays={[
+          { date: '2026-12-03', branchId: 'b2', branchName: 'Multan', saleCount: 2 },
+          { date: '2026-12-01', branchId: 'b1', branchName: 'Lahore', saleCount: 1 },
+        ]}
+      />
+    );
+    expect(screen.getByText('2 days with sales not closed')).toBeInTheDocument();
+    expect(screen.getByText(/Multan · Thu 3 Dec, Lahore · Tue 1 Dec/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Close' })).toHaveAttribute('href', '/day-close?branch=b2&date=2026-12-03');
+  });
+});
+
+describe('Stock in redirect', () => {
+  const renderRoute = () =>
+    render(
+      <MemoryRouter initialEntries={['/purchase-entry']}>
+        <Suspense fallback={null}>
+          <Routes>
+            <Route path="/purchase-entry" element={<PurchaseEntryRoute />} />
+            <Route path="/stock/in" element={<p>New stock in screen</p>} />
+          </Routes>
+        </Suspense>
+      </MemoryRouter>
+    );
+
+  it('sends /purchase-entry to /stock/in in the new design', () => {
+    renderRoute();
+    expect(screen.getByText('New stock in screen')).toBeInTheDocument();
+  });
+
+  it('keeps the old page in the old design', async () => {
+    window.localStorage.setItem('ui-design', 'old');
+    resetDesignPreferenceCache();
+    renderRoute();
+    expect(await screen.findByText('Old purchase entry page')).toBeInTheDocument();
+  });
+});
+
+describe('Stock in with a supplier', () => {
+  it('saves each line in turn and puts the whole paid amount on the first line(s)', async () => {
+    mockUser = { id: 'm1', role: 'manager', branchId: 'b1' };
+    mockPermissions = { stock: { addPurchase: true }, suppliers: { view: true, create: true } };
+    renderWith(<StockInPage />, { ownBranch: { id: 'b1', name: 'Lahore' }, path: '/stock/in?supplier=s1' });
+
+    expect(await screen.findByTestId('chosen-supplier')).toHaveTextContent('Punjab Seeds');
+    const search = await screen.findByRole('searchbox', { name: 'Find a product to add' });
+    fireEvent.change(search, { target: { value: 'maize' } });
+    fireEvent.click(screen.getByRole('button', { name: /Maize Seed/ }));
+    fireEvent.change(search, { target: { value: 'cotton' } });
+    fireEvent.click(screen.getByRole('button', { name: /Cotton Seed/ }));
+
+    const qty = screen.getAllByRole('textbox', { name: /Quantity/ });
+    fireEvent.change(qty[0], { target: { value: '2' } });
+    fireEvent.change(qty[1], { target: { value: '5' } });
+    // cost prices are prefilled from the products
+    expect(screen.getAllByRole('textbox', { name: /Cost price/ }).map((i) => i.value)).toEqual(['850', '1100']);
+    expect(screen.getByTestId('stockin-total')).toHaveTextContent('Rs. 7,200');
+
+    fireEvent.change(screen.getByRole('textbox', { name: /Paid now/ }), { target: { value: '3000' } });
+    expect(screen.getByTestId('stockin-added')).toHaveTextContent('Rs. 4,200 will be added to what you owe Punjab Seeds.');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save stock in' }));
+    expect(await screen.findByTestId('stockin-done')).toHaveTextContent('Rs. 4,200');
+    expect(stockService.addStock.mock.calls.map(([b]) => b)).toEqual([
+      { itemId: 'i1', branchId: 'b1', quantity: 2, costPrice: 850, supplierId: 's1', paidAmount: 1700 },
+      { itemId: 'i2', branchId: 'b1', quantity: 5, costPrice: 1100, supplierId: 's1', paidAmount: 1300 },
+    ]);
+  });
+
+  it('stops at a failed line and keeps the rest with what is still to pay', async () => {
+    mockUser = { id: 'm1', role: 'manager', branchId: 'b1' };
+    mockPermissions = { stock: { addPurchase: true }, suppliers: { view: true } };
+    stockService.addStock
+      .mockImplementationOnce(() => Promise.resolve({ data: { data: {} } }))
+      .mockImplementationOnce(() => Promise.reject({ response: { data: { message: 'Item not found' } } }));
+    renderWith(<StockInPage />, { ownBranch: { id: 'b1', name: 'Lahore' }, path: '/stock/in?supplier=s1' });
+
+    const search = await screen.findByRole('searchbox', { name: 'Find a product to add' });
+    await screen.findByTestId('chosen-supplier');
+    fireEvent.change(search, { target: { value: 'maize' } });
+    fireEvent.click(screen.getByRole('button', { name: /Maize Seed/ }));
+    fireEvent.change(search, { target: { value: 'cotton' } });
+    fireEvent.click(screen.getByRole('button', { name: /Cotton Seed/ }));
+    const qty = screen.getAllByRole('textbox', { name: /Quantity/ });
+    fireEvent.change(qty[0], { target: { value: '2' } });
+    fireEvent.change(qty[1], { target: { value: '5' } });
+    fireEvent.change(screen.getByRole('textbox', { name: /Paid now/ }), { target: { value: '3000' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save stock in' }));
+
+    await waitFor(() => expect(screen.getAllByTestId('stockin-line')).toHaveLength(1));
+    expect(screen.getByTestId('stockin-line')).toHaveTextContent('Cotton Seed');
+    // 1700 was paid with the saved line; 1300 is left for the cotton line
+    expect(screen.getByRole('textbox', { name: /Paid now/ })).toHaveValue('1300');
+  });
+});

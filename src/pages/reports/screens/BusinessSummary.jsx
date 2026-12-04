@@ -66,6 +66,13 @@ export default function BusinessSummary() {
       detail: d && t('reports.kpi.cashDetail', { sales: money(d.cashCollectedDetail?.cashSales), payments: money(d.cashCollectedDetail?.customerPayments) }),
     },
     { key: 'moneyOwedNow', goodWhenUp: false, noChange: true, detail: t('reports.kpi.owedDetail') },
+    // What the business owes its suppliers now (whole business; only sent to the owner / profit-and-loss viewers)
+    typeof d?.owedToSuppliers === 'number' && {
+      key: 'owedToSuppliers',
+      value: d.owedToSuppliers,
+      noChange: true,
+      detail: t('reports.kpi.owedToSuppliersDetail'),
+    },
   ].filter(Boolean);
 
   const getExport = (tr) => ({
@@ -77,14 +84,20 @@ export default function BusinessSummary() {
           { label: tr('reports.export.thisPeriod') },
           ...(c ? [{ label: tr('reports.export.comparePeriod') }, { label: tr('reports.export.changePct'), pct: true }] : []),
         ],
-        rows: rows.map((r) => {
-          const cell = (v) => (r.kind === 'money' ? moneyCell(v) : r.kind === 'pct' ? pctCell(v) : countCell(v));
-          return [
-            tr(`reports.figures.${r.key}`),
-            cell(r.value),
-            ...(c ? [cell(r.prev), r.kind === 'pct' ? null : changePct(r.value, r.prev)] : []),
-          ];
-        }),
+        rows: [
+          ...rows.map((r) => {
+            const cell = (v) => (r.kind === 'money' ? moneyCell(v) : r.kind === 'pct' ? pctCell(v) : countCell(v));
+            return [
+              tr(`reports.figures.${r.key}`),
+              cell(r.value),
+              ...(c ? [cell(r.prev), r.kind === 'pct' ? null : changePct(r.value, r.prev)] : []),
+            ];
+          }),
+          // A snapshot of now: the same in both columns, so no change
+          ...(typeof d?.owedToSuppliers === 'number'
+            ? [[tr('reports.figures.owedToSuppliers'), moneyCell(d.owedToSuppliers), ...(c ? [null, null] : [])]]
+            : []),
+        ],
       },
       {
         title: d?.seriesUnit === 'month' ? tr('reports.summary.byMonth') : tr('reports.summary.byDay'),
@@ -115,7 +128,7 @@ export default function BusinessSummary() {
           <KpiCard
             key={card.key}
             label={t(`reports.figures.${card.key}`)}
-            value={d ? money(row(card.key).value) : ''}
+            value={d ? money(card.value ?? row(card.key).value) : ''}
             detail={card.detail}
             pct={card.noChange ? null : pct(card.key)}
             goodWhenUp={card.goodWhenUp ?? true}

@@ -1,0 +1,192 @@
+import { Link, useSearchParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+import {
+  BranchDot,
+  BranchPicker,
+  Button,
+  Card,
+  EmptyState,
+  PageHeader,
+  branchColorClass,
+  buttonVariants,
+  cn,
+  toISODate,
+} from '../../design-system';
+import ListSkeleton from '../stock/parts/ListSkeleton';
+import { useBranchSelection } from '../../navigation/branchSelection';
+import { useDayCloseAccess } from './useDayCloseAccess';
+import { monthQuery } from './dayCloseQueries';
+import DayCloseSubnav from './DayCloseSubnav';
+import DifferenceText from './DifferenceText';
+import { differenceOf, formatDay, formatMonth, historyDays, monthOf, monthTotals, shiftMonth } from './dayCloseUtils';
+import { useMoney } from './useMoney';
+
+function Total({ label, value, tone }) {
+  return (
+    <Card className="p-4">
+      <p className="text-body-sm font-medium text-muted">{label}</p>
+      <p className={cn('money mt-1 text-title-sm font-bold', tone ?? 'text-fg')}>{value}</p>
+    </Card>
+  );
+}
+
+/**
+ * Day close history (owner / manager): one month, day by day. Closed days
+ * show their difference; days with sales that were never closed stand out.
+ */
+export default function DayCloseHistoryPage() {
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language;
+  const money = useMoney();
+  const access = useDayCloseAccess();
+  const { selectedBranchId, setSelectedBranchId } = useBranchSelection();
+  const [params, setParams] = useSearchParams();
+  const thisMonth = monthOf(toISODate(new Date()));
+  const urlMonth = params.get('month');
+  const month = urlMonth && /^\d{4}-\d{2}$/.test(urlMonth) && urlMonth <= thisMonth ? urlMonth : thisMonth;
+  // Owner: the top-bar branch ('all' shows every branch); staff: their own
+  const branchId = access.isOwner ? selectedBranchId : access.defaultBranchId;
+  const allBranches = access.isOwner && branchId === 'all';
+
+  const q = useQuery(monthQuery(branchId, month));
+  const totals = monthTotals(q.data);
+  const days = historyDays(q.data);
+
+  const setMonth = (m) =>
+    setParams(
+      (p) => {
+        if (m === thisMonth) p.delete('month');
+        else p.set('month', m);
+        return p;
+      },
+      { replace: true }
+    );
+
+  const branchLabel = (id, name) => (
+    <span className="inline-flex items-center gap-1.5 text-caption text-muted">
+      <BranchDot colorClass={branchColorClass(id, access.branches)} />
+      {name || access.branchName(id)}
+    </span>
+  );
+
+  let body;
+  if (q.isLoading) body = <ListSkeleton rows={6} />;
+  else if (q.isError) {
+    body = (
+      <EmptyState
+        title={t('dayClose.errors.loadTitle')}
+        message={t('dayClose.errors.load')}
+        action={{ label: t('dayClose.errors.retry'), onClick: () => q.refetch() }}
+      />
+    );
+  } else if (days.length === 0) {
+    body = (
+      <EmptyState
+        title={t('dayClose.history.emptyTitle')}
+        message={t('dayClose.history.empty')}
+        action={
+          <Link to="/day-close" className={buttonVariants({ variant: 'primary' })}>
+            {t('nav.items.dayClose')}
+          </Link>
+        }
+      />
+    );
+  } else {
+    body = (
+      <ol className="flex flex-col gap-2" data-testid="history-days">
+        {days.map((day) => (
+          <li key={day.date}>
+            <Card className={cn('overflow-hidden', day.unclosed.length > 0 && 'border-warning/60')}>
+              <div className="flex items-center gap-3 border-b border-border bg-fg/[0.02] px-4 py-2">
+                <span className="text-body-sm font-semibold text-fg">
+                  {formatDay(day.date, lang, { weekday: 'short', day: 'numeric', month: 'short' })}
+                </span>
+              </div>
+              <ul className="divide-y divide-border">
+                {day.closes.map((c) => (
+                  <li key={c.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3">
+                    <span className="min-w-0 flex-1">
+                      {allBranches && <span className="block">{branchLabel(c.branchId, c.branchName)}</span>}
+                      <span className="block text-body-sm text-fg">
+                        {t('dayClose.history.closedLine', { expected: money(c.expectedCash), counted: money(c.countedCash) })}
+                      </span>
+                      {c.note && <span className="block truncate text-caption text-muted">{c.note}</span>}
+                    </span>
+                    <DifferenceText diff={differenceOf(c)} className="text-body-sm" />
+                  </li>
+                ))}
+                {day.unclosed.map((u) => (
+                  <li key={u.branchId} className="flex flex-wrap items-center gap-3 bg-warning/10 px-4 py-3">
+                    <span className="min-w-0 flex-1">
+                      {allBranches && <span className="block">{branchLabel(u.branchId, u.branchName)}</span>}
+                      <span className="block text-body-sm font-semibold text-warning">
+                        {t('dayClose.history.notClosed', { count: u.saleCount ?? 0 })}
+                      </span>
+                    </span>
+                    <Link
+                      to={`/day-close?branch=${u.branchId}&date=${u.date}`}
+                      className={buttonVariants({ variant: 'secondary', size: 'sm' })}
+                    >
+                      {t('dayClose.unclosed.close')}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          </li>
+        ))}
+      </ol>
+    );
+  }
+
+  return (
+    <div className="mx-auto max-w-[1100px]">
+      <DayCloseSubnav />
+      <PageHeader
+        title={t('dayClose.history.title')}
+        description={t('dayClose.history.description')}
+        branch={
+          <BranchPicker
+            role={access.isOwner ? 'admin' : access.user?.role}
+            branches={access.branches}
+            value={selectedBranchId}
+            onChange={setSelectedBranchId}
+            branchName={access.ownBranch?.name}
+            branchId={access.ownBranch?.id}
+            className="sm:w-56"
+          />
+        }
+      />
+
+      <div className="mb-4 flex items-center justify-between gap-2">
+        <Button variant="secondary" size="sm" onClick={() => setMonth(shiftMonth(month, -1))}>
+          <span aria-hidden="true" className="rtl:rotate-180">←</span>
+          {t('dayClose.history.prevMonth')}
+        </Button>
+        <h2 className="text-body font-semibold text-fg" aria-live="polite">
+          {formatMonth(month, lang)}
+        </h2>
+        <Button variant="secondary" size="sm" disabled={month >= thisMonth} onClick={() => setMonth(shiftMonth(month, 1))}>
+          {t('dayClose.history.nextMonth')}
+          <span aria-hidden="true" className="rtl:rotate-180">→</span>
+        </Button>
+      </div>
+
+      {!q.isLoading && !q.isError && (
+        <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4" data-testid="history-totals">
+          <Total label={t('dayClose.history.closedDays')} value={totals.closedCount} />
+          <Total label={t('dayClose.history.totalShort')} value={money(totals.short)} tone={totals.short ? 'text-danger' : undefined} />
+          <Total label={t('dayClose.history.totalExtra')} value={money(totals.extra)} tone={totals.extra ? 'text-warning' : undefined} />
+          <Total
+            label={t('dayClose.history.notClosedDays')}
+            value={totals.unclosedCount}
+            tone={totals.unclosedCount ? 'text-warning' : undefined}
+          />
+        </div>
+      )}
+
+      {body}
+    </div>
+  );
+}

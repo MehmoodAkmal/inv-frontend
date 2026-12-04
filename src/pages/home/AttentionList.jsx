@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Card, Skeleton, cn, buttonVariants } from '../../design-system';
 import { useCurrency } from '../../utils/currency';
 import { monthLabel } from '../reports/reportUtils';
+import { formatDay } from '../dayclose/dayCloseUtils';
 
 const TONES = {
   danger: 'bg-danger',
@@ -39,6 +40,7 @@ export default function AttentionList({
   pendingCounts,
   monthClose,
   salesToReview,
+  unclosedDays,
   isOwner,
   loading,
 }) {
@@ -74,6 +76,25 @@ export default function AttentionList({
       detail: t('home.attention.salesReviewDetail'),
       actionLabel: t('home.attention.review'),
       to: '/sales/review',
+    });
+  }
+
+  // Days with sales in the last week whose cash drawer was never counted
+  const unclosed = Array.isArray(unclosedDays) ? unclosedDays : [];
+  if (unclosed.length > 0) {
+    const first = unclosed[0];
+    const multiBranch = new Set(unclosed.map((d) => d.branchId)).size > 1;
+    const days = unclosed
+      .slice(0, 3)
+      .map((d) => [multiBranch ? d.branchName : null, formatDay(d.date, i18n.language, { weekday: 'short', day: 'numeric', month: 'short' })].filter(Boolean).join(' · '))
+      .join(', ');
+    rows.push({
+      key: 'dayClose',
+      tone: 'warning',
+      title: t('home.attention.dayClose', { count: unclosed.length }),
+      detail: unclosed.length > 3 ? t('home.attention.dayCloseMore', { days, count: unclosed.length - 3 }) : days,
+      actionLabel: t('home.attention.closeDay'),
+      to: `/day-close?branch=${first.branchId}&date=${first.date}`,
     });
   }
 

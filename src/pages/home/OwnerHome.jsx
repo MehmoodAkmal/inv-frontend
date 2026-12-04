@@ -43,7 +43,7 @@ export default function OwnerHome() {
         </div>
         <div className="flex flex-wrap gap-2">
           {(d.isOwner || d.can('stock', 'addPurchase')) && (
-            <Link to="/purchase-entry" className={buttonVariants({ variant: 'secondary' })}>
+            <Link to="/stock/in" className={buttonVariants({ variant: 'secondary' })}>
               {t('home.actions.stockIn')}
             </Link>
           )}
@@ -71,6 +71,7 @@ export default function OwnerHome() {
           pendingCounts={d.pendingCounts.data}
           monthClose={d.monthClose.data}
           salesToReview={d.salesReview?.data}
+          unclosedDays={d.unclosedDays?.data}
           isOwner={d.isOwner}
           loading={d.summary.isLoading}
         />

@@ -1,5 +1,5 @@
 /**
- * The six reports: where they live, who may open them and the plain question
+ * The reports: where they live, who may open them and the plain question
  * each one answers. The Reports home, routes and menu follow the same rules.
  */
 export const REPORTS = [
@@ -50,6 +50,15 @@ export const REPORTS = [
     titleKey: 'nav.items.duesReport',
     questionKey: 'reports.catalog.dues',
     permission: ['payments', 'viewLedger'],
+  },
+  {
+    // Whole business, as of now (suppliers are not tied to a branch)
+    id: 'supplier-dues',
+    path: '/reports/supplier-dues',
+    icon: 'truck',
+    titleKey: 'nav.items.supplierDues',
+    questionKey: 'reports.catalog.supplierDues',
+    permission: ['suppliers', 'view'],
   },
 ];
 

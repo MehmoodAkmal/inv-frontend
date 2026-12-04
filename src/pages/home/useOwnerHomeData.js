@@ -8,7 +8,16 @@ import { getTransfers } from '../../services/transferService';
 import { getAdjustments } from '../../services/adjustmentService';
 import { getStockCounts } from '../../services/stockCountService';
 import { useBranchSelection } from '../../navigation/branchSelection';
+import { getDayCloses } from '../../services/dayCloseService';
 import { toISODate } from '../../design-system';
+import { addDaysISO, monthsCovering, unclosedList } from '../dayclose/dayCloseUtils';
+
+/** Days with sales in the last `days` days (before today) that nobody closed, newest first. */
+export async function fetchRecentUnclosed({ today, branchParams = {}, days = 7, load = getDayCloses }) {
+  const months = monthsCovering(today, days);
+  const lists = await Promise.all(months.map((month) => load({ ...branchParams, month }).then(unwrap)));
+  return unclosedList(lists, { since: addDaysISO(today, -days) });
+}
 
 /** Month-to-date range, and the same days of the previous month (for "vs last month"). */
 export function monthToDateRanges(now = new Date()) {
@@ -24,7 +33,9 @@ export function monthToDateRanges(now = new Date()) {
   };
 }
 
-const unwrap = (res) => res?.data?.data;
+function unwrap(res) {
+  return res?.data?.data;
+}
 const idOf = (ref) => String(ref?._id ?? ref ?? '');
 
 /**
@@ -89,6 +100,13 @@ export function useOwnerHomeData() {
         queryFn: () => getSalesForReview({ status: 'pending', limit: 1, ...b }).then((res) => res?.data?.pagination?.total ?? 0),
         enabled: can('sales', 'review'),
       },
+      // Days with sales in the last week whose cash drawer was not counted.
+      // Key starts with 'dayClose' so closing a day refreshes it.
+      {
+        queryKey: ['dayClose', 'recentUnclosed', branchId, r.today],
+        queryFn: () => fetchRecentUnclosed({ today: r.today, branchParams: b }),
+        enabled: can('dayClose', 'view'),
+      },
     ],
   });
 
@@ -107,6 +125,7 @@ export function useOwnerHomeData() {
     pendingCounts,
     monthClose,
     salesReview,
+    unclosedDays,
   ] = queries;
 
   return {
@@ -128,5 +147,6 @@ export function useOwnerHomeData() {
     pendingCounts,
     monthClose,
     salesReview,
+    unclosedDays,
   };
 }

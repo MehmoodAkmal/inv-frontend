@@ -19,6 +19,8 @@ const MODULE_LABELS = {
   adjustments: 'Stock corrections',
   stockCounts: 'Stock counts',
   returns: 'Customer returns',
+  dayClose: 'Close the day (cash count)',
+  suppliers: 'Suppliers',
 };
 const ACTION_LABELS = {
   view: 'View',
@@ -35,6 +37,9 @@ const ACTION_LABELS = {
   send: 'Send',
   receive: 'Receive',
   approve: 'Approve',
+  review: 'Review',
+  close: 'Close the day',
+  pay: 'Pay',
 };
 
 function RoleCard({ role, permissions, catalog, custom, onToggle }) {

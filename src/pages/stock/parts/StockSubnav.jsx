@@ -12,6 +12,8 @@ export default function StockSubnav() {
     { to: '/stock/transfers', label: t('nav.items.transfers'), show: can('transfers', 'view') },
     { to: '/stock/adjustments', label: t('nav.items.adjustments'), show: can('adjustments', 'view') },
     { to: '/stock/counts', label: t('nav.items.stockCounts'), show: can('stockCounts', 'view') },
+    { to: '/stock/in', label: t('nav.items.stockIn'), show: can('stock', 'addPurchase') },
+    { to: '/suppliers', label: t('nav.items.suppliers'), show: can('suppliers', 'view') },
   ].filter((l) => l.show);
   if (links.length < 2) return null;
   return (

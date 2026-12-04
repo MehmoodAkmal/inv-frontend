@@ -33,7 +33,13 @@ const TransfersPage = lazy(() => import('./pages/stock/transfers/TransfersPage')
 const AdjustmentsPage = lazy(() => import('./pages/stock/adjustments/AdjustmentsPage'));
 const CountsPage = lazy(() => import('./pages/stock/counts/CountsPage'));
 const CountScreen = lazy(() => import('./pages/stock/counts/CountScreen'));
-const PurchaseEntry = lazy(() => import('./pages/PurchaseEntry'));
+// /purchase-entry: old page in the old design, redirects to /stock/in in the new one
+const PurchaseEntryPage = lazy(() => import('./pages/stock/stockin/PurchaseEntryRoute'));
+const StockInPage = lazy(() => import('./pages/stock/stockin/StockInPage'));
+const SuppliersPage = lazy(() => import('./pages/suppliers/SuppliersPage'));
+const SupplierPage = lazy(() => import('./pages/suppliers/SupplierPage'));
+const DayClosePage = lazy(() => import('./pages/dayclose/DayClosePage'));
+const DayCloseHistoryPage = lazy(() => import('./pages/dayclose/DayCloseHistoryPage'));
 const Sales = lazy(() => import('./pages/Sales'));
 const Customers = lazy(() => import('./pages/Customers'));
 const CustomerLedgers = lazy(() => import('./pages/CustomerLedgers'));
@@ -49,6 +55,7 @@ const ProfitLossReport = lazy(() => import('./pages/reports/screens/ProfitLoss')
 const StockReport = lazy(() => import('./pages/reports/screens/StockReport'));
 const ProductSalesReport = lazy(() => import('./pages/reports/screens/ProductSales'));
 const CustomerDuesReport = lazy(() => import('./pages/reports/screens/CustomerDues'));
+const SupplierDuesReport = lazy(() => import('./pages/reports/screens/SupplierDues'));
 const PlatformDashboard = lazy(() => import('./pages/superadmin/PlatformDashboard'));
 const SuperAdminUsers = lazy(() => import('./pages/SuperAdminUsers'));
 const Permissions = lazy(() => import('./pages/Permissions'));
@@ -136,6 +143,9 @@ function AppContent() {
       import('./pages/StockInventory');
       import('./pages/stock/StockPage');
       import('./pages/PurchaseEntry');
+      import('./pages/stock/stockin/StockInPage');
+      import('./pages/suppliers/SuppliersPage');
+      import('./pages/dayclose/DayClosePage');
       import('./pages/ItemsCatalog');
       import('./pages/Categories');
       import('./pages/Expenses');
@@ -329,17 +339,59 @@ function AppContent() {
                 >
                   <Route path="/reports/customer-dues" element={<CustomerDuesReport />} />
                 </Route>
+                <Route
+                  element={
+                    <RoleRoute
+                      allowedRoles={['admin', 'manager', 'cashier']}
+                      permission={['suppliers', 'view']}
+                    />
+                  }
+                >
+                  <Route path="/reports/supplier-dues" element={<SupplierDuesReport />} />
+                  {/* Suppliers and what is owed to them (Phase 5C) */}
+                  <Route path="/suppliers" element={<SuppliersPage />} />
+                  <Route path="/suppliers/:id" element={<SupplierPage />} />
+                </Route>
               </Route>
 
               <Route element={<RoleRoute allowedRoles={['admin', 'manager', 'cashier']} />}>
                 <Route path="/stock" element={<StockLevelsPage />} />
                 <Route path="/stock-inventory" element={<Navigate to="/stock" replace />} />
-                <Route path="/purchase-entry" element={<PurchaseEntry />} />
+                <Route path="/purchase-entry" element={<PurchaseEntryPage />} />
                 <Route path="/sales" element={<Sales />} />
                 <Route path="/customers" element={<Customers />} />
                 <Route path="/customer-ledgers" element={<CustomerLedgers />} />
                 <Route path="/customers/:id/ledger" element={<CustomerStatement />} />
                 <Route path="/payments" element={<Payments />} />
+              </Route>
+
+              {/* Stock in with an optional supplier (Phase 5C) */}
+              <Route
+                element={
+                  <RoleRoute
+                    allowedRoles={['admin', 'manager', 'cashier']}
+                    permission={['stock', 'addPurchase']}
+                  />
+                }
+              >
+                <Route path="/stock/in" element={<StockInPage />} />
+              </Route>
+
+              {/* Close the day: count the cash drawer (Phase 5C) */}
+              <Route
+                element={
+                  <RoleRoute
+                    allowedRoles={['admin', 'manager', 'cashier']}
+                    permission={['dayClose', 'view']}
+                  />
+                }
+              >
+                <Route path="/day-close" element={<DayClosePage />} />
+              </Route>
+              <Route
+                element={<RoleRoute allowedRoles={['admin', 'manager']} permission={['dayClose', 'view']} />}
+              >
+                <Route path="/day-close/history" element={<DayCloseHistoryPage />} />
               </Route>
 
               {/* Offline Counter sales that sold more than the branch had (Phase 5) */}
