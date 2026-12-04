@@ -2,6 +2,7 @@ import { useState, useId } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import ThemeToggle from '../components/ui/ThemeToggle';
+import { LogoMark } from '../design-system/Logo';
 
 export default function LandingPage() {
   const { user } = useAuth();
@@ -384,19 +385,15 @@ export default function LandingPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
           {/* Brand Logo */}
           <Link to="/" className="flex items-center gap-3 shrink-0 group">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-600 to-teal-400 p-0.5 shadow-lg shadow-emerald-500/20 group-hover:shadow-emerald-500/40 transition-all">
-              <div className="w-full h-full bg-slate-950 rounded-[10px] flex items-center justify-center text-emerald-400">
-                <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
-                </svg>
-              </div>
+            <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center shadow-lg shadow-indigo-500/20 group-hover:shadow-indigo-500/40 transition-all">
+              <LogoMark tone="white" className="w-7 h-7" />
             </div>
             <div>
               <span className="text-lg font-extrabold tracking-tight text-white block leading-tight">
-                Retail<span className="text-emerald-400">POS</span>
+                Dukaan <span className="text-indigo-300">Plus</span>
               </span>
-              <span className="text-[10px] uppercase font-mono tracking-wider text-emerald-400/80 block">
-                Cloud Inventory Suite
+              <span className="text-[10px] uppercase font-mono tracking-wider text-indigo-300/80 block">
+                Every branch, one place
               </span>
             </div>
           </Link>
@@ -639,7 +636,7 @@ export default function LandingPage() {
                   <span className="w-2.5 h-2.5 rounded-full bg-amber-500/80" />
                   <span className="w-2.5 h-2.5 rounded-full bg-emerald-500/80" />
                   <span className="text-[11px] font-mono text-slate-400 ml-2">
-                    RetailPOS Live Terminal Demo
+                    Dukaan Plus Live Counter Demo
                   </span>
                 </div>
                 <span className="text-[10px] font-mono text-emerald-400 bg-emerald-950/60 px-2 py-0.5 rounded border border-emerald-800/60">
@@ -1345,12 +1342,10 @@ export default function LandingPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-4 gap-8">
           <div className="space-y-3">
             <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-lg bg-emerald-400 text-slate-950 flex items-center justify-center font-bold">
-                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
-                </svg>
+              <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
+                <LogoMark tone="white" className="w-5 h-5" />
               </div>
-              <span className="text-sm font-bold text-white">RetailPOS Cloud</span>
+              <span className="text-sm font-bold text-white">Dukaan Plus</span>
             </div>
             <p className="text-[11px] text-slate-400 leading-relaxed">
               Complete cloud inventory management software and retail point of sale system for single shops, supermarkets, and multi branch enterprises.
@@ -1438,7 +1433,7 @@ export default function LandingPage() {
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-10 pt-6 border-t border-slate-900 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-slate-500">
           <div>
-            &copy; {new Date().getFullYear()} RetailPOS Cloud. All rights reserved.
+            &copy; {new Date().getFullYear()} Dukaan Plus. All rights reserved.
           </div>
           <div className="flex gap-4">
             <span className="hover:text-slate-400 cursor-pointer">Privacy Policy</span>

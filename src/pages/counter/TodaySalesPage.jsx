@@ -50,7 +50,7 @@ function TodaySales({ branchId, branchName }) {
 
   const print = (row) =>
     printCounterReceipt(row.receipt, {
-      businessName: user?.organizationName || user?.businessName || 'Inventory Manager',
+      businessName: user?.organizationName || user?.businessName || 'Dukaan Plus',
       currencySymbol: symbol,
       queuedNotice: t('counter.done.queuedReceipt'),
     });

@@ -1,6 +1,7 @@
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import toast from 'react-hot-toast';
+import { LogoMark } from '../../design-system/Logo';
 
 export const SUPERADMIN_NAV_GROUPS = [
   {
@@ -327,17 +328,15 @@ export default function Sidebar({
       {/* Brand Header */}
       <div className="flex items-center h-16 border-b border-brand-800 shrink-0 px-3.5 bg-brand-950/40">
         {/* Logo Mark */}
-        <div className="flex items-center justify-center w-9 h-9 rounded-md bg-brand-800 text-brand-accent border border-brand-700/60 shrink-0 shadow-sm">
-          <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.2}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10" />
-          </svg>
+        <div className="flex items-center justify-center w-9 h-9 rounded-md bg-primary shrink-0 shadow-sm">
+          <LogoMark tone="white" className="w-6 h-6" />
         </div>
 
         {/* Title */}
         {!collapsed && (
           <div className="ml-3 min-w-0 flex-1">
             <span className="font-bold text-sm tracking-tight text-white block truncate">
-              Inventory POS
+              Dukaan Plus
             </span>
             <span className="text-[10px] uppercase font-mono tracking-wider text-brand-accent block truncate">
               {user?.role ? ROLE_LABELS[user.role] ?? user.role : 'Multi-Tenant'}

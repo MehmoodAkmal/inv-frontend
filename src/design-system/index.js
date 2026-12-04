@@ -1,5 +1,6 @@
 // Design system — import UI building blocks from here.
 export { cn, focusRing } from './cn';
+export { default as Logo, LogoMark, BrandName } from './Logo';
 export { default as Button } from './Button';
 export { buttonVariants, badgeVariants } from './variants';
 export { controlClasses } from './controlClasses';

@@ -22,7 +22,7 @@ function escapeHtml(str) {
  * @param {string} options.currencySymbol - Currency symbol (e.g. 'Rs.', '$')
  */
 export function printThermalReceipt({
-  businessName = 'Inventory Manager',
+  businessName = 'Dukaan Plus',
   sale,
   currencySymbol = 'Rs.',
 }) {

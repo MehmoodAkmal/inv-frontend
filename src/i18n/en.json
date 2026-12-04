@@ -1,8 +1,11 @@
 {
   "app": {
-    "name": "Inventory POS",
+    "name": "Dukaan Plus",
     "skipToContent": "Skip to main content",
-    "loading": "Loading…"
+    "loading": "Loading…",
+    "nameMain": "Dukaan",
+    "nameAccent": "Plus",
+    "tagline": "Every branch, one place"
   },
   "nav": {
     "main": "Main menu",

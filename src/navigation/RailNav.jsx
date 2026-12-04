@@ -3,6 +3,7 @@ import { NavLink, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { cn, focusRing } from '../design-system/cn';
 import NavIcon from './navIcons';
+import { LogoMark } from '../design-system/Logo';
 import { sectionForPath } from './navConfig';
 
 const PANEL_KEY = 'nav-panel-hidden';
@@ -121,7 +122,7 @@ export default function RailNav({ sections, onNavigate, inDrawer = false }) {
           title={t('app.name')}
           aria-hidden="true"
         >
-          <NavIcon name="box" />
+          <LogoMark tone="white" className="h-7 w-7" />
         </span>
         <ul className="flex flex-col items-center gap-1">{mainSections.map(railItem)}</ul>
         {settings && <ul className="mt-auto flex flex-col items-center gap-1 pt-2">{railItem(settings)}</ul>}

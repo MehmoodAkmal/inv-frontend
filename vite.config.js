@@ -9,11 +9,11 @@ const pwa = VitePWA({
   strategies: "generateSW",
   registerType: "autoUpdate",
   injectRegister: false,
-  includeAssets: ["favicon.svg"],
+  includeAssets: ["favicon.svg", "logo.svg", "apple-touch-icon.png"],
   manifest: {
-    name: "Inventory POS",
-    short_name: "Inventory POS",
-    description: "Counter, stock and sales for every branch",
+    name: "Dukaan Plus",
+    short_name: "Dukaan Plus",
+    description: "Every branch, one place: counter, stock and sales for your shops",
     start_url: "/pos",
     scope: "/",
     display: "standalone",
@@ -21,9 +21,13 @@ const pwa = VitePWA({
     // --primary / --surface from src/design-system/tokens.css
     theme_color: "#4F46E5",
     background_color: "#F8FAFC",
+    // Generated from public/app-icon*.svg (logo B+, see design-system/Logo.jsx)
     icons: [
-      { src: "/favicon.svg", sizes: "any", type: "image/svg+xml", purpose: "any" },
-      { src: "/favicon.svg", sizes: "any", type: "image/svg+xml", purpose: "maskable" },
+      { src: "/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+      { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+      { src: "/maskable-192.png", sizes: "192x192", type: "image/png", purpose: "maskable" },
+      { src: "/maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+      { src: "/app-icon-rounded.svg", sizes: "any", type: "image/svg+xml", purpose: "any" },
     ],
   },
   workbox: {

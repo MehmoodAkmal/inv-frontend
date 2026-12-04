@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import Spinner from '../components/ui/Spinner';
 import toast from 'react-hot-toast';
 import { SUPPORTED_CURRENCIES } from '../utils/currency';
+import { LogoMark } from '../design-system/Logo';
 
 const INITIAL = {
   firstName: '',
@@ -126,25 +127,12 @@ export default function Signup() {
         {/* Top: Brand Header with Duotone Icon */}
         <div className="relative z-10">
           <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-brand-900 to-brand-950 border border-brand-700/80 shadow-lg flex items-center justify-center text-brand-accent relative overflow-hidden">
-              <div className="absolute inset-0 bg-brand-accent/10 opacity-50" />
-              <svg
-                className="w-6 h-6 text-brand-accent drop-shadow-[0_0_8px_rgba(127,212,168,0.6)]"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                strokeWidth={2.2}
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10"
-                />
-              </svg>
+            <div className="w-11 h-11 rounded-xl bg-primary shadow-lg flex items-center justify-center relative overflow-hidden">
+              <LogoMark tone="white" className="w-6 h-6" />
             </div>
             <div>
               <span className="font-extrabold text-base tracking-tight text-white block">
-                Inventory POS
+                Dukaan Plus
               </span>
               <span className="text-[10px] uppercase font-mono tracking-widest text-brand-accent block">
                 Enterprise Multi-Tenant Setup
@@ -225,14 +213,12 @@ export default function Signup() {
 
         {/* Mobile Header Branding (Shown on mobile/tablet) */}
         <div className="lg:hidden flex items-center gap-3 mb-6">
-          <div className="w-10 h-10 rounded-xl bg-brand-900 border border-brand-700/80 shadow-md flex items-center justify-center text-brand-accent">
-            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10" />
-            </svg>
+          <div className="w-10 h-10 rounded-xl bg-primary shadow-md flex items-center justify-center ">
+            <LogoMark tone="white" className="w-6 h-6" />
           </div>
           <div>
             <span className="font-extrabold text-base tracking-tight text-white block">
-              Inventory POS
+              Dukaan Plus
             </span>
             <span className="text-[10px] uppercase font-mono tracking-wider text-brand-accent block">
               Enterprise Multi-Tenant Setup

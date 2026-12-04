@@ -110,7 +110,7 @@ export default function CounterScreen({ branchId, branchName }) {
 
   const print = () =>
     printCounterReceipt(checkout.done.receipt, {
-      businessName: user?.organizationName || user?.businessName || 'Inventory Manager',
+      businessName: user?.organizationName || user?.businessName || 'Dukaan Plus',
       currencySymbol: symbol,
       queuedNotice: t('counter.done.queuedReceipt'),
     });

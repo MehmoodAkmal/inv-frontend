@@ -26,7 +26,7 @@ const round2 = (n) => Math.round(Number(n || 0) * 100) / 100;
 export default function CashierPOS() {
   const { currencySymbol, fmtCurr } = useCurrency();
   const { user } = useAuth();
-  const businessName = user?.organizationName || user?.businessName || 'Inventory Manager';
+  const businessName = user?.organizationName || user?.businessName || 'Dukaan Plus';
   const isAdmin = user?.role === 'admin';
 
   // ── Data States ────────────────────────────────────────────────────────────

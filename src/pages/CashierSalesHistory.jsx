@@ -26,7 +26,7 @@ const formatDate = (isoStr) => {
 export default function CashierSalesHistory() {
   const { currencySymbol, fmtCurr } = useCurrency();
   const { user } = useAuth();
-  const businessName = user?.organizationName || user?.businessName || user?.tenantId?.name || 'Inventory Manager';
+  const businessName = user?.organizationName || user?.businessName || user?.tenantId?.name || 'Dukaan Plus';
   const [sales, setSales] = useState([]);
   const [loading, setLoading] = useState(true);
 
