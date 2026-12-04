@@ -41,7 +41,8 @@
       "stockCounts": "Stock counts",
       "stockReport": "Stock report",
       "productSales": "Product sales",
-      "duesReport": "Customer dues"
+      "duesReport": "Customer dues",
+      "salesReview": "Sales to review"
     },
     "collapsePanel": "Hide menu panel",
     "expandPanel": "Show menu panel"
@@ -142,7 +143,10 @@
       "countsDetail": "Check what was counted against the system",
       "review": "Review",
       "closeMonth": "Close {{month}}",
-      "closeMonthDetail": "Save its numbers so they won't change"
+      "closeMonthDetail": "Save its numbers so they won't change",
+      "salesReview_one": "{{count}} offline sale sold more than was in stock",
+      "salesReview_other": "{{count}} offline sales sold more than was in stock",
+      "salesReviewDetail": "Check the shelf, then correct the stock or accept"
     },
     "branches": {
       "title": "Branches today",
@@ -1197,5 +1201,227 @@
       "done": "{{month}} is closed",
       "failed": "Could not close the month. Please try again."
     }
+  },
+  "counter": {
+    "status": {
+      "online": "Online",
+      "offline": "Offline",
+      "waiting_one": "{{count}} sale waiting to send",
+      "waiting_other": "{{count}} sales waiting to send",
+      "attention_one": "{{count}} sale needs attention",
+      "attention_other": "{{count}} sales need attention"
+    },
+    "top": {
+      "newSale": "New sale",
+      "todaysSales": "Today's sales",
+      "backToApp": "Back to main menu"
+    },
+    "signOut": {
+      "title_one": "{{count}} sale is still waiting to send",
+      "title_other": "{{count}} sales are still waiting to send",
+      "help": "They stay saved on this device and are sent the next time you sign in here. Sign out anyway?"
+    },
+    "branch": {
+      "choose": "Choose branch",
+      "title": "Which branch is this counter for?",
+      "help": "Sales, stock and receipts will be for this branch. You can change it in the top bar.",
+      "none": "No branches yet. Connect to the internet once to load them.",
+      "noneAssigned": "No branch on your account",
+      "noneAssignedHelp": "Ask the owner to give your account a branch."
+    },
+    "search": {
+      "label": "Search or scan",
+      "placeholder": "Scan or type a name or code"
+    },
+    "categories": "Categories",
+    "allCategories": "All",
+    "tile": {
+      "out": "Out of stock",
+      "left_one": "{{count}} left",
+      "left_other": "{{count}} left",
+      "inCart_one": "{{count}} in the cart",
+      "inCart_other": "{{count}} in the cart"
+    },
+    "moreItems": "Showing {{shown}} of {{total}}. Type to find the rest.",
+    "noMatch": "No product matches. Try another name or code.",
+    "cart": {
+      "title": "Cart",
+      "items_one": "{{count}} item",
+      "items_other": "{{count}} items",
+      "empty": "Scan or tap a product to start a sale.",
+      "clear": "Clear cart",
+      "clearTitle": "Clear this cart?",
+      "each": "{{price}} each",
+      "priceFor": "Price of {{name}}",
+      "changePrice": "Change price of {{name}}",
+      "remove": "Remove {{name}}",
+      "less": "One less {{name}}",
+      "more": "One more {{name}}",
+      "qtyFor": "Quantity of {{name}}",
+      "overStock_one": "Only {{count}} in stock. It will be checked when sent.",
+      "overStock_other": "Only {{count}} in stock. It will be checked when sent.",
+      "discount": "Discount",
+      "discountType": "Discount as amount or percent",
+      "subtotal": "Subtotal",
+      "total": "Total"
+    },
+    "pay": {
+      "how": "How is the customer paying?",
+      "cash": "Cash",
+      "credit": "On credit",
+      "given": "Amount given",
+      "quick": "Quick amounts",
+      "exact": "Exact",
+      "change": "Change to give",
+      "short": "Still to pay",
+      "paidNow": "Paid now (optional)",
+      "onAccount": "Goes on account",
+      "newBalance": "New balance: {{amount}}",
+      "take": "Take payment"
+    },
+    "customer": {
+      "label": "Customer",
+      "search": "Search name or phone",
+      "results": "Customers",
+      "none": "No customer found.",
+      "owes": "owes {{amount}}",
+      "change": "Change",
+      "add": "Add customer",
+      "needsInternet": "Adding a customer needs the internet.",
+      "addTitle": "Add customer",
+      "name": "Name",
+      "nameRequired": "Write the customer's name.",
+      "phone": "Phone (optional)",
+      "save": "Save customer",
+      "added": "{{name}} added",
+      "addFailed": "Could not add the customer"
+    },
+    "errors": {
+      "noBranch": "Choose a branch first.",
+      "emptyCart": "Add a product first.",
+      "badQuantity": "Every quantity must be 1 or more.",
+      "needCustomer": "Choose the customer for a credit sale.",
+      "paidTooMuch": "Paid now can't be more than the total.",
+      "notEnoughCash": "Amount given is less than the total.",
+      "saleFailed": "The sale was not saved. Please try again.",
+      "couldNotSave": "Could not save the sale on this device. Please try again."
+    },
+    "msg": {
+      "added": "Added {{name}}",
+      "notFound": "No product with code “{{code}}”",
+      "outOfStock": "{{name}} is out of stock",
+      "onlyLeft_one": "Only {{count}} {{name}} left",
+      "onlyLeft_other": "Only {{count}} {{name}} left",
+      "offlineOverStock": "Added {{name}} — more than in stock, will be checked when sent"
+    },
+    "updated": {
+      "justNow": "Prices updated just now",
+      "ago_one": "Prices updated {{count}} min ago",
+      "ago_other": "Prices updated {{count}} min ago"
+    },
+    "load": {
+      "failed": "Could not load products",
+      "failedHelp": "Check the connection and try again.",
+      "retry": "Try again",
+      "offlineTitle": "No saved product list yet",
+      "offlineHelp": "Connect to the internet once so this counter can save the products for offline selling."
+    },
+    "queue": {
+      "title": "Sales waiting to send",
+      "help": "These sales are saved on this device and are sent to the server automatically.",
+      "empty": "Nothing waiting. All sales are sent.",
+      "waiting": "Waiting to send",
+      "needsAttention": "Needs attention",
+      "lastTry": "Last try: {{message}}",
+      "retry": "Try again",
+      "discard": "Discard",
+      "sendNow": "Send now",
+      "tryNow": "Try to send",
+      "sent_one": "{{count}} sale sent",
+      "sent_other": "{{count}} sales sent",
+      "stillOffline": "Still can't reach the server. Will keep trying.",
+      "others_one": "{{count}} more sale on this device was made by someone else. It is sent when they sign in here.",
+      "others_other": "{{count}} more sales on this device were made by someone else. They are sent when they sign in here.",
+      "discardTitle": "Discard this sale?",
+      "discardHelp": "The server refused it. Discarding removes it from this device for good; it will not be recorded.",
+      "discardConfirm": "Discard sale",
+      "discarded": "Sale discarded"
+    },
+    "done": {
+      "title": "Sale done",
+      "queuedTitle": "Sale saved offline",
+      "total": "Total",
+      "given": "Given {{amount}}",
+      "onAccount": "On account: {{name}}",
+      "paidNow": "Paid now {{amount}}",
+      "queuedNote": "Saved offline — will send when online.",
+      "queuedReceipt": "Saved offline - will send when online",
+      "print": "Print receipt",
+      "newSale": "New sale"
+    },
+    "today": {
+      "title": "Today's sales",
+      "sales": "Sales",
+      "total": "Total",
+      "cash": "Cash",
+      "credit": "On credit",
+      "offline": "Offline: only sales waiting to send are shown.",
+      "loadFailed": "Could not load today's sales.",
+      "empty": "No sales yet today",
+      "emptyHelp": "Sales made at this branch today show here.",
+      "more_one": "+{{count}} more",
+      "more_other": "+{{count}} more",
+      "saleTitle": "Sale at {{time}}",
+      "customer": "Customer: {{name}}",
+      "soldOffline": "Sold offline",
+      "returnLater": "Returns are possible once this sale is sent.",
+      "reprint": "Print receipt",
+      "limit": "Showing the latest 200 sales (back to {{time}})."
+    }
+  },
+  "salesReview": {
+    "title": "Sales to review",
+    "description": "Sales made offline that sold more than the branch had in stock, or at a price the seller may not set. Check, then decide.",
+    "tabs": {
+      "pending": "Waiting",
+      "reviewed": "Done"
+    },
+    "resolution": {
+      "pending": "Waiting",
+      "stock_corrected": "Stock corrected",
+      "accepted": "Accepted as is"
+    },
+    "actions": {
+      "stock_corrected": "Stock corrected",
+      "accepted": "Accept as is"
+    },
+    "confirm": {
+      "stock_corrected": {
+        "title": "Stock corrected?",
+        "help": "Use this after fixing the stock (for example with a stock correction or count). It only records your decision."
+      },
+      "accepted": {
+        "title": "Accept as is?",
+        "help": "The sale stays as it is. It only records your decision."
+      }
+    },
+    "note": "Note (optional)",
+    "noteHint": "For example: found 2 bags in the back room",
+    "soldAt": "Sold {{time}}",
+    "by": "by {{name}}",
+    "sentAt": "sent {{time}}",
+    "shortLine": "sold {{sold}}, branch had {{had}}, {{short}} short",
+    "customer": "Customer: {{name}}",
+    "decided": "Decided by {{name}}, {{time}}",
+    "toast": {
+      "stock_corrected": "Marked as stock corrected",
+      "accepted": "Accepted as is",
+      "failed": "Could not save the decision"
+    },
+    "loadFailed": "Could not load the sales",
+    "emptyPending": "Nothing to review",
+    "emptyPendingHelp": "Offline sales that sold more than was in stock show up here.",
+    "emptyReviewed": "No reviewed sales yet",
+    "priceLine": "Charged {{charged}} but the price is {{price}} (price changed or set without the right)"
   }
 }

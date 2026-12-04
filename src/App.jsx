@@ -11,6 +11,7 @@ import DashboardLayout from './components/layout/DashboardLayout';
 import SuperAdminLayout from './components/layout/SuperAdminLayout';
 import ErrorBoundary from './components/ui/ErrorBoundary';
 import { useNewDesign } from './navigation/designPreference';
+import SaleSyncProvider from './pages/counter/offline/SaleSyncProvider';
 
 import Login from './pages/Login';
 import Signup from './pages/Signup';
@@ -56,6 +57,9 @@ const ProfitLoss = lazy(() => import('./pages/ProfitLoss'));
 const CashierPOS = lazy(() => import('./pages/CashierPOS'));
 const CashierSalesHistory = lazy(() => import('./pages/CashierSalesHistory'));
 const CashierStockLookup = lazy(() => import('./pages/CashierStockLookup'));
+const CounterPage = lazy(() => import('./pages/counter/CounterPage'));
+const TodaySalesPage = lazy(() => import('./pages/counter/TodaySalesPage'));
+const SalesReviewPage = lazy(() => import('./pages/sales/review/SalesReviewPage'));
 const ExecutiveReports = lazy(() => import('./pages/ExecutiveReports'));
 const AccountSettings = lazy(() => import('./pages/AccountSettings'));
 const LandingPage = lazy(() => import('./pages/LandingPage'));
@@ -87,6 +91,16 @@ function StockLevelsPage() {
 // New design: branch cards with today's numbers. Old design keeps its page.
 function BranchesListPage() {
   return useNewDesign() ? <BranchesPage /> : <Branches />;
+}
+
+// New design: full-screen Counter with offline selling. Old design keeps the old POS.
+function PosPage() {
+  return useNewDesign() ? <CounterPage /> : <CashierPOS />;
+}
+
+// New design: today's sales at the counter (incl. ones waiting to send). Old design keeps its page.
+function PosSalesPage() {
+  return useNewDesign() ? <TodaySalesPage /> : <CashierSalesHistory />;
 }
 
 // Old report pages stay in the old design; with the new design their URLs open the new screens.
@@ -157,9 +171,9 @@ function AppContent() {
           <Route element={<PrivateRoute />}>
             {/* Cashier Station / MinimalLayout Routes (Counter Ergonomics) */}
             <Route element={<RoleRoute allowedRoles={['cashier', 'admin', 'manager']} />}>
-              <Route path="/pos" element={<CashierPOS />} />
+              <Route path="/pos" element={<PosPage />} />
               <Route path="/cashier-pos" element={<Navigate to="/pos" replace />} />
-              <Route path="/pos/sales" element={<CashierSalesHistory />} />
+              <Route path="/pos/sales" element={<PosSalesPage />} />
               <Route path="/pos/history" element={<Navigate to="/pos/sales" replace />} />
               <Route path="/pos/stock" element={<CashierStockLookup />} />
               <Route path="/pos/lookup" element={<Navigate to="/pos/stock" replace />} />
@@ -328,6 +342,18 @@ function AppContent() {
                 <Route path="/payments" element={<Payments />} />
               </Route>
 
+              {/* Offline Counter sales that sold more than the branch had (Phase 5) */}
+              <Route
+                element={
+                  <RoleRoute
+                    allowedRoles={['admin', 'manager', 'cashier']}
+                    permission={['sales', 'review']}
+                  />
+                }
+              >
+                <Route path="/sales/review" element={<SalesReviewPage />} />
+              </Route>
+
               {/* Stock moves between branches, corrections and counts (Phase 3) */}
               <Route
                 element={
@@ -398,7 +424,9 @@ export default function App() {
                 </div>
               }
             >
-              <AppContent />
+              <SaleSyncProvider>
+                <AppContent />
+              </SaleSyncProvider>
             </Suspense>
           </BrowserRouter>
         </AuthProvider>

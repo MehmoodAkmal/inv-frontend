@@ -3,7 +3,7 @@ import { useAuth } from '../../context/AuthContext';
 import { getDashboardSummary, getProfitLoss, getLowStock, getBranchComparison, getMonthCloseStatus } from '../../services/reportService';
 import { getOutstandingBalance } from '../../services/paymentService';
 import { getBranches } from '../../services/branchService';
-import { getSales } from '../../services/saleService';
+import { getSales, getSalesForReview } from '../../services/saleService';
 import { getTransfers } from '../../services/transferService';
 import { getAdjustments } from '../../services/adjustmentService';
 import { getStockCounts } from '../../services/stockCountService';
@@ -83,6 +83,12 @@ export function useOwnerHomeData() {
       },
       // Same key as the Reports home banner, so closing a month there updates Home too
       { queryKey: ['monthClose', 'status'], queryFn: () => getMonthCloseStatus().then(unwrap), enabled: isOwner },
+      // Offline Counter sales that sold more than the branch had
+      {
+        queryKey: ['home', 'salesReview', branchId],
+        queryFn: () => getSalesForReview({ status: 'pending', limit: 1, ...b }).then((res) => res?.data?.pagination?.total ?? 0),
+        enabled: can('sales', 'review'),
+      },
     ],
   });
 
@@ -100,6 +106,7 @@ export function useOwnerHomeData() {
     pendingAdjustments,
     pendingCounts,
     monthClose,
+    salesReview,
   ] = queries;
 
   return {
@@ -120,5 +127,6 @@ export function useOwnerHomeData() {
     pendingAdjustments,
     pendingCounts,
     monthClose,
+    salesReview,
   };
 }

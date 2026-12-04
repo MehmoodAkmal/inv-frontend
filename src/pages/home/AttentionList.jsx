@@ -38,6 +38,7 @@ export default function AttentionList({
   pendingAdjustments,
   pendingCounts,
   monthClose,
+  salesToReview,
   isOwner,
   loading,
 }) {
@@ -61,6 +62,18 @@ export default function AttentionList({
         : null,
       actionLabel: t('home.attention.receive'),
       to: '/stock/transfers',
+    });
+  }
+
+  // Offline Counter sales that sold more than the branch had
+  if (salesToReview > 0) {
+    rows.push({
+      key: 'salesReview',
+      tone: 'warning',
+      title: t('home.attention.salesReview', { count: salesToReview }),
+      detail: t('home.attention.salesReviewDetail'),
+      actionLabel: t('home.attention.review'),
+      to: '/sales/review',
     });
   }
 

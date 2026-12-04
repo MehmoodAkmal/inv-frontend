@@ -1,8 +1,55 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import { VitePWA } from "vite-plugin-pwa";
+
+// Installable app shell that also opens offline (the Counter keeps its own
+// data in IndexedDB). The service worker is registered only in production
+// builds (src/main.jsx); API answers are never cached by it.
+const pwa = VitePWA({
+  strategies: "generateSW",
+  registerType: "autoUpdate",
+  injectRegister: false,
+  includeAssets: ["favicon.svg"],
+  manifest: {
+    name: "Inventory POS",
+    short_name: "Inventory POS",
+    description: "Counter, stock and sales for every branch",
+    start_url: "/pos",
+    scope: "/",
+    display: "standalone",
+    orientation: "any",
+    // --primary / --surface from src/design-system/tokens.css
+    theme_color: "#4F46E5",
+    background_color: "#F8FAFC",
+    icons: [
+      { src: "/favicon.svg", sizes: "any", type: "image/svg+xml", purpose: "any" },
+      { src: "/favicon.svg", sizes: "any", type: "image/svg+xml", purpose: "maskable" },
+    ],
+  },
+  workbox: {
+    globPatterns: ["**/*.{js,css,html,svg,png,ico,woff2}"],
+    maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
+    navigateFallback: "/index.html",
+    navigateFallbackDenylist: [/^\/api\//],
+    cleanupOutdatedCaches: true,
+    // Only the web fonts are cached at run time; /api requests always go to the network.
+    runtimeCaching: [
+      {
+        urlPattern: /^https:\/\/fonts\.(googleapis|gstatic)\.com\/.*/i,
+        handler: "CacheFirst",
+        options: {
+          cacheName: "google-fonts",
+          expiration: { maxEntries: 20, maxAgeSeconds: 60 * 60 * 24 * 365 },
+          cacheableResponse: { statuses: [0, 200] },
+        },
+      },
+    ],
+  },
+  devOptions: { enabled: false },
+});
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), pwa],
   optimizeDeps: {
     include: ["recharts"],
   },

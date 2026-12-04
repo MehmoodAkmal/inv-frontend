@@ -47,6 +47,16 @@ export const NAV_SECTIONS = [
         icon: 'receipt',
         roles: ALL_STAFF,
         permission: ['sales', 'view'],
+        // /sales/review has its own item
+        end: true,
+      },
+      {
+        // Offline Counter sales that sold more than the branch had
+        to: '/sales/review',
+        labelKey: 'nav.items.salesReview',
+        icon: 'checklist',
+        roles: ALL_STAFF,
+        permission: ['sales', 'review'],
       },
       {
         to: '/customers',

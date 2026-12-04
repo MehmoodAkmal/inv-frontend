@@ -1,0 +1,198 @@
+import { useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Button, EmptyState } from '../../design-system';
+import { useAuth } from '../../context/AuthContext';
+import { useCurrency } from '../../utils/currency';
+import { canEditPrice, cartTotals } from './cartMath';
+import { useOnline } from './offline/connectivity';
+import { useSaleSync } from './offline/saleSyncContext';
+import { useCounterCatalog } from './offline/useCounterCatalog';
+import CartPanel from './parts/CartPanel';
+import { CartBar, CartSheet } from './parts/CartSheet';
+import CategoryChips from './parts/CategoryChips';
+import ProductGrid from './parts/ProductGrid';
+import SearchBar from './parts/SearchBar';
+import SuccessPanel from './parts/SuccessPanel';
+import { printCounterReceipt } from './receipt';
+import { filterItems } from './scanner';
+import { useCart } from './useCart';
+import { useCheckout } from './useCheckout';
+import { useCounterKeys } from './useCounterKeys';
+import { SIDE_CART_QUERY, useMediaQuery } from './useMediaQuery';
+import { minutesBetween, useNow } from './useNow';
+import { useScanSearch } from './useScanSearch';
+
+/** The Counter for one branch: products on the left (or full screen on phones), cart on the right. */
+export default function CounterScreen({ branchId, branchName }) {
+  const { t } = useTranslation();
+  const { user, permissions } = useAuth();
+  const { symbol } = useCurrency();
+  const online = useOnline();
+  const sync = useSaleSync();
+  const catalog = useCounterCatalog({ organizationId: user?.organizationId, branchId, syncVersion: sync.syncVersion });
+  const [cart, dispatch] = useCart(user?.id ? `counter-cart:${user.id}:${branchId}` : null);
+  const [categoryId, setCategoryId] = useState('all');
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const searchRef = useRef(null);
+  const sideCart = useMediaQuery(SIDE_CART_QUERY);
+  const finePointer = useMediaQuery('(pointer: fine)');
+  const now = useNow();
+
+  const totals = cartTotals(cart.lines, cart.discount);
+  const itemsById = catalog.catalog?.items ?? {};
+  const stockOf = (id) => (itemsById[id] ? Number(itemsById[id].stock ?? 0) : null);
+  const cartQty = Object.fromEntries(cart.lines.map((l) => [l.itemId, l.qty]));
+  const canAddCustomer = user?.role === 'admin' || Boolean(permissions?.customers?.create);
+  const focusSearch = () => finePointer && searchRef.current?.focus();
+
+  const addItem = (item) => {
+    const next = (cartQty[item.id] ?? 0) + 1;
+    const stock = Number(item.stock ?? 0);
+    if (online && next > stock) {
+      return stock <= 0
+        ? { tone: 'danger', text: t('counter.msg.outOfStock', { name: item.name }) }
+        : { tone: 'danger', text: t('counter.msg.onlyLeft', { name: item.name, count: Math.floor(stock) }) };
+    }
+    dispatch({ type: 'add', item });
+    if (next > stock) return { tone: 'warning', text: t('counter.msg.offlineOverStock', { name: item.name }) };
+    return { tone: 'success', text: t('counter.msg.added', { name: item.name }) };
+  };
+
+  const search = useScanSearch({
+    items: catalog.items,
+    categoryId,
+    onAdd: addItem,
+    notFoundText: (code) => t('counter.msg.notFound', { code }),
+  });
+
+  // Online, the cart can't hold more than the branch has (offline it can, with a warning).
+  const cartDispatch = (action) => {
+    const growing = (action.type === 'step' && action.delta > 0) || action.type === 'setQty';
+    const line = growing && cart.lines.find((l) => l.itemId === action.itemId);
+    if (online && line) {
+      const next = action.type === 'step' ? line.qty + action.delta : Number(action.qty);
+      const stock = stockOf(action.itemId);
+      if (stock !== null && next > stock) {
+        search.show({ tone: 'danger', text: t('counter.msg.onlyLeft', { name: line.name, count: Math.max(0, Math.floor(stock)) }) });
+        if (action.type === 'setQty' && stock >= 1) dispatch({ type: 'setQty', itemId: action.itemId, qty: Math.floor(stock) });
+        return;
+      }
+    }
+    dispatch(action);
+  };
+
+  const checkout = useCheckout({
+    user,
+    branchId,
+    branchName,
+    cart,
+    dispatch,
+    totals,
+    customers: catalog.customers,
+    applySale: catalog.applySale,
+    enqueue: sync.enqueue,
+    refresh: catalog.refresh,
+  });
+
+  useCounterKeys({
+    enabled: !checkout.done,
+    searchRef,
+    onTakePayment: () => checkout.takePayment(),
+    onStep: (delta) => cart.selectedId && cartDispatch({ type: 'step', itemId: cart.selectedId, delta }),
+    onTypeChar: search.typeChar,
+  });
+
+  const newSale = () => {
+    checkout.closeDone();
+    setSheetOpen(false);
+    setTimeout(() => searchRef.current?.focus(), 50);
+  };
+
+  const print = () =>
+    printCounterReceipt(checkout.done.receipt, {
+      businessName: user?.organizationName || user?.businessName || 'Inventory Manager',
+      currencySymbol: symbol,
+      queuedNotice: t('counter.done.queuedReceipt'),
+    });
+
+  const shown = filterItems(catalog.items, search.gridQuery, categoryId);
+  const mins = catalog.updatedAt ? minutesBetween(catalog.updatedAt, now) : null;
+  const updatedLabel =
+    mins === null ? '' : mins < 1 ? t('counter.updated.justNow') : t('counter.updated.ago', { count: mins });
+
+  const panel = (
+    <CartPanel
+      cart={cart}
+      dispatch={cartDispatch}
+      totals={totals}
+      problem={checkout.problem}
+      stockOf={stockOf}
+      canEditPrice={canEditPrice(user, permissions)}
+      online={online}
+      customers={catalog.customers}
+      canAddCustomer={canAddCustomer}
+      branchId={branchId}
+      onCustomerAdded={catalog.addCustomer}
+      onTakePayment={checkout.takePayment}
+      busy={checkout.busy}
+      onLineAction={focusSearch}
+    />
+  );
+
+  const noCatalog = !catalog.loading && !catalog.catalog;
+
+  return (
+    <>
+      <div className="flex min-h-0 flex-1">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-1 px-3 pt-3 sm:px-4">
+          <SearchBar
+            inputRef={searchRef}
+            value={search.query}
+            onChange={search.change}
+            onKeyDown={search.onKeyDown}
+            onClear={() => {
+              search.clear();
+              searchRef.current?.focus();
+            }}
+            message={search.message}
+            updatedLabel={updatedLabel}
+          />
+          <CategoryChips categories={catalog.categories} value={categoryId} onChange={setCategoryId} />
+          <div className="min-h-0 flex-1 overflow-y-auto pb-3 pt-1">
+            {noCatalog ? (
+              <EmptyState
+                title={online ? t('counter.load.failed') : t('counter.load.offlineTitle')}
+                message={catalog.error ?? (online ? t('counter.load.failedHelp') : t('counter.load.offlineHelp'))}
+                action={online ? <Button onClick={() => catalog.refresh({ full: true })}>{t('counter.load.retry')}</Button> : null}
+              />
+            ) : (
+              <ProductGrid
+                items={shown}
+                loading={catalog.loading}
+                cartQty={cartQty}
+                online={online}
+                emptyText={t('counter.noMatch')}
+                onAdd={(item) => {
+                  search.show(addItem(item));
+                  focusSearch();
+                }}
+              />
+            )}
+          </div>
+        </div>
+        {sideCart && (
+          <aside className="flex w-[340px] shrink-0 flex-col border-s border-border lg:w-[400px]">{panel}</aside>
+        )}
+      </div>
+      {!sideCart && (
+        <>
+          <CartBar count={totals.count} total={totals.total} onOpen={() => setSheetOpen(true)} />
+          <CartSheet open={sheetOpen} onOpenChange={setSheetOpen}>
+            {panel}
+          </CartSheet>
+        </>
+      )}
+      <SuccessPanel done={checkout.done} onPrint={print} onNewSale={newSale} />
+    </>
+  );
+}

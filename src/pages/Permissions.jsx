@@ -22,6 +22,7 @@ const MODULE_LABELS = {
 };
 const ACTION_LABELS = {
   view: 'View',
+  editPrice: 'Change prices',
   create: 'Create',
   edit: 'Edit',
   deactivate: 'Deactivate',

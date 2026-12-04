@@ -1,0 +1,156 @@
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Button } from '../../../design-system';
+import { useCurrency } from '../../../utils/currency';
+import ConfirmDialog from '../../stock/parts/ConfirmDialog';
+import CartLine from './CartLine';
+import CashPayment from './CashPayment';
+import CreditPayment from './CreditPayment';
+import DiscountField from './DiscountField';
+import PaymentToggle from './PaymentToggle';
+
+function Row({ label, value, strong }) {
+  return (
+    <div className="flex items-center justify-between gap-2">
+      <span className={strong ? 'text-body font-semibold text-fg' : 'text-body-sm text-muted'}>{label}</span>
+      <span className={strong ? 'money text-title font-bold text-fg' : 'money text-body-sm text-fg'}>{value}</span>
+    </div>
+  );
+}
+
+/**
+ * The cart and checkout: lines, discount, totals, Cash / On credit and the
+ * "Take payment" button. Used on the right on tablets and in the bottom sheet
+ * on phones.
+ */
+export default function CartPanel({
+  cart,
+  dispatch,
+  totals,
+  problem,
+  stockOf,
+  canEditPrice,
+  online,
+  customers,
+  canAddCustomer,
+  branchId,
+  onCustomerAdded,
+  onTakePayment,
+  busy,
+  onLineAction,
+}) {
+  const { t } = useTranslation();
+  const { fmtCurr } = useCurrency();
+  const [confirmClear, setConfirmClear] = useState(false);
+  const { lines, payment } = cart;
+  const act = (action) => {
+    dispatch(action);
+    onLineAction?.();
+  };
+
+  return (
+    <section className="flex h-full min-h-0 flex-col bg-surface-raised" aria-label={t('counter.cart.title')}>
+      <header className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border px-3">
+        <h2 className="text-body font-semibold text-fg">
+          {t('counter.cart.title')}
+          {totals.count > 0 && (
+            <span className="ms-2 text-body-sm font-normal text-muted">{t('counter.cart.items', { count: totals.count })}</span>
+          )}
+        </h2>
+        {lines.length > 0 && (
+          <Button variant="ghost" className="h-12 text-danger" onClick={() => setConfirmClear(true)}>
+            {t('counter.cart.clear')}
+          </Button>
+        )}
+      </header>
+
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        {lines.length === 0 ? (
+          <p className="px-4 py-10 text-center text-body-sm text-muted">{t('counter.cart.empty')}</p>
+        ) : (
+          <ul className="divide-y divide-border">
+            {lines.map((line) => (
+              <CartLine
+                key={line.itemId}
+                line={line}
+                selected={cart.selectedId === line.itemId}
+                canEditPrice={canEditPrice}
+                stockLeft={online ? null : stockOf(line.itemId)}
+                onSelect={() => dispatch({ type: 'select', itemId: line.itemId })}
+                onStep={(delta) => act({ type: 'step', itemId: line.itemId, delta })}
+                onQty={(qty) => act({ type: 'setQty', itemId: line.itemId, qty })}
+                onRemove={() => act({ type: 'remove', itemId: line.itemId })}
+                onPrice={(price) => dispatch({ type: 'setPrice', itemId: line.itemId, price })}
+              />
+            ))}
+          </ul>
+        )}
+
+        {lines.length > 0 && (
+          <div className="flex flex-col gap-3 border-t border-border p-3">
+            <DiscountField
+              discount={cart.discount}
+              amount={totals.discount}
+              onChange={(patch) => dispatch({ type: 'discount', patch })}
+            />
+            <div className="flex flex-col gap-1">
+              <Row label={t('counter.cart.subtotal')} value={fmtCurr(totals.subtotal)} />
+              {totals.discount > 0 && <Row label={t('counter.cart.discount')} value={`−${fmtCurr(totals.discount)}`} />}
+              <Row label={t('counter.cart.total')} value={fmtCurr(totals.total)} strong />
+            </div>
+            <PaymentToggle value={payment.type} onChange={(type) => dispatch({ type: 'payment', patch: { type } })} />
+            {payment.type === 'cash' ? (
+              <CashPayment
+                total={totals.total}
+                given={payment.given}
+                onGiven={(given) => dispatch({ type: 'payment', patch: { given } })}
+              />
+            ) : (
+              <CreditPayment
+                total={totals.total}
+                payment={payment}
+                onPayment={(patch) => dispatch({ type: 'payment', patch })}
+                customers={customers}
+                canAddCustomer={canAddCustomer}
+                online={online}
+                branchId={branchId}
+                onCustomerAdded={onCustomerAdded}
+              />
+            )}
+          </div>
+        )}
+      </div>
+
+      <footer className="shrink-0 border-t border-border p-3">
+        <p className="mb-1 h-5 truncate text-caption font-medium text-muted" aria-live="polite">
+          {lines.length > 0 && problem ? t(`counter.errors.${problem}`) : ''}
+        </p>
+        <Button
+          size="lg"
+          className="h-14 w-full justify-between text-body"
+          onClick={onTakePayment}
+          loading={busy}
+          disabled={Boolean(problem) || busy}
+          data-testid="take-payment"
+        >
+          <span>
+            {t('counter.pay.take')}
+            <kbd className="ms-2 hidden rounded border border-primary-foreground/40 px-1 text-caption font-normal lg:inline">F4</kbd>
+          </span>
+          <span className="money">{fmtCurr(totals.total)}</span>
+        </Button>
+      </footer>
+
+      <ConfirmDialog
+        open={confirmClear}
+        onOpenChange={setConfirmClear}
+        title={t('counter.cart.clearTitle')}
+        confirmLabel={t('counter.cart.clear')}
+        onConfirm={() => {
+          act({ type: 'clear' });
+          setConfirmClear(false);
+        }}
+      />
+    </section>
+  );
+}

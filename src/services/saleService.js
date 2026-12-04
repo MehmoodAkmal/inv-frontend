@@ -2,9 +2,29 @@ import api from './api';
 
 /**
  * POST /api/v1/sales
- * @param {{ branchId, paymentType, customerId?, items, amountPaid, discount?, note? }} data
+ * @param {{ branchId, paymentType, customerId?, items, amountPaid, discount?, note?, offline?, soldAt? }} data
+ * @param {string} [idempotencyKey] one per checkout attempt; a retry with the same key
+ *   returns the sale already recorded (200) instead of selling twice
+ * @param {object} [config] extra axios options (e.g. timeout)
  */
-export const createSale = (data) => api.post('/sales', data);
+export const createSale = (data, idempotencyKey, config = {}) =>
+  api.post('/sales', data, {
+    ...config,
+    headers: { ...(config.headers ?? {}), ...(idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {}) },
+  });
+
+/**
+ * GET /api/v1/sales/review — offline sales that sold more than the branch had.
+ * @param {{ status?: 'pending'|'reviewed'|'all', branchId?, page?, limit? }} params
+ */
+export const getSalesForReview = (params = {}) => api.get('/sales/review', { params });
+
+/**
+ * POST /api/v1/sales/:id/review
+ * @param {string} saleId
+ * @param {{ resolution: 'stock_corrected'|'accepted', note?: string }} data
+ */
+export const reviewSale = (saleId, data) => api.post(`/sales/${saleId}/review`, data);
 
 /**
  * GET /api/v1/sales

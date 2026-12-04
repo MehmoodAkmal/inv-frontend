@@ -1,0 +1,116 @@
+import { useEffect, useReducer } from 'react';
+import { round2 } from './cartMath';
+
+/**
+ * The sale being rung up. Saved to localStorage on every change, so a reload
+ * or a crash in the middle of a sale brings the cart back.
+ *
+ * line: { itemId, name, sku, unit, listPrice, price, qty }
+ */
+
+export const EMPTY_PAYMENT = { type: 'cash', given: '', paidNow: '', customerId: null };
+
+export const emptyCart = () => ({
+  lines: [],
+  selectedId: null,
+  discount: { mode: 'amount', value: '' },
+  payment: { ...EMPTY_PAYMENT },
+  note: '',
+});
+
+export function cartReducer(state, action) {
+  switch (action.type) {
+    case 'add': {
+      const { item } = action;
+      const found = state.lines.find((l) => l.itemId === item.id);
+      const lines = found
+        ? state.lines.map((l) => (l.itemId === item.id ? { ...l, qty: l.qty + 1 } : l))
+        : [
+            ...state.lines,
+            {
+              itemId: item.id,
+              name: item.name,
+              sku: item.sku ?? null,
+              unit: item.unit ?? '',
+              listPrice: Number(item.sellingPrice) || 0,
+              price: Number(item.sellingPrice) || 0,
+              qty: 1,
+            },
+          ];
+      return { ...state, lines, selectedId: item.id };
+    }
+    case 'setQty': {
+      const qty = Math.floor(Number(action.qty));
+      if (!(qty >= 1)) return state;
+      return {
+        ...state,
+        lines: state.lines.map((l) => (l.itemId === action.itemId ? { ...l, qty } : l)),
+        selectedId: action.itemId,
+      };
+    }
+    case 'step': {
+      const lines = state.lines
+        .map((l) => (l.itemId === action.itemId ? { ...l, qty: l.qty + action.delta } : l))
+        .filter((l) => l.qty >= 1);
+      const stillThere = lines.some((l) => l.itemId === action.itemId);
+      return { ...state, lines, selectedId: stillThere ? action.itemId : (lines.at(-1)?.itemId ?? null) };
+    }
+    case 'remove': {
+      const lines = state.lines.filter((l) => l.itemId !== action.itemId);
+      return {
+        ...state,
+        lines,
+        selectedId: state.selectedId === action.itemId ? (lines.at(-1)?.itemId ?? null) : state.selectedId,
+      };
+    }
+    case 'setPrice': {
+      const price = Number(action.price);
+      if (!Number.isFinite(price) || price < 0) return state;
+      return {
+        ...state,
+        lines: state.lines.map((l) => (l.itemId === action.itemId ? { ...l, price: round2(price) } : l)),
+      };
+    }
+    case 'select':
+      return { ...state, selectedId: action.itemId };
+    case 'discount':
+      return { ...state, discount: { ...state.discount, ...action.patch } };
+    case 'payment':
+      return { ...state, payment: { ...state.payment, ...action.patch } };
+    case 'note':
+      return { ...state, note: action.note };
+    case 'clear':
+      return emptyCart();
+    default:
+      return state;
+  }
+}
+
+function load(storageKey) {
+  if (!storageKey) return emptyCart();
+  try {
+    const raw = window.localStorage.getItem(storageKey);
+    const saved = raw ? JSON.parse(raw) : null;
+    if (!saved || !Array.isArray(saved.lines)) return emptyCart();
+    return { ...emptyCart(), ...saved, payment: { ...EMPTY_PAYMENT, ...saved.payment } };
+  } catch {
+    return emptyCart();
+  }
+}
+
+/** Cart for one person at one branch (mount with key={branchId} to switch). */
+export function useCart(storageKey) {
+  const [cart, dispatch] = useReducer(cartReducer, storageKey, load);
+
+  useEffect(() => {
+    if (!storageKey) return;
+    try {
+      if (cart.lines.length) window.localStorage.setItem(storageKey, JSON.stringify(cart));
+      else window.localStorage.removeItem(storageKey);
+    } catch {
+      // storage full or blocked: the cart just isn't kept across a reload
+    }
+  }, [cart, storageKey]);
+
+  return [cart, dispatch];
+}

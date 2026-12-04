@@ -31,7 +31,7 @@ export function printThermalReceipt({
   const items = sale.lineItems || sale.items || [];
   const saleDate = sale.createdAt ? new Date(sale.createdAt).toLocaleString() : new Date().toLocaleString();
   const isCash = sale.paymentType === 'cash';
-  const receiptNumber = sale._id ? sale._id.slice(-8).toUpperCase() : 'N/A';
+  const receiptNumber = sale.receiptNumber || (sale._id ? sale._id.slice(-8).toUpperCase() : 'N/A');
   const customerName =
     sale.customerName ||
     (typeof sale.customerId === 'object' ? sale.customerId?.name : null) ||
@@ -164,6 +164,7 @@ export function printThermalReceipt({
     .change-box .label { font-size: 9px; text-transform: uppercase; letter-spacing: 0.5px; }
     .change-box .amount { font-size: 18px; font-weight: 900; }
     .footer { text-align: center; margin-top: 10px; font-size: 10px; color: #444; }
+    .notice { border: 1px dashed #000; text-align: center; padding: 4px; margin-top: 8px; font-size: 10px; font-weight: 700; }
 
     @media print {
       body { width: 80mm; padding: 4px 0; }
@@ -208,6 +209,7 @@ export function printThermalReceipt({
     ${cashDetailsHtml}
   </div>
 
+  ${sale.notice ? `<div class="notice">${escapeHtml(sale.notice)}</div>` : ''}
   <hr class="divider" />
   <div class="footer">
     <p>Thank you for your business!</p>
