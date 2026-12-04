@@ -19,6 +19,9 @@ vi.mock('../context/AuthContext', () => ({
 const ok = (data) => Promise.resolve({ data: { success: true, data } });
 
 vi.mock('../services/reportService', () => ({
+  getMonthCloseStatus: vi.fn(() =>
+    ok({ lastClosed: null, nextToClose: { year: 2026, month: 11, key: '2026-11', label: 'November 2026', canClose: true } })
+  ),
   getDashboardSummary: vi.fn(() =>
     ok({
       today: { totalAmount: 12000, cashSales: 9000, creditSales: 3000, saleCount: 4 },
@@ -129,6 +132,8 @@ describe('OwnerHome', () => {
     expect(await screen.findByText('3 items are running low')).toBeInTheDocument();
     expect(screen.getByText(/Customers owe you/)).toBeInTheDocument();
     expect(await screen.findByText('1 branch has no sale yet today')).toBeInTheDocument();
+    // A finished month the owner can close
+    expect(await screen.findByText('Close November 2026')).toBeInTheDocument();
 
     const branches = screen.getByRole('region', { name: 'Branches today' });
     expect(await within(branches).findByText('Lahore')).toBeInTheDocument();
@@ -148,6 +153,8 @@ describe('OwnerHome', () => {
     expect(await screen.findByText("You don't have access to profit figures.")).toBeInTheDocument();
     expect(reportService.getBranchComparison).not.toHaveBeenCalled();
     expect(reportService.getProfitLoss).not.toHaveBeenCalled();
+    expect(reportService.getMonthCloseStatus).not.toHaveBeenCalled();
+    expect(screen.queryByText('Close November 2026')).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Stock in' })).not.toBeInTheDocument();
   });
 });

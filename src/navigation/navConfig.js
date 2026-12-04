@@ -5,6 +5,7 @@
  * Access rules mirror App.jsx routes and the old Sidebar:
  *  - roles: who may see the item at all.
  *  - permission: [module, action] that managers/cashiers must have.
+ *  - anyPermission: [[module, action], …] — at least one of them.
  *    Owners (admin) and superAdmin skip permission checks, like RoleRoute does.
  */
 
@@ -154,31 +155,62 @@ export const NAV_SECTIONS = [
     id: 'reports',
     labelKey: 'nav.sections.reports',
     icon: 'summary',
+    // New report screens (Phase 4). The old design keeps its own menu and pages.
     items: [
       {
-        to: '/admin/reports',
+        to: '/reports/business-summary',
         labelKey: 'nav.items.businessSummary',
         icon: 'summary',
-        roles: OWNER,
+        roles: ALL_STAFF,
+        permission: ['reports', 'dashboard'],
       },
       {
-        to: '/branch-comparison',
+        to: '/reports/branches',
         labelKey: 'nav.items.branchResults',
         icon: 'compare',
         roles: OWNER,
       },
       {
-        to: '/profit-loss',
+        to: '/reports/profit-loss',
         labelKey: 'nav.items.profitLoss',
         icon: 'trend',
-        roles: OWNER_AND_MANAGER,
+        roles: ALL_STAFF,
+        permission: ['reports', 'profitLoss'],
+      },
+      {
+        to: '/reports/stock',
+        labelKey: 'nav.items.stockReport',
+        icon: 'box',
+        roles: ALL_STAFF,
+        permission: ['reports', 'lowStock'],
+      },
+      {
+        to: '/reports/products',
+        labelKey: 'nav.items.productSales',
+        icon: 'tag',
+        roles: ALL_STAFF,
+        permission: ['reports', 'dashboard'],
+      },
+      {
+        to: '/reports/customer-dues',
+        labelKey: 'nav.items.duesReport',
+        icon: 'dues',
+        roles: ALL_STAFF,
+        permission: ['payments', 'viewLedger'],
       },
       {
         to: '/reports',
         labelKey: 'nav.items.allReports',
         icon: 'reports',
         roles: ALL_STAFF,
-        permission: ['reports', 'dashboard'],
+        // Shown when the person may open at least one report
+        anyPermission: [
+          ['reports', 'dashboard'],
+          ['reports', 'profitLoss'],
+          ['reports', 'lowStock'],
+          ['payments', 'viewLedger'],
+        ],
+        end: true,
       },
     ],
   },
@@ -202,10 +234,11 @@ const PERMISSION_EXEMPT_ROLES = ['admin', 'superAdmin'];
 export function canSeeItem(item, user, permissions, permissionsLoading = false) {
   const role = user?.role;
   if (!role || !item.roles.includes(role)) return false;
-  if (!item.permission || PERMISSION_EXEMPT_ROLES.includes(role)) return true;
+  if ((!item.permission && !item.anyPermission) || PERMISSION_EXEMPT_ROLES.includes(role)) return true;
   if (permissionsLoading) return false;
-  const [module, action] = item.permission;
-  return Boolean(permissions?.[module]?.[action]);
+  const has = ([module, action]) => Boolean(permissions?.[module]?.[action]);
+  if (item.anyPermission) return item.anyPermission.some(has);
+  return has(item.permission);
 }
 
 /**

@@ -156,7 +156,7 @@ describe('Branch page', () => {
     expect(await screen.findByText('From Multan')).toBeInTheDocument();
     expect(screen.getByText('To Multan')).toBeInTheDocument();
     expect(await screen.findByText('Urea')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: "Open this branch's report" })).toHaveAttribute('href', '/profit-loss');
+    expect(screen.getByRole('link', { name: "Open this branch's report" })).toHaveAttribute('href', '/reports/profit-loss?branch=b1');
     expect(screen.getByRole('link', { name: 'See all stock' })).toHaveAttribute('href', '/stock');
   });
 

@@ -41,6 +41,13 @@ const Payments = lazy(() => import('./pages/Payments'));
 const SalaryPayroll = lazy(() => import('./pages/SalaryPayroll'));
 const Expenses = lazy(() => import('./pages/Expenses'));
 const Reports = lazy(() => import('./pages/Reports'));
+const ReportsHome = lazy(() => import('./pages/reports/ReportsHome'));
+const BusinessSummaryReport = lazy(() => import('./pages/reports/screens/BusinessSummary'));
+const BranchResultsReport = lazy(() => import('./pages/reports/screens/BranchResults'));
+const ProfitLossReport = lazy(() => import('./pages/reports/screens/ProfitLoss'));
+const StockReport = lazy(() => import('./pages/reports/screens/StockReport'));
+const ProductSalesReport = lazy(() => import('./pages/reports/screens/ProductSales'));
+const CustomerDuesReport = lazy(() => import('./pages/reports/screens/CustomerDues'));
 const PlatformDashboard = lazy(() => import('./pages/superadmin/PlatformDashboard'));
 const SuperAdminUsers = lazy(() => import('./pages/SuperAdminUsers'));
 const Permissions = lazy(() => import('./pages/Permissions'));
@@ -82,6 +89,11 @@ function BranchesListPage() {
   return useNewDesign() ? <BranchesPage /> : <Branches />;
 }
 
+// Old report pages stay in the old design; with the new design their URLs open the new screens.
+function OldOrNew({ old, to }) {
+  return useNewDesign() ? <Navigate to={to} replace /> : old;
+}
+
 function HomeRedirect() {
   const { user } = useAuth();
   if (!user) return <Navigate to="/login" replace />;
@@ -92,6 +104,7 @@ function HomeRedirect() {
 
 function AppContent() {
   const { user } = useAuth();
+  const newDesign = useNewDesign();
 
   useEffect(() => {
     if (!user) return;
@@ -182,14 +195,24 @@ function AppContent() {
                 <Route path="/my-team" element={<MyTeam />} />
                 <Route path="/permissions" element={<Permissions />} />
                 <Route path="/employees" element={<AppUsersStaff />} />
-                <Route path="/branch-comparison" element={<BranchComparison />} />
-                <Route path="/admin/reports" element={<ExecutiveReports />} />
+                <Route
+                  path="/branch-comparison"
+                  element={<OldOrNew old={<BranchComparison />} to="/reports/branches" />}
+                />
+                <Route
+                  path="/admin/reports"
+                  element={<OldOrNew old={<ExecutiveReports />} to="/reports/business-summary" />}
+                />
+                <Route path="/reports/branches" element={<BranchResultsReport />} />
                 <Route path="/executive-reports" element={<Navigate to="/admin/reports" replace />} />
               </Route>
 
               <Route element={<RoleRoute allowedRoles={['admin', 'manager']} />}>
                 <Route path="/branches/:id" element={<BranchPage />} />
-                <Route path="/profit-loss" element={<ProfitLoss />} />
+                <Route
+                  path="/profit-loss"
+                  element={<OldOrNew old={<ProfitLoss />} to="/reports/profit-loss" />}
+                />
               </Route>
 
               <Route element={<RoleRoute allowedRoles={['admin', 'manager', 'cashier']} />}>
@@ -235,6 +258,22 @@ function AppContent() {
                   <Route path="/salary" element={<SalaryPayroll />} />
                   <Route path="/salary-payroll" element={<Navigate to="/salary" replace />} />
                 </Route>
+                {newDesign ? (
+                  // Reports home lists only the reports each person may open
+                  <Route path="/reports" element={<ReportsHome />} />
+                ) : (
+                  <Route
+                    element={
+                      <RoleRoute
+                        allowedRoles={['admin', 'manager', 'cashier']}
+                        permission={['reports', 'dashboard']}
+                      />
+                    }
+                  >
+                    <Route path="/reports" element={<Reports />} />
+                  </Route>
+                )}
+                {/* Period reports (Phase 4) */}
                 <Route
                   element={
                     <RoleRoute
@@ -243,7 +282,38 @@ function AppContent() {
                     />
                   }
                 >
-                  <Route path="/reports" element={<Reports />} />
+                  <Route path="/reports/business-summary" element={<BusinessSummaryReport />} />
+                  <Route path="/reports/products" element={<ProductSalesReport />} />
+                </Route>
+                <Route
+                  element={
+                    <RoleRoute
+                      allowedRoles={['admin', 'manager', 'cashier']}
+                      permission={['reports', 'profitLoss']}
+                    />
+                  }
+                >
+                  <Route path="/reports/profit-loss" element={<ProfitLossReport />} />
+                </Route>
+                <Route
+                  element={
+                    <RoleRoute
+                      allowedRoles={['admin', 'manager', 'cashier']}
+                      permission={['reports', 'lowStock']}
+                    />
+                  }
+                >
+                  <Route path="/reports/stock" element={<StockReport />} />
+                </Route>
+                <Route
+                  element={
+                    <RoleRoute
+                      allowedRoles={['admin', 'manager', 'cashier']}
+                      permission={['payments', 'viewLedger']}
+                    />
+                  }
+                >
+                  <Route path="/reports/customer-dues" element={<CustomerDuesReport />} />
                 </Route>
               </Route>
 

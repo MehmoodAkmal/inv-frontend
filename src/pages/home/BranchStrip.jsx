@@ -24,7 +24,7 @@ export default function BranchStrip({ branches, todayRows, monthRows, loading })
         <h2 id="branches-title" className="text-title-sm font-bold text-fg">
           {t('home.branches.title')}
         </h2>
-        <Link to="/branch-comparison" className={cn('rounded text-body-sm font-semibold text-primary hover:underline', focusRing)}>
+        <Link to="/reports/branches" className={cn('rounded text-body-sm font-semibold text-primary hover:underline', focusRing)}>
           {t('home.branches.compare')}
         </Link>
       </div>

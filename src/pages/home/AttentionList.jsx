@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Card, Skeleton, cn, buttonVariants } from '../../design-system';
 import { useCurrency } from '../../utils/currency';
+import { monthLabel } from '../reports/reportUtils';
 
 const TONES = {
   danger: 'bg-danger',
@@ -36,10 +37,11 @@ export default function AttentionList({
   incoming,
   pendingAdjustments,
   pendingCounts,
+  monthClose,
   isOwner,
   loading,
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { fmtCurr } = useCurrency();
   const rows = [];
 
@@ -81,6 +83,20 @@ export default function AttentionList({
       detail: t('home.attention.countsDetail'),
       actionLabel: t('home.attention.review'),
       to: '/stock/counts?status=submitted',
+    });
+  }
+
+  // A finished month the owner can close (its numbers are then final)
+  const nextClose = monthClose?.nextToClose;
+  if (isOwner && nextClose?.canClose) {
+    const month = monthLabel(nextClose, i18n.language);
+    rows.push({
+      key: 'monthClose',
+      tone: 'info',
+      title: t('home.attention.closeMonth', { month }),
+      detail: t('home.attention.closeMonthDetail'),
+      actionLabel: t('home.attention.view'),
+      to: '/reports',
     });
   }
 
@@ -128,7 +144,7 @@ export default function AttentionList({
         title: t('home.attention.noSales', { count: quiet.length }),
         detail: quiet.map((b) => b.branchName).join(', '),
         actionLabel: t('home.attention.view'),
-        to: '/branch-comparison',
+        to: '/reports/branches',
       });
     }
   }

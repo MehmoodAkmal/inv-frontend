@@ -44,7 +44,10 @@ export default function BranchHeader({ branch, branches, loading, canSwitch, onS
             />
           )}
           {showReport && (
-            <Link to="/profit-loss" className={buttonVariants({ variant: 'secondary' })}>
+            <Link
+              to={branch ? `/reports/profit-loss?branch=${branch._id}` : '/reports/profit-loss'}
+              className={buttonVariants({ variant: 'secondary' })}
+            >
               {t('branchPage.openReport')}
             </Link>
           )}

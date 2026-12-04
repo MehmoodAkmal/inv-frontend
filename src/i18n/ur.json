@@ -38,7 +38,10 @@
       "account": "اکاؤنٹ",
       "transfers": "مال کی منتقلی",
       "adjustments": "اسٹاک درستگی",
-      "stockCounts": "اسٹاک گنتی"
+      "stockCounts": "اسٹاک گنتی",
+      "stockReport": "اسٹاک رپورٹ",
+      "productSales": "اشیاء کی فروخت",
+      "duesReport": "گاہکوں کے واجبات"
     },
     "collapsePanel": "مینو پینل چھپائیں",
     "expandPanel": "مینو پینل دکھائیں"
@@ -137,7 +140,9 @@
       "counts_one": "{{count}} اسٹاک گنتی آپ کی منظوری کی منتظر ہے",
       "counts_other": "{{count}} اسٹاک گنتیاں آپ کی منظوری کی منتظر ہیں",
       "countsDetail": "گنتی کو سسٹم سے ملا کر دیکھیں",
-      "review": "دیکھیں"
+      "review": "دیکھیں",
+      "closeMonth": "{{month}} بند کریں",
+      "closeMonthDetail": "اس کے اعداد محفوظ کریں تاکہ وہ نہ بدلیں"
     },
     "branches": {
       "title": "آج برانچیں",
@@ -964,6 +969,233 @@
       "to": "{{name}} کو",
       "items_one": "{{count}} پروڈکٹ",
       "items_other": "{{count}} پروڈکٹس"
+    }
+  },
+  "reports": {
+    "total": "کل",
+    "change": "تبدیلی",
+    "vs": "بمقابلہ {{label}}",
+    "comparedWith": "{{label}} کے مقابلے میں",
+    "home": {
+      "title": "رپورٹس",
+      "subtitle": "ایک سوال چنیں۔ ہر رپورٹ PDF یا Excel میں ڈاؤن لوڈ ہو سکتی ہے۔",
+      "noneTitle": "ابھی آپ کے لیے کوئی رپورٹ نہیں",
+      "noneDetail": "رپورٹس کی اجازت کے لیے مالک سے کہیں۔"
+    },
+    "catalog": {
+      "summary": "میرا کاروبار کیسا رہا؟",
+      "branches": "کون سی برانچ سب سے اچھی چل رہی ہے؟",
+      "profitLoss": "کیا میں منافع کما رہا ہوں؟",
+      "stock": "میرے پاس کتنا اسٹاک ہے، اور کیا آیا گیا؟",
+      "products": "کیا بکتا ہے، اور کس میں منافع ہے؟",
+      "dues": "کس نے مجھے پیسے دینے ہیں، اور کب سے؟"
+    },
+    "compare": {
+      "label": "موازنہ کریں",
+      "previous": "موازنہ: پچھلی مدت",
+      "lastYear": "موازنہ: پچھلے سال اسی وقت",
+      "none": "موازنہ: بند"
+    },
+    "source": {
+      "closed": "بند مہینہ — اعداد حتمی ہیں",
+      "mixed": "جزوی بند — کچھ مہینے حتمی ہیں"
+    },
+    "export": {
+      "label": "ڈاؤن لوڈ",
+      "pdf": "PDF",
+      "csv": "Excel (CSV)",
+      "pdfLong": "PDF ڈاؤن لوڈ کریں",
+      "csvLong": "Excel (CSV) ڈاؤن لوڈ کریں",
+      "period": "مدت",
+      "branch": "برانچ",
+      "compare": "موازنہ",
+      "generated": "تیار کی گئی",
+      "currency": "رقم",
+      "item": "مد",
+      "thisPeriod": "یہ مدت",
+      "comparePeriod": "موازنے کی مدت",
+      "changePct": "تبدیلی %",
+      "keyFigures": "اہم اعداد",
+      "date": "تاریخ"
+    },
+    "errors": {
+      "load": "یہ رپورٹ لوڈ نہیں ہو سکی۔ دوبارہ کوشش کریں۔",
+      "download": "فائل نہیں بن سکی۔ دوبارہ کوشش کریں۔"
+    },
+    "empty": {
+      "noSales": "اس مدت میں کوئی فروخت نہیں",
+      "noSalesDetail": "کوئی اور مدت یا برانچ آزمائیں۔",
+      "noBranches": "ابھی کوئی برانچ نہیں"
+    },
+    "figures": {
+      "netSales": "خالص فروخت",
+      "salesBeforeReturns": "واپسی سے پہلے فروخت",
+      "returns": "واپسیاں",
+      "saleCount": "فروخت کی تعداد",
+      "averageSale": "اوسط فروخت",
+      "costOfGoods": "مال کی لاگت",
+      "grossProfit": "مجموعی منافع",
+      "grossMarginPct": "مجموعی مارجن",
+      "expenses": "اخراجات",
+      "salaries": "تنخواہیں",
+      "expensesSalaries": "اخراجات اور تنخواہیں",
+      "netProfit": "خالص منافع",
+      "netMarginPct": "خالص مارجن",
+      "cashCollected": "وصول شدہ نقد",
+      "moneyOwedNow": "ابھی آپ کے واجب الوصول"
+    },
+    "kpi": {
+      "salesCount_one": "{{count}} فروخت",
+      "salesCount_other": "{{count}} فروخت",
+      "margin": "{{pct}} مارجن",
+      "expensesSalariesDetail": "اخراجات {{expenses}} · تنخواہیں {{salaries}}",
+      "cashDetail": "نقد فروخت {{sales}} · وصولیاں {{payments}}",
+      "owedDetail": "آج کی تاریخ تک، صرف اس مدت کا نہیں"
+    },
+    "summary": {
+      "chartTitle": "فروخت اور مجموعی منافع",
+      "chartTitleSales": "فروخت",
+      "byDay": "روزانہ",
+      "byMonth": "ماہانہ",
+      "chartLabel": "مدت کی خالص فروخت کا چارٹ، کل {{total}}",
+      "compareTotal": "{{label}}: {{amount}}",
+      "branchesTitle": "برانچیں",
+      "best": "بہترین برانچ",
+      "worst": "توجہ چاہیے",
+      "branchLine": "خالص منافع {{profit}} · فروخت {{sales}}"
+    },
+    "branches": {
+      "branch": "برانچ",
+      "share": "فروخت میں حصہ",
+      "growth": "فروخت میں اضافہ",
+      "hint": "برانچ کا صفحہ کھولنے کے لیے اس پر کلک کریں۔"
+    },
+    "pl": {
+      "revenue": "فروخت",
+      "returns": "واپسیاں",
+      "netSales": "خالص فروخت",
+      "costOfGoods": "فروخت شدہ مال کی لاگت",
+      "grossProfit": "مجموعی منافع",
+      "expensesHeader": "چلانے کے اخراجات",
+      "expenses": "کل اخراجات",
+      "salaries": "تنخواہیں",
+      "netProfit": "خالص منافع",
+      "byBranch": "برانچ وار"
+    },
+    "expenseCategory": {
+      "rent": "کرایہ",
+      "utilities": "بل",
+      "transport": "ٹرانسپورٹ",
+      "maintenance": "مرمت",
+      "supplies": "سامان",
+      "misc": "دیگر"
+    },
+    "stock": {
+      "value": "اسٹاک کی مالیت",
+      "valueHint": "قیمتِ خرید پر، ابھی",
+      "units": "یونٹس",
+      "unitsCount_one": "{{formatted}} یونٹ",
+      "unitsCount_other": "{{formatted}} یونٹس",
+      "itemsInStock_one": "{{count}} چیز اسٹاک میں",
+      "itemsInStock_other": "{{count}} چیزیں اسٹاک میں",
+      "inTransit": "راستے میں",
+      "inTransitDetail": "{{count}} منتقلیاں · {{units}} یونٹس",
+      "needAction": "کم یا ختم اسٹاک",
+      "needActionDetail": "{{low}} کم · {{out}} ختم",
+      "valueByBranch": "برانچ وار اسٹاک کی مالیت",
+      "nowNote": "ابھی کی صورتحال (مدت کی نہیں)",
+      "listsTitle": "توجہ طلب اشیاء",
+      "lowStock": "کم",
+      "outOfStock": "ختم",
+      "slowMovers": "کم بکنے والی",
+      "slowHint": "اسٹاک میں ہیں، مگر پچھلے {{days}} دن میں نہیں بکیں۔",
+      "none": {
+        "lowStock": "کوئی چیز کم نہیں ہو رہی۔",
+        "outOfStock": "کوئی چیز ختم نہیں۔",
+        "slowMovers": "کوئی کم بکنے والا اسٹاک نہیں۔"
+      },
+      "product": "چیز",
+      "quantity": "مقدار",
+      "reorderLevel": "دوبارہ منگوانے کی حد",
+      "lastSold": "آخری فروخت",
+      "neverSold": "کبھی نہیں",
+      "movementsTitle": "اسٹاک کی آمد و رفت",
+      "movementsHint": "اس مدت میں آنے اور جانے والے یونٹس",
+      "moves": {
+        "purchased": "خریدا گیا",
+        "sold": "فروخت ہوا",
+        "returnedByCustomers": "گاہکوں نے واپس کیا",
+        "transferredIn": "دوسری برانچوں سے آیا",
+        "transferredOut": "دوسری برانچوں کو بھیجا",
+        "transferCancelledBack": "منسوخ منتقلی (واپس آیا)",
+        "adjustedAdded": "درستگی: شامل",
+        "adjustedRemoved": "درستگی: نکالا"
+      }
+    },
+    "products": {
+      "productsSold": "فروخت شدہ اشیاء",
+      "units": "فروخت شدہ یونٹس",
+      "unitsShort": "{{units}} فروخت",
+      "margin": "مارجن",
+      "returned": "واپس",
+      "rankingTitle": "بہترین اور کمزور اشیاء",
+      "topByProfit": "منافع میں سرِفہرست 10",
+      "bottomByProfit": "منافع میں سب سے کم 10",
+      "topByUnits": "یونٹس میں سرِفہرست 10",
+      "bottomByUnits": "یونٹس میں سب سے کم 10",
+      "byCategory": "زمرہ وار",
+      "category": "زمرہ",
+      "productCount": "اشیاء",
+      "noCategory": "بغیر زمرہ",
+      "allCategories": "تمام زمرے",
+      "allTitle": "تمام فروخت شدہ اشیاء",
+      "allHint": "اس مدت میں {{count}} اشیاء فروخت یا واپس ہوئیں",
+      "search": "چیز یا SKU تلاش کریں",
+      "noMatch": "آپ کی تلاش سے کچھ نہیں ملا۔",
+      "showAll": "تمام {{count}} دکھائیں"
+    },
+    "dues": {
+      "asOf": "آج، {{date}} تک — مدت بدلنے سے یہ رپورٹ نہیں بدلتی",
+      "asOfShort": "{{date}} تک",
+      "totalOwed": "گاہکوں کے ذمے",
+      "customerCount_one": "{{formatted}} گاہک",
+      "customerCount_other": "{{formatted}} گاہک",
+      "overdue": "60 دن سے پرانے",
+      "overdueDetail": "فون کر لینا بہتر ہے",
+      "ageingTitle": "واجبات کتنے پرانے ہیں",
+      "ageingHint": "ادائیگی پہلے سب سے پرانی رقم چکاتی ہے",
+      "age": "عمر",
+      "buckets": {
+        "days0to30": "0–30 دن",
+        "days31to60": "31–60 دن",
+        "days61to90": "61–90 دن",
+        "over90": "90 دن سے زیادہ"
+      },
+      "customersTitle": "جن گاہکوں کے ذمے رقم ہے",
+      "customer": "گاہک",
+      "phone": "فون",
+      "owes": "واجب",
+      "oldest": "سب سے پرانی بقایا",
+      "oldestDate": "سب سے پرانی بقایا کی تاریخ",
+      "oldestDays": "بقایا دن",
+      "daysAgo_one": "{{count}} دن",
+      "daysAgo_other": "{{count}} دن",
+      "inactive": "غیر فعال",
+      "search": "گاہک یا فون تلاش کریں",
+      "statementHint": "گاہک کا کھاتہ کھولنے کے لیے اس پر کلک کریں۔",
+      "noneTitle": "کسی کے ذمے آپ کے پیسے نہیں",
+      "noneDetail": "تمام گاہکوں کے کھاتے صاف ہیں۔"
+    },
+    "close": {
+      "title": "{{month}} بند کرنے کے لیے تیار ہے",
+      "what": "مہینہ بند کرنے سے اس کے اعداد محفوظ ہو جاتے ہیں اور پھر نہیں بدلتے۔",
+      "lastClosed": "آخری بند مہینہ: {{month}}",
+      "action": "{{month}} بند کریں",
+      "confirmTitle": "{{month}} بند کریں؟",
+      "confirmText": "اس کے اعداد محفوظ ہو جائیں گے اور نہیں بدلیں گے۔ بعد میں {{month}} کی تاریخ سے درج اخراجات یا تنخواہیں ان اعداد کو نہیں بدلیں گی۔ یہ واپس نہیں ہو سکتا۔",
+      "confirm": "مہینہ بند کریں",
+      "done": "{{month}} بند ہو گیا",
+      "failed": "مہینہ بند نہیں ہو سکا۔ دوبارہ کوشش کریں۔"
     }
   }
 }

@@ -69,6 +69,7 @@ export default function OwnerHome() {
           incoming={d.incoming.data}
           pendingAdjustments={d.pendingAdjustments.data}
           pendingCounts={d.pendingCounts.data}
+          monthClose={d.monthClose.data}
           isOwner={d.isOwner}
           loading={d.summary.isLoading}
         />

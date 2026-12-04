@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { filterNav, NAV_SECTIONS, sectionForPath, showSetupLink } from '../navigation/navConfig';
+import { canSeeItem, filterNav, NAV_SECTIONS, sectionForPath, showSetupLink } from '../navigation/navConfig';
 
 const paths = (sections) => sections.flatMap((s) => s.items.map((i) => i.to));
 const ids = (sections) => sections.map((s) => s.id);
@@ -35,16 +35,21 @@ describe('navConfig filterNav', () => {
     const nav = filterNav({ role: 'manager' }, FULL_STAFF_PERMS);
     const p = paths(nav);
     expect(ids(nav)).not.toContain('settings');
-    for (const ownerOnly of ['/employees', '/admin/reports', '/branch-comparison', '/branches', '/staff', '/permissions']) {
+    for (const ownerOnly of ['/employees', '/reports/branches', '/branches', '/staff', '/permissions']) {
       expect(p).not.toContain(ownerOnly);
     }
-    expect(p).toEqual(expect.arrayContaining(['/dashboard', '/pos', '/purchase-entry', '/expenses', '/salary', '/profit-loss', '/reports']));
+    expect(p).toEqual(
+      expect.arrayContaining(['/dashboard', '/pos', '/purchase-entry', '/expenses', '/salary', '/reports/business-summary', '/reports'])
+    );
+    // FULL_STAFF_PERMS has no reports.profitLoss / lowStock
+    expect(p).not.toContain('/reports/profit-loss');
+    expect(p).not.toContain('/reports/stock');
   });
 
   it('hides items whose permission a manager lacks, and empty sections', () => {
     const nav = filterNav({ role: 'manager' }, { sales: { view: true } });
-    expect(paths(nav)).toEqual(['/dashboard', '/sales', '/profit-loss']);
-    expect(ids(nav)).toEqual(['home', 'sell', 'reports']);
+    expect(paths(nav)).toEqual(['/dashboard', '/sales']);
+    expect(ids(nav)).toEqual(['home', 'sell']);
   });
 
   it('gives a cashier only cashier routes they have permission for', () => {
@@ -52,7 +57,8 @@ describe('navConfig filterNav', () => {
     const p = paths(nav);
     expect(p).toEqual([
       '/pos', '/sales', '/customers', '/payments', '/customer-ledgers', '/items', '/categories', '/stock',
-      '/stock/transfers', '/stock/adjustments', '/stock/counts', '/reports',
+      '/stock/transfers', '/stock/adjustments', '/stock/counts',
+      '/reports/business-summary', '/reports/products', '/reports/customer-dues', '/reports',
     ]);
     expect(ids(nav)).toEqual(['sell', 'stock', 'reports']);
   });
@@ -92,5 +98,31 @@ describe('navConfig setup link and branch pages', () => {
     const settings = nav.find((s) => s.id === 'settings');
     expect(settings.items.map((i) => i.to)).toContain('/branches');
     expect(sectionForPath(nav, '/branches/abc123').id).toBe('settings');
+  });
+
+  it('lists the new report screens under Reports, each by its own permission', () => {
+    const reportPaths = (nav) => nav.find((sec) => sec.id === 'reports')?.items.map((i) => i.to) ?? [];
+    expect(reportPaths(filterNav({ role: 'admin' }, null))).toEqual([
+      '/reports/business-summary', '/reports/branches', '/reports/profit-loss', '/reports/stock',
+      '/reports/products', '/reports/customer-dues', '/reports',
+    ]);
+    // Old report URLs are no longer in the new menu
+    const all = paths(filterNav({ role: 'admin' }, null));
+    for (const old of ['/admin/reports', '/branch-comparison', '/profit-loss']) expect(all).not.toContain(old);
+
+    const cashier = filterNav({ role: 'cashier' }, { reports: { dashboard: true, profitLoss: false, lowStock: false } });
+    expect(reportPaths(cashier)).toEqual(['/reports/business-summary', '/reports/products', '/reports']);
+
+    const manager = filterNav({ role: 'manager' }, { reports: { profitLoss: true, lowStock: true } });
+    expect(reportPaths(manager)).toEqual(['/reports/profit-loss', '/reports/stock', '/reports']);
+  });
+
+  it('shows "All reports" when the person may open any report, and marks it as an exact match', () => {
+    const allReports = NAV_SECTIONS.find((sec) => sec.id === 'reports').items.find((i) => i.to === '/reports');
+    expect(allReports.end).toBe(true);
+    expect(canSeeItem(allReports, { role: 'cashier' }, { payments: { viewLedger: true } })).toBe(true);
+    expect(canSeeItem(allReports, { role: 'cashier' }, { sales: { view: true } })).toBe(false);
+    expect(canSeeItem(allReports, { role: 'cashier' }, { payments: { viewLedger: true } }, true)).toBe(false);
+    expect(sectionForPath(filterNav({ role: 'admin' }, null), '/reports/stock').id).toBe('reports');
   });
 });

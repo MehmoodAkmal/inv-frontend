@@ -38,7 +38,10 @@
       "account": "Account",
       "transfers": "Transfers",
       "adjustments": "Stock corrections",
-      "stockCounts": "Stock counts"
+      "stockCounts": "Stock counts",
+      "stockReport": "Stock report",
+      "productSales": "Product sales",
+      "duesReport": "Customer dues"
     },
     "collapsePanel": "Hide menu panel",
     "expandPanel": "Show menu panel"
@@ -137,7 +140,9 @@
       "counts_one": "{{count}} stock count needs your OK",
       "counts_other": "{{count}} stock counts need your OK",
       "countsDetail": "Check what was counted against the system",
-      "review": "Review"
+      "review": "Review",
+      "closeMonth": "Close {{month}}",
+      "closeMonthDetail": "Save its numbers so they won't change"
     },
     "branches": {
       "title": "Branches today",
@@ -964,6 +969,233 @@
       "to": "To {{name}}",
       "items_one": "{{count}} product",
       "items_other": "{{count}} products"
+    }
+  },
+  "reports": {
+    "total": "Total",
+    "change": "Change",
+    "vs": "vs {{label}}",
+    "comparedWith": "compared with {{label}}",
+    "home": {
+      "title": "Reports",
+      "subtitle": "Pick a question. Every report can be downloaded as PDF or Excel.",
+      "noneTitle": "No reports for you yet",
+      "noneDetail": "Ask the owner to give you access to reports."
+    },
+    "catalog": {
+      "summary": "How did my business do?",
+      "branches": "Which branch is doing best?",
+      "profitLoss": "Am I making money?",
+      "stock": "What stock do I have, and what moved?",
+      "products": "What sells, and what makes money?",
+      "dues": "Who owes me, and for how long?"
+    },
+    "compare": {
+      "label": "Compare with",
+      "previous": "Compare: previous period",
+      "lastYear": "Compare: same time last year",
+      "none": "Compare: off"
+    },
+    "source": {
+      "closed": "Closed month — figures are final",
+      "mixed": "Partly closed — some months are final"
+    },
+    "export": {
+      "label": "Download",
+      "pdf": "PDF",
+      "csv": "Excel (CSV)",
+      "pdfLong": "Download PDF",
+      "csvLong": "Download Excel (CSV)",
+      "period": "Period",
+      "branch": "Branch",
+      "compare": "Compared with",
+      "generated": "Generated",
+      "currency": "Amounts in",
+      "item": "Item",
+      "thisPeriod": "This period",
+      "comparePeriod": "Compare period",
+      "changePct": "Change %",
+      "keyFigures": "Key figures",
+      "date": "Date"
+    },
+    "errors": {
+      "load": "Could not load this report. Please try again.",
+      "download": "Could not create the file. Please try again."
+    },
+    "empty": {
+      "noSales": "No sales in this period",
+      "noSalesDetail": "Try another period or branch.",
+      "noBranches": "No branches yet"
+    },
+    "figures": {
+      "netSales": "Net sales",
+      "salesBeforeReturns": "Sales before returns",
+      "returns": "Returns",
+      "saleCount": "Number of sales",
+      "averageSale": "Average sale",
+      "costOfGoods": "Cost of goods",
+      "grossProfit": "Gross profit",
+      "grossMarginPct": "Gross margin",
+      "expenses": "Expenses",
+      "salaries": "Salaries",
+      "expensesSalaries": "Expenses and salaries",
+      "netProfit": "Net profit",
+      "netMarginPct": "Net margin",
+      "cashCollected": "Cash collected",
+      "moneyOwedNow": "Money owed to you now"
+    },
+    "kpi": {
+      "salesCount_one": "{{count}} sale",
+      "salesCount_other": "{{count}} sales",
+      "margin": "{{pct}} margin",
+      "expensesSalariesDetail": "Expenses {{expenses}} · Salaries {{salaries}}",
+      "cashDetail": "Cash sales {{sales}} · Payments {{payments}}",
+      "owedDetail": "As of today, not just this period"
+    },
+    "summary": {
+      "chartTitle": "Sales and gross profit",
+      "chartTitleSales": "Sales",
+      "byDay": "By day",
+      "byMonth": "By month",
+      "chartLabel": "Chart of net sales over the period, total {{total}}",
+      "compareTotal": "{{label}}: {{amount}}",
+      "branchesTitle": "Branches",
+      "best": "Best branch",
+      "worst": "Needs attention",
+      "branchLine": "Net profit {{profit}} · Sales {{sales}}"
+    },
+    "branches": {
+      "branch": "Branch",
+      "share": "Share of sales",
+      "growth": "Sales growth",
+      "hint": "Click a branch to open its page."
+    },
+    "pl": {
+      "revenue": "Sales",
+      "returns": "Returns",
+      "netSales": "Net sales",
+      "costOfGoods": "Cost of goods sold",
+      "grossProfit": "Gross profit",
+      "expensesHeader": "Running costs",
+      "expenses": "Total expenses",
+      "salaries": "Salaries",
+      "netProfit": "Net profit",
+      "byBranch": "By branch"
+    },
+    "expenseCategory": {
+      "rent": "Rent",
+      "utilities": "Utilities",
+      "transport": "Transport",
+      "maintenance": "Maintenance",
+      "supplies": "Supplies",
+      "misc": "Other"
+    },
+    "stock": {
+      "value": "Stock value",
+      "valueHint": "At cost price, right now",
+      "units": "Units",
+      "unitsCount_one": "{{formatted}} unit",
+      "unitsCount_other": "{{formatted}} units",
+      "itemsInStock_one": "{{count}} product line in stock",
+      "itemsInStock_other": "{{count}} product lines in stock",
+      "inTransit": "On the road",
+      "inTransitDetail": "{{count}} transfers · {{units}} units",
+      "needAction": "Low or out of stock",
+      "needActionDetail": "{{low}} low · {{out}} out",
+      "valueByBranch": "Stock value by branch",
+      "nowNote": "Right now (not for the period)",
+      "listsTitle": "Products to act on",
+      "lowStock": "Low",
+      "outOfStock": "Out of stock",
+      "slowMovers": "Slow-moving",
+      "slowHint": "In stock, but not sold in the last {{days}} days.",
+      "none": {
+        "lowStock": "Nothing is running low.",
+        "outOfStock": "Nothing is out of stock.",
+        "slowMovers": "No slow-moving stock."
+      },
+      "product": "Product",
+      "quantity": "Quantity",
+      "reorderLevel": "Reorder at",
+      "lastSold": "Last sold",
+      "neverSold": "Never",
+      "movementsTitle": "Stock movements",
+      "movementsHint": "Units in and out during the period",
+      "moves": {
+        "purchased": "Bought in",
+        "sold": "Sold",
+        "returnedByCustomers": "Returned by customers",
+        "transferredIn": "Received from other branches",
+        "transferredOut": "Sent to other branches",
+        "transferCancelledBack": "Transfers cancelled (came back)",
+        "adjustedAdded": "Corrections: added",
+        "adjustedRemoved": "Corrections: removed"
+      }
+    },
+    "products": {
+      "productsSold": "Products sold",
+      "units": "Units sold",
+      "unitsShort": "{{units}} sold",
+      "margin": "Margin",
+      "returned": "Returned",
+      "rankingTitle": "Best and worst products",
+      "topByProfit": "Top 10 by profit",
+      "bottomByProfit": "Bottom 10 by profit",
+      "topByUnits": "Top 10 by units",
+      "bottomByUnits": "Bottom 10 by units",
+      "byCategory": "By category",
+      "category": "Category",
+      "productCount": "Products",
+      "noCategory": "No category",
+      "allCategories": "All categories",
+      "allTitle": "All products sold",
+      "allHint": "{{count}} products sold or returned in this period",
+      "search": "Search product or SKU",
+      "noMatch": "Nothing matches your search.",
+      "showAll": "Show all {{count}}"
+    },
+    "dues": {
+      "asOf": "As of today, {{date}} — the period does not change this report",
+      "asOfShort": "As of {{date}}",
+      "totalOwed": "Customers owe you",
+      "customerCount_one": "{{formatted}} customer",
+      "customerCount_other": "{{formatted}} customers",
+      "overdue": "Older than 60 days",
+      "overdueDetail": "Worth a phone call",
+      "ageingTitle": "How old the dues are",
+      "ageingHint": "Payments clear the oldest amount first",
+      "age": "Age",
+      "buckets": {
+        "days0to30": "0–30 days",
+        "days31to60": "31–60 days",
+        "days61to90": "61–90 days",
+        "over90": "Over 90 days"
+      },
+      "customersTitle": "Customers who owe",
+      "customer": "Customer",
+      "phone": "Phone",
+      "owes": "Owes",
+      "oldest": "Oldest unpaid",
+      "oldestDate": "Oldest unpaid date",
+      "oldestDays": "Days unpaid",
+      "daysAgo_one": "{{count}} day",
+      "daysAgo_other": "{{count}} days",
+      "inactive": "Inactive",
+      "search": "Search customer or phone",
+      "statementHint": "Click a customer to open their statement.",
+      "noneTitle": "Nobody owes you money",
+      "noneDetail": "All customer accounts are settled."
+    },
+    "close": {
+      "title": "{{month}} is ready to close",
+      "what": "Closing a month saves its numbers so they won't change.",
+      "lastClosed": "Last closed: {{month}}",
+      "action": "Close {{month}}",
+      "confirmTitle": "Close {{month}}?",
+      "confirmText": "Its numbers are saved and won't change. Expenses or salaries entered later with a date in {{month}} will not change these figures. This can't be undone.",
+      "confirm": "Close the month",
+      "done": "{{month}} is closed",
+      "failed": "Could not close the month. Please try again."
     }
   }
 }

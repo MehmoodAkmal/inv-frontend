@@ -1,6 +1,6 @@
 import { useQueries } from '@tanstack/react-query';
 import { useAuth } from '../../context/AuthContext';
-import { getDashboardSummary, getProfitLoss, getLowStock, getBranchComparison } from '../../services/reportService';
+import { getDashboardSummary, getProfitLoss, getLowStock, getBranchComparison, getMonthCloseStatus } from '../../services/reportService';
 import { getOutstandingBalance } from '../../services/paymentService';
 import { getBranches } from '../../services/branchService';
 import { getSales } from '../../services/saleService';
@@ -81,6 +81,8 @@ export function useOwnerHomeData() {
         queryFn: () => getStockCounts({ status: 'submitted', limit: 1, ...b }).then((res) => res?.data?.pagination?.total ?? 0),
         enabled: isOwner,
       },
+      // Same key as the Reports home banner, so closing a month there updates Home too
+      { queryKey: ['monthClose', 'status'], queryFn: () => getMonthCloseStatus().then(unwrap), enabled: isOwner },
     ],
   });
 
@@ -97,6 +99,7 @@ export function useOwnerHomeData() {
     incoming,
     pendingAdjustments,
     pendingCounts,
+    monthClose,
   ] = queries;
 
   return {
@@ -116,5 +119,6 @@ export function useOwnerHomeData() {
     incoming,
     pendingAdjustments,
     pendingCounts,
+    monthClose,
   };
 }
