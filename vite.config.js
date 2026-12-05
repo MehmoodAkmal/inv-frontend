@@ -65,7 +65,10 @@ export default defineConfig({
             if (id.includes("recharts")) return "recharts";
             if (id.includes("react-router")) return "router";
             if (id.includes("@tanstack")) return "query";
-            if (id.includes("react-dom")) return "react-dom";
+            // react, react-dom and scheduler must share one chunk: split apart,
+            // react-dom can run before scheduler's chunk has initialised and
+            // the app crashes on load ("setting 'unstable_now'").
+            if (/[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/.test(id)) return "react";
             return "vendor";
           }
         },
