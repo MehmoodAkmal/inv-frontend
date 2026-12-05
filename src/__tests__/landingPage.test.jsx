@@ -1,7 +1,8 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { render, screen, fireEvent, act, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import LandingPage from '../pages/LandingPage';
+import { setLanguage } from '../i18n';
 
 let mockUser = null;
 
@@ -11,7 +12,14 @@ vi.mock('../context/AuthContext', () => ({
   }),
 }));
 
-describe('LandingPage Component and SEO', () => {
+const renderPage = () =>
+  render(
+    <MemoryRouter>
+      <LandingPage />
+    </MemoryRouter>
+  );
+
+describe('LandingPage', () => {
   beforeEach(() => {
     mockUser = null;
     vi.clearAllMocks();
@@ -19,190 +27,146 @@ describe('LandingPage Component and SEO', () => {
     localStorage.clear();
   });
 
-  it('renders single primary SEO target h1 with exact wording', () => {
-    render(
-      <MemoryRouter>
-        <LandingPage />
-      </MemoryRouter>
-    );
-
-    const h1Elements = screen.getAllByRole('heading', { level: 1 });
-    expect(h1Elements).toHaveLength(1);
-    expect(h1Elements[0]).toHaveTextContent(
-      'Cloud Inventory Management Software and Modern Point of Sale System'
-    );
+  afterEach(async () => {
+    await act(() => setLanguage('en'));
   });
 
-  it('renders guest navigation CTAs when unauthenticated', () => {
-    render(
-      <MemoryRouter>
-        <LandingPage />
-      </MemoryRouter>
-    );
-
-    const signInLinks = screen.getAllByRole('link', { name: /^Sign In$/i });
-    expect(signInLinks.length).toBeGreaterThan(0);
-    expect(signInLinks[0]).toHaveAttribute('href', '/login');
-
-    const trialLinks = screen.getAllByRole('link', { name: /Start Free/i });
-    expect(trialLinks.length).toBeGreaterThan(0);
-    trialLinks.forEach((l) => {
-      expect(l).toHaveAttribute('href', '/signup');
-    });
+  it('has one h1 with the headline and landmarks', () => {
+    renderPage();
+    const h1 = screen.getAllByRole('heading', { level: 1 });
+    expect(h1).toHaveLength(1);
+    expect(h1[0]).toHaveTextContent('Run every branch from one place');
+    expect(screen.getByRole('banner')).toBeInTheDocument();
+    expect(screen.getByRole('main')).toBeInTheDocument();
+    expect(screen.getByRole('contentinfo')).toBeInTheDocument();
   });
 
-  it('renders Go to Dashboard button when user is logged in as admin', () => {
+  it('renders the key sections', () => {
+    renderPage();
+    for (const name of [
+      'See the app at work',
+      "Everything a shop needs, nothing it doesn't",
+      'From sign up to first sale in six steps',
+      'Made for shops like yours',
+      'Simple plans',
+      'Questions owners ask',
+      'Bring all your branches into one place',
+    ]) {
+      expect(screen.getByRole('heading', { level: 2, name })).toBeInTheDocument();
+    }
+    expect(document.querySelector('[aria-roledescription="carousel"]')).toBeInTheDocument();
+  });
+
+  it('shows no testimonials, ratings or invented customer numbers', () => {
+    const { container } = renderPage();
+    expect(container.querySelector('#testimonials')).toBeNull();
+    expect(container.querySelector('blockquote')).toBeNull();
+    const text = container.textContent;
+    expect(text).not.toMatch(/testimonial|customer stories|trusted by|what shop owners say|★/i);
+    expect(text).not.toMatch(/calculator|profit boost|hours saved/i);
+  });
+
+  it('links guests to sign in and sign up', () => {
+    renderPage();
+    const signIn = screen.getAllByRole('link', { name: /^Sign in$/i });
+    expect(signIn.length).toBeGreaterThan(0);
+    signIn.forEach((l) => expect(l).toHaveAttribute('href', '/login'));
+
+    const start = screen.getAllByRole('link', { name: /Start free/i });
+    expect(start.length).toBeGreaterThan(0);
+    start.forEach((l) => expect(l).toHaveAttribute('href', '/signup'));
+    expect(screen.queryByRole('link', { name: /Go to dashboard/i })).toBeNull();
+  });
+
+  it('shows Go to dashboard for a signed-in owner', () => {
     mockUser = { id: 'u1', role: 'admin' };
-    render(
-      <MemoryRouter>
-        <LandingPage />
-      </MemoryRouter>
-    );
-
-    const dashboardLinks = screen.getAllByRole('link', { name: /Go to Dashboard/i });
-    expect(dashboardLinks.length).toBeGreaterThan(0);
-    dashboardLinks.forEach((link) => {
-      expect(link).toHaveAttribute('href', '/dashboard');
-    });
+    renderPage();
+    const links = screen.getAllByRole('link', { name: /Go to dashboard/i });
+    expect(links.length).toBeGreaterThan(0);
+    links.forEach((l) => expect(l).toHaveAttribute('href', '/dashboard'));
+    expect(screen.queryByRole('link', { name: /Start free/i })).toBeNull();
   });
 
-  it('links cashier user to /pos and superAdmin to /superadmin', () => {
+  it('links a cashier to /pos and a platform admin to /superadmin', () => {
     mockUser = { id: 'u2', role: 'cashier' };
-    const { unmount } = render(
-      <MemoryRouter>
-        <LandingPage />
-      </MemoryRouter>
-    );
-
-    const cashierLinks = screen.getAllByRole('link', { name: /Go to Dashboard/i });
-    expect(cashierLinks[0]).toHaveAttribute('href', '/pos');
+    const { unmount } = renderPage();
+    expect(screen.getAllByRole('link', { name: /Go to dashboard/i })[0]).toHaveAttribute('href', '/pos');
     unmount();
 
     mockUser = { id: 'u3', role: 'superAdmin' };
-    render(
-      <MemoryRouter>
-        <LandingPage />
-      </MemoryRouter>
-    );
-    const superAdminLinks = screen.getAllByRole('link', { name: /Go to Dashboard/i });
-    expect(superAdminLinks[0]).toHaveAttribute('href', '/superadmin');
+    renderPage();
+    expect(screen.getAllByRole('link', { name: /Go to dashboard/i })[0]).toHaveAttribute('href', '/superadmin');
   });
 
-  it('switches feature deep dive tabs', () => {
-    render(
-      <MemoryRouter>
-        <LandingPage />
-      </MemoryRouter>
-    );
-
-    // Click Multi Branch Network Control tab
-    const multiBranchTab = screen.getByRole('button', { name: /Multi Branch Network Control/i });
-    fireEvent.click(multiBranchTab);
-
-    expect(
-      screen.getByText(/Scale from one store to fifty effortlessly/i)
-    ).toBeInTheDocument();
-
-    // Click Customer Credit Ledgers tab
-    const ledgerTab = screen.getByRole('button', { name: /^Customer Credit Ledgers$/i });
-    fireEvent.click(ledgerTab);
-
-    expect(
-      screen.getByText(/Replace messy paper registers with a modern digital khata/i)
-    ).toBeInTheDocument();
-  });
-
-  it('toggles pricing billing cycle and recalculates discount', () => {
-    render(
-      <MemoryRouter>
-        <LandingPage />
-      </MemoryRouter>
-    );
-
-    // Initial monthly pricing for Growth tier is $29
+  it('shows plans with a "not final" note and a monthly / yearly switch', () => {
+    renderPage();
+    expect(screen.getByText(/Prices are not final/i)).toBeInTheDocument();
     expect(screen.getByText('$29')).toBeInTheDocument();
-
-    // Toggle to Annual billing
-    const annualBtn = screen.getByRole('button', { name: /Annual Billing/i });
-    fireEvent.click(annualBtn);
-
-    // Annual billing for Growth tier is $24
+    fireEvent.click(screen.getByRole('button', { name: 'Yearly' }));
+    expect(screen.getByRole('button', { name: 'Yearly' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByText('$24')).toBeInTheDocument();
+    expect(screen.queryByText('$29')).toBeNull();
   });
 
-  it('updates ROI calculator estimates when sliders change', () => {
-    render(
-      <MemoryRouter>
-        <LandingPage />
-      </MemoryRouter>
-    );
-
-    // Find the branch slider
-    const branchSlider = screen.getByLabelText(/Number of Active Store Branches/i);
-    fireEvent.change(branchSlider, { target: { value: '5' } });
-
-    // Branch count display updates
-    expect(screen.getByText('5 Stores')).toBeInTheDocument();
+  it('opens and closes FAQ answers', () => {
+    renderPage();
+    const q = screen.getByRole('button', { name: /How does customer credit \(udhaar\) work/i });
+    const answer = document.getElementById(q.getAttribute('aria-controls'));
+    expect(q).toHaveAttribute('aria-expanded', 'false');
+    expect(answer).not.toBeVisible();
+    fireEvent.click(q);
+    expect(q).toHaveAttribute('aria-expanded', 'true');
+    expect(answer).toBeVisible();
+    expect(answer).toHaveTextContent(/Payments clear the oldest amount first/);
+    fireEvent.click(q);
+    expect(answer).not.toBeVisible();
   });
 
-  it('expands and collapses FAQ accordion items', () => {
-    render(
-      <MemoryRouter>
-        <LandingPage />
-      </MemoryRouter>
-    );
-
-    const questionBtn = screen.getByRole('button', {
-      name: /How does the customer credit ledger work/i,
-    });
-    fireEvent.click(questionBtn);
-
-    expect(
-      screen.getByText(/When an authorized customer purchases on credit/i)
-    ).toBeInTheDocument();
-  });
-
-  it('calls theme toggle when dark mode button is clicked', () => {
-    render(
-      <MemoryRouter>
-        <LandingPage />
-      </MemoryRouter>
-    );
-
-    const themeToggleBtn = screen.getByRole('button', { name: /^Toggle theme$/i });
-    expect(themeToggleBtn).toBeInTheDocument();
-    fireEvent.click(themeToggleBtn);
+  it('switches to dark mode from the header', () => {
+    renderPage();
+    const header = screen.getByRole('banner');
+    fireEvent.click(within(header).getByRole('button', { name: 'Switch to dark mode' }));
     expect(document.documentElement.classList.contains('dark')).toBe(true);
   });
 
-  it('strictly contains zero hyphens or underscores in headings, copy, and keywords', () => {
-    const { container } = render(
-      <MemoryRouter>
-        <LandingPage />
-      </MemoryRouter>
-    );
+  it('switches to Urdu and right-to-left', async () => {
+    renderPage();
+    await act(() => setLanguage('ur'));
+    expect(document.documentElement).toHaveAttribute('dir', 'rtl');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('ہر برانچ ایک جگہ سے چلائیں');
+  });
 
-    // Check all visible text nodes in the rendered container
-    const walker = document.createTreeWalker(
-      container,
-      NodeFilter.SHOW_TEXT,
-      null,
-      false
-    );
+  it('sizes every screenshot and lazy-loads all but the hero', () => {
+    renderPage();
+    const imgs = screen.getAllByRole('img').filter((i) => i.tagName === 'IMG');
+    expect(imgs.length).toBeGreaterThan(1);
+    imgs.forEach((img) => {
+      expect(img).toHaveAttribute('width');
+      expect(img).toHaveAttribute('height');
+      expect(img.getAttribute('alt')).toBeTruthy();
+      expect(img.getAttribute('src')).toMatch(/^\/landing\/.+-light\.webp$/);
+    });
+    expect(imgs[0]).toHaveAttribute('loading', 'eager');
+    imgs.slice(1).forEach((img) => expect(img).toHaveAttribute('loading', 'lazy'));
+  });
 
+  it('uses dark screenshots in dark mode', () => {
+    document.documentElement.classList.add('dark');
+    renderPage();
+    const hero = screen.getAllByRole('img').find((i) => i.tagName === 'IMG');
+    expect(hero.getAttribute('src')).toBe('/landing/owner-home-dark.webp');
+  });
+
+  it('contains no hyphens or underscores in visible English copy', () => {
+    const { container } = renderPage();
+    const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT, null, false);
     const violations = [];
-    let currentNode = walker.nextNode();
-    while (currentNode) {
-      const text = currentNode.nodeValue.trim();
-      // Skip empty text nodes, SVG contents or currency symbols
-      if (text.length > 0 && !['Rs.', '$', '€', '£'].includes(text)) {
-        if (text.includes('-') || text.includes('_')) {
-          violations.push(text);
-        }
-      }
-      currentNode = walker.nextNode();
+    let node = walker.nextNode();
+    while (node) {
+      const text = node.nodeValue.trim();
+      if (text && (text.includes('-') || text.includes('_'))) violations.push(text);
+      node = walker.nextNode();
     }
-
     expect(violations).toEqual([]);
   });
 });

@@ -1739,5 +1739,387 @@
       "toSupplier": "Open supplier",
       "again": "Stock in more"
     }
+  },
+  "landing": {
+    "nav": {
+      "label": "Website",
+      "home": "Dukaan Plus home",
+      "features": "Features",
+      "how": "How it works",
+      "forWhom": "Who it's for",
+      "pricing": "Pricing",
+      "faq": "Questions",
+      "menu": "Menu",
+      "openMenu": "Open menu",
+      "signIn": "Sign in",
+      "startFree": "Start free",
+      "dashboard": "Go to dashboard"
+    },
+    "hero": {
+      "eyebrow": "Stock, counter and accounts for shops with one branch or many",
+      "title": "Run every branch from one place",
+      "sub": "See the stock, sales, credit and cash of all your shops in one app. Sell at the counter even when the internet is down, and start each day with a short list of what needs you.",
+      "primary": "Start free",
+      "secondary": "See the features",
+      "note": "In English and Urdu, on a computer, tablet or phone.",
+      "frameLabel": "Owner Home",
+      "alt": "Owner Home screen showing today's till, a Needs your attention list and today's sales for three branches"
+    },
+    "carousel": {
+      "eyebrow": "A look inside",
+      "title": "See the app at work",
+      "sub": "Real screens from a demo shop with three branches.",
+      "label": "Dukaan Plus features",
+      "pick": "Choose a feature",
+      "prev": "Previous feature",
+      "next": "Next feature",
+      "slideOf": "{{n}} of {{total}}",
+      "goTo": "Show {{title}}",
+      "slides": {
+        "home": {
+          "tab": "Owner Home",
+          "title": "Your whole business, first thing in the morning",
+          "desc": "Owner Home shows today's till for all branches and a short list of things that need you: low stock, days not closed, money owed and sales to check.",
+          "p1": "Today's cash and credit sales, all branches together",
+          "p2": "A Needs your attention list with a button for each item",
+          "p3": "Each branch's sales and profit this month",
+          "alt": "Owner Home screen showing today's till, a Needs your attention list and sales for three branches"
+        },
+        "counter": {
+          "tab": "Counter",
+          "title": "A quick counter for busy hours",
+          "desc": "Scan a barcode or type a name and the item goes into the cart. Take cash or sell on credit to a customer, then print the receipt.",
+          "p1": "Works with barcode scanners",
+          "p2": "Cash or credit (udhaar) sales, with discounts",
+          "p3": "Prints receipts on thermal printers",
+          "alt": "Counter screen with product tiles and a cart of five items ready for payment"
+        },
+        "offline": {
+          "tab": "Works offline",
+          "title": "Keeps selling when the internet stops",
+          "desc": "The Counter saves sales on the device while you are offline and sends them when the connection comes back. Install it on a phone or tablet like an app.",
+          "p1": "Sales are kept on the device and sent later",
+          "p2": "Sales that sold more than the stock are flagged for you to check",
+          "p3": "Install it on a phone, tablet or computer",
+          "alt": "Counter on a phone with three items in the cart and the total at the bottom"
+        },
+        "stock": {
+          "tab": "Stock levels",
+          "title": "Every branch's stock in one table",
+          "desc": "See how many of each product every branch has, side by side, with low and out of stock items marked.",
+          "p1": "One column per branch, plus the total",
+          "p2": "Filter by category, low stock or out of stock",
+          "p3": "Stock is kept in lots at the price you paid, first in, first out",
+          "alt": "Stock table with a column for each of three branches and low stock labels"
+        },
+        "transfers": {
+          "tab": "Transfers",
+          "title": "Move stock between branches",
+          "desc": "Send stock from a branch that has extra to one that is running low. The other branch confirms what arrived, and any shortfall is recorded.",
+          "p1": "See what is available before you send",
+          "p2": "Follow each transfer: in transit, received or cancelled",
+          "p3": "If less arrives than was sent, the shortfall is recorded",
+          "alt": "Send stock form moving two products from Lahore Branch to Multan Branch, over the stock table"
+        },
+        "reports": {
+          "tab": "Reports",
+          "title": "Know how the business is doing",
+          "desc": "Business summary, profit and loss, stock, product sales and dues, by month, quarter or year. The year runs from July to June.",
+          "p1": "Compare with the previous period or the same time last year",
+          "p2": "Download as PDF or Excel (CSV)",
+          "p3": "Close a month so its numbers stay fixed",
+          "alt": "Business summary report with sales, profit and dues cards and a chart of sales by month"
+        },
+        "dues": {
+          "tab": "Customer dues",
+          "title": "Keep track of udhaar",
+          "desc": "See who owes you, how much and for how long. Payments clear the oldest amount first, and every customer has a statement.",
+          "p1": "Dues grouped by age: up to 30, 60, 90 and over 90 days",
+          "p2": "A statement for each customer",
+          "p3": "Take payments at the counter or later",
+          "alt": "Customer dues report with the total owed, an ageing bar and a list of customers who owe"
+        },
+        "dayClose": {
+          "tab": "Close the day",
+          "title": "Count the cash at closing time",
+          "desc": "Day close shows what the cash drawer should hold. Count the cash, note any difference and save it, once a day for each branch.",
+          "p1": "Expected cash from sales, refunds and payments",
+          "p2": "Count by note to add it up quickly",
+          "p3": "Days not closed yet are listed, so none are missed",
+          "alt": "Close the day screen with the expected cash, a box for the counted cash and a list of days not closed yet"
+        },
+        "setup": {
+          "tab": "Guided setup",
+          "title": "Guided setup gets you selling",
+          "desc": "Six short steps ask for your business, branches, products, opening stock and team. Bring your product list from a spreadsheet instead of typing it.",
+          "p1": "Save and continue later at any step",
+          "p2": "Import products from a CSV file or paste from Excel",
+          "p3": "Try one sale at the end so the counter feels familiar",
+          "alt": "Setup step for adding products, with a product form, an import button and the product list"
+        }
+      }
+    },
+    "grid": {
+      "eyebrow": "And there is more",
+      "title": "Everything a shop needs, nothing it doesn't",
+      "items": {
+        "counts": {
+          "title": "Stock counts and corrections",
+          "desc": "Count the shelves and fix differences. Big corrections wait for the owner's approval."
+        },
+        "returns": {
+          "title": "Sale returns",
+          "desc": "Take back items from a sale. Stock and the customer's balance update on their own."
+        },
+        "suppliers": {
+          "title": "Suppliers",
+          "desc": "Record stock you buy and see what you owe each supplier."
+        },
+        "fifo": {
+          "title": "True profit per sale",
+          "desc": "Each sale is costed from the lots it came from, first in, first out."
+        },
+        "roles": {
+          "title": "Staff roles",
+          "desc": "Owner, branch manager and cashier, each with their own sign in and permissions."
+        },
+        "exports": {
+          "title": "PDF and Excel",
+          "desc": "Download reports to share with a partner or your accountant."
+        },
+        "urdu": {
+          "title": "English and Urdu",
+          "desc": "Switch language at any time. Each person's choice is remembered."
+        },
+        "dark": {
+          "title": "Light and dark",
+          "desc": "A dark screen for late evenings, and large buttons for touch screens."
+        }
+      }
+    },
+    "how": {
+      "eyebrow": "How it works",
+      "title": "From sign up to first sale in six steps",
+      "sub": "The setup guide walks you through each step. You can stop and come back at any time.",
+      "steps": {
+        "business": {
+          "title": "Your business",
+          "desc": "Your shop's name and the currency you count in."
+        },
+        "branches": {
+          "title": "Branches",
+          "desc": "Add each shop or godown where you keep or sell stock."
+        },
+        "products": {
+          "title": "Products",
+          "desc": "Type a few by hand, or import your list from a spreadsheet."
+        },
+        "openingStock": {
+          "title": "Opening stock",
+          "desc": "Enter what each branch has today and what you paid."
+        },
+        "team": {
+          "title": "Your team",
+          "desc": "Give a manager or cashier their own sign in."
+        },
+        "firstSale": {
+          "title": "First sale",
+          "desc": "Try the counter once, and you are ready."
+        }
+      },
+      "cta": "Start setting up"
+    },
+    "forWhom": {
+      "eyebrow": "Who it's for",
+      "title": "Made for shops like yours",
+      "sub": "For owners who run one shop or several, and want stock, counter and credit in one place.",
+      "types": {
+        "retail": {
+          "title": "General and grocery stores",
+          "desc": "Quick barcode checkout, low stock list and daily cash count."
+        },
+        "wholesale": {
+          "title": "Wholesale and distribution",
+          "desc": "Credit customers with statements and ageing, and stock across godowns."
+        },
+        "agri": {
+          "title": "Seed, fertilizer and pesticide dealers",
+          "desc": "Seasonal credit to farmers, and stock moved between branches."
+        },
+        "pharmacy": {
+          "title": "Pharmacies and medical stores",
+          "desc": "Fast counter, stock per branch and a clear list of what is running low."
+        },
+        "electronics": {
+          "title": "Mobile and electronics shops",
+          "desc": "Profit worked out on every sale from what you actually paid."
+        },
+        "hardware": {
+          "title": "Hardware and building materials",
+          "desc": "Units like bags, kg and pieces, with supplier dues in one place."
+        }
+      }
+    },
+    "pricing": {
+      "eyebrow": "Pricing",
+      "title": "Simple plans",
+      "sub": "Start free with one branch. Move up when you add branches and staff.",
+      "notFinal": "Prices are not final. Plans are still being decided, so these may change.",
+      "billing": "Billing period",
+      "monthly": "Monthly",
+      "yearly": "Yearly",
+      "perMonth": "per month",
+      "perMonthYearly": "per month, paid yearly",
+      "forever": "free, no time limit",
+      "popular": "Most popular",
+      "cta": "Start free",
+      "plans": {
+        "starter": {
+          "name": "Free Starter",
+          "desc": "For a single shop that is just getting started.",
+          "f1": "1 branch",
+          "f2": "Up to 100 products",
+          "f3": "Counter (POS) with receipts",
+          "f4": "Stock levels",
+          "f5": "Sales history",
+          "f6": "Thermal receipt printing",
+          "f7": "Community support"
+        },
+        "growth": {
+          "name": "Growth Store",
+          "desc": "For growing shops with a few branches and staff at the counter.",
+          "f1": "Up to 3 branches",
+          "f2": "Unlimited products and categories",
+          "f3": "Customer credit (udhaar) with statements",
+          "f4": "Profit from stock lots, first in, first out",
+          "f5": "Expenses and profit and loss reports",
+          "f6": "Manager and cashier roles",
+          "f7": "Salary records",
+          "f8": "Priority support"
+        },
+        "enterprise": {
+          "name": "Enterprise Multi Branch",
+          "desc": "For chains, wholesalers and businesses in several cities.",
+          "f1": "Unlimited branches",
+          "f2": "Unlimited staff and cashier accounts",
+          "f3": "Branch comparison reports",
+          "f4": "PDF and Excel (CSV) downloads",
+          "f5": "Your own currency",
+          "f6": "A dedicated account manager",
+          "f7": "Help moving your data in"
+        }
+      }
+    },
+    "faq": {
+      "eyebrow": "Questions",
+      "title": "Questions owners ask",
+      "items": {
+        "hardware": {
+          "q": "Do I need special hardware?",
+          "a": "No. Dukaan Plus runs in a web browser on a computer, laptop, tablet or phone. Barcode scanners that type like a keyboard work at the counter, and receipts print on thermal receipt printers."
+        },
+        "offline": {
+          "q": "What happens when the internet goes down?",
+          "a": "The Counter keeps selling. Sales are saved on the device and sent when the connection is back. If an offline sale sold more than the branch had, it is listed for you to check."
+        },
+        "branches": {
+          "q": "Can I run several branches?",
+          "a": "Yes. Each branch has its own stock, sales and cash count, and you can move stock between them. As the owner you see all branches; a manager or cashier sees only their own."
+        },
+        "credit": {
+          "q": "How does customer credit (udhaar) work?",
+          "a": "Choose a customer at the counter and sell on credit. Their balance goes up, and you can see how old each amount is. Payments clear the oldest amount first, and every customer has a statement."
+        },
+        "profit": {
+          "q": "How is profit worked out?",
+          "a": "Stock is kept in lots at the price you paid. Each sale uses the oldest lot first, so gross profit uses what that stock really cost. Net profit also takes off expenses and salaries."
+        },
+        "import": {
+          "q": "Can I bring in my product list?",
+          "a": "Yes. In setup you can import products from a CSV file, or paste rows copied from Excel. Every row is checked before anything is saved."
+        },
+        "urdu": {
+          "q": "Can I use it in Urdu?",
+          "a": "Yes. Switch between English and Urdu at any time with the button at the top. Each person's choice is remembered on their device."
+        },
+        "year": {
+          "q": "Do reports follow the financial year?",
+          "a": "Yes. Reports work by month, quarter or year, and the year runs from July to June. You can compare with an earlier period and close a month when its numbers are final."
+        },
+        "price": {
+          "q": "What will it cost?",
+          "a": "Plans are still being decided, so the prices on this page are not final. You can start with the free plan today."
+        }
+      }
+    },
+    "cta": {
+      "title": "Bring all your branches into one place",
+      "sub": "Set up your business today. It is free to start.",
+      "primary": "Start free",
+      "secondary": "Sign in"
+    },
+    "footer": {
+      "product": "Product",
+      "account": "Account",
+      "signUp": "Create an account",
+      "madeFor": "Made for shop owners in Pakistan.",
+      "rights": "© {{year}} Dukaan Plus"
+    }
+  },
+  "auth": {
+    "backHome": "Back to home",
+    "email": "Email address",
+    "password": "Password",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "errors": {
+      "emailRequired": "Enter your email address",
+      "emailInvalid": "Enter a valid email address, like you@example.com",
+      "passwordRequired": "Enter your password",
+      "passwordShort": "Password must be at least 6 characters",
+      "firstName": "Enter your first name",
+      "lastName": "Enter your last name",
+      "business": "Enter your business name"
+    },
+    "side": {
+      "title": "Every branch, one place",
+      "sub": "Stock, counter, credit and cash for all your shops.",
+      "p1": "Stock for every branch in one table",
+      "p2": "A counter that keeps selling offline",
+      "p3": "Customer credit (udhaar) with ageing",
+      "p4": "Reports by month, quarter and year",
+      "alt": "Owner Home screen with today's till and a Needs your attention list"
+    },
+    "login": {
+      "title": "Sign in",
+      "sub": "Welcome back. Sign in to your business.",
+      "submit": "Sign in",
+      "submitting": "Signing in…",
+      "noAccount": "New to Dukaan Plus?",
+      "create": "Create an account",
+      "welcome": "Welcome back, {{name}}!",
+      "failed": "Sign in failed. Please try again."
+    },
+    "signup": {
+      "title": "Create your account",
+      "sub": "Set up your business in a few minutes. You can add branches after you sign up.",
+      "firstName": "First name",
+      "lastName": "Last name",
+      "business": "Business name",
+      "businessHint": "Your business name. You can add branches after you sign up.",
+      "currency": "Currency",
+      "currencyHint": "Sales, credit and receipts will show amounts in this currency.",
+      "passwordPlaceholder": "At least 6 characters",
+      "strengthLabel": "Password strength",
+      "weak": "Weak",
+      "medium": "Medium",
+      "strong": "Strong",
+      "submit": "Create account",
+      "submitting": "Creating your account…",
+      "haveAccount": "Already have an account?",
+      "signIn": "Sign in",
+      "welcome": "Welcome, {{name}}! Your business is ready.",
+      "failed": "Sign up failed. Please try again."
+    }
   }
 }

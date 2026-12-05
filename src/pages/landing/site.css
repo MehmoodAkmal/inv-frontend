@@ -1,0 +1,10 @@
+/*
+ * Public pages (website, sign in, sign up): Urdu (Noto Nastaliq) needs much
+ * taller lines than the type scale's fixed line heights, or words overlap.
+ */
+html[lang='ur'] .ds-site * {
+  line-height: 1.9;
+}
+html[lang='ur'] .ds-site :is(h1, h2, h3) {
+  line-height: 1.7;
+}
