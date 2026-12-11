@@ -1752,14 +1752,12 @@
       "menu": "Menu",
       "openMenu": "Open menu",
       "signIn": "Sign in",
-      "startFree": "Start free",
       "dashboard": "Go to dashboard"
     },
     "hero": {
       "eyebrow": "Stock, counter and accounts for shops with one branch or many",
       "title": "Run every branch from one place",
       "sub": "See the stock, sales, credit and cash of all your shops in one app. Sell at the counter even when the internet is down, and start each day with a short list of what needs you.",
-      "primary": "Start free",
       "secondary": "See the features",
       "note": "In English and Urdu, on a computer, tablet or phone.",
       "frameLabel": "Owner Home",
@@ -1899,7 +1897,7 @@
     },
     "how": {
       "eyebrow": "How it works",
-      "title": "From sign up to first sale in six steps",
+      "title": "From first sign in to first sale in six steps",
       "sub": "The setup guide walks you through each step. You can stop and come back at any time.",
       "steps": {
         "business": {
@@ -1926,8 +1924,7 @@
           "title": "First sale",
           "desc": "Try the counter once, and you are ready."
         }
-      },
-      "cta": "Start setting up"
+      }
     },
     "forWhom": {
       "eyebrow": "Who it's for",
@@ -1963,7 +1960,7 @@
     "pricing": {
       "eyebrow": "Pricing",
       "title": "Simple plans",
-      "sub": "Start free with one branch. Move up when you add branches and staff.",
+      "sub": "Begin with one branch. Move up when you add branches and staff.",
       "notFinal": "Prices are not final. Plans are still being decided, so these may change.",
       "billing": "Billing period",
       "monthly": "Monthly",
@@ -1972,7 +1969,6 @@
       "perMonthYearly": "per month, paid yearly",
       "forever": "free, no time limit",
       "popular": "Most popular",
-      "cta": "Start free",
       "plans": {
         "starter": {
           "name": "Free Starter",
@@ -2048,20 +2044,17 @@
         },
         "price": {
           "q": "What will it cost?",
-          "a": "Plans are still being decided, so the prices on this page are not final. You can start with the free plan today."
+          "a": "Plans are still being decided, so the prices on this page are not final. The Dukaan Plus team sets up every account and agrees the plan with you."
         }
       }
     },
     "cta": {
       "title": "Bring all your branches into one place",
-      "sub": "Set up your business today. It is free to start.",
-      "primary": "Start free",
-      "secondary": "Sign in"
+      "sub": "The Dukaan Plus team sets up your account for you. Already have one? Sign in and get going."
     },
     "footer": {
       "product": "Product",
       "account": "Account",
-      "signUp": "Create an account",
       "madeFor": "Made for shop owners in Pakistan.",
       "rights": "© {{year}} Dukaan Plus"
     }
@@ -2076,10 +2069,7 @@
       "emailRequired": "Enter your email address",
       "emailInvalid": "Enter a valid email address, like you@example.com",
       "passwordRequired": "Enter your password",
-      "passwordShort": "Password must be at least 6 characters",
-      "firstName": "Enter your first name",
-      "lastName": "Enter your last name",
-      "business": "Enter your business name"
+      "passwordShort": "Password must be at least 6 characters"
     },
     "side": {
       "title": "Every branch, one place",
@@ -2095,31 +2085,131 @@
       "sub": "Welcome back. Sign in to your business.",
       "submit": "Sign in",
       "submitting": "Signing in…",
-      "noAccount": "New to Dukaan Plus?",
-      "create": "Create an account",
       "welcome": "Welcome back, {{name}}!",
-      "failed": "Sign in failed. Please try again."
+      "failed": "Sign in failed. Please try again.",
+      "byTeam": "Accounts are set up by the Dukaan Plus team.",
+      "sessionEnded": "Your session has ended. Please sign in again."
     },
-    "signup": {
-      "title": "Create your account",
-      "sub": "Set up your business in a few minutes. You can add branches after you sign up.",
-      "firstName": "First name",
-      "lastName": "Last name",
-      "business": "Business name",
-      "businessHint": "Your business name. You can add branches after you sign up.",
-      "currency": "Currency",
-      "currencyHint": "Sales, credit and receipts will show amounts in this currency.",
-      "passwordPlaceholder": "At least 6 characters",
-      "strengthLabel": "Password strength",
+    "strength": {
+      "label": "Password strength",
       "weak": "Weak",
       "medium": "Medium",
-      "strong": "Strong",
-      "submit": "Create account",
-      "submitting": "Creating your account…",
-      "haveAccount": "Already have an account?",
-      "signIn": "Sign in",
-      "welcome": "Welcome, {{name}}! Your business is ready.",
-      "failed": "Sign up failed. Please try again."
+      "strong": "Strong"
+    },
+    "setPassword": {
+      "title": "Set your new password",
+      "sub": "Welcome, {{name}}. You signed in with a temporary password. Choose your own password to keep your account safe.",
+      "current": "Temporary password",
+      "currentHint": "The password the Dukaan Plus team sent you.",
+      "new": "New password",
+      "newPlaceholder": "At least 6 characters",
+      "confirm": "Type the new password again",
+      "submit": "Save new password",
+      "submitting": "Saving…",
+      "failed": "Your password could not be saved. Please try again.",
+      "signOut": "Sign out",
+      "errors": {
+        "current": "Enter the temporary password",
+        "new": "Enter a new password",
+        "confirm": "Type the new password again",
+        "mismatch": "The two passwords do not match",
+        "same": "Please choose a new password that is different from the temporary one."
+      }
+    }
+  },
+  "clients": {
+    "cancel": "Cancel",
+    "plans": {
+      "free": "Free",
+      "basic": "Basic",
+      "pro": "Pro"
+    },
+    "fields": {
+      "businessName": "Business name",
+      "ownerFirstName": "Owner's first name",
+      "ownerLastName": "Owner's last name",
+      "ownerEmail": "Owner's email",
+      "ownerEmailHint": "The owner signs in with this email.",
+      "ownerPhone": "Owner's phone (optional)",
+      "ownerPhoneHint": "For your records, for example their WhatsApp number.",
+      "currency": "Currency",
+      "plan": "Plan",
+      "maxBranches": "Branches allowed",
+      "maxBranchesHint": "How many branches the owner can add.",
+      "paidUntil": "Paid until",
+      "paidUntilHint": "Leave empty if they have not paid yet."
+    },
+    "errors": {
+      "businessName": "Enter the business name (2 to 100 letters)",
+      "firstName": "Enter the owner's first name (2 to 50 letters)",
+      "lastName": "Enter the owner's last name (2 to 50 letters)",
+      "email": "Enter the owner's email address",
+      "emailInvalid": "Enter a valid email address, like owner@example.com",
+      "emailTaken": "An account with this email already exists. Use a different email.",
+      "phone": "The phone number is too long",
+      "maxBranches": "Enter a whole number, 1 or more"
+    },
+    "new": {
+      "button": "New client",
+      "title": "New client",
+      "sub": "Set up a business and its owner's account. You will get a temporary password to send to the owner.",
+      "submit": "Create client",
+      "submitting": "Creating…",
+      "failed": "The client could not be created. Please try again."
+    },
+    "details": {
+      "createdTitle": "Client created",
+      "resetTitle": "New temporary password",
+      "createdSub": "{{business}} is ready. Send these sign in details to {{name}} on WhatsApp.",
+      "resetSub": "Send these new sign in details to {{name}} on WhatsApp. Their old password no longer works.",
+      "signInAt": "Sign in at",
+      "email": "Email",
+      "password": "Temporary password",
+      "onceNote": "This password is shown only once. Copy it now, because you will not be able to see it again.",
+      "copy": "Copy login details",
+      "copied": "Copied",
+      "copiedNote": "Copied. Paste it into WhatsApp to send it to the owner.",
+      "copyFailed": "Could not copy. Select the details above and copy them by hand.",
+      "done": "Done"
+    },
+    "reset": {
+      "button": "Reset owner password",
+      "title": "Reset the owner's password?",
+      "body": "This signs the owner out everywhere and gives them a new temporary password. They will choose their own password the next time they sign in.",
+      "confirm": "Reset password",
+      "failed": "The password could not be reset. Please try again."
+    },
+    "plan": {
+      "title": "Plan and branches",
+      "inUse_one": "{{count}} branch in use",
+      "inUse_other": "{{count}} branches in use",
+      "belowWarning": "Existing branches keep working, but the owner can't add new ones.",
+      "clear": "Clear",
+      "clearLabel": "Clear the paid until date",
+      "save": "Save changes",
+      "saved": "Plan saved",
+      "failed": "The plan could not be saved. Please try again."
+    },
+    "billing": {
+      "filterLabel": "Filter by billing",
+      "all": "All billing",
+      "overdue": "Overdue",
+      "dueSoon": "Due soon",
+      "paid": "Paid",
+      "none": "Not set"
+    },
+    "detail": {
+      "title": "Client",
+      "active": "Active",
+      "suspended": "Suspended",
+      "suspend": "Suspend",
+      "reactivate": "Reactivate",
+      "created": "Created on",
+      "branches": "Branches in use",
+      "branchesOf": "{{used}} of {{max}}",
+      "users": "Users",
+      "owner": "Owner",
+      "noOwner": "No owner account found."
     }
   }
 }

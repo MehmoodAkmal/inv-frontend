@@ -61,6 +61,7 @@ const mockOrganizationsList = [
     userCount: 22,
     createdAt: '2026-01-15T08:30:00.000Z',
     maxBranches: 10,
+    paidUntil: '2020-01-31T00:00:00.000Z',
   },
   {
     _id: 'org_1002',
@@ -71,6 +72,7 @@ const mockOrganizationsList = [
     userCount: 8,
     createdAt: '2026-02-10T12:00:00.000Z',
     maxBranches: 3,
+    paidUntil: '2999-12-31T00:00:00.000Z',
   },
 ];
 
@@ -146,6 +148,8 @@ vi.mock('../services/organizationService', () => ({
       },
     })
   ),
+  createClient: vi.fn(),
+  resetOwnerPassword: vi.fn(),
 }));
 
 import {
@@ -154,6 +158,9 @@ import {
   toggleOrganizationStatus,
   getSignupTrend,
   getMostActiveOrgs,
+  getOrganizationDetail,
+  createClient,
+  resetOwnerPassword,
 } from '../services/organizationService';
 
 describe('SuperAdmin Platform Section', () => {
@@ -180,7 +187,7 @@ describe('SuperAdmin Platform Section', () => {
       // Verify superAdmin items exist
       expect(screen.getByText('Platform Dashboard')).toBeInTheDocument();
       expect(screen.getByText('Organizations')).toBeInTheDocument();
-      expect(screen.getByText('Signup Trends')).toBeInTheDocument();
+      expect(screen.getByText('New Clients')).toBeInTheDocument();
       expect(screen.getByText('Activity')).toBeInTheDocument();
 
       // Verify ZERO business items exist anywhere in superAdmin navigation
@@ -203,7 +210,7 @@ describe('SuperAdmin Platform Section', () => {
       expect(labels).toEqual([
         'Platform Dashboard',
         'Organizations',
-        'Signup Trends',
+        'New Clients',
         'Activity',
       ]);
     });
@@ -251,7 +258,7 @@ describe('SuperAdmin Platform Section', () => {
       expect(screen.getByText('Active Organizations')).toBeInTheDocument();
       expect(screen.getAllByText('38').length).toBeGreaterThanOrEqual(1);
 
-      expect(screen.getByText('New Signups This Month')).toBeInTheDocument();
+      expect(screen.getByText('New Clients This Month')).toBeInTheDocument();
       expect(screen.getByText('9')).toBeInTheDocument();
 
       expect(screen.getByText('Total Users')).toBeInTheDocument();
@@ -322,7 +329,7 @@ describe('SuperAdmin Platform Section', () => {
         expect(getSignupTrend).toHaveBeenCalledWith({ days: 30 });
       });
 
-      expect(screen.getByText('Tenant Signup Velocity')).toBeInTheDocument();
+      expect(screen.getByText('New Clients Over Time')).toBeInTheDocument();
       const btn30 = screen.getByRole('button', { name: '30 Days' });
       const btn90 = screen.getByRole('button', { name: '90 Days' });
       expect(btn30).toBeInTheDocument();
@@ -478,7 +485,7 @@ describe('SuperAdmin Platform Section', () => {
       expect(screen.getByText('Apex Retailers')).toBeInTheDocument();
 
       // Telemetry charts should NOT be rendered in this view
-      expect(screen.queryByText('Tenant Signup Velocity')).not.toBeInTheDocument();
+      expect(screen.queryByText('New Clients Over Time')).not.toBeInTheDocument();
     });
 
     it('renders Signup Trends view with dedicated title and chart, omitting organizations table', async () => {
@@ -493,8 +500,8 @@ describe('SuperAdmin Platform Section', () => {
       });
 
       // Dedicated title and charts
-      expect(screen.getByText('Signup Trends & Onboarding Velocity')).toBeInTheDocument();
-      expect(screen.getByText('Tenant Signup Velocity')).toBeInTheDocument();
+      expect(screen.getByText('New Client Trends')).toBeInTheDocument();
+      expect(screen.getByText('New Clients Over Time')).toBeInTheDocument();
       expect(screen.getByText('Daily Onboarding Telemetry')).toBeInTheDocument();
 
       // Organizations directory table should NOT be rendered in this view
@@ -522,10 +529,129 @@ describe('SuperAdmin Platform Section', () => {
       ).toBeInTheDocument();
 
       // Signup trends chart should NOT be rendered in this view
-      expect(screen.queryByText('Tenant Signup Velocity')).not.toBeInTheDocument();
+      expect(screen.queryByText('New Clients Over Time')).not.toBeInTheDocument();
       // Organizations directory table should NOT be rendered in this view
       expect(screen.queryByText('Organizations Directory')).not.toBeInTheDocument();
       expect(screen.queryByText('Beacon Superstore')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('Client accounts', () => {
+    const fill = (label, value) =>
+      fireEvent.change(screen.getByLabelText(new RegExp(`^${label}\\*?$`)), { target: { value } });
+
+    it('shows Paid until with a billing badge and filters by billing', async () => {
+      render(
+        <MemoryRouter initialEntries={['/superadmin/organizations']}>
+          <PlatformDashboard view="organizations" />
+        </MemoryRouter>
+      );
+      await waitFor(() => expect(screen.getByText('Apex Retailers')).toBeInTheDocument());
+      expect(screen.getByText('Paid until')).toBeInTheDocument();
+      expect(screen.getByText('Overdue', { selector: '[data-testid="billing-badge"]' })).toBeInTheDocument();
+      expect(screen.getByText('Paid', { selector: '[data-testid="billing-badge"]' })).toBeInTheDocument();
+
+      fireEvent.change(screen.getByLabelText('Filter by billing'), { target: { value: 'overdue' } });
+      await waitFor(() =>
+        expect(getAdminOrganizations).toHaveBeenLastCalledWith(
+          expect.objectContaining({ billing: 'overdue', page: 1 })
+        )
+      );
+      fireEvent.change(screen.getByLabelText('Filter by billing'), { target: { value: 'dueSoon' } });
+      await waitFor(() =>
+        expect(getAdminOrganizations).toHaveBeenLastCalledWith(expect.objectContaining({ billing: 'dueSoon' }))
+      );
+    });
+
+    it('creates a client, shows the password once and copies the WhatsApp message', async () => {
+      const writeText = vi.fn().mockResolvedValue();
+      Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+      createClient.mockResolvedValueOnce({
+        data: {
+          success: true,
+          data: {
+            organization: { _id: 'org_2001', name: 'Ali Traders' },
+            owner: { id: 'u9', name: 'Ali Khan', email: 'ali@shop.pk' },
+            temporaryPassword: 'Tmp-4821',
+          },
+        },
+      });
+      render(
+        <MemoryRouter initialEntries={['/superadmin/organizations']}>
+          <PlatformDashboard view="organizations" />
+        </MemoryRouter>
+      );
+      await waitFor(() => expect(screen.getByText('Apex Retailers')).toBeInTheDocument());
+      const listCalls = getAdminOrganizations.mock.calls.length;
+
+      fireEvent.click(screen.getByRole('button', { name: /New client/ }));
+      fill('Business name', 'Ali Traders');
+      fill("Owner's first name", 'Ali');
+      fill("Owner's last name", 'Khan');
+      fill("Owner's email", 'ali@shop.pk');
+      fireEvent.click(screen.getByRole('button', { name: 'Create client' }));
+
+      expect(await screen.findByRole('dialog', { name: 'Client created' })).toBeInTheDocument();
+      expect(screen.getByTestId('login-email')).toHaveTextContent('ali@shop.pk');
+      expect(screen.getByTestId('login-password')).toHaveTextContent('Tmp-4821');
+      expect(screen.getByTestId('login-password')).toHaveClass('font-mono');
+      expect(screen.getByText(/This password is shown only once/)).toBeInTheDocument();
+      await waitFor(() => expect(getAdminOrganizations.mock.calls.length).toBeGreaterThan(listCalls));
+
+      fireEvent.click(screen.getByRole('button', { name: 'Copy login details' }));
+      await waitFor(() => expect(writeText).toHaveBeenCalled());
+      expect(writeText.mock.calls[0][0]).toBe(
+        [
+          'Dukaan Plus — your account is ready',
+          `Sign in: ${window.location.origin}/login`,
+          'Email: ali@shop.pk',
+          'Password: Tmp-4821',
+          "You'll be asked to choose your own password the first time you sign in.",
+        ].join('\n')
+      );
+      expect(await screen.findByRole('button', { name: 'Copied' })).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+      await waitFor(() => expect(screen.queryByTestId('login-password')).toBeNull());
+    });
+
+    it('resets the owner password from the details, after confirming', async () => {
+      getOrganizationDetail.mockResolvedValueOnce({
+        data: {
+          success: true,
+          data: {
+            ...mockOrganizationsList[0],
+            activeBranchCount: 4,
+            users: [
+              { _id: 'u1', firstName: 'Ayesha', lastName: 'Malik', email: 'ayesha@apex.pk', role: 'admin', createdAt: '2026-01-15' },
+            ],
+          },
+        },
+      });
+      resetOwnerPassword.mockResolvedValueOnce({
+        data: {
+          success: true,
+          data: { owner: { id: 'u1', name: 'Ayesha Malik', email: 'ayesha@apex.pk' }, temporaryPassword: 'New-7777' },
+        },
+      });
+      render(
+        <MemoryRouter initialEntries={['/superadmin/organizations']}>
+          <PlatformDashboard view="organizations" />
+        </MemoryRouter>
+      );
+      await waitFor(() => expect(screen.getByText('Apex Retailers')).toBeInTheDocument());
+      fireEvent.click(screen.getAllByText('View Details')[0]);
+
+      expect(await screen.findByText('ayesha@apex.pk')).toBeInTheDocument();
+      expect(await screen.findByTestId('branches-in-use')).toHaveTextContent('4 branches in use');
+
+      fireEvent.click(screen.getByRole('button', { name: 'Reset owner password' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Reset password' }));
+
+      expect(await screen.findByRole('dialog', { name: 'New temporary password' })).toBeInTheDocument();
+      expect(resetOwnerPassword).toHaveBeenCalledWith('org_1001');
+      expect(screen.getByTestId('login-email')).toHaveTextContent('ayesha@apex.pk');
+      expect(screen.getByTestId('login-password')).toHaveTextContent('New-7777');
     });
   });
 });

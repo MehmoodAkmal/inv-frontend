@@ -22,8 +22,8 @@ export default function PasswordStrength({ password }) {
         ))}
       </div>
       <p className={cn('text-caption font-semibold', level.text)} aria-live="polite">
-        <span className="sr-only">{t('auth.signup.strengthLabel')}: </span>
-        {t(`auth.signup.${level.key}`)}
+        <span className="sr-only">{t('auth.strength.label')}: </span>
+        {t(`auth.strength.${level.key}`)}
       </p>
     </div>
   );

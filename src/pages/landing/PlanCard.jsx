@@ -43,7 +43,6 @@ export default function PlanCard({ plan, billing }) {
       <CtaLink
         size="md"
         variant={plan.highlight ? 'primary' : 'secondary'}
-        label={t('landing.pricing.cta')}
         className="mt-6 w-full"
       />
     </div>

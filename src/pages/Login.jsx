@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
-import { Button, Card, Input, cn, focusRing } from '../design-system';
+import { Button, Card, Input } from '../design-system';
 import AuthLayout from './auth/AuthLayout';
 import PasswordField from './auth/PasswordField';
 
@@ -18,7 +18,7 @@ function validate(form) {
 
 export default function Login() {
   const { t } = useTranslation();
-  const { login } = useAuth();
+  const { login, authNotice } = useAuth();
   const navigate = useNavigate();
   const [form, setForm] = useState({ email: '', password: '' });
   const [errors, setErrors] = useState({});
@@ -39,7 +39,11 @@ export default function Login() {
     setLoading(true);
     try {
       const data = await login(form);
-      toast.success(t('auth.login.welcome', { name: data.user.firstName }));
+      // First sign in with a temporary password: the "Set your new password"
+      // screen greets them instead of a toast.
+      if (!data.user?.mustChangePassword) {
+        toast.success(t('auth.login.welcome', { name: data.user.firstName }));
+      }
       if (data.user?.role === 'cashier') navigate('/pos');
       else if (data.user?.role === 'superAdmin') navigate('/superadmin');
       else navigate('/dashboard');
@@ -55,6 +59,15 @@ export default function Login() {
       <Card as="div" className="p-6 shadow-card-md sm:p-8">
         <h1 className="text-title font-bold tracking-tight text-fg">{t('auth.login.title')}</h1>
         <p className="mt-1 text-body-sm text-muted">{t('auth.login.sub')}</p>
+
+        {authNotice === 'sessionEnded' && (
+          <p
+            role="status"
+            className="mt-4 rounded-md border border-warning/30 bg-warning/10 px-3 py-2.5 text-body-sm text-fg"
+          >
+            {t('auth.login.sessionEnded')}
+          </p>
+        )}
 
         <form onSubmit={handleSubmit} noValidate className="mt-6 flex flex-col gap-4">
           <Input
@@ -82,10 +95,7 @@ export default function Login() {
         </form>
 
         <p className="mt-6 border-t border-border pt-5 text-center text-body-sm text-muted">
-          {t('auth.login.noAccount')}{' '}
-          <Link to="/signup" className={cn('rounded-sm font-semibold text-primary hover:underline', focusRing)}>
-            {t('auth.login.create')}
-          </Link>
+          {t('auth.login.byTeam')}
         </p>
       </Card>
     </AuthLayout>

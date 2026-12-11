@@ -28,7 +28,7 @@ export default function HowItWorks() {
         ))}
       </ol>
       <div className="mt-10 flex justify-center">
-        <CtaLink label={t('landing.how.cta')} />
+        <CtaLink />
       </div>
     </Section>
   );

@@ -96,6 +96,11 @@ export default function AccountSettings() {
         if (!isMounted) return;
         const data = res?.data?.data;
         if (data) {
+          // Keep the "must set a new password" flag in step with the server
+          const mustChange = data.user?.mustChangePassword;
+          if (typeof mustChange === 'boolean' && mustChange !== Boolean(user?.mustChangePassword)) {
+            updateUser({ mustChangePassword: mustChange });
+          }
           setProfileData(data);
           setProfileForm({
             firstName: data.user?.firstName || '',
@@ -134,7 +139,7 @@ export default function AccountSettings() {
     return () => {
       isMounted = false;
     };
-  }, [user]);
+  }, [user, updateUser]);
 
   // Password strength calculation
   const passwordStrength = useMemo(() => {

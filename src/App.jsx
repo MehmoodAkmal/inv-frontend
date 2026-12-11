@@ -14,7 +14,6 @@ import { useNewDesign } from './navigation/designPreference';
 import SaleSyncProvider from './pages/counter/offline/SaleSyncProvider';
 
 import Login from './pages/Login';
-import Signup from './pages/Signup';
 
 const Dashboard = lazy(() => import('./pages/Dashboard'));
 const OwnerHome = lazy(() => import('./pages/home/OwnerHome'));
@@ -175,7 +174,8 @@ function AppContent() {
       <div className="min-h-screen bg-brand-50 dark:bg-dark-900 transition-colors duration-200">
         <Routes>
           <Route path="/login" element={<Login />} />
-          <Route path="/signup" element={<Signup />} />
+          {/* Accounts are created by the Dukaan Plus team; there is no public sign up */}
+          <Route path="/signup" element={<Navigate to="/login" replace />} />
           {ComponentGallery && <Route path="/dev/components" element={<ComponentGallery />} />}
 
           <Route element={<PrivateRoute />}>

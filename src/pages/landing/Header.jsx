@@ -7,12 +7,10 @@ import CtaLink from './CtaLink';
 import MobileMenu from './MobileMenu';
 import { CONTAINER } from './Section';
 import { NAV_LINKS } from './data/content';
-import { useDashboardLink } from './useDashboardLink';
 
-/** Sticky top bar: logo, section links, language and theme, sign in / start. */
+/** Sticky top bar: logo, section links, language and theme, sign in. */
 export default function Header() {
   const { t } = useTranslation();
-  const dashboard = useDashboardLink();
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-surface-raised/95 backdrop-blur supports-[backdrop-filter]:bg-surface-raised/80">
       <div className={cn(CONTAINER, 'flex h-16 items-center justify-between gap-2')}>
@@ -40,11 +38,6 @@ export default function Header() {
         <div className="flex shrink-0 items-center gap-1">
           <LanguageSwitch />
           <ThemeSwitch />
-          {!dashboard && (
-            <Link to="/login" className={cn(buttonVariants({ variant: 'ghost', size: 'md' }), 'hidden lg:inline-flex')}>
-              {t('landing.nav.signIn')}
-            </Link>
-          )}
           <CtaLink size="md" className="ms-1 hidden sm:inline-flex" />
           <MobileMenu />
         </div>

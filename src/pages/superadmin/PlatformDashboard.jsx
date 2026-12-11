@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { Navigate, Link, useLocation, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
+import { useTranslation } from 'react-i18next';
 import {
   AreaChart,
   Area,
@@ -15,14 +16,18 @@ import {
 
 import { useAuth } from '../../context/AuthContext';
 import SuperAdminLayout from '../../components/layout/SuperAdminLayout';
-import { StatCard, Badge, DataTable, Modal, Spinner } from '../../components/ui';
+import { StatCard, Badge, DataTable } from '../../components/ui';
+import { Button } from '../../design-system';
+import BillingBadge from './clients/BillingBadge';
+import NewClientDialog from './clients/NewClientDialog';
+import LoginDetailsDialog from './clients/LoginDetailsDialog';
+import OrganizationDetailDialog from './clients/OrganizationDetailDialog';
 
 import {
   getPlatformStats,
   getAdminOrganizations,
   getOrganizationDetail,
   toggleOrganizationStatus,
-  updateOrganizationPlan,
   getSignupTrend,
   getMostActiveOrgs,
 } from '../../services/organizationService';
@@ -48,7 +53,7 @@ function SignupTooltip({ active, payload, label }) {
         <p className="font-semibold text-neutral-200 mb-1">{label}</p>
         <div className="flex items-center gap-2">
           <span className="w-2 h-2 rounded-full bg-emerald-400" />
-          <span className="text-neutral-300">New Signups:</span>
+          <span className="text-neutral-300">New clients:</span>
           <span className="font-mono font-bold text-white">{payload[0]?.value ?? 0}</span>
         </div>
       </div>
@@ -90,6 +95,7 @@ export default function PlatformDashboard(props) {
 }
 
 function PlatformDashboardContent({ initialTab = 'overview', view }) {
+  const { t } = useTranslation();
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -118,10 +124,10 @@ function PlatformDashboardContent({ initialTab = 'overview', view }) {
         };
       case 'trends':
         return {
-          title: 'Signup Trends & Onboarding Velocity',
+          title: 'New Client Trends',
           badge: 'Growth Telemetry',
           badgeColor: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300 border-emerald-200/60 dark:border-emerald-700/50',
-          subtitle: 'Historical registration trajectory and daily onboarding telemetry across tenants.',
+          subtitle: 'How many new clients the Dukaan Plus team has set up, day by day.',
         };
       case 'activity':
         return {
@@ -161,6 +167,7 @@ function PlatformDashboardContent({ initialTab = 'overview', view }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [planFilter, setPlanFilter] = useState('');
+  const [billingFilter, setBillingFilter] = useState('');
   const [page, setPage] = useState(1);
   const [pagination, setPagination] = useState({ total: 0, totalPages: 1, limit: 15 });
 
@@ -174,9 +181,10 @@ function PlatformDashboardContent({ initialTab = 'overview', view }) {
   const [orgDetail, setOrgDetail] = useState(null);
   const [modalLoading, setModalLoading] = useState(false);
   const [togglingId, setTogglingId] = useState(null);
-  const [editPlan, setEditPlan] = useState('');
-  const [editMaxBranches, setEditMaxBranches] = useState(1);
-  const [savingPlan, setSavingPlan] = useState(false);
+
+  // State: New client and the show-once sign in details
+  const [newClientOpen, setNewClientOpen] = useState(false);
+  const [loginDetails, setLoginDetails] = useState(null);
 
   // Computed Telemetry Aggregates
   const trendTotal = useMemo(() => {
@@ -227,6 +235,7 @@ function PlatformDashboardContent({ initialTab = 'overview', view }) {
       if (searchQuery.trim()) params.search = searchQuery.trim();
       if (statusFilter) params.status = statusFilter;
       if (planFilter) params.plan = planFilter;
+      if (billingFilter) params.billing = billingFilter;
 
       const res = await getAdminOrganizations(params);
       if (res?.data?.success) {
@@ -241,7 +250,7 @@ function PlatformDashboardContent({ initialTab = 'overview', view }) {
     } finally {
       setTableLoading(false);
     }
-  }, [page, pagination.limit, searchQuery, statusFilter, planFilter]);
+  }, [page, pagination.limit, searchQuery, statusFilter, planFilter, billingFilter]);
 
   // 3. Fetch Charts Data
   const loadCharts = useCallback(async () => {
@@ -329,18 +338,13 @@ function PlatformDashboardContent({ initialTab = 'overview', view }) {
   // Open Details Modal
   const handleViewDetails = async (org) => {
     setSelectedOrgId(org._id);
-    setEditPlan(org.subscriptionPlan || 'free');
-    setEditMaxBranches(org.maxBranches || 1);
     setOrgDetail(org);
     setModalLoading(true);
 
     try {
       const res = await getOrganizationDetail(org._id);
       if (res?.data?.success && res.data.data) {
-        const detail = res.data.data;
-        setOrgDetail(detail);
-        setEditPlan(detail.subscriptionPlan || 'free');
-        setEditMaxBranches(detail.maxBranches || 1);
+        setOrgDetail(res.data.data);
       }
     } catch (err) {
       console.error('Failed to fetch org details:', err);
@@ -349,36 +353,48 @@ function PlatformDashboardContent({ initialTab = 'overview', view }) {
     }
   };
 
-  // Save Plan Updates from Modal
-  const handleSavePlan = async () => {
-    if (!selectedOrgId) return;
-    setSavingPlan(true);
-    try {
-      const res = await updateOrganizationPlan(selectedOrgId, {
-        subscriptionPlan: editPlan,
-        maxBranches: Number(editMaxBranches),
-      });
-      if (res?.data?.success) {
-        toast.success('Subscription plan updated');
-        setOrganizations((prev) =>
-          prev.map((o) =>
-            o._id === selectedOrgId
-              ? { ...o, subscriptionPlan: editPlan, maxBranches: Number(editMaxBranches) }
-              : o
-          )
-        );
-        setOrgDetail((prev) =>
-          prev ? { ...prev, subscriptionPlan: editPlan, maxBranches: Number(editMaxBranches) } : prev
-        );
-      } else {
-        throw new Error(res?.data?.message || 'Plan update failed');
-      }
-    } catch (err) {
-      console.error('Failed to update plan:', err);
-      toast.error(err?.response?.data?.message || 'Failed to update plan');
-    } finally {
-      setSavingPlan(false);
-    }
+  // Plan editor saved: keep the list row and the open detail in step
+  const handlePlanSaved = (updated) => {
+    const changes = {
+      subscriptionPlan: updated.subscriptionPlan,
+      maxBranches: updated.maxBranches,
+      paidUntil: updated.paidUntil ?? null,
+    };
+    setOrganizations((prev) => prev.map((o) => (o._id === selectedOrgId ? { ...o, ...changes } : o)));
+    setOrgDetail((prev) => (prev ? { ...prev, ...changes } : prev));
+  };
+
+  const closeDetails = () => {
+    setSelectedOrgId(null);
+    setOrgDetail(null);
+  };
+
+  // New client created: show the sign in details once and refresh the list
+  const handleClientCreated = (result) => {
+    setNewClientOpen(false);
+    if (!result) return;
+    setLoginDetails({
+      kind: 'created',
+      business: result.organization?.name,
+      name: result.owner?.name,
+      email: result.owner?.email,
+      password: result.temporaryPassword,
+    });
+    setPage(1);
+    loadOrganizations();
+    loadStats();
+  };
+
+  // Owner password reset from the detail view
+  const handleOwnerReset = (result) => {
+    if (!result) return;
+    setLoginDetails({
+      kind: 'reset',
+      business: orgDetail?.name,
+      name: result.owner?.name,
+      email: result.owner?.email,
+      password: result.temporaryPassword,
+    });
   };
 
   // Helper for Plan badge styles
@@ -416,6 +432,11 @@ function PlatformDashboardContent({ initialTab = 'overview', view }) {
         key: 'subscriptionPlan',
         label: 'Plan',
         render: (val) => renderPlanBadge(val),
+      },
+      {
+        key: 'paidUntil',
+        label: t('clients.fields.paidUntil'),
+        render: (val) => <BillingBadge paidUntil={val} />,
       },
       {
         key: 'isActive',
@@ -475,7 +496,7 @@ function PlatformDashboardContent({ initialTab = 'overview', view }) {
       },
       {
         key: 'createdAt',
-        label: 'Signup Date',
+        label: 'Created',
         render: (val) => (
           <span className="text-xs text-neutral-600 dark:text-neutral-400">
             {fmtFullDate(val)}
@@ -500,7 +521,7 @@ function PlatformDashboardContent({ initialTab = 'overview', view }) {
         ),
       },
     ],
-    [togglingId]
+    [togglingId, t]
   );
 
   // TopBar Organization Search Input (Replaces branch selector at platform level)
@@ -575,13 +596,29 @@ function PlatformDashboardContent({ initialTab = 'overview', view }) {
             <option value="pro">Pro</option>
           </select>
 
+          {/* Billing Filter (Paid until) */}
+          <select
+            aria-label={t('clients.billing.filterLabel')}
+            value={billingFilter}
+            onChange={(e) => {
+              setBillingFilter(e.target.value);
+              setPage(1);
+            }}
+            className="text-xs bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 rounded-md px-2.5 py-1.5 text-neutral-700 dark:text-neutral-200 focus:outline-none focus:ring-1 focus:ring-brand-accent shadow-sm"
+          >
+            <option value="">{t('clients.billing.all')}</option>
+            <option value="overdue">{t('clients.billing.overdue')}</option>
+            <option value="dueSoon">{t('clients.billing.dueSoon')}</option>
+          </select>
+
           {/* Reset Filters */}
-          {(statusFilter || planFilter || searchQuery) && (
+          {(statusFilter || planFilter || billingFilter || searchQuery) && (
             <button
               type="button"
               onClick={() => {
                 setStatusFilter('');
                 setPlanFilter('');
+                setBillingFilter('');
                 setSearchQuery('');
                 setPage(1);
               }}
@@ -590,6 +627,11 @@ function PlatformDashboardContent({ initialTab = 'overview', view }) {
               Clear Filters
             </button>
           )}
+
+          <Button size="sm" onClick={() => setNewClientOpen(true)}>
+            <span aria-hidden="true">+</span>
+            {t('clients.new.button')}
+          </Button>
 
           {isCompact && (
             <Link
@@ -608,7 +650,7 @@ function PlatformDashboardContent({ initialTab = 'overview', view }) {
         loading={tableLoading}
         emptyMessage="No organizations found"
         emptySubMessage={
-          searchQuery || statusFilter || planFilter
+          searchQuery || statusFilter || planFilter || billingFilter
             ? 'Try adjusting your search criteria or filter selections.'
             : 'No organizations have onboarded yet.'
         }
@@ -655,7 +697,7 @@ function PlatformDashboardContent({ initialTab = 'overview', view }) {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
         <div>
           <h3 className="text-sm font-bold text-neutral-900 dark:text-white">
-            Tenant Signup Velocity
+            New Clients Over Time
           </h3>
           <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
             Daily onboarded organizations over the selected telemetry window.
@@ -860,7 +902,7 @@ function PlatformDashboardContent({ initialTab = 'overview', view }) {
                     : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'
                 }`}
               >
-                Signup Trends
+                New Clients
               </Link>
               <Link
                 to="/superadmin/activity"
@@ -954,7 +996,7 @@ function PlatformDashboardContent({ initialTab = 'overview', view }) {
               }
             />
             <StatCard
-              label="New Signups This Month"
+              label="New Clients This Month"
               value={fmtInt(stats.newOrganizationsThisMonth)}
               accentColor="warning"
               secondaryStats={[
@@ -968,10 +1010,10 @@ function PlatformDashboardContent({ initialTab = 'overview', view }) {
             />
           </div>
         ) : activeView === 'trends' ? (
-          /* Signup Trends View: 4 Tailored Cards */
+          /* New Clients View: 4 Tailored Cards */
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <StatCard
-              label="New Signups This Month"
+              label="New Clients This Month"
               value={fmtInt(stats.newOrganizationsThisMonth)}
               accentColor="warning"
               secondaryStats={[{ label: 'Cadence', value: 'Current Month' }]}
@@ -982,7 +1024,7 @@ function PlatformDashboardContent({ initialTab = 'overview', view }) {
               }
             />
             <StatCard
-              label="Window Registrations"
+              label="New Clients In Window"
               value={fmtInt(trendTotal)}
               accentColor="mint"
               secondaryStats={[{ label: 'Window', value: `${trendDays} Days` }]}
@@ -993,7 +1035,7 @@ function PlatformDashboardContent({ initialTab = 'overview', view }) {
               }
             />
             <StatCard
-              label="Peak Day Signups"
+              label="Busiest Day"
               value={fmtInt(peakSignups)}
               accentColor="purple"
               secondaryStats={[{ label: 'Max / Day', value: 'In Window' }]}
@@ -1004,7 +1046,7 @@ function PlatformDashboardContent({ initialTab = 'overview', view }) {
               }
             />
             <StatCard
-              label="Daily Average Signups"
+              label="Daily Average"
               value={avgSignups}
               accentColor="primary"
               secondaryStats={[{ label: 'Daily Rate', value: 'Tenants / Day' }]}
@@ -1108,7 +1150,7 @@ function PlatformDashboardContent({ initialTab = 'overview', view }) {
               }
             />
             <StatCard
-              label="New Signups This Month"
+              label="New Clients This Month"
               value={fmtInt(stats.newOrganizationsThisMonth)}
               accentColor="warning"
               secondaryStats={[{ label: 'Cadence', value: 'Current Month' }]}
@@ -1182,7 +1224,7 @@ function PlatformDashboardContent({ initialTab = 'overview', view }) {
                   </p>
                 </div>
                 <span className="text-xs font-mono text-neutral-500">
-                  {signupTrend.filter((d) => d.count > 0).length} active registration days
+                  {signupTrend.filter((d) => d.count > 0).length} days with new clients
                 </span>
               </div>
 
@@ -1224,7 +1266,7 @@ function PlatformDashboardContent({ initialTab = 'overview', view }) {
                           <td className="py-2.5 px-3 text-right">
                             <Badge
                               variant={item.count > 0 ? 'success' : 'neutral'}
-                              label={item.count > 0 ? `+${item.count} Registered` : 'No Signups'}
+                              label={item.count > 0 ? `+${item.count} New` : 'None'}
                               dot={item.count > 0}
                             />
                           </td>
@@ -1331,124 +1373,22 @@ function PlatformDashboardContent({ initialTab = 'overview', view }) {
           </div>
         )}
 
-        {/* ── Organization Details Modal ─────────────────────────────── */}
-        <Modal
-          isOpen={Boolean(selectedOrgId)}
-          onClose={() => {
-            setSelectedOrgId(null);
-            setOrgDetail(null);
-          }}
-          title={orgDetail?.name || 'Organization Details'}
-          maxWidth="max-w-xl"
-        >
-          {modalLoading && !orgDetail ? (
-            <div className="py-12 flex justify-center items-center">
-              <Spinner size="lg" />
-            </div>
-          ) : orgDetail ? (
-            <div className="space-y-5">
-              {/* Header Status & Plan Badges */}
-              <div className="flex items-center justify-between pb-3 border-b border-neutral-100 dark:border-neutral-800">
-                <div className="flex items-center gap-2">
-                  <Badge
-                    variant={orgDetail.isActive ? 'success' : 'danger'}
-                    label={orgDetail.isActive ? 'Active' : 'Suspended'}
-                    dot
-                  />
-                  {renderPlanBadge(orgDetail.subscriptionPlan)}
-                </div>
-                <button
-                  type="button"
-                  onClick={() => handleToggleStatus(orgDetail._id, orgDetail.isActive)}
-                  disabled={togglingId === orgDetail._id}
-                  className={`text-xs font-semibold px-2.5 py-1 rounded border transition-colors ${
-                    orgDetail.isActive
-                      ? 'border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 dark:bg-rose-950/40 dark:border-rose-800 dark:text-rose-300'
-                      : 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:border-emerald-800 dark:text-emerald-300'
-                  }`}
-                >
-                  {orgDetail.isActive ? 'Suspend Organization' : 'Reactivate Organization'}
-                </button>
-              </div>
-
-              {/* Organization Metadata Grid */}
-              <div className="grid grid-cols-2 gap-3 text-xs">
-                <div className="p-3 rounded-lg bg-neutral-50 dark:bg-neutral-800/60 border border-neutral-200/80 dark:border-neutral-700/80">
-                  <span className="text-neutral-400 block mb-0.5">Organization ID</span>
-                  <span className="font-mono font-semibold text-neutral-800 dark:text-neutral-200 select-all block truncate">
-                    {orgDetail._id}
-                  </span>
-                </div>
-                <div className="p-3 rounded-lg bg-neutral-50 dark:bg-neutral-800/60 border border-neutral-200/80 dark:border-neutral-700/80">
-                  <span className="text-neutral-400 block mb-0.5">Registered On</span>
-                  <span className="font-semibold text-neutral-800 dark:text-neutral-200 block">
-                    {fmtFullDate(orgDetail.createdAt)}
-                  </span>
-                </div>
-                <div className="p-3 rounded-lg bg-neutral-50 dark:bg-neutral-800/60 border border-neutral-200/80 dark:border-neutral-700/80">
-                  <span className="text-neutral-400 block mb-0.5">Allocated Branches</span>
-                  <span className="font-mono text-base font-bold text-neutral-900 dark:text-white block">
-                    {orgDetail.branchCount ?? 0}
-                  </span>
-                </div>
-                <div className="p-3 rounded-lg bg-neutral-50 dark:bg-neutral-800/60 border border-neutral-200/80 dark:border-neutral-700/80">
-                  <span className="text-neutral-400 block mb-0.5">Provisioned Users</span>
-                  <span className="font-mono text-base font-bold text-neutral-900 dark:text-white block">
-                    {orgDetail.userCount ?? 0}
-                  </span>
-                </div>
-              </div>
-
-              {/* Subscription Plan & Limits Configuration */}
-              <div className="pt-3 border-t border-neutral-100 dark:border-neutral-800 space-y-3">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-neutral-700 dark:text-neutral-300">
-                  Subscription Tier & Quotas
-                </h4>
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-medium text-neutral-600 dark:text-neutral-400 mb-1">
-                      Tier
-                    </label>
-                    <select
-                      value={editPlan}
-                      onChange={(e) => setEditPlan(e.target.value)}
-                      className="w-full text-xs bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 rounded-md px-2.5 py-1.5 text-neutral-800 dark:text-neutral-200 focus:outline-none focus:ring-1 focus:ring-brand-accent"
-                    >
-                      <option value="free">Free</option>
-                      <option value="basic">Basic</option>
-                      <option value="pro">Pro</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-xs font-medium text-neutral-600 dark:text-neutral-400 mb-1">
-                      Max Branches Allowed
-                    </label>
-                    <input
-                      type="number"
-                      min={1}
-                      max={100}
-                      value={editMaxBranches}
-                      onChange={(e) => setEditMaxBranches(e.target.value)}
-                      className="w-full text-xs bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 rounded-md px-2.5 py-1.5 text-neutral-800 dark:text-neutral-200 focus:outline-none focus:ring-1 focus:ring-brand-accent"
-                    />
-                  </div>
-                </div>
-
-                <div className="flex justify-end pt-2">
-                  <button
-                    type="button"
-                    onClick={handleSavePlan}
-                    disabled={savingPlan}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-brand-900 dark:bg-brand-accent dark:text-neutral-900 text-white text-xs font-semibold hover:bg-brand-800 transition-colors disabled:opacity-50"
-                  >
-                    {savingPlan ? <Spinner size="sm" /> : null}
-                    <span>Save Changes</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-          ) : null}
-        </Modal>
+        {/* ── Organization details, new client and sign in details ───── */}
+        <OrganizationDetailDialog
+          detail={orgDetail}
+          loading={modalLoading}
+          onClose={closeDetails}
+          onToggleStatus={handleToggleStatus}
+          toggling={Boolean(orgDetail) && togglingId === orgDetail._id}
+          onPlanSaved={handlePlanSaved}
+          onOwnerReset={handleOwnerReset}
+        />
+        <NewClientDialog
+          open={newClientOpen}
+          onOpenChange={setNewClientOpen}
+          onCreated={handleClientCreated}
+        />
+        <LoginDetailsDialog details={loginDetails} onClose={() => setLoginDetails(null)} />
       </div>
     </SuperAdminLayout>
   );

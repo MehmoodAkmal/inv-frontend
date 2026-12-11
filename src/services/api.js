@@ -44,9 +44,17 @@ api.interceptors.response.use(
   (res) => res,
   (error) => {
     if (isAuthError(error)) {
+      // Only a request made while signed in can end a session. A wrong password
+      // on the sign in page is also a 401, but there is no session to end.
+      const hadSession = Boolean(localStorage.getItem('token'));
       localStorage.removeItem('token');
       localStorage.removeItem('user');
-      window.dispatchEvent(new CustomEvent('auth:logout'));
+      if (hadSession) {
+        // AuthContext signs out and the sign in page explains why.
+        window.dispatchEvent(
+          new CustomEvent('auth:logout', { detail: { reason: 'sessionEnded' } })
+        );
+      }
     }
     return Promise.reject(error);
   }

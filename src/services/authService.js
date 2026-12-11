@@ -3,11 +3,7 @@ import api from './api';
 /**
  * POST /api/v1/login
  * @param {{ email: string, password: string }} credentials
+ * The returned user has `mustChangePassword: true` until the owner replaces
+ * the temporary password the Dukaan Plus team gave them.
  */
 export const login = (credentials) => api.post('/login', credentials);
-
-/**
- * POST /api/v1/signup
- * @param {{ firstName, lastName, email, password, organizationName }} data
- */
-export const signup = (data) => api.post('/signup', data);

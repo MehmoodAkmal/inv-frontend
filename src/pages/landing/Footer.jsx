@@ -34,9 +34,6 @@ export default function Footer() {
             <li>
               <Link to="/login" className={linkClass}>{t('landing.nav.signIn')}</Link>
             </li>
-            <li>
-              <Link to="/signup" className={linkClass}>{t('landing.footer.signUp')}</Link>
-            </li>
           </ul>
         </nav>
       </div>

@@ -1,17 +1,14 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Button, Drawer, DrawerContent, DrawerTrigger, buttonVariants, cn, focusRing } from '../../design-system';
+import { Button, Drawer, DrawerContent, DrawerTrigger, cn, focusRing } from '../../design-system';
 import NavIcon from '../../navigation/navIcons';
 import CtaLink from './CtaLink';
 import { NAV_LINKS } from './data/content';
 import { scrollToSection } from './scrollToSection';
-import { useDashboardLink } from './useDashboardLink';
 
 /** Phone and tablet menu: section links and sign in, in a side drawer. */
 export default function MobileMenu() {
   const { t } = useTranslation();
-  const dashboard = useDashboardLink();
   const [open, setOpen] = useState(false);
 
   const go = (e, id) => {
@@ -49,15 +46,6 @@ export default function MobileMenu() {
         </nav>
         <div className="mt-4 flex flex-col gap-2 border-t border-border p-4">
           <CtaLink size="md" className="w-full" onClick={() => setOpen(false)} />
-          {!dashboard && (
-            <Link
-              to="/login"
-              onClick={() => setOpen(false)}
-              className={cn(buttonVariants({ variant: 'secondary', size: 'md' }), 'w-full')}
-            >
-              {t('landing.nav.signIn')}
-            </Link>
-          )}
         </div>
       </DrawerContent>
     </Drawer>

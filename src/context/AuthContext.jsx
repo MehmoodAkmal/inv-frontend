@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useCallback, useEffect } from 'react';
-import { login as loginApi, signup as signupApi } from '../services/authService';
+import { login as loginApi } from '../services/authService';
 import { getMyPermissions } from '../services/permissionService';
 
 const AuthContext = createContext(null);
@@ -18,6 +18,8 @@ export function AuthProvider({ children }) {
   const [token, setToken] = useState(() => localStorage.getItem('token') || null);
   const [permissions, setPermissions] = useState(null);
   const [permissionsLoading, setPermissionsLoading] = useState(Boolean(token));
+  // Why the person was signed out (e.g. 'sessionEnded'), shown on the sign in page.
+  const [authNotice, setAuthNotice] = useState(null);
 
   useEffect(() => {
     if (!token || !user || ['admin', 'superAdmin'].includes(user.role)) {
@@ -52,12 +54,7 @@ export function AuthProvider({ children }) {
   const login = useCallback(async (credentials) => {
     const { data } = await loginApi(credentials);
     persist(data.user, data.token);
-    return data;
-  }, []);
-
-  const signup = useCallback(async (formData) => {
-    const { data } = await signupApi(formData);
-    persist(data.user, data.token);
+    setAuthNotice(null);
     return data;
   }, []);
 
@@ -68,6 +65,19 @@ export function AuthProvider({ children }) {
     setUser(null);
     setPermissions(null);
   }, []);
+
+  const clearAuthNotice = useCallback(() => setAuthNotice(null), []);
+
+  // The API client fires 'auth:logout' when the server ends the session
+  // (password reset by the Dukaan Plus team, account switched off, token expired).
+  useEffect(() => {
+    const onSessionEnded = (event) => {
+      logout();
+      setAuthNotice(event.detail?.reason ?? 'sessionEnded');
+    };
+    window.addEventListener('auth:logout', onSessionEnded);
+    return () => window.removeEventListener('auth:logout', onSessionEnded);
+  }, [logout]);
 
   const updateUser = useCallback((nextUserOrUpdater) => {
     setUser((prev) => {
@@ -88,9 +98,10 @@ export function AuthProvider({ children }) {
         permissions,
         permissionsLoading,
         login,
-        signup,
         logout,
         updateUser,
+        authNotice,
+        clearAuthNotice,
         isAuthenticated: !!token,
       }}
     >

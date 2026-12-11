@@ -2,13 +2,12 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import Login from '../pages/Login';
-import Signup from '../pages/Signup';
 
 const mockLogin = vi.fn();
-const mockSignup = vi.fn();
+let mockAuthNotice = null;
 
 vi.mock('../context/AuthContext', () => ({
-  useAuth: () => ({ user: null, login: mockLogin, signup: mockSignup }),
+  useAuth: () => ({ user: null, login: mockLogin, authNotice: mockAuthNotice }),
 }));
 
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
@@ -19,7 +18,6 @@ function renderAt(path) {
     <MemoryRouter initialEntries={[path]}>
       <Routes>
         <Route path="/login" element={<Login />} />
-        <Route path="/signup" element={<Signup />} />
         <Route path="/dashboard" element={<div data-testid="dashboard">Dashboard</div>} />
         <Route path="/setup" element={<div data-testid="setup">Setup</div>} />
       </Routes>
@@ -30,7 +28,10 @@ function renderAt(path) {
 const type = (label, value) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 
 describe('Login', () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockAuthNotice = null;
+  });
 
   it('shows errors and does not submit an empty form', () => {
     renderAt('/login');
@@ -81,80 +82,34 @@ describe('Login', () => {
     expect(screen.getByRole('button', { name: 'Sign in' })).not.toBeDisabled();
   });
 
-  it('links to sign up, home, and has language and theme switches', () => {
+  it('has no sign up link and says the team sets up accounts', () => {
+    const { container } = renderAt('/login');
+    expect(screen.queryByRole('link', { name: /create/i })).toBeNull();
+    expect(container.querySelector('a[href="/signup"]')).toBeNull();
+    expect(screen.queryByText(/New to Dukaan Plus/)).toBeNull();
+    expect(screen.getByText('Accounts are set up by the Dukaan Plus team.')).toBeInTheDocument();
+  });
+
+  it('explains when the session was ended by the server', () => {
+    mockAuthNotice = 'sessionEnded';
     renderAt('/login');
-    expect(screen.getByRole('link', { name: 'Create an account' })).toHaveAttribute('href', '/signup');
+    expect(screen.getByRole('status')).toHaveTextContent('Your session has ended. Please sign in again.');
+  });
+
+  it('skips the welcome toast on a first sign in with a temporary password', async () => {
+    mockLogin.mockResolvedValueOnce({ user: { firstName: 'Ali', role: 'admin', mustChangePassword: true } });
+    renderAt('/login');
+    type('Email address', 'ali@example.com');
+    type('Password', 'Temp1234');
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+    await waitFor(() => expect(screen.getByTestId('dashboard')).toBeInTheDocument());
+    expect(toast.success).not.toHaveBeenCalled();
+  });
+
+  it('links home, and has language and theme switches', () => {
+    renderAt('/login');
     expect(screen.getByRole('link', { name: /Back to home/ })).toHaveAttribute('href', '/');
     expect(screen.getByRole('button', { name: 'Switch to Urdu' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Switch to dark mode' })).toBeInTheDocument();
-  });
-});
-
-describe('Signup', () => {
-  beforeEach(() => vi.clearAllMocks());
-
-  it('shows an error for every missing field', () => {
-    renderAt('/signup');
-    fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
-    for (const msg of [
-      'Enter your first name',
-      'Enter your last name',
-      'Enter your business name',
-      'Enter your email address',
-      'Enter your password',
-    ]) {
-      expect(screen.getByText(msg)).toBeInTheDocument();
-    }
-    expect(mockSignup).not.toHaveBeenCalled();
-  });
-
-  it('asks for at least 6 characters and shows password strength', () => {
-    renderAt('/signup');
-    type('Password', 'abc');
-    expect(screen.getByTestId('password-strength')).toHaveTextContent('Weak');
-    fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
-    expect(screen.getByText('Password must be at least 6 characters')).toBeInTheDocument();
-    type('Password', 'Abcdef12');
-    expect(screen.getByTestId('password-strength')).toHaveTextContent('Strong');
-  });
-
-  it('sends the chosen currency and opens the setup guide', async () => {
-    mockSignup.mockResolvedValueOnce({ user: { firstName: 'Sara' } });
-    renderAt('/signup');
-    type('First name', ' Sara ');
-    type('Last name', 'Khan');
-    type('Business name', 'Sara Store');
-    expect(screen.getByLabelText('Currency')).toHaveValue('PKR');
-    type('Currency', 'USD');
-    type('Email address', 'sara@example.com');
-    type('Password', 'secret12');
-    fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
-    await waitFor(() => expect(screen.getByTestId('setup')).toBeInTheDocument());
-    expect(mockSignup).toHaveBeenCalledWith({
-      firstName: 'Sara',
-      lastName: 'Khan',
-      email: 'sara@example.com',
-      password: 'secret12',
-      organizationName: 'Sara Store',
-      currency: { code: 'USD', symbol: '$' },
-    });
-  });
-
-  it('shows the server message when sign up fails', async () => {
-    mockSignup.mockRejectedValueOnce({ response: { data: { message: 'Email already in use' } } });
-    renderAt('/signup');
-    type('First name', 'Sara');
-    type('Last name', 'Khan');
-    type('Business name', 'Sara Store');
-    type('Email address', 'sara@example.com');
-    type('Password', 'secret12');
-    fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Email already in use'));
-    expect(screen.queryByTestId('setup')).toBeNull();
-  });
-
-  it('links back to sign in', () => {
-    renderAt('/signup');
-    expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/login');
   });
 });

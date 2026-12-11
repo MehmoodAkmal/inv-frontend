@@ -46,7 +46,7 @@ describe('LandingPage', () => {
     for (const name of [
       'See the app at work',
       "Everything a shop needs, nothing it doesn't",
-      'From sign up to first sale in six steps',
+      'From first sign in to first sale in six steps',
       'Made for shops like yours',
       'Simple plans',
       'Questions owners ask',
@@ -66,15 +66,16 @@ describe('LandingPage', () => {
     expect(text).not.toMatch(/calculator|profit boost|hours saved/i);
   });
 
-  it('links guests to sign in and sign up', () => {
-    renderPage();
+  it('sends every call to action to sign in, with no sign up anywhere', () => {
+    const { container } = renderPage();
     const signIn = screen.getAllByRole('link', { name: /^Sign in$/i });
-    expect(signIn.length).toBeGreaterThan(0);
+    // header, hero, how it works, three plans, closing band and footer
+    expect(signIn.length).toBeGreaterThanOrEqual(8);
     signIn.forEach((l) => expect(l).toHaveAttribute('href', '/login'));
 
-    const start = screen.getAllByRole('link', { name: /Start free/i });
-    expect(start.length).toBeGreaterThan(0);
-    start.forEach((l) => expect(l).toHaveAttribute('href', '/signup'));
+    expect(screen.queryByRole('link', { name: /Start free|Sign up|Create an account/i })).toBeNull();
+    expect(container.querySelector('a[href="/signup"]')).toBeNull();
+    expect(container.textContent).not.toMatch(/sign up|free to start|start free/i);
     expect(screen.queryByRole('link', { name: /Go to dashboard/i })).toBeNull();
   });
 
@@ -84,7 +85,8 @@ describe('LandingPage', () => {
     const links = screen.getAllByRole('link', { name: /Go to dashboard/i });
     expect(links.length).toBeGreaterThan(0);
     links.forEach((l) => expect(l).toHaveAttribute('href', '/dashboard'));
-    expect(screen.queryByRole('link', { name: /Start free/i })).toBeNull();
+    // only the footer's account link still says Sign in
+    expect(screen.getAllByRole('link', { name: /^Sign in$/i })).toHaveLength(1);
   });
 
   it('links a cashier to /pos and a platform admin to /superadmin', () => {

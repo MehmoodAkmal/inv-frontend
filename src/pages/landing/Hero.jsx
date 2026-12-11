@@ -17,7 +17,7 @@ export default function Hero() {
         </h1>
         <p className="mx-auto mt-4 max-w-2xl text-body text-muted">{t('landing.hero.sub')}</p>
         <div className="mt-8 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
-          <CtaLink label={t('landing.hero.primary')} />
+          <CtaLink />
           <a href="#features" className={buttonVariants({ variant: 'secondary', size: 'lg' })}>
             {t('landing.hero.secondary')}
           </a>
