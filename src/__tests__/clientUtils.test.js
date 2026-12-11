@@ -5,6 +5,7 @@ import {
   formatDay,
   isEmail,
   loginMessage,
+  paidUntilForApi,
   toDateInput,
 } from '../pages/superadmin/clients/clientUtils';
 
@@ -117,5 +118,21 @@ describe('copyText', () => {
     await expect(copyText('hello')).resolves.toBe(true);
     expect(document.execCommand).toHaveBeenCalledWith('copy');
     expect(document.querySelector('textarea')).toBeNull();
+  });
+});
+
+describe('paidUntilForApi', () => {
+  it('sends the end of the picked day in Pakistan time', () => {
+    expect(paidUntilForApi('')).toBeNull();
+    const sent = paidUntilForApi('2026-12-12');
+    expect(new Date(sent).toISOString()).toBe('2026-12-12T18:59:59.999Z');
+    // Still the same calendar day when shown or edited again
+    expect(toDateInput(sent)).toBe('2026-12-12');
+  });
+
+  it('a client paid until today is not overdue before the day ends', () => {
+    const sent = paidUntilForApi('2026-12-12');
+    expect(billingStatus(sent, new Date('2026-12-12T15:00:00+05:00'))).toBe('dueSoon');
+    expect(billingStatus(sent, new Date('2026-12-13T00:00:01+05:00'))).toBe('overdue');
   });
 });

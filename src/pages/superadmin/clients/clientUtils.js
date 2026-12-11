@@ -31,6 +31,17 @@ export const BILLING_BADGE = {
   paid: 'success',
 };
 
+/**
+ * "YYYY-MM-DD" from a date field → the end of that day in Pakistan time
+ * (UTC+5, no daylight saving), so a client paid until today is not shown as
+ * overdue until the day is over. The UTC calendar day stays the same, so
+ * toDateInput and formatDay still show the date that was picked.
+ */
+export function paidUntilForApi(dateInput) {
+  if (!dateInput) return null;
+  return `${dateInput}T23:59:59.999+05:00`;
+}
+
 /** ISO date (or Date) → "YYYY-MM-DD" for <input type="date">; '' when empty. */
 export function toDateInput(value) {
   if (!value) return '';

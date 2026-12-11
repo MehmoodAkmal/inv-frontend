@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { Button, Field, Input, cn, controlClasses, focusRing } from '../../../design-system';
 import { updateOrganizationPlan } from '../../../services/organizationService';
-import { PLANS, toDateInput } from './clientUtils';
+import { PLANS, paidUntilForApi, toDateInput } from './clientUtils';
 
 const selectClass = cn(controlClasses, 'pe-9 rtl:[background-position:left_0.5rem_center]');
 
@@ -34,7 +34,7 @@ export default function PlanEditor({ organization, onSaved }) {
       const res = await updateOrganizationPlan(organization._id, {
         subscriptionPlan: plan,
         maxBranches: branches,
-        paidUntil: paidUntil || null,
+        paidUntil: paidUntilForApi(paidUntil),
       });
       toast.success(t('clients.plan.saved'));
       onSaved?.({

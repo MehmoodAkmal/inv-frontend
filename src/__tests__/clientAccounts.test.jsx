@@ -263,7 +263,7 @@ describe('New client form', () => {
       currency: { code: 'PKR', symbol: 'Rs.' },
       subscriptionPlan: 'pro',
       maxBranches: 3,
-      paidUntil: '2027-01-31',
+      paidUntil: '2027-01-31T23:59:59.999+05:00',
     });
   });
 
@@ -401,7 +401,7 @@ describe('Plan editor', () => {
       expect(svc.updateOrganizationPlan).toHaveBeenCalledWith('org1', {
         subscriptionPlan: 'basic',
         maxBranches: 5,
-        paidUntil: '2027-03-31',
+        paidUntil: '2027-03-31T23:59:59.999+05:00',
       })
     );
   });

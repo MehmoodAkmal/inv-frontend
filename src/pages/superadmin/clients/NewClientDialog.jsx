@@ -12,7 +12,7 @@ import {
 } from '../../../design-system';
 import { SUPPORTED_CURRENCIES } from '../../../utils/currency';
 import { createClient } from '../../../services/organizationService';
-import { PLANS, isEmail } from './clientUtils';
+import { PLANS, isEmail, paidUntilForApi } from './clientUtils';
 
 const INITIAL = {
   businessName: '',
@@ -56,7 +56,7 @@ function toPayload(form) {
     currency: { code: currency.code, symbol: currency.symbol },
     subscriptionPlan: form.subscriptionPlan,
     maxBranches: Number(form.maxBranches),
-    paidUntil: form.paidUntil || null,
+    paidUntil: paidUntilForApi(form.paidUntil),
   };
   if (form.ownerPhone.trim()) payload.ownerPhone = form.ownerPhone.trim();
   return payload;
