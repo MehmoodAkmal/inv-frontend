@@ -97,18 +97,18 @@ export const NAV_SECTIONS = [
     icon: 'box',
     items: [
       {
-        to: '/items',
-        labelKey: 'nav.items.products',
-        icon: 'box',
-        roles: ALL_STAFF,
-        permission: ['items', 'view'],
-      },
-      {
         to: '/categories',
         labelKey: 'nav.items.categories',
         icon: 'tag',
         roles: ALL_STAFF,
         permission: ['categories', 'view'],
+      },
+      {
+        to: '/items',
+        labelKey: 'nav.items.products',
+        icon: 'box',
+        roles: ALL_STAFF,
+        permission: ['items', 'view'],
       },
       {
         to: '/stock',
