@@ -2,12 +2,8 @@ import { useState, useEffect, useMemo, useCallback } from 'react';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
 import { useCurrency } from '../utils/currency';
-import {
-  getItems,
-  createItem,
-  updateItem,
-  deactivateItem,
-} from '../services/itemService';
+import { useTranslation } from 'react-i18next';
+import { getItems, deactivateItem } from '../services/itemService';
 import { getCategories, createCategory } from '../services/categoryService';
 import { formatCategoryName } from '../utils/formatters';
 
@@ -17,17 +13,16 @@ import {
   DashboardLayout,
   Modal,
   ConfirmDialog,
-  CustomSelect,
   Spinner,
   Input,
   SkeletonRow,
   SkeletonCard,
   Pagination,
 } from '../components/ui';
+import { Button } from '../design-system';
+import ProductFormDialog from './stock/products/ProductFormDialog';
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
-const UNITS = ['piece', 'kg', 'bag', 'litre', 'box'];
-
 const fmt = (n) =>
   Number(n ?? 0).toLocaleString(undefined, {
     minimumFractionDigits: 2,
@@ -50,68 +45,10 @@ const calcMargin = (cost, sell) => {
   return { value: '0.0%', raw: 0 };
 };
 
-const computeLocalSku = (itemName, categoryId, categoriesList = [], itemsList = []) => {
-  let prefix = '';
-  const cleanName = (itemName || '').replace(/[^a-zA-Z0-9\s]/g, ' ').trim();
-  const words = cleanName.split(/\s+/).filter(Boolean);
-
-  if (words.length >= 2) {
-    prefix = words.slice(0, 4).map((w) => w[0].toUpperCase()).join('');
-  } else if (words.length === 1 && words[0].length >= 2) {
-    prefix = words[0].slice(0, 3).toUpperCase();
-  }
-
-  if (prefix.length < 2 && categoryId) {
-    const matchedCat = categoriesList.find((c) => c._id === categoryId);
-    if (matchedCat?.name) {
-      const cleanCat = matchedCat.name.replace(/[^a-zA-Z0-9\s]/g, ' ').trim();
-      const catWords = cleanCat.split(/\s+/).filter(Boolean);
-      if (catWords.length >= 2) {
-        prefix = catWords.slice(0, 3).map((w) => w[0].toUpperCase()).join('');
-      } else if (catWords.length === 1 && catWords[0].length >= 2) {
-        prefix = catWords[0].slice(0, 3).toUpperCase();
-      }
-    }
-  }
-
-  if (prefix.length < 2) {
-    prefix = 'ITM';
-  }
-
-  const escapedPrefix = prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const regex = new RegExp(`^${escapedPrefix}-(\\d+)$`, 'i');
-
-  const used = new Set();
-  for (const it of itemsList) {
-    if (!it.sku) continue;
-    const match = it.sku.match(regex);
-    if (match && match[1]) {
-      used.add(parseInt(match[1], 10));
-    }
-  }
-
-  let num = 1;
-  while (used.has(num)) {
-    num++;
-  }
-
-  return `${prefix}-${String(num).padStart(2, '0')}`;
-};
-
-const EMPTY_ITEM_FORM = {
-  name: '',
-  categoryId: '',
-  sku: '',
-  barcode: '',
-  unit: 'piece',
-  costPrice: '',
-  sellingPrice: '',
-  reorderLevel: '0',
-};
-
 export default function ItemsCatalog() {
   const { user, permissions } = useAuth();
-  const { currencySymbol, fmtCurr } = useCurrency();
+  const { t } = useTranslation();
+  const { fmtCurr } = useCurrency();
   const isAdmin = ['admin', 'superAdmin'].includes(user?.role);
   const canCreate = isAdmin || Boolean(permissions?.items?.create);
   const canEdit = isAdmin || Boolean(permissions?.items?.edit);
@@ -135,17 +72,8 @@ export default function ItemsCatalog() {
     setPage(1);
   }, [selectedCategory, searchQuery]);
 
-  // Add Item Modal
-  const [addModalOpen, setAddModalOpen] = useState(false);
-  const [itemForm, setItemForm] = useState({ ...EMPTY_ITEM_FORM });
-  const [isSkuManual, setIsSkuManual] = useState(false);
-  const [savingItem, setSavingItem] = useState(false);
-
-  // Edit Item Modal
-  const [editModalOpen, setEditModalOpen] = useState(false);
-  const [editTarget, setEditTarget] = useState(null);
-  const [editForm, setEditForm] = useState({ ...EMPTY_ITEM_FORM });
-  const [updatingItem, setUpdatingItem] = useState(false);
+  // Add / edit product dialog (item = null: add)
+  const [productDialog, setProductDialog] = useState({ open: false, item: null });
 
   // Add Category Modal
   const [catModalOpen, setCatModalOpen] = useState(false);
@@ -260,147 +188,12 @@ export default function ItemsCatalog() {
     };
   }, [filteredItems, categories]);
 
-  // ── 6. Create Item Handlers ───────────────────────────────────────────────
-  const openCreateModal = () => {
-    setIsSkuManual(false);
-    setItemForm({
-      name: '',
-      categoryId: selectedCategory !== 'all' ? selectedCategory : (categories[0]?._id || ''),
-      sku: '',
-      unit: 'piece',
-      costPrice: '',
-      sellingPrice: '',
-      reorderLevel: '10',
-    });
-    setAddModalOpen(true);
-  };
+  // ── 6. Add / Edit Product (design-system dialog) ──────────────────────────
+  const openCreateModal = () => setProductDialog({ open: true, item: null });
 
-  const handleCreateSubmit = async (e) => {
-    e.preventDefault();
-    if (!itemForm.name.trim()) {
-      toast.error('Item name is required');
-      return;
-    }
-    if (!itemForm.categoryId) {
-      toast.error('Please select a category');
-      return;
-    }
-
-    const costNum = Number(itemForm.costPrice);
-    const sellNum = Number(itemForm.sellingPrice);
-    const reorderNum = Number(itemForm.reorderLevel) || 0;
-
-    if (isNaN(costNum) || costNum < 0) {
-      toast.error('Please enter a valid cost price');
-      return;
-    }
-    if (isNaN(sellNum) || sellNum < 0) {
-      toast.error('Please enter a valid selling price');
-      return;
-    }
-
-    setSavingItem(true);
-    try {
-      const finalSku =
-        itemForm.sku.trim() ||
-        computeLocalSku(itemForm.name, itemForm.categoryId, categories, items);
-
-      const payload = {
-        name: itemForm.name.trim(),
-        categoryId: itemForm.categoryId,
-        sku: finalSku || undefined,
-        barcode: itemForm.barcode?.trim() || undefined,
-        unit: itemForm.unit,
-        costPrice: costNum,
-        sellingPrice: sellNum,
-        reorderLevel: reorderNum,
-      };
-
-      const res = await createItem(payload);
-      if (res.data?.success) {
-        toast.success(`"${itemForm.name}" created successfully`);
-        setAddModalOpen(false);
-        setItemForm({ ...EMPTY_ITEM_FORM });
-        setIsSkuManual(false);
-        fetchItemsData();
-      } else {
-        toast.error(res.data?.message || 'Failed to create item');
-      }
-    } catch (err) {
-      console.error('createItem error:', err);
-      toast.error(err.response?.data?.message || 'Failed to create catalog item');
-    } finally {
-      setSavingItem(false);
-    }
-  };
-
-  // ── 7. Edit Item Handlers ─────────────────────────────────────────────────
   const openEditModal = (item, e) => {
     e?.stopPropagation();
-    setEditTarget(item);
-    setEditForm({
-      name: item.name || '',
-      categoryId: item.categoryId?._id ?? item.categoryId ?? '',
-      sku: item.sku || '',
-      barcode: item.barcode || '',
-      unit: item.unit || 'piece',
-      costPrice: String(item.costPrice ?? ''),
-      sellingPrice: String(item.sellingPrice ?? ''),
-      reorderLevel: String(item.reorderLevel ?? '0'),
-    });
-    setEditModalOpen(true);
-  };
-
-  const handleEditSubmit = async (e) => {
-    e.preventDefault();
-    if (!editTarget) return;
-
-    if (!editForm.name.trim()) {
-      toast.error('Item name is required');
-      return;
-    }
-
-    const costNum = Number(editForm.costPrice);
-    const sellNum = Number(editForm.sellingPrice);
-    const reorderNum = Number(editForm.reorderLevel) || 0;
-
-    if (isNaN(costNum) || costNum < 0) {
-      toast.error('Please enter a valid cost price');
-      return;
-    }
-    if (isNaN(sellNum) || sellNum < 0) {
-      toast.error('Please enter a valid selling price');
-      return;
-    }
-
-    setUpdatingItem(true);
-    try {
-      const payload = {
-        name: editForm.name.trim(),
-        categoryId: editForm.categoryId,
-        sku: editForm.sku.trim() || undefined,
-        barcode: editForm.barcode?.trim() || undefined,
-        unit: editForm.unit,
-        costPrice: costNum,
-        sellingPrice: sellNum,
-        reorderLevel: reorderNum,
-      };
-
-      const res = await updateItem(editTarget._id, payload);
-      if (res.data?.success) {
-        toast.success(`"${editForm.name}" updated successfully`);
-        setEditModalOpen(false);
-        setEditTarget(null);
-        fetchItemsData();
-      } else {
-        toast.error(res.data?.message || 'Failed to update item');
-      }
-    } catch (err) {
-      console.error('updateItem error:', err);
-      toast.error(err.response?.data?.message || 'Failed to update item');
-    } finally {
-      setUpdatingItem(false);
-    }
+    setProductDialog({ open: true, item });
   };
 
   // ── 8. Deactivate Item Handlers ───────────────────────────────────────────
@@ -652,16 +445,12 @@ export default function ItemsCatalog() {
               )}
 
               {canCreate && (
-                <button
-                  type="button"
-                  onClick={openCreateModal}
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-md text-xs font-semibold bg-brand-900 dark:bg-brand-800 text-brand-accent border border-brand-700 hover:bg-brand-950 transition-all shadow-sm"
-                >
-                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.2}>
+                <Button onClick={openCreateModal}>
+                  <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.2} aria-hidden="true">
                     <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
                   </svg>
-                  <span>+ Add Item</span>
-                </button>
+                  {t('productForm.add')}
+                </Button>
               )}
             </div>
           )}
@@ -892,13 +681,9 @@ export default function ItemsCatalog() {
                 : 'Your catalog is currently empty.'}
             </p>
             {canCreate && (
-              <button
-                type="button"
-                onClick={openCreateModal}
-                className="mt-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-md text-xs font-semibold bg-brand-900 dark:bg-brand-800 text-brand-accent hover:bg-brand-950 transition-colors"
-              >
-                + Add Item Now
-              </button>
+              <Button onClick={openCreateModal} className="mt-4">
+                {t('productForm.add')}
+              </Button>
             )}
           </div>
         ) : viewMode === 'grid' ? (
@@ -1039,390 +824,15 @@ export default function ItemsCatalog() {
           />
         )}
 
-        {/* ── Add Item Modal (Admin Only) ─────────────────────────────── */}
-        <Modal
-          isOpen={addModalOpen}
-          onClose={() => !savingItem && setAddModalOpen(false)}
-          title="Add New Catalog Item"
-        >
-          <form onSubmit={handleCreateSubmit} className="space-y-4">
-            {/* Item Name */}
-            <Input
-              label="Item Name"
-              required
-              maxLength={150}
-              value={itemForm.name}
-              onChange={(e) => {
-                const val = e.target.value;
-                setItemForm((p) => {
-                  const next = { ...p, name: val };
-                  if (!isSkuManual) {
-                    next.sku = computeLocalSku(val, p.categoryId, categories, items);
-                  }
-                  return next;
-                });
-              }}
-              placeholder="e.g. Organic Basmati Rice 5kg"
-            />
-
-            {/* Category Dropdown */}
-            <div>
-              <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">
-                Category <span className="text-rose-500">*</span>
-              </label>
-              <CustomSelect
-                required
-                value={itemForm.categoryId}
-                onChange={(e) => {
-                  const catId = e.target.value;
-                  setItemForm((p) => {
-                    const next = { ...p, categoryId: catId };
-                    if (!isSkuManual) {
-                      next.sku = computeLocalSku(p.name, catId, categories, items);
-                    }
-                    return next;
-                  });
-                }}
-                className="w-full text-xs py-2 bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 rounded-md"
-              >
-                <option value="">Select Category</option>
-                {categories
-                  .filter((c) => c.isActive)
-                  .map((c) => (
-                    <option key={c._id} value={c._id} className="capitalize">
-                      {formatCategoryName(c.name)}
-                    </option>
-                  ))}
-              </CustomSelect>
-            </div>
-
-            {/* SKU, Barcode & Unit */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div>
-                <div className="flex items-center justify-between mb-1">
-                  <label className="text-xs font-semibold text-neutral-700 dark:text-neutral-300">
-                    SKU Code
-                  </label>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const generated = computeLocalSku(itemForm.name, itemForm.categoryId, categories, items);
-                      setItemForm((p) => ({ ...p, sku: generated }));
-                      setIsSkuManual(false);
-                      toast.success(`SKU set to ${generated}`);
-                    }}
-                    className="text-[10px] text-brand-700 dark:text-brand-accent hover:underline font-semibold"
-                  >
-                    Auto-Generate
-                  </button>
-                </div>
-                <Input
-                  maxLength={50}
-                  value={itemForm.sku}
-                  onChange={(e) => {
-                    const val = e.target.value.toUpperCase();
-                    setIsSkuManual(Boolean(val.trim()));
-                    setItemForm((p) => ({ ...p, sku: val }));
-                  }}
-                  placeholder="e.g. DM-01"
-                  className="font-mono uppercase"
-                  helperText={
-                    isSkuManual
-                      ? 'Custom SKU'
-                      : itemForm.sku
-                        ? 'Auto-generated code'
-                        : 'Auto as you type'
-                  }
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">
-                  Barcode / UPC
-                </label>
-                <Input
-                  maxLength={100}
-                  value={itemForm.barcode}
-                  onChange={(e) => setItemForm((p) => ({ ...p, barcode: e.target.value }))}
-                  placeholder="Scan or type…"
-                  className="font-mono"
-                  helperText="Optional barcode"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">
-                  Unit of Measure <span className="text-rose-500">*</span>
-                </label>
-                <CustomSelect
-                  required
-                  value={itemForm.unit}
-                  onChange={(e) => setItemForm((p) => ({ ...p, unit: e.target.value }))}
-                  className="w-full text-xs py-2 bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 rounded-md"
-                >
-                  {UNITS.map((u) => (
-                    <option key={u} value={u}>
-                      {u}
-                    </option>
-                  ))}
-                </CustomSelect>
-              </div>
-            </div>
-
-            {/* Cost & Selling Price */}
-            <div className="grid grid-cols-2 gap-3">
-              <Input
-                label={`Cost Price (${currencySymbol})`}
-                type="number"
-                min="0"
-                step="0.01"
-                required
-                value={itemForm.costPrice}
-                onChange={(e) => setItemForm((p) => ({ ...p, costPrice: e.target.value }))}
-                placeholder="0.00"
-                className="font-mono"
-              />
-
-              <Input
-                label={`Selling Price (${currencySymbol})`}
-                type="number"
-                min="0"
-                step="0.01"
-                required
-                value={itemForm.sellingPrice}
-                onChange={(e) => setItemForm((p) => ({ ...p, sellingPrice: e.target.value }))}
-                placeholder="0.00"
-                className="font-mono"
-              />
-            </div>
-
-            {/* Live Margin Calculation Preview */}
-            {(itemForm.costPrice || itemForm.sellingPrice) && (
-              <div className="p-2.5 rounded-md bg-neutral-50 dark:bg-neutral-800/80 border border-neutral-200 dark:border-neutral-700 flex items-center justify-between text-xs font-mono">
-                <span className="text-neutral-500 dark:text-neutral-400 font-sans text-[11px]">
-                  Projected Margin %
-                </span>
-                {(() => {
-                  const m = calcMargin(itemForm.costPrice, itemForm.sellingPrice);
-                  return (
-                    <span
-                      className={`font-bold ${
-                        m.raw > 0
-                          ? 'text-emerald-600 dark:text-emerald-400'
-                          : m.raw < 0
-                          ? 'text-rose-600 dark:text-rose-400'
-                          : 'text-neutral-500'
-                      }`}
-                    >
-                      {m.value}
-                    </span>
-                  );
-                })()}
-              </div>
-            )}
-
-            {/* Reorder Level */}
-            <Input
-              label="Reorder Alert Level"
-              type="number"
-              min="0"
-              step="1"
-              value={itemForm.reorderLevel}
-              onChange={(e) => setItemForm((p) => ({ ...p, reorderLevel: e.target.value }))}
-              placeholder="10"
-              hint="When branch inventory falls to or below this quantity, low stock alerts will be triggered."
-              className="font-mono"
-            />
-
-            {/* Modal Actions */}
-            <div className="flex items-center justify-end gap-3 pt-3 border-t border-neutral-100 dark:border-neutral-800">
-              <button
-                type="button"
-                onClick={() => setAddModalOpen(false)}
-                disabled={savingItem}
-                className="px-4 py-2 rounded-md text-xs font-medium text-neutral-600 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={savingItem || !itemForm.name.trim() || !itemForm.categoryId}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md text-xs font-semibold bg-brand-900 dark:bg-brand-800 text-brand-accent border border-brand-700 hover:bg-brand-950 transition-colors shadow-sm disabled:opacity-50"
-              >
-                {savingItem && <Spinner size="sm" />}
-                <span>Add Item</span>
-              </button>
-            </div>
-          </form>
-        </Modal>
-
-        {/* ── Edit Item Modal (Admin Only) ──────────────────────────────── */}
-        <Modal
-          isOpen={editModalOpen}
-          onClose={() => !updatingItem && setEditModalOpen(false)}
-          title="Edit Catalog Item"
-        >
-          <form onSubmit={handleEditSubmit} className="space-y-4">
-            {/* Name */}
-            <Input
-              label="Item Name"
-              required
-              maxLength={150}
-              value={editForm.name}
-              onChange={(e) => setEditForm((p) => ({ ...p, name: e.target.value }))}
-            />
-
-            {/* Category Dropdown */}
-            <div>
-              <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">
-                Category <span className="text-rose-500">*</span>
-              </label>
-              <CustomSelect
-                required
-                value={editForm.categoryId}
-                onChange={(e) => setEditForm((p) => ({ ...p, categoryId: e.target.value }))}
-                className="w-full text-xs py-2 bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 rounded-md"
-              >
-                <option value="">Select Category</option>
-                {categories
-                  .filter((c) => c.isActive)
-                  .map((c) => (
-                    <option key={c._id} value={c._id} className="capitalize">
-                      {formatCategoryName(c.name)}
-                    </option>
-                  ))}
-              </CustomSelect>
-            </div>
-
-            {/* SKU, Barcode & Unit */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div>
-                <div className="flex items-center justify-between mb-1">
-                  <label className="text-xs font-semibold text-neutral-700 dark:text-neutral-300">
-                    SKU Code
-                  </label>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const otherItems = items.filter((it) => it._id !== editTarget?._id);
-                      const generated = computeLocalSku(editForm.name, editForm.categoryId, categories, otherItems);
-                      setEditForm((p) => ({ ...p, sku: generated }));
-                      toast.success(`Regenerated SKU: ${generated}`);
-                    }}
-                    className="text-[10px] text-brand-700 dark:text-brand-accent hover:underline font-semibold"
-                  >
-                    Regenerate
-                  </button>
-                </div>
-                <Input
-                  maxLength={50}
-                  value={editForm.sku}
-                  onChange={(e) => setEditForm((p) => ({ ...p, sku: e.target.value.toUpperCase() }))}
-                  placeholder="e.g. DM-01"
-                  className="font-mono uppercase"
-                  helperText="Unique SKU identifier"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">
-                  Unit of Measure <span className="text-rose-500">*</span>
-                </label>
-                <CustomSelect
-                  required
-                  value={editForm.unit}
-                  onChange={(e) => setEditForm((p) => ({ ...p, unit: e.target.value }))}
-                  className="w-full text-xs py-2 bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 rounded-md"
-                >
-                  {UNITS.map((u) => (
-                    <option key={u} value={u}>
-                      {u}
-                    </option>
-                  ))}
-                </CustomSelect>
-              </div>
-            </div>
-
-            {/* Cost & Selling Price */}
-            <div className="grid grid-cols-2 gap-3">
-              <Input
-                label={`Cost Price (${currencySymbol})`}
-                type="number"
-                min="0"
-                step="0.01"
-                required
-                value={editForm.costPrice}
-                onChange={(e) => setEditForm((p) => ({ ...p, costPrice: e.target.value }))}
-                className="font-mono"
-              />
-
-              <Input
-                label={`Selling Price (${currencySymbol})`}
-                type="number"
-                min="0"
-                step="0.01"
-                required
-                value={editForm.sellingPrice}
-                onChange={(e) => setEditForm((p) => ({ ...p, sellingPrice: e.target.value }))}
-                className="font-mono"
-              />
-            </div>
-
-            {/* Live Margin Calculation Preview */}
-            <div className="p-2.5 rounded-md bg-neutral-50 dark:bg-neutral-800/80 border border-neutral-200 dark:border-neutral-700 flex items-center justify-between text-xs font-mono">
-              <span className="text-neutral-500 dark:text-neutral-400 font-sans text-[11px]">
-                Updated Margin %
-              </span>
-              {(() => {
-                const m = calcMargin(editForm.costPrice, editForm.sellingPrice);
-                return (
-                  <span
-                    className={`font-bold ${
-                      m.raw > 0
-                        ? 'text-emerald-600 dark:text-emerald-400'
-                        : m.raw < 0
-                        ? 'text-rose-600 dark:text-rose-400'
-                        : 'text-neutral-500'
-                    }`}
-                  >
-                    {m.value}
-                  </span>
-                );
-              })()}
-            </div>
-
-            {/* Reorder Level */}
-            <Input
-              label="Reorder Alert Level (Units)"
-              type="number"
-              min="0"
-              step="1"
-              value={editForm.reorderLevel}
-              onChange={(e) => setEditForm((p) => ({ ...p, reorderLevel: e.target.value }))}
-              className="font-mono"
-            />
-
-            {/* Modal Actions */}
-            <div className="flex items-center justify-end gap-3 pt-3 border-t border-neutral-100 dark:border-neutral-800">
-              <button
-                type="button"
-                onClick={() => setEditModalOpen(false)}
-                disabled={updatingItem}
-                className="px-4 py-2 rounded-md text-xs font-medium text-neutral-600 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={updatingItem || !editForm.name.trim()}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md text-xs font-semibold bg-brand-900 dark:bg-brand-800 text-brand-accent border border-brand-700 hover:bg-brand-950 transition-colors shadow-sm disabled:opacity-50"
-              >
-                {updatingItem && <Spinner size="sm" />}
-                <span>Save Changes</span>
-              </button>
-            </div>
-          </form>
-        </Modal>
+        {/* ── Add / Edit Product ─────────────────────────────────────── */}
+        <ProductFormDialog
+          open={productDialog.open}
+          onOpenChange={(open) => setProductDialog((d) => ({ ...d, open }))}
+          item={productDialog.item}
+          categories={categories}
+          defaultCategoryId={selectedCategory}
+          onSaved={() => fetchItemsData()}
+        />
 
         {/* ── Add Category Modal (Admin Only) ─────────────────────────── */}
         <Modal

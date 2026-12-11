@@ -1,0 +1,421 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+import toast from 'react-hot-toast';
+import {
+  BranchDot,
+  Button,
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  Field,
+  Input,
+  MoneyInput,
+  Select,
+  branchColorClass,
+  cn,
+  controlClasses,
+} from '../../../design-system';
+import { useCurrency } from '../../../utils/currency';
+import { getCategories } from '../../../services/categoryService';
+import { createItem, generateSku, updateItem } from '../../../services/itemService';
+import { errorMessage, newIdempotencyKey, unwrap, useStockAccess } from '../stockShared';
+import {
+  UNITS,
+  buildPayload,
+  initialForm,
+  newStockRow,
+  sanitizeQuantity,
+  sellsBelowCost,
+  stockValue,
+  validateProduct,
+} from './productFormUtils';
+
+const linkClass = 'font-medium text-primary underline-offset-2 hover:underline';
+
+/** Quantity box that accepts decimals (kg, litres). */
+function QuantityInput({ label, error, value, onChange, ...props }) {
+  return (
+    <Field label={label} error={error}>
+      {(fieldProps) => (
+        <input
+          type="text"
+          inputMode="decimal"
+          autoComplete="off"
+          dir="ltr"
+          className={cn(controlClasses, 'money text-end')}
+          value={value}
+          onChange={(e) => onChange(sanitizeQuantity(e.target.value))}
+          {...fieldProps}
+          {...props}
+        />
+      )}
+    </Field>
+  );
+}
+
+/** "Stock you have now": branch + quantity rows (add mode only). */
+function StockSection({ rows, setRows, errors, tried, costPrice, unit }) {
+  const { t } = useTranslation();
+  const { fmtCurr } = useCurrency();
+  const { isOwner, branches, activeBranches, ownBranch, branchId: topBarBranch } = useStockAccess();
+  // Owners with several branches (or "All branches" in the top bar) choose per row.
+  const pickBranch = isOwner && (activeBranches.length > 1 || topBarBranch === 'all');
+  const fixedBranch = isOwner
+    ? activeBranches.find((b) => String(b._id) === rows[0]?.branchId)
+    : ownBranch && { _id: ownBranch.id, name: ownBranch.name };
+  const value = stockValue(rows, costPrice);
+  const unitLabel = t(`setup.units.${unit}`);
+
+  const update = (key, patch) => setRows(rows.map((r) => (r.key === key ? { ...r, ...patch } : r)));
+  const chosen = (exceptKey) => new Set(rows.filter((r) => r.key !== exceptKey && r.branchId).map((r) => r.branchId));
+  const canAddRow = pickBranch && rows.length < activeBranches.length;
+
+  return (
+    <section aria-labelledby="product-stock-title" className="flex flex-col gap-3 rounded-lg border border-border p-4">
+      <div>
+        <h3 id="product-stock-title" className="text-body font-semibold text-fg">
+          {t('productForm.stock.title')}
+        </h3>
+        <p className="mt-0.5 text-caption text-muted">{t('productForm.stock.help')}</p>
+      </div>
+
+      {rows.map((row, index) => {
+        const taken = chosen(row.key);
+        const rowError = tried && errors.rows?.[row.key];
+        return (
+          <div key={row.key} className="flex flex-col gap-1.5">
+            <div className="grid grid-cols-[minmax(0,1fr)_8rem_auto] items-end gap-2">
+              {pickBranch ? (
+                <Select
+                  label={t('productForm.stock.branch')}
+                  value={row.branchId}
+                  onValueChange={(v) => update(row.key, { branchId: v })}
+                  placeholder={t('productForm.stock.chooseBranch')}
+                  aria-label={t('productForm.stock.branchRow', { n: index + 1 })}
+                  options={activeBranches.map((b) => ({
+                    value: String(b._id),
+                    label: b.name,
+                    disabled: taken.has(String(b._id)),
+                    icon: <BranchDot colorClass={branchColorClass(b, branches)} />,
+                  }))}
+                />
+              ) : (
+                <div className="flex flex-col gap-1.5">
+                  <span className="text-body-sm font-medium text-fg">{t('productForm.stock.branch')}</span>
+                  <p className="flex h-11 items-center gap-2 text-body-sm text-fg" data-testid="fixed-branch">
+                    <BranchDot colorClass={branchColorClass(fixedBranch?._id, branches)} />
+                    {fixedBranch?.name || t('shell.yourBranch')}
+                  </p>
+                </div>
+              )}
+              <QuantityInput
+                label={t('productForm.stock.quantity', { unit: unitLabel })}
+                aria-label={t('productForm.stock.quantityRow', { n: index + 1 })}
+                value={row.quantity}
+                onChange={(v) => update(row.key, { quantity: v })}
+              />
+              {rows.length > 1 ? (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setRows(rows.filter((r) => r.key !== row.key))}
+                  aria-label={t('productForm.stock.removeRow', { n: index + 1 })}
+                >
+                  <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                </Button>
+              ) : (
+                <span className="w-11" aria-hidden="true" />
+              )}
+            </div>
+            {rowError && (
+              <p className="text-caption font-medium text-danger" role="alert">
+                {t(`productForm.errors.${rowError}`)}
+              </p>
+            )}
+          </div>
+        );
+      })}
+
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        {canAddRow ? (
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => {
+              const used = chosen(null);
+              const next = activeBranches.find((b) => !used.has(String(b._id)));
+              setRows([...rows, newStockRow(next ? String(next._id) : '')]);
+            }}
+          >
+            {t('productForm.stock.addRow')}
+          </Button>
+        ) : (
+          <span />
+        )}
+        {value > 0 && (
+          <p className="text-caption text-muted" data-testid="stock-value">
+            {t('productForm.stock.value', { amount: fmtCurr(value) })}
+          </p>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function ProductForm({ item, categories: categoriesProp, defaultCategoryId, onClose, onSaved }) {
+  const { t } = useTranslation();
+  const qc = useQueryClient();
+  const { can, isOwner, branchId: topBarBranch, activeBranches, ownBranch } = useStockAccess();
+  const isEdit = Boolean(item);
+  const withStock = !isEdit && can('stock', 'addPurchase');
+
+  const categoriesQuery = useQuery({
+    queryKey: ['categories', 'active'],
+    queryFn: () => getCategories().then(unwrap),
+    enabled: !categoriesProp,
+  });
+  const categories = useMemo(
+    () => (categoriesProp ?? categoriesQuery.data ?? []).filter((c) => c.isActive !== false),
+    [categoriesProp, categoriesQuery.data]
+  );
+
+  const [form, setForm] = useState(() => {
+    let branch = '';
+    if (!isOwner) branch = ownBranch?.id ?? '';
+    else if (topBarBranch && topBarBranch !== 'all') branch = topBarBranch;
+    else if (activeBranches.length === 1) branch = String(activeBranches[0]._id);
+    const firstCategory = defaultCategoryId && defaultCategoryId !== 'all' ? defaultCategoryId : '';
+    return initialForm({ item, categoryId: firstCategory, branchId: branch });
+  });
+  const [tried, setTried] = useState(false);
+  const [skuEdited, setSkuEdited] = useState(isEdit);
+  // One key per dialog: a double click or a retry cannot create the product twice.
+  const [idempotencyKey] = useState(newIdempotencyKey);
+  const set = (k) => (v) => setForm((f) => ({ ...f, [k]: v }));
+
+  // Pick the only category when there is just one.
+  const categoryId = form.categoryId || (categories.length === 1 ? String(categories[0]._id) : '');
+  const current = { ...form, categoryId };
+
+  // Suggest a SKU from the name (add mode, until the owner types their own).
+  const skuRequest = useRef(0);
+  useEffect(() => {
+    if (skuEdited || !form.name.trim()) return undefined;
+    const ticket = ++skuRequest.current;
+    const timer = setTimeout(() => {
+      generateSku({ name: form.name.trim(), ...(categoryId ? { categoryId } : {}) })
+        .then((res) => {
+          const sku = unwrap(res)?.sku;
+          if (sku && ticket === skuRequest.current) setForm((f) => ({ ...f, sku }));
+        })
+        .catch(() => {});
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [form.name, categoryId, skuEdited]);
+
+  const errors = validateProduct(current, { withStock });
+  const hasErrors = Object.keys(errors).length > 0;
+  const err = (k) => (tried && errors[k] ? t(`productForm.errors.${errors[k]}`) : undefined);
+
+  const save = useMutation({
+    mutationFn: (body) =>
+      (isEdit ? updateItem(item._id, body) : createItem(body, { idempotencyKey })).then(unwrap),
+    onSuccess: (saved) => {
+      const name = saved?.name ?? current.name.trim();
+      const stocked = saved?.openingStock?.length ?? 0;
+      toast.success(
+        isEdit
+          ? t('productForm.toast.updated', { name })
+          : stocked
+            ? t('productForm.toast.addedWithStock', { name, count: stocked })
+            : t('productForm.toast.added', { name })
+      );
+      for (const key of ['items', 'stock', 'setup', 'home']) qc.invalidateQueries({ queryKey: [key] });
+      onSaved?.(saved);
+      onClose();
+    },
+    onError: (e) => toast.error(errorMessage(e, t('productForm.toast.failed'))),
+  });
+
+  const submit = (e) => {
+    e.preventDefault();
+    setTried(true);
+    if (hasErrors || save.isPending) return;
+    save.mutate(buildPayload(current, { isEdit, skuEdited, withStock }));
+  };
+
+  return (
+    <form noValidate onSubmit={submit} className="flex flex-col gap-4">
+      <Input
+        label={t('productForm.name')}
+        required
+        autoFocus
+        maxLength={150}
+        value={form.name}
+        onChange={(e) => set('name')(e.target.value)}
+        error={err('name')}
+      />
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="flex flex-col gap-1.5">
+          <Select
+            label={t('productForm.category')}
+            required
+            value={categoryId}
+            onValueChange={set('categoryId')}
+            placeholder={t('productForm.chooseCategory')}
+            disabled={!categories.length}
+            options={categories.map((c) => ({ value: String(c._id), label: c.name }))}
+            error={err('categoryId')}
+          />
+          {!categories.length && !categoriesQuery.isLoading && (
+            <p className="text-caption text-muted">
+              {t('productForm.noCategories')}{' '}
+              <Link to="/categories" className={linkClass}>
+                {t('productForm.addCategory')}
+              </Link>
+            </p>
+          )}
+        </div>
+        <Select
+          label={t('productForm.unit')}
+          required
+          value={form.unit}
+          onValueChange={set('unit')}
+          options={UNITS.map((u) => ({ value: u, label: t(`setup.units.${u}`) }))}
+          error={err('unit')}
+        />
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Input
+          label={t('productForm.sku')}
+          hint={isEdit ? undefined : t('productForm.skuHint')}
+          maxLength={50}
+          dir="ltr"
+          inputClassName="uppercase"
+          value={form.sku}
+          onChange={(e) => {
+            setSkuEdited(true);
+            set('sku')(e.target.value);
+          }}
+        />
+        <Input
+          label={t('productForm.barcode')}
+          hint={t('productForm.barcodeHint')}
+          maxLength={100}
+          dir="ltr"
+          value={form.barcode}
+          onChange={(e) => set('barcode')(e.target.value)}
+        />
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <MoneyInput
+          label={t('productForm.cost')}
+          hint={t('productForm.costHint')}
+          required
+          value={form.costPrice}
+          onChange={set('costPrice')}
+          error={err('costPrice')}
+        />
+        <MoneyInput
+          label={t('productForm.price')}
+          hint={t('productForm.priceHint')}
+          required
+          value={form.sellingPrice}
+          onChange={set('sellingPrice')}
+          error={err('sellingPrice')}
+        />
+      </div>
+      {sellsBelowCost(current) && (
+        <p className="rounded-md bg-warning/10 p-3 text-body-sm text-warning" role="status">
+          {t('productForm.belowCost')}
+        </p>
+      )}
+
+      <Field label={t('productForm.reorder')} hint={t('productForm.reorderHint')} error={err('reorderLevel')}>
+        {(fieldProps) => (
+          <input
+            type="text"
+            inputMode="decimal"
+            autoComplete="off"
+            dir="ltr"
+            className={cn(controlClasses, 'money text-end sm:w-40')}
+            value={form.reorderLevel}
+            onChange={(e) => set('reorderLevel')(sanitizeQuantity(e.target.value))}
+            {...fieldProps}
+          />
+        )}
+      </Field>
+
+      {withStock && (
+        <StockSection
+          rows={form.stockRows}
+          setRows={set('stockRows')}
+          errors={errors}
+          tried={tried}
+          costPrice={form.costPrice}
+          unit={form.unit}
+        />
+      )}
+
+      {isEdit && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md bg-fg/5 p-3 text-body-sm text-muted" data-testid="edit-stock-hint">
+          <span>{t('productForm.editStockHint')}</span>
+          {can('stock', 'addPurchase') && (
+            <Link to="/stock/in" className={linkClass}>
+              {t('nav.items.stockIn')}
+            </Link>
+          )}
+          {can('adjustments', 'view') && (
+            <Link to="/stock/adjustments" className={linkClass}>
+              {t('nav.items.adjustments')}
+            </Link>
+          )}
+        </div>
+      )}
+
+      <DialogFooter>
+        <Button variant="secondary" onClick={onClose} disabled={save.isPending}>
+          {t('productForm.cancel')}
+        </Button>
+        <Button type="submit" loading={save.isPending}>
+          {isEdit ? t('productForm.saveChanges') : t('productForm.add')}
+        </Button>
+      </DialogFooter>
+    </form>
+  );
+}
+
+/**
+ * Add a product (item = null) — with the stock the shop already has — or edit
+ * one. Saves with one request; on success refreshes the product and stock lists.
+ */
+export default function ProductFormDialog({ open, onOpenChange, item = null, categories, defaultCategoryId, onSaved }) {
+  const { t } = useTranslation();
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent
+        title={item ? t('productForm.editTitle') : t('productForm.addTitle')}
+        description={item ? undefined : t('productForm.addHelp')}
+        className="max-w-2xl"
+      >
+        {open && (
+          <ProductForm
+            key={item?._id ?? 'new'}
+            item={item}
+            categories={categories}
+            defaultCategoryId={defaultCategoryId}
+            onClose={() => onOpenChange(false)}
+            onSaved={onSaved}
+          />
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}

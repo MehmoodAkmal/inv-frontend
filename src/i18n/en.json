@@ -2212,5 +2212,61 @@
       "owner": "Owner",
       "noOwner": "No owner account found."
     }
+  },
+  "productForm": {
+    "addTitle": "Add a product",
+    "addHelp": "Fill in the details. If you already have this product in the shop, enter how much below.",
+    "editTitle": "Edit product",
+    "name": "Product name",
+    "category": "Category",
+    "chooseCategory": "Choose a category",
+    "noCategories": "You have no categories yet.",
+    "addCategory": "Add a category first",
+    "unit": "Sold by",
+    "sku": "Product code (SKU)",
+    "skuHint": "Made for you. You can change it.",
+    "barcode": "Barcode",
+    "barcodeHint": "Optional. Scan or type it.",
+    "cost": "Cost price",
+    "costHint": "What you pay for one.",
+    "price": "Selling price",
+    "priceHint": "What the customer pays for one.",
+    "belowCost": "The selling price is lower than the cost price, so you lose money on each sale. You can still save.",
+    "reorder": "Low-stock alert level",
+    "reorderHint": "We warn you when stock falls to this number. Leave empty for no alert.",
+    "editStockHint": "Quantities are not changed here. Use Stock in or Stock corrections.",
+    "cancel": "Cancel",
+    "add": "Add product",
+    "saveChanges": "Save changes",
+    "stock": {
+      "title": "Stock you have now",
+      "help": "Optional. How much of this product is in the shop today. Leave empty if none.",
+      "branch": "Branch",
+      "chooseBranch": "Choose a branch",
+      "branchRow": "Branch for row {{n}}",
+      "quantity": "Quantity ({{unit}})",
+      "quantityRow": "Quantity for row {{n}}",
+      "removeRow": "Remove row {{n}}",
+      "addRow": "Add another branch",
+      "value": "Worth {{amount}} at cost price"
+    },
+    "errors": {
+      "name": "Write the product name (at least 2 letters).",
+      "category": "Choose a category.",
+      "unit": "Choose how it is sold.",
+      "costRequired": "Write the cost price.",
+      "priceRequired": "Write the selling price.",
+      "amount": "Write a number, 0 or more.",
+      "quantity": "Write a quantity above 0, or leave it empty.",
+      "branch": "Choose the branch for this stock.",
+      "duplicate": "This branch is already listed. Each branch only once."
+    },
+    "toast": {
+      "added": "{{name}} added",
+      "addedWithStock_one": "{{name}} added with its stock",
+      "addedWithStock_other": "{{name}} added with stock in {{count}} branches",
+      "updated": "{{name}} saved",
+      "failed": "Could not save the product. Please try again."
+    }
   }
 }

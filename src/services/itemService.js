@@ -8,9 +8,14 @@ export const getItems = (params = {}) => api.get('/items', { params });
 
 /**
  * POST /api/v1/items
- * @param {{ categoryId, name, sku?, unit, costPrice, sellingPrice, reorderLevel? }} data
+ * @param {{ categoryId, name, sku?, unit, costPrice, sellingPrice, reorderLevel?,
+ *          openingStock?: { branchId, quantity }[] }} data
+ * @param {{ idempotencyKey?: string }} [options] same key = same product, never twice
  */
-export const createItem = (data) => api.post('/items', data);
+export const createItem = (data, { idempotencyKey } = {}) =>
+  api.post('/items', data, {
+    headers: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
+  });
 
 /**
  * PUT /api/v1/items/:id

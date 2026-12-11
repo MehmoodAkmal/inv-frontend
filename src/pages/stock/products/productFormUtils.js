@@ -1,0 +1,131 @@
+/**
+ * Add / edit product form: plain helpers (no React), so they are easy to test.
+ *
+ * form: { name, categoryId, sku, barcode, unit, costPrice, sellingPrice,
+ *         reorderLevel, stockRows: [{ key, branchId, quantity }] }
+ * Numbers are kept as the strings typed; '' = not filled in.
+ */
+
+export const UNITS = ['piece', 'kg', 'bag', 'litre', 'box'];
+
+let rowCounter = 0;
+/** One "stock you have now" row. */
+export function newStockRow(branchId = '') {
+  rowCounter += 1;
+  return { key: `row-${rowCounter}`, branchId, quantity: '' };
+}
+
+const str = (v) => (v === undefined || v === null ? '' : String(v));
+
+/** Starting values: an existing product (edit) or a blank one (add). */
+export function initialForm({ item = null, categoryId = '', branchId = '' } = {}) {
+  if (item) {
+    return {
+      name: item.name ?? '',
+      categoryId: str(item.categoryId?._id ?? item.categoryId),
+      sku: item.sku ?? '',
+      barcode: item.barcode ?? '',
+      unit: item.unit || 'piece',
+      costPrice: str(item.costPrice),
+      sellingPrice: str(item.sellingPrice),
+      reorderLevel: str(item.reorderLevel),
+      stockRows: [],
+    };
+  }
+  return {
+    name: '',
+    categoryId,
+    sku: '',
+    barcode: '',
+    unit: 'piece',
+    costPrice: '',
+    sellingPrice: '',
+    reorderLevel: '',
+    stockRows: [newStockRow(branchId)],
+  };
+}
+
+/** Digits and one decimal point, e.g. for quantities in kg or litres (max 3 decimals). */
+export function sanitizeQuantity(raw) {
+  const cleaned = String(raw ?? '').replace(/[^\d.]/g, '');
+  const [whole, ...rest] = cleaned.split('.');
+  if (!rest.length) return whole;
+  return `${whole}.${rest.join('').slice(0, 3)}`;
+}
+
+/** A number >= 0 from a typed string, or null when empty / not a number. */
+export function toAmount(raw) {
+  if (raw === '' || raw === null || raw === undefined) return null;
+  const n = Number(raw);
+  return Number.isFinite(n) && n >= 0 ? n : null;
+}
+
+/** True when both prices are filled in and the product would sell at a loss. */
+export function sellsBelowCost(form) {
+  const cost = toAmount(form.costPrice);
+  const price = toAmount(form.sellingPrice);
+  return cost !== null && price !== null && price < cost;
+}
+
+/** Rows that carry stock: quantity above zero. */
+export const filledRows = (rows) => (rows ?? []).filter((r) => r.quantity !== '' && Number(r.quantity) > 0);
+
+/** qty × cost of the stock entered (0 when the cost is not filled in yet). */
+export function stockValue(rows, costPrice) {
+  const cost = toAmount(costPrice) ?? 0;
+  return filledRows(rows).reduce((sum, r) => sum + Number(r.quantity) * cost, 0);
+}
+
+/**
+ * Error keys (i18n, under productForm.errors) by field. Stock row errors are
+ * under `rows[key]`. Empty object = OK to save.
+ */
+export function validateProduct(form, { withStock = false } = {}) {
+  const errors = {};
+  if (form.name.trim().length < 2) errors.name = 'name';
+  if (!form.categoryId) errors.categoryId = 'category';
+  if (!form.unit) errors.unit = 'unit';
+  if (form.costPrice === '') errors.costPrice = 'costRequired';
+  else if (toAmount(form.costPrice) === null) errors.costPrice = 'amount';
+  if (form.sellingPrice === '') errors.sellingPrice = 'priceRequired';
+  else if (toAmount(form.sellingPrice) === null) errors.sellingPrice = 'amount';
+  if (form.reorderLevel !== '' && toAmount(form.reorderLevel) === null) errors.reorderLevel = 'amount';
+
+  if (withStock) {
+    const rows = {};
+    const seen = new Set();
+    for (const row of form.stockRows ?? []) {
+      const hasQty = row.quantity !== '';
+      if (hasQty && !(Number(row.quantity) > 0)) rows[row.key] = 'quantity';
+      else if (hasQty && !row.branchId) rows[row.key] = 'branch';
+      else if (row.branchId && seen.has(row.branchId)) rows[row.key] = 'duplicate';
+      if (row.branchId && hasQty) seen.add(row.branchId);
+    }
+    if (Object.keys(rows).length) errors.rows = rows;
+  }
+  return errors;
+}
+
+/** Body for POST /items (add) or PUT /items/:id (edit). */
+export function buildPayload(form, { isEdit = false, skuEdited = false, withStock = false } = {}) {
+  const body = {
+    name: form.name.trim(),
+    categoryId: form.categoryId,
+    unit: form.unit,
+    costPrice: Number(form.costPrice),
+    sellingPrice: Number(form.sellingPrice),
+    reorderLevel: toAmount(form.reorderLevel) ?? 0,
+  };
+  const sku = form.sku.trim();
+  // Add: a suggested SKU the owner did not touch is left to the server, which
+  // makes the same code (and never one that was taken a moment ago).
+  if (sku && (isEdit || skuEdited)) body.sku = sku;
+  const barcode = form.barcode.trim();
+  if (barcode) body.barcode = barcode;
+
+  if (!isEdit && withStock) {
+    const rows = filledRows(form.stockRows).filter((r) => r.branchId);
+    if (rows.length) body.openingStock = rows.map((r) => ({ branchId: r.branchId, quantity: Number(r.quantity) }));
+  }
+  return body;
+}
