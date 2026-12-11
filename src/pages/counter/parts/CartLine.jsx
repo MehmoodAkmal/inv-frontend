@@ -72,7 +72,7 @@ function LinePrice({ line, canEdit, onPrice }) {
  * line total and remove. `stockLeft` shows a warning when selling more than
  * the branch has (only possible offline).
  */
-export default function CartLine({ line, selected, canEditPrice, stockLeft, onSelect, onStep, onQty, onRemove, onPrice }) {
+export default function CartLine({ line, selected, canEditPrice, stockLeft, onSelect, onStep, onQty, onQtyDone, onRemove, onPrice }) {
   const { t } = useTranslation();
   const { fmtCurr } = useCurrency();
   const [draft, setDraft] = useState(null);
@@ -117,6 +117,13 @@ export default function CartLine({ line, selected, canEditPrice, stockLeft, onSe
               const v = e.target.value.replace(/[^\d]/g, '');
               setDraft(v);
               if (Number(v) >= 1) onQty(Number(v));
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                e.currentTarget.blur();
+                onQtyDone?.();
+              }
             }}
             onBlur={() => setDraft(null)}
           />

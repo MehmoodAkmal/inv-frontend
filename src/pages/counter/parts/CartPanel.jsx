@@ -78,7 +78,9 @@ export default function CartPanel({
                 stockLeft={online ? null : stockOf(line.itemId)}
                 onSelect={() => dispatch({ type: 'select', itemId: line.itemId })}
                 onStep={(delta) => act({ type: 'step', itemId: line.itemId, delta })}
-                onQty={(qty) => act({ type: 'setQty', itemId: line.itemId, qty })}
+                // Typing a quantity keeps focus in the box; Enter hands it back to search
+                onQty={(qty) => dispatch({ type: 'setQty', itemId: line.itemId, qty })}
+                onQtyDone={() => onLineAction?.()}
                 onRemove={() => act({ type: 'remove', itemId: line.itemId })}
                 onPrice={(price) => dispatch({ type: 'setPrice', itemId: line.itemId, price })}
               />

@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { setLanguage } from '../i18n';
 import { BranchSelectionContext } from '../navigation/branchSelection';
 import CartLine from '../pages/counter/parts/CartLine';
+import CartPanel from '../pages/counter/parts/CartPanel';
 import CashPayment from '../pages/counter/parts/CashPayment';
 import CreditPayment from '../pages/counter/parts/CreditPayment';
 import { canEditPrice } from '../pages/counter/cartMath';
@@ -102,6 +103,45 @@ describe('Counter cart line', () => {
     fireEvent.change(screen.getByRole('textbox', { name: 'Quantity of Urea 50kg' }), { target: { value: '12' } });
     expect(onQty).toHaveBeenCalledWith(12);
     expect(screen.getByText('Rs. 9,800.00')).toBeInTheDocument();
+  });
+});
+
+describe('Counter cart quantity typing', () => {
+  it('keeps focus in the quantity box while typing and hands it back on Enter', () => {
+    const dispatch = vi.fn();
+    const onLineAction = vi.fn();
+    render(
+      <CartPanel
+        cart={{ lines: [LINE], selectedId: 'i1', discount: { type: 'amount', value: 0 }, payment: { type: 'cash', given: '' } }}
+        dispatch={dispatch}
+        totals={{ count: 2, subtotal: 9800, discount: 0, total: 9800 }}
+        problem={null}
+        stockOf={() => null}
+        canEditPrice={false}
+        online
+        customers={[]}
+        canAddCustomer={false}
+        branchId="b1"
+        onCustomerAdded={() => {}}
+        onTakePayment={() => {}}
+        busy={false}
+        onLineAction={onLineAction}
+      />
+    );
+    const box = screen.getByRole('textbox', { name: 'Quantity of Urea 50kg' });
+    box.focus();
+    fireEvent.change(box, { target: { value: '1' } });
+    fireEvent.change(box, { target: { value: '10' } });
+    expect(dispatch).toHaveBeenLastCalledWith({ type: 'setQty', itemId: 'i1', qty: 10 });
+    expect(onLineAction).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(box);
+
+    fireEvent.keyDown(box, { key: 'Enter' });
+    expect(onLineAction).toHaveBeenCalledTimes(1);
+
+    // The steppers still hand focus back to search (for the scanner)
+    fireEvent.click(screen.getByRole('button', { name: 'One more Urea 50kg' }));
+    expect(onLineAction).toHaveBeenCalledTimes(2);
   });
 });
 
