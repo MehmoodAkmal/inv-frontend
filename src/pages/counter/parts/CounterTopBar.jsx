@@ -2,8 +2,10 @@ import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
+import { useAuth } from '../../../context/AuthContext';
 import { BranchDot, Button, Select, buttonVariants, cn } from '../../../design-system';
 import LanguageSwitch from '../../../navigation/LanguageSwitch';
+import NavIcon from '../../../navigation/navIcons';
 import ThemeSwitch from '../../../navigation/ThemeSwitch';
 import { useOnline } from '../offline/connectivity';
 import { useSaleSync } from '../offline/saleSyncContext';
@@ -37,11 +39,14 @@ function BranchControl() {
   );
 }
 
-/** Counter top bar: branch, connection, waiting sales, today's sales, language, theme, account. */
+/** Counter top bar: main menu, branch, connection, waiting sales, today's sales, language, theme, account. */
 export default function CounterTopBar() {
   const { t } = useTranslation();
+  const { user } = useAuth();
   const online = useOnline();
   const { pathname } = useLocation();
+  // Cashiers work only at the Counter; everyone else can go back to the app
+  const showMainMenu = user?.role !== 'cashier';
   const { waitingCount, attentionCount, syncing, sendNow } = useSaleSync();
   const [listOpen, setListOpen] = useState(false);
   const onSales = pathname.startsWith('/pos/sales');
@@ -55,6 +60,20 @@ export default function CounterTopBar() {
   return (
     <header className="flex h-16 shrink-0 items-center gap-2 border-b border-border bg-surface-raised px-2 sm:px-4">
       <div className="flex min-w-0 flex-1 items-center gap-2">
+        {showMainMenu && (
+          <>
+            <Link
+              to="/dashboard"
+              aria-label={t('counter.top.backToApp')}
+              className={cn(buttonVariants({ variant: 'ghost', size: 'md' }), 'h-12 shrink-0 gap-2 px-2 sm:px-3')}
+              data-testid="counter-main-menu"
+            >
+              <NavIcon name="home" className="h-5 w-5 text-muted" />
+              <span className="hidden lg:inline">{t('counter.top.mainMenu')}</span>
+            </Link>
+            <span className="h-8 w-px shrink-0 bg-border" aria-hidden="true" />
+          </>
+        )}
         <BranchControl />
         <ConnectionChip online={online} />
         <WaitingChip

@@ -1245,7 +1245,8 @@
     "top": {
       "newSale": "نئی سیل",
       "todaysSales": "آج کی سیلز",
-      "backToApp": "مین مینو پر واپس"
+      "backToApp": "مین مینو پر واپس",
+      "mainMenu": "مین مینو"
     },
     "signOut": {
       "title_one": "{{count}} سیل ابھی بھیجنا باقی ہے",

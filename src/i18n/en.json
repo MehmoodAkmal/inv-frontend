@@ -1245,7 +1245,8 @@
     "top": {
       "newSale": "New sale",
       "todaysSales": "Today's sales",
-      "backToApp": "Back to main menu"
+      "backToApp": "Back to main menu",
+      "mainMenu": "Main menu"
     },
     "signOut": {
       "title_one": "{{count}} sale is still waiting to send",

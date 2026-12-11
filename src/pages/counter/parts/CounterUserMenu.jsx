@@ -78,12 +78,6 @@ export default function CounterUserMenu() {
                   {t('nav.items.salesReview')}
                 </Menu.Item>
               )}
-              {user?.role !== 'cashier' && (
-                <Menu.Item className={itemClass} onSelect={() => navigate('/dashboard')}>
-                  <NavIcon name="home" className="h-4 w-4 text-muted" />
-                  {t('counter.top.backToApp')}
-                </Menu.Item>
-              )}
               <Menu.Item className={itemClass} onSelect={() => setLanguage(i18n.language === 'ur' ? 'en' : 'ur')}>
                 <span className="w-4 text-center text-caption font-bold text-muted" aria-hidden="true">
                   {i18n.language === 'ur' ? 'En' : 'اُ'}
