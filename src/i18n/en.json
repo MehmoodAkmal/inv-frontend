@@ -2455,7 +2455,8 @@
       "email": "An account with this email already exists. Use a different email.",
       "sku": "This SKU is already used by another product.",
       "barcode": "This barcode is already used by another product.",
-      "name": "This name is already used. Choose a different name."
+      "name": "This name is already used. Choose a different name.",
+      "month": "A payment for this employee and month was just saved. Reload the page to see it, then add more if needed."
     }
   },
   "categoryForm": {
@@ -2479,5 +2480,21 @@
     "overBalance": "This is more than the customer owes ({{balance}}).",
     "overpaidNow": "The customer now owes only {{balance}}. Enter that amount or less.",
     "noBranch": "Could not find the branch for this payment. Reload the page and try again."
+  },
+  "expenseForms": {
+    "loadFailed": "Could not load the expenses.",
+    "noBranch": "Your account has no branch. Ask the owner to set one, then try again."
+  },
+  "salaryForms": {
+    "loadPaymentsFailed": "Could not load the salary payments for this month.",
+    "loadEmployeesFailed": "Could not load the staff list."
+  },
+  "saleForm": {
+    "loadSalesFailed": "Could not load the sales.",
+    "loadDetailFailed": "Could not load this sale.",
+    "loadListsFailed": "Could not load the branches, products or customers.",
+    "customerForCredit": "Choose a customer for a credit sale.",
+    "discountOverSubtotal": "The discount cannot be more than the subtotal ({{subtotal}}).",
+    "paidOverTotal": "The amount paid cannot be more than the total ({{total}})."
   }
 }
