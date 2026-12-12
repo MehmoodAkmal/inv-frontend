@@ -1,6 +1,7 @@
 import CustomSelect from '../components/ui/CustomSelect';
 import { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
 import { useCurrency } from '../utils/currency';
@@ -13,10 +14,8 @@ import Spinner from '../components/ui/Spinner';
 import SkeletonRow from '../components/ui/SkeletonRow';
 import SaleReturns, { ReturnBadge } from './sales/SaleReturns';
 import ReturnDialog from './sales/ReturnDialog';
-
-// ── Helpers ───────────────────────────────────────────────────────────────
-const fmt = (n) => Number(n ?? 0).toFixed(2);
-const round2 = (n) => Math.round(Number(n) * 100) / 100;
+import NewSaleForm from './sales/NewSaleForm';
+import { FormError } from '../design-system';
 
 // ── Badges ────────────────────────────────────────────────────────────────
 function PaymentBadge({ type }) {
@@ -57,365 +56,6 @@ function Pagination({ pagination, onPageChange }) {
         </button>
       </div>
     </div>
-  );
-}
-
-// ── Line item row (defined outside Sales for stable identity) ─────────────
-function LineItemRow({ line, index, items, onUpdate, onRemove }) {
-  const { fmtCurr } = useCurrency();
-  const handleField = (field, val) => onUpdate(index, { ...line, [field]: val });
-
-  return (
-    <div className="grid grid-cols-12 gap-2 items-end">
-      {/* Item */}
-      <div className="col-span-5">
-        {index === 0 && <label className="label">Item *</label>}
-        <CustomSelect
-          required
-          value={line.itemId}
-          onChange={(e) => {
-            const item = items.find((i) => i._id === e.target.value);
-            onUpdate(index, {
-              ...line,
-              itemId: e.target.value,
-              sellingPrice: item ? String(item.sellingPrice) : '',
-            });
-          }}
-          className="input-field"
-        >
-          <option value="">Select item</option>
-          {items
-            .filter((i) => i.isActive)
-            .map((i) => (
-              <option key={i._id} value={i._id}>
-                {i.name}
-                {i.sku ? ` (${i.sku})` : ''}
-              </option>
-            ))}
-        </CustomSelect>
-      </div>
-
-      {/* Qty */}
-      <div className="col-span-2">
-        {index === 0 && <label className="label">Qty *</label>}
-        <input
-          type="number"
-          min="1"
-          step="1"
-          required
-          value={line.quantity}
-          onChange={(e) => handleField('quantity', e.target.value)}
-          className="input-field"
-          placeholder="1"
-        />
-      </div>
-
-      {/* Price */}
-      <div className="col-span-2">
-        {index === 0 && <label className="label">Unit Price *</label>}
-        <input
-          type="number"
-          min="0"
-          step="0.01"
-          required
-          value={line.sellingPrice}
-          onChange={(e) => handleField('sellingPrice', e.target.value)}
-          className="input-field"
-          placeholder="0.00"
-        />
-      </div>
-
-      {/* Line total */}
-      <div className="col-span-2">
-        {index === 0 && <label className="label text-right">Total</label>}
-        <p className="text-sm font-semibold text-gray-800 dark:text-neutral-100 py-2 text-right">
-          {fmtCurr(round2(Number(line.quantity || 0) * Number(line.sellingPrice || 0)))}
-        </p>
-      </div>
-
-      {/* Remove */}
-      <div className="col-span-1 flex items-end pb-0.5 justify-center">
-        {index === 0 && <div className="label invisible select-none">X</div>}
-        <button
-          type="button"
-          onClick={() => onRemove(index)}
-          className="p-1.5 rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors"
-          aria-label="Remove line"
-        >
-          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M6 18L18 6M6 6l12 12"
-            />
-          </svg>
-        </button>
-      </div>
-    </div>
-  );
-}
-
-const EMPTY_LINE = { itemId: '', quantity: '1', sellingPrice: '' };
-
-// ── New Sale Form (defined outside Sales for stable identity) ─────────────
-function NewSaleForm({
-  branches,
-  items,
-  customers,
-  userRole,
-  allowedBranchId,
-  onSubmit,
-  onCancel,
-  saving,
-}) {
-  const { fmtCurr } = useCurrency();
-  const isAdmin = userRole === 'admin';
-
-  const [form, setForm] = useState({
-    branchId: isAdmin ? '' : (allowedBranchId ?? ''),
-    paymentType: 'cash',
-    customerId: '',
-    discount: '0',
-    amountPaid: '',
-    note: '',
-  });
-  const [lines, setLines] = useState([{ ...EMPTY_LINE }]);
-
-  const set = (field, val) => setForm((p) => ({ ...p, [field]: val }));
-
-  // Recalculate derived totals
-  const subtotal = round2(
-    lines.reduce((s, l) => s + round2(Number(l.quantity || 0) * Number(l.sellingPrice || 0)), 0)
-  );
-  const discount = round2(Number(form.discount || 0));
-  const totalAmount = round2(subtotal - discount);
-
-  // Auto-fill amountPaid for cash
-  useEffect(() => {
-    if (form.paymentType === 'cash') {
-      setForm((p) => ({ ...p, amountPaid: String(totalAmount) }));
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [totalAmount, form.paymentType]);
-
-  const updateLine = (idx, updated) =>
-    setLines((prev) => prev.map((l, i) => (i === idx ? updated : l)));
-
-  const removeLine = (idx) =>
-    setLines((prev) => (prev.length > 1 ? prev.filter((_, i) => i !== idx) : prev));
-
-  const addLine = () => setLines((prev) => [...prev, { ...EMPTY_LINE }]);
-
-  const amountPaid = round2(Number(form.amountPaid || 0));
-  const balanceDue = round2(totalAmount - amountPaid);
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    if (lines.some((l) => !l.itemId || !l.quantity || l.sellingPrice === '')) {
-      toast.error('Fill in all item fields');
-      return;
-    }
-    const payload = {
-      branchId: form.branchId,
-      paymentType: form.paymentType,
-      customerId: form.customerId || null,
-      items: lines.map((l) => ({
-        itemId: l.itemId,
-        quantity: Number(l.quantity),
-        sellingPrice: Number(l.sellingPrice),
-      })),
-      discount: discount,
-      amountPaid: amountPaid,
-      note: form.note || null,
-    };
-    onSubmit(payload);
-  };
-
-  return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      {/* Branch — admin picks, others see locked branch */}
-      {isAdmin ? (
-        <div>
-          <label className="label">
-            Branch <span className="text-red-500">*</span>
-          </label>
-          <CustomSelect
-            required
-            value={form.branchId}
-            onChange={(e) => set('branchId', e.target.value)}
-            className="input-field"
-          >
-            <option value="">Select branch</option>
-            {branches
-              .filter((b) => b.isActive)
-              .map((b) => (
-                <option key={b._id} value={b._id}>
-                  {b.name}
-                </option>
-              ))}
-          </CustomSelect>
-        </div>
-      ) : (
-        <div>
-          <label className="label">Branch</label>
-          <input
-            value={branches.find((b) => b._id === allowedBranchId)?.name ?? '—'}
-            disabled
-            className="input-field"
-          />
-        </div>
-      )}
-
-      {/* Payment type */}
-      <div>
-        <label className="label">
-          Payment type <span className="text-red-500">*</span>
-        </label>
-        <div className="flex gap-3">
-          {['cash', 'credit'].map((t) => (
-            <label key={t} className="flex items-center gap-2 cursor-pointer">
-              <input
-                type="radio"
-                name="paymentType"
-                value={t}
-                checked={form.paymentType === t}
-                onChange={() => {
-                  set('paymentType', t);
-                  set('customerId', '');
-                }}
-                className="text-primary-600 focus:ring-primary-500"
-              />
-              <span className="text-sm text-gray-700 capitalize dark:text-muted">{t}</span>
-            </label>
-          ))}
-        </div>
-      </div>
-
-      {/* Customer — required for credit, optional for cash */}
-      <div>
-        <label className="label">
-          Customer {form.paymentType === 'credit' && <span className="text-red-500">*</span>}
-        </label>
-        <CustomSelect
-          required={form.paymentType === 'credit'}
-          value={form.customerId}
-          onChange={(e) => set('customerId', e.target.value)}
-          className="input-field"
-        >
-          <option value="">
-            {form.paymentType === 'cash' ? 'No customer (optional)' : 'Select customer'}
-          </option>
-          {customers.map((c) => (
-            <option key={c._id} value={c._id}>
-              {c.name}
-              {c.phone ? ` — ${c.phone}` : ''}
-            </option>
-          ))}
-        </CustomSelect>
-      </div>
-
-      {/* Line items */}
-      <div>
-        <label className="label">
-          Items <span className="text-red-500">*</span>
-        </label>
-        <div className="space-y-2">
-          {lines.map((line, idx) => (
-            <LineItemRow
-              key={idx}
-              index={idx}
-              line={line}
-              items={items}
-              onUpdate={updateLine}
-              onRemove={removeLine}
-            />
-          ))}
-        </div>
-        <button
-          type="button"
-          onClick={addLine}
-          className="mt-2 text-sm text-primary-600 hover:text-primary-700 font-medium flex items-center gap-1"
-        >
-          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-          </svg>
-          Add item
-        </button>
-      </div>
-
-      {/* Discount + totals summary */}
-      <div className="bg-gray-50 rounded-lg p-3 space-y-1.5 text-sm dark:bg-surface">
-        <div className="flex justify-between text-gray-600 dark:text-muted">
-          <span>Subtotal</span>
-          <span className="font-medium">{fmtCurr(subtotal)}</span>
-        </div>
-        <div className="flex justify-between items-center text-gray-600 dark:text-muted">
-          <span>Discount</span>
-          <input
-            type="number"
-            min="0"
-            step="0.01"
-            value={form.discount}
-            onChange={(e) => set('discount', e.target.value)}
-            className="input-field w-28 py-1 text-right"
-            placeholder="0.00"
-          />
-        </div>
-        <div className="flex justify-between font-semibold text-gray-900 border-t border-gray-200 pt-1.5 dark:text-fg dark:border-border">
-          <span>Total</span>
-          <span>{fmtCurr(totalAmount)}</span>
-        </div>
-      </div>
-
-      {/* Amount paid */}
-      <div>
-        <label className="label">
-          Amount paid <span className="text-red-500">*</span>
-          {form.paymentType === 'cash' && (
-            <span className="ml-1 text-xs text-gray-400">(auto-filled for cash)</span>
-          )}
-        </label>
-        <input
-          type="number"
-          min="0"
-          step="0.01"
-          required
-          value={form.amountPaid}
-          onChange={(e) => set('amountPaid', e.target.value)}
-          disabled={form.paymentType === 'cash'}
-          className="input-field"
-          placeholder="0.00"
-        />
-        {form.paymentType === 'credit' && amountPaid >= 0 && (
-          <p className={`text-xs mt-1 ${balanceDue > 0 ? 'text-amber-600' : 'text-green-600'}`}>
-            Balance due after sale: {fmtCurr(balanceDue)}
-          </p>
-        )}
-      </div>
-
-      {/* Note */}
-      <div>
-        <label className="label">Note</label>
-        <input
-          type="text"
-          value={form.note}
-          onChange={(e) => set('note', e.target.value)}
-          className="input-field"
-          placeholder="Optional note"
-        />
-      </div>
-
-      <div className="flex justify-end gap-3 pt-2">
-        <button type="button" className="btn-secondary" onClick={onCancel} disabled={saving}>
-          Cancel
-        </button>
-        <button type="submit" className="btn-primary" disabled={saving}>
-          {saving && <Spinner size="sm" className="mr-2" />}
-          Record sale
-        </button>
-      </div>
-    </form>
   );
 }
 
@@ -549,6 +189,7 @@ function SaleDetail({ sale, onClose, onReturn }) {
 
 // ── Main Sales page ───────────────────────────────────────────────────────
 export default function Sales() {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const { fmtCurr } = useCurrency();
   const isAdmin = user?.role === 'admin';
@@ -562,6 +203,7 @@ export default function Sales() {
   const [sales, setSales] = useState([]);
   const [pagination, setPagination] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   // Filters
   const [filterBranch, setFilterBranch] = useState('');
@@ -572,39 +214,43 @@ export default function Sales() {
 
   // New sale modal
   const [newOpen, setNewOpen] = useState(false);
-  const [saving, setSaving] = useState(false);
+  const [listsFailed, setListsFailed] = useState(false);
 
   // Detail modal
   const [detailSale, setDetailSale] = useState(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailOpen, setDetailOpen] = useState(false);
+  const [detailFailedId, setDetailFailedId] = useState(null);
 
   // Return dialog (the detail modal closes while it is open)
   const [returnSale, setReturnSale] = useState(null);
 
   // ── Load reference data ─────────────────────────────────────────────────
-  useEffect(() => {
-    const load = async () => {
-      // Load branches for all roles (non-admin needs name display)
-      getBranches()
-        .then((r) => setBranches(r.data.data))
-        .catch(() => {});
-      // Load items
-      getItems()
-        .then((r) => setItems(r.data.data))
-        .catch(() => {});
-      // Load customers (separate so one failure does not block others)
-      api
-        .get('/customers')
-        .then((r) => setCustomers(r.data.data ?? []))
-        .catch(() => {});
-    };
-    load();
+  // Separate requests so one failure does not block the others; a failure
+  // shows inside the new sale form, with "Try again".
+  const loadLists = useCallback(() => {
+    const failed = () => setListsFailed(true);
+    // Branches for all roles (non-admin needs the name)
+    getBranches()
+      .then((r) => setBranches(r.data.data))
+      .catch(failed);
+    getItems()
+      .then((r) => setItems(r.data.data))
+      .catch(failed);
+    api
+      .get('/customers')
+      .then((r) => setCustomers(r.data.data ?? []))
+      .catch(failed);
   }, []);
+
+  useEffect(() => {
+    loadLists();
+  }, [loadLists]);
 
   // ── Fetch sales list ────────────────────────────────────────────────────
   const fetchSales = useCallback(async () => {
     setLoading(true);
+    setLoadFailed(false);
     try {
       const params = { page, limit: 20 };
       if (isAdmin && filterBranch) params.branchId = filterBranch;
@@ -615,8 +261,9 @@ export default function Sales() {
       const { data } = await getSales(params);
       setSales(data.data);
       setPagination(data.pagination);
-    } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to load sales');
+    } catch {
+      // Shown in place of the table, with "Try again"
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
@@ -627,19 +274,12 @@ export default function Sales() {
   }, [fetchSales]);
 
   // ── Create sale ─────────────────────────────────────────────────────────
-  const handleCreate = async (payload) => {
-    setSaving(true);
-    try {
-      await createSale(payload);
-      toast.success('Sale recorded');
-      setNewOpen(false);
-      setPage(1);
-      fetchSales();
-    } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to record sale');
-    } finally {
-      setSaving(false);
-    }
+  // NewSaleForm shows its own errors; here only success.
+  const afterCreate = () => {
+    toast.success('Sale recorded');
+    setNewOpen(false);
+    setPage(1);
+    fetchSales();
   };
 
   // ── Open detail ─────────────────────────────────────────────────────────
@@ -647,12 +287,13 @@ export default function Sales() {
     setDetailOpen(true);
     setDetailLoading(true);
     setDetailSale(null);
+    setDetailFailedId(null);
     try {
       const { data } = await getSaleById(id);
       setDetailSale(data.data);
     } catch {
-      toast.error('Failed to load sale details');
-      setDetailOpen(false);
+      // Shown inside the detail window, with "Try again"
+      setDetailFailedId(id);
     } finally {
       setDetailLoading(false);
     }
@@ -770,7 +411,11 @@ export default function Sales() {
 
       {/* Table */}
       <div className="card overflow-hidden">
-        {loading ? (
+        {loadFailed && !loading ? (
+          <div className="p-4">
+            <FormError message={t('saleForm.loadSalesFailed')} onRetry={fetchSales} />
+          </div>
+        ) : loading ? (
           <div className="overflow-x-auto">
             <table className="min-w-full divide-y divide-gray-200 dark:divide-border">
               <thead className="bg-gray-50 dark:bg-surface">
@@ -881,11 +526,16 @@ export default function Sales() {
             branches={branches}
             items={items}
             customers={customers}
-            userRole={user?.role}
+            isAdmin={isAdmin}
             allowedBranchId={user?.branchId}
-            onSubmit={handleCreate}
+            listsFailed={listsFailed}
+            onRetryLists={() => {
+              setListsFailed(false);
+              loadLists();
+            }}
+            onSave={createSale}
+            onSaved={afterCreate}
             onCancel={() => setNewOpen(false)}
-            saving={saving}
           />
         </div>
       </Modal>
@@ -901,6 +551,11 @@ export default function Sales() {
           <div className="flex justify-center py-8">
             <Spinner size="lg" className="text-primary-600" />
           </div>
+        ) : detailFailedId ? (
+          <FormError
+            message={t('saleForm.loadDetailFailed')}
+            onRetry={() => openDetail(detailFailedId)}
+          />
         ) : (
           <SaleDetail
             sale={detailSale}
