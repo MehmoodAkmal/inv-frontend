@@ -2470,5 +2470,14 @@
   "catalog": {
     "loadCategoriesFailed": "Could not load the categories.",
     "loadItemsFailed": "Could not load the products."
+  },
+  "customerForms": {
+    "loadCustomersFailed": "Could not load the customers.",
+    "loadLedgerFailed": "Could not load the ledger.",
+    "loadOutstandingFailed": "Could not load the outstanding balances.",
+    "loadStatementFailed": "Could not load the statement.",
+    "overBalance": "This is more than the customer owes ({{balance}}).",
+    "overpaidNow": "The customer now owes only {{balance}}. Enter that amount or less.",
+    "noBranch": "Could not find the branch for this payment. Reload the page and try again."
   }
 }

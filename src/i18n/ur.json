@@ -2470,5 +2470,14 @@
   "catalog": {
     "loadCategoriesFailed": "کیٹیگریز نہیں کھل سکیں۔",
     "loadItemsFailed": "پروڈکٹس نہیں کھل سکیں۔"
+  },
+  "customerForms": {
+    "loadCustomersFailed": "گاہک نہیں کھل سکے۔",
+    "loadLedgerFailed": "کھاتہ نہیں کھل سکا۔",
+    "loadOutstandingFailed": "بقایا رقم کی فہرست نہیں کھل سکی۔",
+    "loadStatementFailed": "اسٹیٹمنٹ نہیں کھل سکی۔",
+    "overBalance": "یہ رقم گاہک کے بقایا ({{balance}}) سے زیادہ ہے۔",
+    "overpaidNow": "گاہک کا بقایا اب صرف {{balance}} ہے۔ اتنی یا اس سے کم رقم لکھیں۔",
+    "noBranch": "اس ادائیگی کی برانچ نہیں ملی۔ صفحہ دوبارہ کھولیں اور پھر کوشش کریں۔"
   }
 }
