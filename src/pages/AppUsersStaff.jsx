@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Navigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '../context/AuthContext';
 import { useCurrency } from '../utils/currency';
 
@@ -17,6 +18,8 @@ import {
   deactivateEmployee,
 } from '../services/employeeService';
 import { getBranches } from '../services/branchService';
+import { FormError } from '../design-system';
+import { EmployeeForm, StaffCreateForm, StaffEditForm } from './staff/StaffForms';
 
 import {
   DashboardLayout,
@@ -71,42 +74,8 @@ const getAvatarColor = (str = '') => {
   return AVATAR_COLORS[Math.abs(hash) % AVATAR_COLORS.length];
 };
 
-const EMPTY_STAFF_FORM = {
-  firstName: '',
-  lastName: '',
-  email: '',
-  password: '',
-  role: 'cashier', // Strictly manager or cashier
-  branchId: '',
-};
-
-const EMPTY_STAFF_EDIT_FORM = {
-  id: '',
-  firstName: '',
-  lastName: '',
-  branchId: '',
-  isActive: true,
-};
-
-const EMPTY_EMPLOYEE_FORM = {
-  name: '',
-  designation: '',
-  branchId: '',
-  monthlySalary: '',
-  phone: '',
-};
-
-const EMPTY_EMPLOYEE_EDIT_FORM = {
-  id: '',
-  name: '',
-  designation: '',
-  branchId: '',
-  monthlySalary: '',
-  phone: '',
-  isActive: true,
-};
-
 export default function AppUsersStaff() {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const { currencySymbol, fmtCurr } = useCurrency();
   const isAdmin = user?.role === 'admin' || user?.role === 'superAdmin';
@@ -121,6 +90,10 @@ export default function AppUsersStaff() {
 
   const [loadingStaff, setLoadingStaff] = useState(true);
   const [loadingEmployees, setLoadingEmployees] = useState(true);
+  // Load problems, shown inline with "Try again"
+  const [staffFailed, setStaffFailed] = useState(false);
+  const [employeesFailed, setEmployeesFailed] = useState(false);
+  const [branchesFailed, setBranchesFailed] = useState(false);
 
   // Filters
   const [searchQuery, setSearchQuery] = useState('');
@@ -128,26 +101,11 @@ export default function AppUsersStaff() {
   const [roleFilter, setRoleFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState(''); // '' | 'active' | 'inactive'
 
-  // Password visibility toggle
-  const [showPassword, setShowPassword] = useState(false);
-
-  // Modals: Staff Add / Edit
+  // Modals: the forms keep their own values, errors and saving state
   const [addStaffOpen, setAddStaffOpen] = useState(false);
-  const [staffForm, setStaffForm] = useState({ ...EMPTY_STAFF_FORM });
-  const [savingStaff, setSavingStaff] = useState(false);
-
-  const [editStaffOpen, setEditStaffOpen] = useState(false);
-  const [editStaffForm, setEditStaffForm] = useState({ ...EMPTY_STAFF_EDIT_FORM });
-  const [updatingStaff, setUpdatingStaff] = useState(false);
-
-  // Modals: Employee Add / Edit
+  const [editStaffTarget, setEditStaffTarget] = useState(null);
   const [addEmployeeOpen, setAddEmployeeOpen] = useState(false);
-  const [employeeForm, setEmployeeForm] = useState({ ...EMPTY_EMPLOYEE_FORM });
-  const [savingEmployee, setSavingEmployee] = useState(false);
-
-  const [editEmployeeOpen, setEditEmployeeOpen] = useState(false);
-  const [editEmployeeForm, setEditEmployeeForm] = useState({ ...EMPTY_EMPLOYEE_EDIT_FORM });
-  const [updatingEmployee, setUpdatingEmployee] = useState(false);
+  const [editEmployeeTarget, setEditEmployeeTarget] = useState(null);
 
   // Deactivate Confirm Dialog
   const [deactivateOpen, setDeactivateOpen] = useState(false);
@@ -160,6 +118,7 @@ export default function AppUsersStaff() {
   // ── Fetch Staff Data ───────────────────────────────────────────────────────
   const fetchStaffData = useCallback(async () => {
     setLoadingStaff(true);
+    setStaffFailed(false);
     try {
       const res = await getStaff();
       if (res.data?.success) {
@@ -167,7 +126,7 @@ export default function AppUsersStaff() {
       }
     } catch (err) {
       console.error('getStaff error:', err);
-      toast.error('Failed to load portal staff accounts');
+      setStaffFailed(true);
     } finally {
       setLoadingStaff(false);
     }
@@ -176,6 +135,7 @@ export default function AppUsersStaff() {
   // ── Fetch Employee Data ────────────────────────────────────────────────────
   const fetchEmployeeData = useCallback(async () => {
     setLoadingEmployees(true);
+    setEmployeesFailed(false);
     try {
       // Fetch including inactive to allow management of all on-roll staff
       const res = await getEmployees({ includeInactive: 'true' });
@@ -184,7 +144,7 @@ export default function AppUsersStaff() {
       }
     } catch (err) {
       console.error('getEmployees error:', err);
-      toast.error('Failed to load salaried employees');
+      setEmployeesFailed(true);
     } finally {
       setLoadingEmployees(false);
     }
@@ -192,6 +152,7 @@ export default function AppUsersStaff() {
 
   // ── Fetch Branches ────────────────────────────────────────────────────────
   const fetchBranchesData = useCallback(async () => {
+    setBranchesFailed(false);
     try {
       const res = await getBranches({ includeInactive: false });
       if (res.data?.success) {
@@ -199,7 +160,7 @@ export default function AppUsersStaff() {
       }
     } catch (err) {
       console.error('getBranches error:', err);
-      toast.error('Failed to load branches');
+      setBranchesFailed(true);
     }
   }, []);
 
@@ -208,14 +169,6 @@ export default function AppUsersStaff() {
     fetchEmployeeData();
     fetchBranchesData();
   }, [fetchStaffData, fetchEmployeeData, fetchBranchesData]);
-
-  // Set default branch in forms when branches are loaded
-  useEffect(() => {
-    if (branches.length > 0) {
-      setStaffForm((prev) => (prev.branchId ? prev : { ...prev, branchId: branches[0]._id }));
-      setEmployeeForm((prev) => (prev.branchId ? prev : { ...prev, branchId: branches[0]._id }));
-    }
-  }, [branches]);
 
   // ── Overall Metric Calculations ───────────────────────────────────────────
   const metrics = useMemo(() => {
@@ -302,110 +255,23 @@ export default function AppUsersStaff() {
   }, [employeeList, searchQuery, branchFilter, statusFilter]);
 
   // ── Staff Handlers ────────────────────────────────────────────────────────
-  const handleOpenAddStaff = () => {
-    setStaffForm({
-      ...EMPTY_STAFF_FORM,
-      branchId: branches.length > 0 ? branches[0]._id : '',
-    });
-    setShowPassword(false);
-    setAddStaffOpen(true);
+  // Form problems show inside the forms; only success is a toast.
+  const handleStaffCreated = (_res, body) => {
+    // Guided toast: salary must be set on the Employees tab
+    toast.success(
+      `Account created for ${body.firstName}. An employee record was added — go to the Employees tab to set their salary.`,
+      { duration: 6000 }
+    );
+    setAddStaffOpen(false);
+    fetchStaffData();
+    // Refresh employee list so the auto-created record is visible immediately
+    fetchEmployeeData();
   };
 
-  const handleCreateStaff = async (e) => {
-    e.preventDefault();
-    if (!staffForm.firstName.trim() || !staffForm.lastName.trim()) {
-      toast.error('First and last name are required');
-      return;
-    }
-    if (!staffForm.email.trim()) {
-      toast.error('Email is required');
-      return;
-    }
-    if (!staffForm.password || staffForm.password.length < 6) {
-      toast.error('Password must be at least 6 characters');
-      return;
-    }
-    if (!['manager', 'cashier'].includes(staffForm.role)) {
-      toast.error('Role must be Manager or Cashier');
-      return;
-    }
-    if (!staffForm.branchId) {
-      toast.error('Please assign a branch');
-      return;
-    }
-
-    setSavingStaff(true);
-    try {
-      const res = await createStaff({
-        firstName: staffForm.firstName.trim(),
-        lastName: staffForm.lastName.trim(),
-        email: staffForm.email.trim().toLowerCase(),
-        password: staffForm.password,
-        role: staffForm.role,
-        branchId: staffForm.branchId,
-      });
-
-      if (res.data?.success) {
-        // Show guided toast — salary must be set on the Employees tab
-        toast.success(
-          `Account created for ${staffForm.firstName}. An employee record was added — go to the Employees tab to set their salary.`,
-          { duration: 6000 }
-        );
-        setAddStaffOpen(false);
-        fetchStaffData();
-        // Refresh employee list so the auto-created record is visible immediately
-        fetchEmployeeData();
-      }
-    } catch (err) {
-      console.error('createStaff error:', err);
-      toast.error(err.response?.data?.message || 'Failed to create staff account');
-    } finally {
-      setSavingStaff(false);
-    }
-  };
-
-  const handleOpenEditStaff = (staff) => {
-    setEditStaffForm({
-      id: staff._id,
-      firstName: staff.firstName || '',
-      lastName: staff.lastName || '',
-      branchId: staff.branchId?._id ?? staff.branchId ?? '',
-      isActive: staff.isActive ?? true,
-    });
-    setEditStaffOpen(true);
-  };
-
-  const handleUpdateStaff = async (e) => {
-    e.preventDefault();
-    if (!editStaffForm.firstName.trim() || !editStaffForm.lastName.trim()) {
-      toast.error('First and last name are required');
-      return;
-    }
-    if (!editStaffForm.branchId) {
-      toast.error('Please select a branch');
-      return;
-    }
-
-    setUpdatingStaff(true);
-    try {
-      const res = await updateStaff(editStaffForm.id, {
-        firstName: editStaffForm.firstName.trim(),
-        lastName: editStaffForm.lastName.trim(),
-        branchId: editStaffForm.branchId,
-        isActive: editStaffForm.isActive,
-      });
-
-      if (res.data?.success) {
-        toast.success('App user updated successfully');
-        setEditStaffOpen(false);
-        fetchStaffData();
-      }
-    } catch (err) {
-      console.error('updateStaff error:', err);
-      toast.error(err.response?.data?.message || 'Failed to update staff user');
-    } finally {
-      setUpdatingStaff(false);
-    }
+  const handleStaffUpdated = () => {
+    toast.success('App user updated successfully');
+    setEditStaffTarget(null);
+    fetchStaffData();
   };
 
   const handleReactivateStaff = async (staff) => {
@@ -417,102 +283,22 @@ export default function AppUsersStaff() {
       }
     } catch (err) {
       console.error('reactivate staff error:', err);
+      // Row action (one click or a yes/no confirm, no fields): a toast is enough here.
       toast.error(err.response?.data?.message || 'Failed to reactivate account');
     }
   };
 
   // ── Employee Handlers ─────────────────────────────────────────────────────
-  const handleOpenAddEmployee = () => {
-    setEmployeeForm({
-      ...EMPTY_EMPLOYEE_FORM,
-      branchId: branches.length > 0 ? branches[0]._id : '',
-    });
-    setAddEmployeeOpen(true);
+  const handleEmployeeCreated = (_res, body) => {
+    toast.success(`Employee ${body.name} registered`);
+    setAddEmployeeOpen(false);
+    fetchEmployeeData();
   };
 
-  const handleCreateEmployee = async (e) => {
-    e.preventDefault();
-    if (!employeeForm.name.trim()) {
-      toast.error('Employee name is required');
-      return;
-    }
-    if (!employeeForm.branchId) {
-      toast.error('Please assign a branch');
-      return;
-    }
-    if (employeeForm.monthlySalary === '' || Number(employeeForm.monthlySalary) < 0) {
-      toast.error('Valid monthly salary is required');
-      return;
-    }
-
-    setSavingEmployee(true);
-    try {
-      const res = await createEmployee({
-        name: employeeForm.name.trim(),
-        designation: employeeForm.designation.trim() || undefined,
-        branchId: employeeForm.branchId,
-        monthlySalary: Number(employeeForm.monthlySalary),
-        phone: employeeForm.phone.trim() || undefined,
-      });
-
-      if (res.data?.success) {
-        toast.success(`Employee ${employeeForm.name} registered`);
-        setAddEmployeeOpen(false);
-        fetchEmployeeData();
-      }
-    } catch (err) {
-      console.error('createEmployee error:', err);
-      toast.error(err.response?.data?.message || 'Failed to create employee');
-    } finally {
-      setSavingEmployee(false);
-    }
-  };
-
-  const handleOpenEditEmployee = (emp) => {
-    setEditEmployeeForm({
-      id: emp._id,
-      name: emp.name || '',
-      designation: emp.designation || '',
-      branchId: emp.branchId?._id ?? emp.branchId ?? '',
-      monthlySalary: emp.monthlySalary ?? '',
-      phone: emp.phone || '',
-      isActive: emp.isActive ?? true,
-    });
-    setEditEmployeeOpen(true);
-  };
-
-  const handleUpdateEmployee = async (e) => {
-    e.preventDefault();
-    if (!editEmployeeForm.name.trim()) {
-      toast.error('Employee name is required');
-      return;
-    }
-    if (editEmployeeForm.monthlySalary === '' || Number(editEmployeeForm.monthlySalary) < 0) {
-      toast.error('Valid monthly salary is required');
-      return;
-    }
-
-    setUpdatingEmployee(true);
-    try {
-      const res = await updateEmployee(editEmployeeForm.id, {
-        name: editEmployeeForm.name.trim(),
-        designation: editEmployeeForm.designation.trim() || null,
-        monthlySalary: Number(editEmployeeForm.monthlySalary),
-        phone: editEmployeeForm.phone.trim() || null,
-        isActive: editEmployeeForm.isActive,
-      });
-
-      if (res.data?.success) {
-        toast.success('Employee updated successfully');
-        setEditEmployeeOpen(false);
-        fetchEmployeeData();
-      }
-    } catch (err) {
-      console.error('updateEmployee error:', err);
-      toast.error(err.response?.data?.message || 'Failed to update employee');
-    } finally {
-      setUpdatingEmployee(false);
-    }
+  const handleEmployeeUpdated = () => {
+    toast.success('Employee updated successfully');
+    setEditEmployeeTarget(null);
+    fetchEmployeeData();
   };
 
   const handleToggleEmployeeActive = async (emp) => {
@@ -545,6 +331,7 @@ export default function AppUsersStaff() {
       setEmployeeList((prev) =>
         prev.map((item) => (item._id === empId ? { ...item, isActive: !nextState } : item))
       );
+      // Row action (one click or a yes/no confirm, no fields): a toast is enough here.
       toast.error(err.response?.data?.message || 'Failed to update employee status');
     } finally {
       setTogglingIds((prev) => {
@@ -586,6 +373,7 @@ export default function AppUsersStaff() {
       }
     } catch (err) {
       console.error('deactivate error:', err);
+      // Row action (one click or a yes/no confirm, no fields): a toast is enough here.
       toast.error(err.response?.data?.message || 'Failed to deactivate');
     } finally {
       setDeactivating(false);
@@ -709,7 +497,7 @@ export default function AppUsersStaff() {
       render: (_, row) => (
         <div className="flex items-center justify-end gap-1.5" onClick={(e) => e.stopPropagation()}>
           <button
-            onClick={() => handleOpenEditStaff(row)}
+            onClick={() => setEditStaffTarget(row)}
             className="p-1.5 rounded-lg text-neutral-500 hover:text-brand-800 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
             title="Edit Staff Member"
           >
@@ -871,7 +659,7 @@ export default function AppUsersStaff() {
       render: (_, row) => (
         <div className="flex items-center justify-end gap-1.5" onClick={(e) => e.stopPropagation()}>
           <button
-            onClick={() => handleOpenEditEmployee(row)}
+            onClick={() => setEditEmployeeTarget(row)}
             className="p-1.5 rounded-lg text-neutral-500 hover:text-brand-800 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
             title="Edit Employee"
           >
@@ -934,7 +722,7 @@ export default function AppUsersStaff() {
             {activeTab === 'appUsers' ? (
               <button
                 type="button"
-                onClick={handleOpenAddStaff}
+                onClick={() => setAddStaffOpen(true)}
                 className="btn-primary flex items-center gap-2 shadow-sm px-4 py-2"
               >
                 <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
@@ -945,7 +733,7 @@ export default function AppUsersStaff() {
             ) : (
               <button
                 type="button"
-                onClick={handleOpenAddEmployee}
+                onClick={() => setAddEmployeeOpen(true)}
                 className="btn-primary flex items-center gap-2 shadow-sm px-4 py-2"
               >
                 <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
@@ -1048,6 +836,24 @@ export default function AppUsersStaff() {
               : 'On-roll salaried staff without web portal login credentials'}
           </div>
         </div>
+
+        {/* ── Load problems (with "Try again") ───────────────────────── */}
+        <FormError
+          message={branchesFailed ? t('staffForms.loadBranchesFailed') : null}
+          onRetry={fetchBranchesData}
+        />
+        {activeTab === 'appUsers' && (
+          <FormError
+            message={staffFailed ? t('staffForms.loadStaffFailed') : null}
+            onRetry={fetchStaffData}
+          />
+        )}
+        {activeTab === 'employees' && (
+          <FormError
+            message={employeesFailed ? t('staffForms.loadEmployeesFailed') : null}
+            onRetry={fetchEmployeeData}
+          />
+        )}
 
         {/* ── Filters Bar ─────────────────────────────────────────────── */}
         <div className="flex flex-col sm:flex-row items-center gap-3 bg-white dark:bg-neutral-900 p-3.5 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-xs">
@@ -1168,381 +974,69 @@ export default function AppUsersStaff() {
         {/* ── Modal: Add Staff ────────────────────────────────────────── */}
         <Modal
           isOpen={addStaffOpen}
-          onClose={() => !savingStaff && setAddStaffOpen(false)}
+          onClose={() => setAddStaffOpen(false)}
           title="Add New Portal Staff User"
           maxWidth="max-w-lg"
         >
-          <form onSubmit={handleCreateStaff} className="space-y-4 mt-2">
-            <p className="text-xs text-neutral-500 dark:text-neutral-400">
-              Create portal credentials for branch managers or cashier operators. (Admins and SuperAdmins cannot be created from this form).
-            </p>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <Input
-                label="First Name"
-                required
-                type="text"
-                placeholder="e.g. John"
-                value={staffForm.firstName}
-                onChange={(e) => setStaffForm({ ...staffForm, firstName: e.target.value })}
-              />
-
-              <Input
-                label="Last Name"
-                required
-                type="text"
-                placeholder="e.g. Doe"
-                value={staffForm.lastName}
-                onChange={(e) => setStaffForm({ ...staffForm, lastName: e.target.value })}
-              />
-            </div>
-
-            <Input
-              label="Email Address"
-              required
-              type="email"
-              placeholder="staff@example.com"
-              value={staffForm.email}
-              onChange={(e) => setStaffForm({ ...staffForm, email: e.target.value })}
-            />
-
-            <Input
-              label="Initial Password"
-              required
-              type="password"
-              minLength={6}
-              placeholder="At least 6 characters"
-              value={staffForm.password}
-              onChange={(e) => setStaffForm({ ...staffForm, password: e.target.value })}
-              helperText="Password must be at least 6 characters."
-            />
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">
-                  Portal Role <span className="text-rose-500">*</span>
-                </label>
-                <select
-                  value={staffForm.role}
-                  onChange={(e) => setStaffForm({ ...staffForm, role: e.target.value })}
-                  className="w-full px-3 py-2 text-sm bg-white dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-700 rounded-lg text-neutral-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-accent"
-                >
-                  {/* NEVER EXPOSE admin or superAdmin! */}
-                  <option value="cashier">Cashier (Point of Sale)</option>
-                  <option value="manager">Manager (Branch Lead)</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">
-                  Assigned Branch <span className="text-rose-500">*</span>
-                </label>
-                <select
-                  required
-                  value={staffForm.branchId}
-                  onChange={(e) => setStaffForm({ ...staffForm, branchId: e.target.value })}
-                  className="w-full px-3 py-2 text-sm bg-white dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-700 rounded-lg text-neutral-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-accent"
-                >
-                  <option value="" disabled>Select a branch</option>
-                  {branches.map((b) => (
-                    <option key={b._id} value={b._id}>
-                      {b.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-end gap-3 pt-4 border-t border-neutral-200 dark:border-neutral-800">
-              <button
-                type="button"
-                onClick={() => setAddStaffOpen(false)}
-                disabled={savingStaff}
-                className="btn-secondary px-4 py-2"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={savingStaff}
-                className="btn-primary px-5 py-2 flex items-center gap-2"
-              >
-                {savingStaff ? <Spinner size="sm" /> : null}
-                <span>{savingStaff ? 'Creating...' : 'Create Account'}</span>
-              </button>
-            </div>
-          </form>
+          <StaffCreateForm
+            branches={branches}
+            intro="Create portal credentials for branch managers or cashier operators. (Admins and SuperAdmins cannot be created from this form)."
+            onSave={createStaff}
+            onSaved={handleStaffCreated}
+            onCancel={() => setAddStaffOpen(false)}
+          />
         </Modal>
 
         {/* ── Modal: Edit Staff ───────────────────────────────────────── */}
         <Modal
-          isOpen={editStaffOpen}
-          onClose={() => !updatingStaff && setEditStaffOpen(false)}
+          isOpen={Boolean(editStaffTarget)}
+          onClose={() => setEditStaffTarget(null)}
           title="Edit Staff Member Details"
           maxWidth="max-w-lg"
         >
-          <form onSubmit={handleUpdateStaff} className="space-y-4 mt-2">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <Input
-                label="First Name"
-                required
-                type="text"
-                value={editStaffForm.firstName}
-                onChange={(e) => setEditStaffForm({ ...editStaffForm, firstName: e.target.value })}
-              />
-
-              <Input
-                label="Last Name"
-                required
-                type="text"
-                value={editStaffForm.lastName}
-                onChange={(e) => setEditStaffForm({ ...editStaffForm, lastName: e.target.value })}
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">
-                Assigned Branch <span className="text-rose-500">*</span>
-              </label>
-              <select
-                required
-                value={editStaffForm.branchId}
-                onChange={(e) => setEditStaffForm({ ...editStaffForm, branchId: e.target.value })}
-                className="w-full px-3 py-2 text-sm bg-white dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-700 rounded-lg text-neutral-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-accent"
-              >
-                <option value="" disabled>Select a branch</option>
-                {branches.map((b) => (
-                  <option key={b._id} value={b._id}>
-                    {b.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="flex items-center gap-2 pt-1">
-              <input
-                type="checkbox"
-                id="editStaffActive"
-                checked={editStaffForm.isActive}
-                onChange={(e) => setEditStaffForm({ ...editStaffForm, isActive: e.target.checked })}
-                className="h-4 w-4 rounded border-neutral-300 text-brand-800 focus:ring-brand-accent"
-              />
-              <label htmlFor="editStaffActive" className="text-xs font-medium text-neutral-700 dark:text-neutral-300 select-none">
-                Account is Active (can sign in to portal)
-              </label>
-            </div>
-
-            <div className="flex items-center justify-end gap-3 pt-4 border-t border-neutral-200 dark:border-neutral-800">
-              <button
-                type="button"
-                onClick={() => setEditStaffOpen(false)}
-                disabled={updatingStaff}
-                className="btn-secondary px-4 py-2"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={updatingStaff}
-                className="btn-primary px-5 py-2 flex items-center gap-2"
-              >
-                {updatingStaff ? <Spinner size="sm" /> : null}
-                <span>{updatingStaff ? 'Saving...' : 'Save Changes'}</span>
-              </button>
-            </div>
-          </form>
+          <StaffEditForm
+            staff={editStaffTarget}
+            branches={branches}
+            onSave={(body) => updateStaff(editStaffTarget._id, body)}
+            onSaved={handleStaffUpdated}
+            onCancel={() => setEditStaffTarget(null)}
+          />
         </Modal>
 
         {/* ── Modal: Add Employee ─────────────────────────────────────── */}
         <Modal
           isOpen={addEmployeeOpen}
-          onClose={() => !savingEmployee && setAddEmployeeOpen(false)}
+          onClose={() => setAddEmployeeOpen(false)}
           title="Add New Salaried Employee"
           maxWidth="max-w-lg"
         >
-          <form onSubmit={handleCreateEmployee} className="space-y-4 mt-2">
-            <p className="text-xs text-neutral-500 dark:text-neutral-400">
-              Register an on-roll team member (monthly salaried payroll recipient, without system login).
-            </p>
-
-            <Input
-              label="Full Name"
-              required
-              type="text"
-              placeholder="e.g. Alex Morgan"
-              value={employeeForm.name}
-              onChange={(e) => setEmployeeForm({ ...employeeForm, name: e.target.value })}
-            />
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <Input
-                label="Designation / Role"
-                type="text"
-                placeholder="e.g. Sales Staff, Driver, Helper"
-                value={employeeForm.designation}
-                onChange={(e) => setEmployeeForm({ ...employeeForm, designation: e.target.value })}
-              />
-
-              <Input
-                label="Contact Phone"
-                type="tel"
-                placeholder="e.g. +1 555-0199"
-                value={employeeForm.phone}
-                onChange={(e) => setEmployeeForm({ ...employeeForm, phone: e.target.value })}
-              />
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">
-                  Branch <span className="text-rose-500">*</span>
-                </label>
-                <select
-                  required
-                  value={employeeForm.branchId}
-                  onChange={(e) => setEmployeeForm({ ...employeeForm, branchId: e.target.value })}
-                  className="w-full px-3 py-2 text-sm bg-white dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-700 rounded-lg text-neutral-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-accent"
-                >
-                  <option value="" disabled>Select branch</option>
-                  {branches.map((b) => (
-                    <option key={b._id} value={b._id}>
-                      {b.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <Input
-                label={`Monthly Salary (${currencySymbol})`}
-                required
-                type="number"
-                min="0"
-                step="0.01"
-                placeholder="0.00"
-                value={employeeForm.monthlySalary}
-                onChange={(e) => setEmployeeForm({ ...employeeForm, monthlySalary: e.target.value })}
-                className="font-mono"
-                icon={<span className="text-sm text-neutral-400 font-mono">{currencySymbol}</span>}
-              />
-            </div>
-
-            <div className="flex items-center justify-end gap-3 pt-4 border-t border-neutral-200 dark:border-neutral-800">
-              <button
-                type="button"
-                onClick={() => setAddEmployeeOpen(false)}
-                disabled={savingEmployee}
-                className="btn-secondary px-4 py-2"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={savingEmployee}
-                className="btn-primary px-5 py-2 flex items-center gap-2"
-              >
-                {savingEmployee ? <Spinner size="sm" /> : null}
-                <span>{savingEmployee ? 'Saving...' : 'Register Employee'}</span>
-              </button>
-            </div>
-          </form>
+          <EmployeeForm
+            mode="create"
+            branches={branches}
+            intro="Register an on-roll team member (monthly salaried payroll recipient, without system login)."
+            submitLabel="Register Employee"
+            onSave={createEmployee}
+            onSaved={handleEmployeeCreated}
+            onCancel={() => setAddEmployeeOpen(false)}
+          />
         </Modal>
 
         {/* ── Modal: Edit Employee ────────────────────────────────────── */}
         <Modal
-          isOpen={editEmployeeOpen}
-          onClose={() => !updatingEmployee && setEditEmployeeOpen(false)}
+          isOpen={Boolean(editEmployeeTarget)}
+          onClose={() => setEditEmployeeTarget(null)}
           title="Edit Employee Details"
           maxWidth="max-w-lg"
         >
-          <form onSubmit={handleUpdateEmployee} className="space-y-4 mt-2">
-            <Input
-              label="Full Name"
-              required
-              type="text"
-              value={editEmployeeForm.name}
-              onChange={(e) => setEditEmployeeForm({ ...editEmployeeForm, name: e.target.value })}
-            />
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <Input
-                label="Designation / Role"
-                type="text"
-                value={editEmployeeForm.designation}
-                onChange={(e) => setEditEmployeeForm({ ...editEmployeeForm, designation: e.target.value })}
-              />
-
-              <Input
-                label="Contact Phone"
-                type="tel"
-                value={editEmployeeForm.phone}
-                onChange={(e) => setEditEmployeeForm({ ...editEmployeeForm, phone: e.target.value })}
-              />
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">
-                  Branch
-                </label>
-                <select
-                  value={editEmployeeForm.branchId}
-                  onChange={(e) => setEditEmployeeForm({ ...editEmployeeForm, branchId: e.target.value })}
-                  className="w-full px-3 py-2 text-sm bg-white dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-700 rounded-lg text-neutral-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-accent"
-                >
-                  <option value="" disabled>Select branch</option>
-                  {branches.map((b) => (
-                    <option key={b._id} value={b._id}>
-                      {b.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <Input
-                label={`Monthly Salary (${currencySymbol})`}
-                required
-                type="number"
-                min="0"
-                step="0.01"
-                value={editEmployeeForm.monthlySalary}
-                onChange={(e) => setEditEmployeeForm({ ...editEmployeeForm, monthlySalary: e.target.value })}
-                className="font-mono"
-                icon={<span className="text-sm text-neutral-400 font-mono">{currencySymbol}</span>}
-              />
-            </div>
-
-            <div className="flex items-center gap-2 pt-1">
-              <input
-                type="checkbox"
-                id="editEmployeeActive"
-                checked={editEmployeeForm.isActive}
-                onChange={(e) => setEditEmployeeForm({ ...editEmployeeForm, isActive: e.target.checked })}
-                className="h-4 w-4 rounded border-neutral-300 text-brand-800 focus:ring-brand-accent"
-              />
-              <label htmlFor="editEmployeeActive" className="text-xs font-medium text-neutral-700 dark:text-neutral-300 select-none">
-                Employee is Active (currently employed on payroll)
-              </label>
-            </div>
-
-            <div className="flex items-center justify-end gap-3 pt-4 border-t border-neutral-200 dark:border-neutral-800">
-              <button
-                type="button"
-                onClick={() => setEditEmployeeOpen(false)}
-                disabled={updatingEmployee}
-                className="btn-secondary px-4 py-2"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={updatingEmployee}
-                className="btn-primary px-5 py-2 flex items-center gap-2"
-              >
-                {updatingEmployee ? <Spinner size="sm" /> : null}
-                <span>{updatingEmployee ? 'Saving...' : 'Save Changes'}</span>
-              </button>
-            </div>
-          </form>
+          <EmployeeForm
+            mode="edit"
+            employee={editEmployeeTarget}
+            branches={branches}
+            activeLabel="Employee is Active (currently employed on payroll)"
+            onSave={(body) => updateEmployee(editEmployeeTarget._id, body)}
+            onSaved={handleEmployeeUpdated}
+            onCancel={() => setEditEmployeeTarget(null)}
+          />
         </Modal>
 
         {/* ── ConfirmDialog: Deactivate ───────────────────────────────── */}
