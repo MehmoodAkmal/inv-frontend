@@ -1,15 +1,17 @@
 import { NavLink } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { cn, focusRing } from '../../../design-system';
+import { useBranchCount } from '../../../navigation/branchSelection';
 import { useStockAccess } from '../stockShared';
 
 /** Links between the stock screens (handy on phones, where the menu is hidden). */
 export default function StockSubnav() {
   const { t } = useTranslation();
   const { can } = useStockAccess();
+  const { isMultiBranch } = useBranchCount();
   const links = [
     { to: '/stock', label: t('nav.items.stockLevels'), show: true, end: true },
-    { to: '/stock/transfers', label: t('nav.items.transfers'), show: can('transfers', 'view') },
+    { to: '/stock/transfers', label: t('nav.items.transfers'), show: can('transfers', 'view') && isMultiBranch },
     { to: '/stock/adjustments', label: t('nav.items.adjustments'), show: can('adjustments', 'view') },
     { to: '/stock/counts', label: t('nav.items.stockCounts'), show: can('stockCounts', 'view') },
     { to: '/stock/in', label: t('nav.items.stockIn'), show: can('stock', 'addPurchase') },

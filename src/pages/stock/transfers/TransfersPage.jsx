@@ -1,12 +1,15 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { Button, PageHeader, Tabs, TabsContent, TabsList, TabsTrigger } from '../../../design-system';
 import { messageText, parseServerError } from '../../../forms';
-import { cancelTransfer } from '../../../services/transferService';
-import { unwrap, useStockAccess } from '../stockShared';
+import { useBranchCount } from '../../../navigation/branchSelection';
+import { cancelTransfer, getTransfers } from '../../../services/transferService';
+import MultiBranchNeeded from '../../branches/MultiBranchNeeded';
+import Notice from '../../setup/parts/Notice';
+import { branchParam, unwrap, useStockAccess } from '../stockShared';
 import { transferRights } from './transferUtils';
 import TransferList from './TransferList';
 import TransferDetailDrawer from './TransferDetailDrawer';
@@ -14,11 +17,46 @@ import NewTransferDrawer from './NewTransferDrawer';
 import ReceiveDialog from './ReceiveDialog';
 import ConfirmDialog from '../parts/ConfirmDialog';
 import StockSubnav from '../parts/StockSubnav';
+import ListSkeleton from '../parts/ListSkeleton';
 
 const TABS = ['sent', 'received', 'cancelled', 'all'];
 
-/** Stock moving between branches: in transit, received, cancelled. */
+/**
+ * Stock moving between branches: in transit, received, cancelled.
+ * With fewer than 2 open branches: a "needs 2 branches" card, or — when old
+ * transfers exist — the history without "New transfer".
+ */
 export default function TransfersPage() {
+  const { branchId } = useStockAccess();
+  const { isLoading, isSingleBranch } = useBranchCount();
+  const history = useQuery({
+    queryKey: ['transfers', 'history', branchParam(branchId)],
+    queryFn: () =>
+      getTransfers({ limit: 1, ...branchParam(branchId) }).then((r) => r.data?.pagination?.total ?? 0),
+    enabled: isSingleBranch,
+  });
+
+  if (isLoading || (isSingleBranch && history.isLoading)) {
+    return (
+      <div className="mx-auto max-w-[1280px]">
+        <StockSubnav />
+        <ListSkeleton rows={4} className="h-20" />
+      </div>
+    );
+  }
+  // A failed history check falls back to showing the (read-only) list.
+  if (isSingleBranch && history.data === 0) {
+    return (
+      <div className="mx-auto max-w-[1280px]">
+        <StockSubnav />
+        <MultiBranchNeeded feature="transfers" />
+      </div>
+    );
+  }
+  return <TransfersScreen historyOnly={isSingleBranch} />;
+}
+
+function TransfersScreen({ historyOnly }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const { isOwner, can, branchId, branches, ownBranch } = useStockAccess();
@@ -39,7 +77,8 @@ export default function TransfersPage() {
       { replace: true }
     );
 
-  const canSend = can('transfers', 'send');
+  // No new transfers while the shop has a single open branch.
+  const canSend = can('transfers', 'send') && !historyOnly;
   const showValue = isOwner || can('stock', 'addPurchase');
   const rightsFor = (tr) => transferRights(tr, { isOwner, can, ownBranchId: ownBranch?.id });
 
@@ -65,6 +104,11 @@ export default function TransfersPage() {
         description={t('transfers.description')}
         actions={canSend && <Button onClick={() => setNewOpen(true)}>{t('transfers.actions.new')}</Button>}
       />
+      {historyOnly && (
+        <Notice tone="info" className="mb-4">
+          {t('transfers.historyOnly')}
+        </Notice>
+      )}
       <Tabs
         value={tab}
         onValueChange={(v) => {
