@@ -15,7 +15,10 @@
       "stock": "Stock",
       "money": "Money",
       "reports": "Reports",
-      "settings": "Settings"
+      "settings": "Settings",
+      "clients": "Clients",
+      "growth": "Growth",
+      "account": "Account"
     },
     "items": {
       "home": "Home",
@@ -49,7 +52,12 @@
       "dayClose": "Close the day",
       "dayCloseHistory": "Day close history",
       "suppliers": "Suppliers",
-      "supplierDues": "Supplier dues"
+      "supplierDues": "Supplier dues",
+      "clients": "Clients",
+      "people": "People",
+      "newClients": "New clients",
+      "busiestClients": "Busiest clients",
+      "myAccount": "My account"
     },
     "collapsePanel": "Hide menu panel",
     "expandPanel": "Show menu panel"
@@ -73,7 +81,8 @@
     "useNewDesign": "Use new design",
     "signOut": "Sign out",
     "signedOut": "Signed out",
-    "finishSetup": "Finish setting up"
+    "finishSetup": "Finish setting up",
+    "platformLabel": "Dukaan Plus team"
   },
   "roles": {
     "admin": "Owner",
@@ -2267,6 +2276,153 @@
       "addedWithStock_other": "{{name}} added with stock in {{count}} branches",
       "updated": "{{name}} saved",
       "failed": "Could not save the product. Please try again."
+    }
+  },
+  "platform": {
+    "common": {
+      "retry": "Try again",
+      "clearFilters": "Clear filters",
+      "open": "Open",
+      "all": "All",
+      "loadErrorTitle": "This could not be loaded",
+      "loadError": "Check your internet connection and try again.",
+      "noMatchTitle": "Nothing matches these filters",
+      "noMatch": "Try a different search, or clear the filters.",
+      "periodLabel": "Period",
+      "lastDays": "Last {{count}} days",
+      "unnamed": "Unnamed client"
+    },
+    "privacyNote": "Sales amounts stay private to each client.",
+    "status": {
+      "active": "Active",
+      "suspended": "Suspended"
+    },
+    "home": {
+      "title": "Overview",
+      "description": "How your clients are doing today.",
+      "cards": {
+        "clients": "Clients",
+        "clientsDetail": "{{count}} active",
+        "overdue": "Payment overdue",
+        "overdueDetail": "Paid until date has passed",
+        "dueSoon": "Payment due this week",
+        "dueSoonDetail": "Paid until date in the next 7 days",
+        "suspended": "Suspended",
+        "suspendedDetail": "Can't sign in right now",
+        "newThisMonth": "New this month",
+        "newThisMonthDetail": "Clients added this month",
+        "branches": "Branches",
+        "people_one": "{{count}} person",
+        "people_other": "{{count}} people"
+      },
+      "attention": {
+        "title": "Needs attention",
+        "sub": "Clients whose payment is overdue.",
+        "allPaid": "Everyone is paid up. No overdue payments.",
+        "seeAll": "See all overdue",
+        "paidUntil": "Paid until {{date}}"
+      },
+      "trend": {
+        "title": "New clients, last 30 days",
+        "seeMore": "See new clients"
+      }
+    },
+    "clients": {
+      "title": "Clients",
+      "description": "Every shop using Dukaan Plus: plan, payment and status.",
+      "searchLabel": "Search clients by name",
+      "statusLabel": "Status",
+      "paymentLabel": "Payment",
+      "planLabel": "Plan",
+      "allPlans": "All plans",
+      "listLabel": "Clients",
+      "columns": {
+        "client": "Client",
+        "plan": "Plan",
+        "status": "Status",
+        "branches": "Branches",
+        "people": "People",
+        "addedOn": "Added on",
+        "open": "Open"
+      },
+      "openClient": "Open {{name}}",
+      "emptyTitle": "No clients yet",
+      "empty": "Add your first client to get started.",
+      "confirm": {
+        "suspendTitle": "Suspend {{name}}?",
+        "suspendBody": "The owner and staff will not be able to sign in until you reactivate the account. Their data stays safe.",
+        "suspend": "Suspend",
+        "reactivateTitle": "Reactivate {{name}}?",
+        "reactivateBody": "The owner and staff will be able to sign in again.",
+        "reactivate": "Reactivate"
+      },
+      "suspended": "{{name}} is suspended",
+      "reactivated": "{{name}} is active again",
+      "toggleFailed": "The status could not be changed. Please try again.",
+      "seePeople": "See people"
+    },
+    "newClients": {
+      "title": "New clients",
+      "description": "How many new clients were added, day by day.",
+      "cards": {
+        "inPeriod": "In this period",
+        "thisMonth": "This month",
+        "busiestDay": "Busiest day",
+        "perDay": "Per day on average",
+        "noBusiestDay": "No new clients yet"
+      },
+      "chartTitle": "New clients per day",
+      "chartLabel": "Chart of new clients per day",
+      "tooltip": "New clients",
+      "tableTitle": "Days with new clients",
+      "columns": {
+        "date": "Date",
+        "count": "New clients"
+      },
+      "emptyTitle": "No new clients in this period",
+      "empty": "New clients you add will show here."
+    },
+    "busiest": {
+      "title": "Busiest clients",
+      "description": "Clients ranked by how many sales they made.",
+      "listLabel": "Busiest clients",
+      "columns": {
+        "rank": "#",
+        "client": "Client",
+        "sales": "Sales made",
+        "share": "Share of sales"
+      },
+      "shareOf": "{{pct}}% of sales",
+      "emptyTitle": "No sales in this period",
+      "empty": "When clients make sales, the busiest ones show here."
+    },
+    "people": {
+      "title": "People",
+      "description": "Owners, managers and cashiers across all clients.",
+      "searchLabel": "Search by name or email",
+      "roleLabel": "Role",
+      "roles": {
+        "admin": "Owners",
+        "manager": "Managers",
+        "cashier": "Cashiers"
+      },
+      "statusLabel": "Status",
+      "status": {
+        "active": "Active",
+        "inactive": "Not active"
+      },
+      "listLabel": "People",
+      "columns": {
+        "name": "Name",
+        "client": "Client",
+        "role": "Role",
+        "status": "Status",
+        "joined": "Joined"
+      },
+      "oneClient": "Showing the people of one client.",
+      "showEveryone": "Show everyone",
+      "emptyTitle": "No people yet",
+      "empty": "People show here once clients add their team."
     }
   }
 }

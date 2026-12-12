@@ -271,6 +271,51 @@ export const NAV_SECTIONS = [
   },
 ];
 
+/**
+ * Super Admin (the Dukaan Plus team) menu: clients and growth, never a shop's
+ * business pages. Same URLs as before; only the menu and pages are new.
+ */
+const SUPER_ADMIN = ['superAdmin'];
+
+export const SUPERADMIN_NAV_SECTIONS = [
+  {
+    id: 'home',
+    labelKey: 'nav.sections.home',
+    icon: 'home',
+    items: [{ to: '/superadmin', labelKey: 'nav.items.home', icon: 'home', roles: SUPER_ADMIN, end: true }],
+  },
+  {
+    id: 'clients',
+    labelKey: 'nav.sections.clients',
+    icon: 'building',
+    items: [
+      { to: '/superadmin/organizations', labelKey: 'nav.items.clients', icon: 'building', roles: SUPER_ADMIN },
+      { to: '/superadmin/users', labelKey: 'nav.items.people', icon: 'team', roles: SUPER_ADMIN },
+    ],
+  },
+  {
+    id: 'growth',
+    labelKey: 'nav.sections.growth',
+    icon: 'trend',
+    items: [
+      { to: '/superadmin/signup-trends', labelKey: 'nav.items.newClients', icon: 'trend', roles: SUPER_ADMIN },
+      { to: '/superadmin/activity', labelKey: 'nav.items.busiestClients', icon: 'compare', roles: SUPER_ADMIN },
+    ],
+  },
+  {
+    // id 'settings' puts it at the bottom of the rail
+    id: 'settings',
+    labelKey: 'nav.sections.account',
+    icon: 'settings',
+    items: [{ to: '/account-settings', labelKey: 'nav.items.myAccount', icon: 'settings', roles: SUPER_ADMIN }],
+  },
+];
+
+/** The menu sections for this person: the team's own menu for Super Admin. */
+export function navSectionsFor(user) {
+  return user?.role === 'superAdmin' ? SUPERADMIN_NAV_SECTIONS : NAV_SECTIONS;
+}
+
 const PERMISSION_EXEMPT_ROLES = ['admin', 'superAdmin'];
 
 /** Same check as RoleRoute / old Sidebar for a single nav item. */

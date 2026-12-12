@@ -5,7 +5,7 @@ import { Drawer, DrawerContent } from '../design-system';
 import '../i18n';
 import DirectionProvider from '../i18n/DirectionProvider';
 import BranchSelectionProvider from './BranchSelectionProvider';
-import { filterNav } from './navConfig';
+import { filterNav, navSectionsFor } from './navConfig';
 import ShellTopBar from './ShellTopBar';
 import RailNav from './RailNav';
 
@@ -15,7 +15,7 @@ export default function AppShell({ children }) {
   const { user, permissions, permissionsLoading } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const sections = useMemo(
-    () => filterNav(user, permissions, { permissionsLoading }),
+    () => filterNav(user, permissions, { permissionsLoading, sections: navSectionsFor(user) }),
     [user, permissions, permissionsLoading]
   );
 

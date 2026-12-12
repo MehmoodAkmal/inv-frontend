@@ -12,6 +12,7 @@ import {
 export default function BranchSelectionProvider({ children }) {
   const { user, permissions } = useAuth();
   const isOwner = user?.role === 'admin';
+  const isSuperAdmin = user?.role === 'superAdmin';
   const canListBranches = isOwner || Boolean(permissions?.branches?.view);
   const own = useMemo(() => ownBranchOf(user), [user]);
 
@@ -21,6 +22,8 @@ export default function BranchSelectionProvider({ children }) {
   const [version, setVersion] = useState(0); // bumped by reloadBranches()
 
   useEffect(() => {
+    // The Super Admin belongs to no shop, so there are no branches to load.
+    if (isSuperAdmin) return undefined;
     let alive = true;
     // Full list when allowed; otherwise just the active branch names (enough
     // for branch colours and the transfer form's destination).
@@ -33,10 +36,10 @@ export default function BranchSelectionProvider({ children }) {
     return () => {
       alive = false;
     };
-  }, [canListBranches, user?.organizationId, version]);
+  }, [isSuperAdmin, canListBranches, user?.organizationId, version]);
 
   useEffect(() => {
-    if (isOwner || !own?.id || own.name) return undefined;
+    if (isOwner || isSuperAdmin || !own?.id || own.name) return undefined;
     let alive = true;
     getBranchById(own.id)
       .then((res) => {
@@ -46,7 +49,7 @@ export default function BranchSelectionProvider({ children }) {
     return () => {
       alive = false;
     };
-  }, [isOwner, own?.id, own?.name]);
+  }, [isOwner, isSuperAdmin, own?.id, own?.name]);
 
   const value = useMemo(() => {
     const activeIds = branches.filter((b) => b.isActive !== false).map((b) => String(b._id));

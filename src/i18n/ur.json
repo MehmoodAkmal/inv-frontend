@@ -15,7 +15,10 @@
       "stock": "اسٹاک",
       "money": "رقم",
       "reports": "رپورٹس",
-      "settings": "ترتیبات"
+      "settings": "ترتیبات",
+      "clients": "کلائنٹس",
+      "growth": "ترقی",
+      "account": "اکاؤنٹ"
     },
     "items": {
       "home": "ہوم",
@@ -49,7 +52,12 @@
       "dayClose": "دن بند کریں",
       "dayCloseHistory": "دن بندی کی تاریخ",
       "suppliers": "سپلائرز",
-      "supplierDues": "سپلائرز کے واجبات"
+      "supplierDues": "سپلائرز کے واجبات",
+      "clients": "کلائنٹس",
+      "people": "افراد",
+      "newClients": "نئے کلائنٹس",
+      "busiestClients": "سب سے مصروف کلائنٹس",
+      "myAccount": "میرا اکاؤنٹ"
     },
     "collapsePanel": "مینو پینل چھپائیں",
     "expandPanel": "مینو پینل دکھائیں"
@@ -73,7 +81,8 @@
     "useNewDesign": "نیا ڈیزائن استعمال کریں",
     "signOut": "سائن آؤٹ",
     "signedOut": "آپ سائن آؤٹ ہو گئے",
-    "finishSetup": "سیٹ اپ مکمل کریں"
+    "finishSetup": "سیٹ اپ مکمل کریں",
+    "platformLabel": "دکان پلس ٹیم"
   },
   "roles": {
     "admin": "مالک",
@@ -2267,6 +2276,153 @@
       "addedWithStock_other": "{{name}} {{count}} برانچوں کے اسٹاک کے ساتھ شامل ہو گیا",
       "updated": "{{name}} محفوظ ہو گیا",
       "failed": "پروڈکٹ محفوظ نہیں ہو سکا۔ دوبارہ کوشش کریں۔"
+    }
+  },
+  "platform": {
+    "common": {
+      "retry": "دوبارہ کوشش کریں",
+      "clearFilters": "فلٹر ہٹائیں",
+      "open": "کھولیں",
+      "all": "سب",
+      "loadErrorTitle": "یہ لوڈ نہیں ہو سکا",
+      "loadError": "اپنا انٹرنیٹ کنکشن چیک کریں اور دوبارہ کوشش کریں۔",
+      "noMatchTitle": "ان فلٹرز سے کچھ نہیں ملا",
+      "noMatch": "کچھ اور تلاش کریں، یا فلٹر ہٹا دیں۔",
+      "periodLabel": "مدت",
+      "lastDays": "پچھلے {{count}} دن",
+      "unnamed": "بغیر نام کا کلائنٹ"
+    },
+    "privacyNote": "فروخت کی رقم ہر کلائنٹ کی اپنی ہے، یہاں نہیں دکھائی جاتی۔",
+    "status": {
+      "active": "فعال",
+      "suspended": "معطل"
+    },
+    "home": {
+      "title": "خلاصہ",
+      "description": "آج آپ کے کلائنٹس کا حال۔",
+      "cards": {
+        "clients": "کلائنٹس",
+        "clientsDetail": "{{count}} فعال",
+        "overdue": "ادائیگی واجب الادا",
+        "overdueDetail": "ادائیگی کی تاریخ گزر چکی ہے",
+        "dueSoon": "اس ہفتے ادائیگی واجب",
+        "dueSoonDetail": "اگلے 7 دن میں ادائیگی کی تاریخ",
+        "suspended": "معطل",
+        "suspendedDetail": "ابھی سائن اِن نہیں کر سکتے",
+        "newThisMonth": "اس مہینے نئے",
+        "newThisMonthDetail": "اس مہینے شامل کیے گئے کلائنٹس",
+        "branches": "برانچیں",
+        "people_one": "{{count}} فرد",
+        "people_other": "{{count}} افراد"
+      },
+      "attention": {
+        "title": "توجہ طلب",
+        "sub": "وہ کلائنٹس جن کی ادائیگی واجب الادا ہے۔",
+        "allPaid": "سب کی ادائیگی ہو چکی ہے۔ کوئی واجب الادا نہیں۔",
+        "seeAll": "تمام واجب الادا دیکھیں",
+        "paidUntil": "{{date}} تک ادا شدہ"
+      },
+      "trend": {
+        "title": "نئے کلائنٹس، پچھلے 30 دن",
+        "seeMore": "نئے کلائنٹس دیکھیں"
+      }
+    },
+    "clients": {
+      "title": "کلائنٹس",
+      "description": "دکان پلس استعمال کرنے والی ہر دکان: پلان، ادائیگی اور حالت۔",
+      "searchLabel": "نام سے کلائنٹ تلاش کریں",
+      "statusLabel": "حالت",
+      "paymentLabel": "ادائیگی",
+      "planLabel": "پلان",
+      "allPlans": "تمام پلان",
+      "listLabel": "کلائنٹس",
+      "columns": {
+        "client": "کلائنٹ",
+        "plan": "پلان",
+        "status": "حالت",
+        "branches": "برانچیں",
+        "people": "افراد",
+        "addedOn": "شامل کرنے کی تاریخ",
+        "open": "کھولیں"
+      },
+      "openClient": "{{name}} کھولیں",
+      "emptyTitle": "ابھی کوئی کلائنٹ نہیں",
+      "empty": "شروع کرنے کے لیے اپنا پہلا کلائنٹ شامل کریں۔",
+      "confirm": {
+        "suspendTitle": "{{name}} کو معطل کریں؟",
+        "suspendBody": "جب تک آپ اکاؤنٹ دوبارہ فعال نہیں کرتے، مالک اور عملہ سائن اِن نہیں کر سکیں گے۔ ان کا ڈیٹا محفوظ رہے گا۔",
+        "suspend": "معطل کریں",
+        "reactivateTitle": "{{name}} کو دوبارہ فعال کریں؟",
+        "reactivateBody": "مالک اور عملہ دوبارہ سائن اِن کر سکیں گے۔",
+        "reactivate": "دوبارہ فعال کریں"
+      },
+      "suspended": "{{name}} معطل ہو گیا",
+      "reactivated": "{{name}} دوبارہ فعال ہو گیا",
+      "toggleFailed": "حالت تبدیل نہیں ہو سکی۔ دوبارہ کوشش کریں۔",
+      "seePeople": "افراد دیکھیں"
+    },
+    "newClients": {
+      "title": "نئے کلائنٹس",
+      "description": "روزانہ کتنے نئے کلائنٹس شامل ہوئے۔",
+      "cards": {
+        "inPeriod": "اس مدت میں",
+        "thisMonth": "اس مہینے",
+        "busiestDay": "سب سے مصروف دن",
+        "perDay": "روزانہ اوسط",
+        "noBusiestDay": "ابھی کوئی نیا کلائنٹ نہیں"
+      },
+      "chartTitle": "روزانہ نئے کلائنٹس",
+      "chartLabel": "روزانہ نئے کلائنٹس کا چارٹ",
+      "tooltip": "نئے کلائنٹس",
+      "tableTitle": "وہ دن جب نئے کلائنٹس آئے",
+      "columns": {
+        "date": "تاریخ",
+        "count": "نئے کلائنٹس"
+      },
+      "emptyTitle": "اس مدت میں کوئی نیا کلائنٹ نہیں",
+      "empty": "آپ جو نئے کلائنٹس شامل کریں گے وہ یہاں نظر آئیں گے۔"
+    },
+    "busiest": {
+      "title": "سب سے مصروف کلائنٹس",
+      "description": "کلائنٹس، ان کی فروخت کی تعداد کے لحاظ سے۔",
+      "listLabel": "سب سے مصروف کلائنٹس",
+      "columns": {
+        "rank": "#",
+        "client": "کلائنٹ",
+        "sales": "فروخت کی تعداد",
+        "share": "فروخت میں حصہ"
+      },
+      "shareOf": "فروخت کا {{pct}}%",
+      "emptyTitle": "اس مدت میں کوئی فروخت نہیں",
+      "empty": "جب کلائنٹس فروخت کریں گے تو سب سے مصروف یہاں نظر آئیں گے۔"
+    },
+    "people": {
+      "title": "افراد",
+      "description": "تمام کلائنٹس کے مالکان، مینیجر اور کیشیئر۔",
+      "searchLabel": "نام یا ای میل سے تلاش کریں",
+      "roleLabel": "کردار",
+      "roles": {
+        "admin": "مالکان",
+        "manager": "مینیجر",
+        "cashier": "کیشیئر"
+      },
+      "statusLabel": "حالت",
+      "status": {
+        "active": "فعال",
+        "inactive": "غیر فعال"
+      },
+      "listLabel": "افراد",
+      "columns": {
+        "name": "نام",
+        "client": "کلائنٹ",
+        "role": "کردار",
+        "status": "حالت",
+        "joined": "شامل ہوئے"
+      },
+      "oneClient": "ایک کلائنٹ کے افراد دکھائے جا رہے ہیں۔",
+      "showEveryone": "سب کو دکھائیں",
+      "emptyTitle": "ابھی کوئی فرد نہیں",
+      "empty": "جب کلائنٹس اپنی ٹیم شامل کریں گے تو افراد یہاں نظر آئیں گے۔"
     }
   }
 }

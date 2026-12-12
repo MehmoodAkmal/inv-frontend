@@ -32,7 +32,15 @@ export default function ShellTopBar({ onMenuClick }) {
         >
           <NavIcon name="menu" />
         </Button>
-        {user?.role === 'admin' && !OWNER_BRANCH_PICKER_ENABLED ? (
+        {user?.role === 'superAdmin' ? (
+          // The Dukaan Plus team works across all clients: no branch to pick
+          <span
+            data-testid="platform-label"
+            className="flex min-h-touch min-w-0 items-center truncate text-body-sm font-semibold text-fg"
+          >
+            {t('shell.platformLabel')}
+          </span>
+        ) : user?.role === 'admin' && !OWNER_BRANCH_PICKER_ENABLED ? (
           <span
             data-testid="branch-label"
             className="flex min-h-touch items-center text-body-sm font-medium text-fg"

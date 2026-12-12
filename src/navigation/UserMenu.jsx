@@ -100,10 +100,13 @@ export default function UserMenu() {
                 {t('shell.openCounter')}
               </Menu.Item>
             )}
-            <Menu.Item className={itemClass} onSelect={() => setUseNewDesign(false)}>
-              <NavIcon name="swap" className="h-4 w-4 text-muted" />
-              {t('shell.useOldDesign')}
-            </Menu.Item>
+            {/* The Super Admin pages have no old design to go back to */}
+            {user?.role !== 'superAdmin' && (
+              <Menu.Item className={itemClass} onSelect={() => setUseNewDesign(false)}>
+                <NavIcon name="swap" className="h-4 w-4 text-muted" />
+                {t('shell.useOldDesign')}
+              </Menu.Item>
+            )}
           </Menu.Group>
           <Menu.Separator className="my-1 h-px bg-border" />
           <Menu.Item className={cn(itemClass, 'text-danger')} onSelect={signOut}>

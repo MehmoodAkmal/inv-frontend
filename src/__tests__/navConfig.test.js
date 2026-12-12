@@ -1,5 +1,13 @@
 import { describe, it, expect } from 'vitest';
-import { canSeeItem, filterNav, NAV_SECTIONS, sectionForPath, showSetupLink } from '../navigation/navConfig';
+import {
+  canSeeItem,
+  filterNav,
+  NAV_SECTIONS,
+  navSectionsFor,
+  sectionForPath,
+  showSetupLink,
+  SUPERADMIN_NAV_SECTIONS,
+} from '../navigation/navConfig';
 
 const paths = (sections) => sections.flatMap((s) => s.items.map((i) => i.to));
 const ids = (sections) => sections.map((s) => s.id);
@@ -124,5 +132,48 @@ describe('navConfig setup link and branch pages', () => {
     expect(canSeeItem(allReports, { role: 'cashier' }, { sales: { view: true } })).toBe(false);
     expect(canSeeItem(allReports, { role: 'cashier' }, { payments: { viewLedger: true } }, true)).toBe(false);
     expect(sectionForPath(filterNav({ role: 'admin' }, null), '/reports/stock').id).toBe('reports');
+  });
+});
+
+describe('navConfig for the Super Admin', () => {
+  const superAdmin = { role: 'superAdmin' };
+
+  it('gives the Super Admin Home, Clients, Growth and Account, in that order', () => {
+    const nav = filterNav(superAdmin, null, { sections: navSectionsFor(superAdmin) });
+    expect(ids(nav)).toEqual(['home', 'clients', 'growth', 'settings']);
+    expect(paths(nav)).toEqual([
+      '/superadmin',
+      '/superadmin/organizations',
+      '/superadmin/users',
+      '/superadmin/signup-trends',
+      '/superadmin/activity',
+      '/account-settings',
+    ]);
+    expect(nav.find((s) => s.id === 'settings').labelKey).toBe('nav.sections.account');
+    expect(sectionForPath(nav, '/superadmin').id).toBe('home');
+    expect(sectionForPath(nav, '/superadmin/users').id).toBe('clients');
+    expect(sectionForPath(nav, '/superadmin/activity').id).toBe('growth');
+  });
+
+  it('keeps the shop menus for owners, managers and cashiers', () => {
+    for (const role of ['admin', 'manager', 'cashier']) {
+      expect(navSectionsFor({ role })).toBe(NAV_SECTIONS);
+    }
+    expect(ids(filterNav({ role: 'admin' }, null, { sections: navSectionsFor({ role: 'admin' }) }))).toEqual([
+      'home',
+      'sell',
+      'stock',
+      'money',
+      'reports',
+      'settings',
+    ]);
+    // The team menu is never shown to shop staff
+    for (const role of ['admin', 'manager', 'cashier']) {
+      expect(filterNav({ role }, FULL_STAFF_PERMS, { sections: SUPERADMIN_NAV_SECTIONS })).toEqual([]);
+    }
+  });
+
+  it('still shows the Super Admin nothing from the shop menu', () => {
+    expect(filterNav(superAdmin, null)).toEqual([]);
   });
 });

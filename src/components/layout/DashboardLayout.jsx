@@ -82,9 +82,9 @@ export default function DashboardLayout({
     </Suspense>
   );
 
-  // Phase 2: new shell for owner / manager / cashier pages. SuperAdmin pages
-  // (custom navGroups) and people who chose "Use old design" keep the old one.
-  if (newDesign && !navGroups && user?.role !== 'superAdmin') {
+  // New shell for owner / manager / cashier pages (unless they chose "Use old
+  // design"), and always for the Super Admin, who has no old design any more.
+  if (user?.role === 'superAdmin' || (newDesign && !navGroups)) {
     return (
       <DashboardLayoutContext.Provider value={contextValue}>
         <AppShell>{content}</AppShell>
