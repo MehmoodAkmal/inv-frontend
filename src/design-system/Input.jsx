@@ -5,6 +5,7 @@ import { cn } from './cn';
 /** Text input with label, optional hint and error message. */
 export default function Input({
   label,
+  labelHidden,
   hint,
   error,
   required,
@@ -17,6 +18,7 @@ export default function Input({
   return (
     <Field
       label={label}
+      labelHidden={labelHidden}
       hint={hint}
       error={error}
       required={required}

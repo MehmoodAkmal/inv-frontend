@@ -7,10 +7,12 @@ import { sanitizeMoney } from './money';
 /**
  * Money amount input. Shows the organisation's currency symbol (from the
  * signed-in user's currency settings). `value` is a string; `onChange(value)`
- * receives the cleaned string, e.g. "1250.5".
+ * receives the cleaned string, e.g. "1250.5". Other props (`ref`, `onBlur`,
+ * `name`…) go to the input itself.
  */
 export default function MoneyInput({
   label,
+  labelHidden,
   hint,
   error,
   required,
@@ -27,6 +29,7 @@ export default function MoneyInput({
   return (
     <Field
       label={label}
+      labelHidden={labelHidden}
       hint={hint}
       error={error}
       required={required}

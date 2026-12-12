@@ -20,9 +20,12 @@ const Chevron = ({ className }) => (
  * Accessible dropdown (Radix Select).
  * options: [{ value: 'a', label: 'Apple', icon?: node, disabled?: bool }]
  * Note: Radix does not allow an empty-string value; use e.g. 'all' instead.
+ * `ref` and `onBlur` go to the trigger button (so a form can focus it). For
+ * plain form fields NativeSelect is usually simpler and faster on phones.
  */
 export default function Select({
   label,
+  labelHidden,
   hint,
   error,
   required,
@@ -34,11 +37,15 @@ export default function Select({
   disabled,
   className,
   triggerClassName,
+  name,
+  onBlur,
+  ref,
   'aria-label': ariaLabel,
 }) {
   return (
     <Field
       label={label}
+      labelHidden={labelHidden}
       hint={hint}
       error={error}
       required={required}
@@ -46,9 +53,11 @@ export default function Select({
       className={className}
     >
       {(fieldProps) => (
-        <RadixSelect.Root value={value} onValueChange={onValueChange} disabled={disabled}>
+        <RadixSelect.Root value={value} onValueChange={onValueChange} disabled={disabled} name={name}>
           <RadixSelect.Trigger
             {...fieldProps}
+            ref={ref}
+            onBlur={onBlur}
             aria-label={ariaLabel}
             className={cn(
               controlClasses,

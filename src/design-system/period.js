@@ -173,3 +173,26 @@ export function describePeriod(period) {
   }
   return { kind: type };
 }
+
+/** The business works in Pakistan time (UTC+5, no daylight saving). */
+export const BUSINESS_TIMEZONE = 'Asia/Karachi';
+
+/**
+ * Today's date in Pakistan as "YYYY-MM-DD", whatever the device's own timezone.
+ * Use it for date field defaults and `max` (e.g. no future expenses).
+ */
+export function todayKarachi(now = new Date()) {
+  try {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: BUSINESS_TIMEZONE,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).formatToParts(now);
+    const get = (type) => parts.find((p) => p.type === type)?.value;
+    return `${get('year')}-${get('month')}-${get('day')}`;
+  } catch {
+    // Very old browsers without timezone data: shift by +5 hours by hand.
+    return new Date(new Date(now).getTime() + 5 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  }
+}
