@@ -2369,7 +2369,8 @@
         "thisMonth": "This month",
         "busiestDay": "Busiest day",
         "perDay": "Per day on average",
-        "noBusiestDay": "No new clients yet"
+        "noBusiestDay": "No new clients yet",
+        "lessThanTenth": "Less than 0.1"
       },
       "chartTitle": "New clients per day",
       "chartLabel": "Chart of new clients per day",

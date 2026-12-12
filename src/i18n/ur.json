@@ -2369,7 +2369,8 @@
         "thisMonth": "اس مہینے",
         "busiestDay": "سب سے مصروف دن",
         "perDay": "روزانہ اوسط",
-        "noBusiestDay": "ابھی کوئی نیا کلائنٹ نہیں"
+        "noBusiestDay": "ابھی کوئی نیا کلائنٹ نہیں",
+        "lessThanTenth": "0.1 سے کم"
       },
       "chartTitle": "روزانہ نئے کلائنٹس",
       "chartLabel": "روزانہ نئے کلائنٹس کا چارٹ",

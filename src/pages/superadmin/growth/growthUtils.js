@@ -11,6 +11,16 @@ export function trendSummary(rows = []) {
   return { total, busiest, average, activeDays };
 }
 
+/**
+ * Average per day with one decimal ("0.3", "2.0"). A small average that would
+ * round to 0.0 says "Less than 0.1", so one new client never shows as 0.
+ */
+export function formatAverage(value, t) {
+  const n = Number(value) || 0;
+  if (n > 0 && n < 0.05) return t('platform.newClients.cards.lessThanTenth');
+  return n.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+}
+
 /** Share of the total as a whole percent (0 when there is no total). */
 export function sharePct(part, total) {
   if (!total) return 0;

@@ -57,7 +57,8 @@ export default function DataTable({ columns, rows, rowKey, rowHref, defaultSort,
   return (
     <div className={className}>
       {/* Tablet and desktop */}
-      <div className="hidden overflow-x-auto rounded-lg border border-border bg-surface-raised md:block">
+      {/* relative: keeps absolutely placed content (e.g. sr-only labels) inside the scroll box */}
+      <div className="relative hidden overflow-x-auto rounded-lg border border-border bg-surface-raised md:block">
         <table className="w-full text-body-sm">
           {label && <caption className="sr-only">{label}</caption>}
           <thead className="border-b border-border bg-surface text-caption font-semibold text-muted">

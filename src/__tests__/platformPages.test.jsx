@@ -10,7 +10,9 @@ import ClientsPage from '../pages/superadmin/clients/ClientsPage';
 import PeoplePage from '../pages/superadmin/people/PeoplePage';
 import NewClientsPage from '../pages/superadmin/growth/NewClientsPage';
 import BusiestClientsPage from '../pages/superadmin/growth/BusiestClientsPage';
-import { trendSummary, sharePct } from '../pages/superadmin/growth/growthUtils';
+import { formatAverage, trendSummary, sharePct } from '../pages/superadmin/growth/growthUtils';
+import DataTable from '../pages/reports/parts/DataTable';
+import i18n from '../i18n';
 import { readFilters, readPage } from '../pages/superadmin/parts/useClientFilters';
 import { cleanParams } from '../pages/superadmin/platformQueries';
 
@@ -575,5 +577,40 @@ describe('Super Admin helpers', () => {
     expect(trendSummary([]).busiest).toBeNull();
     expect(sharePct(1, 4)).toBe(25);
     expect(sharePct(1, 0)).toBe(0);
+  });
+
+  it('shows the average per day with one decimal, never 0 for a few clients', () => {
+    const t = i18n.t.bind(i18n);
+    expect(formatAverage(0, t)).toBe('0.0');
+    expect(formatAverage(1 / 30, t)).toBe('Less than 0.1');
+    expect(formatAverage(3 / 30, t)).toBe('0.1');
+    expect(formatAverage(2, t)).toBe('2.0');
+    expect(i18n.t('platform.newClients.cards.lessThanTenth', { lng: 'ur' })).toBe('0.1 سے کم');
+  });
+});
+
+describe('Tables and cards stay inside the page', () => {
+  it('keeps the table scroll box positioned, so hidden labels cannot widen the page', () => {
+    render(
+      <MemoryRouter>
+        <DataTable
+          label="Clients"
+          columns={[
+            { key: 'name', label: 'Client', render: (r) => r.name },
+            { key: 'open', label: <span className="sr-only">Open</span>, render: () => 'Open' },
+          ]}
+          rows={[{ id: 1, name: 'Apex' }]}
+          rowKey={(r) => r.id}
+        />
+      </MemoryRouter>
+    );
+    const scrollBox = screen.getByRole('table', { name: 'Clients' }).parentElement;
+    expect(scrollBox).toHaveClass('overflow-x-auto', 'relative');
+  });
+
+  it('shows the Home cards two per row on phones', async () => {
+    renderPage('/superadmin', '/superadmin', <PlatformHomePage />);
+    const grid = (await screen.findByTestId('card-clients')).parentElement;
+    expect(grid).toHaveClass('grid-cols-2', 'lg:grid-cols-3');
   });
 });

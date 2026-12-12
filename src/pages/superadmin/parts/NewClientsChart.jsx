@@ -68,7 +68,15 @@ export default function NewClientsChart({ data = [], loading, height = 'h-56' })
               fontSize: 13,
             }}
           />
-          <Bar dataKey="count" fill={colors.primary} radius={[4, 4, 0, 0]} maxBarSize={24} />
+          {/* No animation: a re-render during the grow animation (e.g. when other
+              page data arrives) could leave bars stuck part way */}
+          <Bar
+            dataKey="count"
+            fill={colors.primary}
+            radius={[4, 4, 0, 0]}
+            maxBarSize={24}
+            isAnimationActive={false}
+          />
         </BarChart>
       </ResponsiveContainer>
     </div>

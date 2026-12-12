@@ -9,7 +9,7 @@ import ListState from '../parts/ListState';
 import NewClientsChart from '../parts/NewClientsChart';
 import { useClientFilters } from '../parts/useClientFilters';
 import { signupTrendQuery, statsQuery } from '../platformQueries';
-import { trendSummary } from './growthUtils';
+import { formatAverage, trendSummary } from './growthUtils';
 
 const SCHEMA = { days: ['30', '90'] };
 
@@ -62,7 +62,7 @@ export default function NewClientsPage() {
           }
           loading={loading}
         />
-        <KpiCard label={t('platform.newClients.cards.perDay')} value={fmt(average)} loading={loading} />
+        <KpiCard label={t('platform.newClients.cards.perDay')} value={formatAverage(average, t)} loading={loading} />
       </div>
 
       <Card>
