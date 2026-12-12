@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import {
   ResponsiveContainer,
@@ -22,6 +23,8 @@ import {
   deleteExpense,
 } from '../services/expenseService';
 import { getBranches } from '../services/branchService';
+import { FormError } from '../design-system';
+import { ExpenseCreateForm, ExpenseEditForm } from './expenses/ExpenseForms';
 
 import {
   StatCard,
@@ -31,16 +34,9 @@ import {
   ConfirmDialog,
   CustomSelect,
   Spinner,
-  Input,
 } from '../components/ui';
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
-const fmt = (n) =>
-  Number(n ?? 0).toLocaleString(undefined, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-
 const fmtd = (d) => {
   if (!d) return '—';
   return new Date(d).toLocaleDateString('en-US', {
@@ -49,8 +45,6 @@ const fmtd = (d) => {
     year: 'numeric',
   });
 };
-
-const today = () => new Date().toISOString().slice(0, 10);
 
 const CATEGORIES = ['rent', 'utilities', 'transport', 'maintenance', 'supplies', 'misc'];
 
@@ -139,15 +133,8 @@ function ChartTooltip({ active, payload, currencySymbol }) {
   );
 }
 
-const EMPTY_FORM = {
-  branchId: '',
-  category: 'misc',
-  amount: '',
-  description: '',
-  date: today(),
-};
-
 export default function Expenses() {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const { currencySymbol, fmtCurr } = useCurrency();
   const isAdmin = user?.role === 'admin';
@@ -157,6 +144,7 @@ export default function Expenses() {
   const [expenses, setExpenses] = useState([]);
   const [branches, setBranches] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [page, setPage] = useState(1);
   const [pagination, setPagination] = useState(null);
 
@@ -181,14 +169,9 @@ export default function Expenses() {
 
   // Add Expense Modal
   const [createOpen, setCreateOpen] = useState(false);
-  const [createForm, setCreateForm] = useState({ ...EMPTY_FORM });
-  const [creating, setCreating] = useState(false);
 
-  // Edit Expense Modal
-  const [editOpen, setEditOpen] = useState(false);
+  // Edit Expense Modal (open while there is a target)
   const [editTarget, setEditTarget] = useState(null);
-  const [editForm, setEditForm] = useState({ ...EMPTY_FORM });
-  const [editing, setEditing] = useState(false);
 
   // Delete Confirm Dialog
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -257,6 +240,7 @@ export default function Expenses() {
   // Fetch main expenses list
   const fetchExpensesList = useCallback(async () => {
     setLoading(true);
+    setLoadFailed(false);
     try {
       const params = { page, limit: 20 };
       if (isAdmin && filterBranch) params.branchId = filterBranch;
@@ -271,7 +255,8 @@ export default function Expenses() {
       }
     } catch (err) {
       console.error('fetchExpenses error:', err);
-      toast.error('Failed to load expenses');
+      // Shown above the table, with "Try again"
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
@@ -339,113 +324,29 @@ export default function Expenses() {
     return sorted[0];
   }, [categoryBreakdown.items]);
 
-  // ── Create Handlers ───────────────────────────────────────────────────────
-  const openCreateModal = () => {
-    setCreateForm({
-      branchId: isAdmin ? '' : (user?.branchId ?? ''),
-      category: 'misc',
-      amount: '',
-      description: '',
-      date: today(),
-    });
-    setCreateOpen(true);
+  // ── Create / Edit ─────────────────────────────────────────────────────────
+  // The forms (ExpenseForms.jsx) show their own errors; here only success.
+  const categoryOptions = CATEGORIES.map((c) => ({ value: c, label: CATEGORY_META[c]?.label || c }));
+
+  const openCreateModal = () => setCreateOpen(true);
+
+  const afterCreate = () => {
+    toast.success('Expense recorded successfully');
+    setCreateOpen(false);
+    fetchExpensesList();
+    fetchMoMData();
   };
 
-  const handleCreateSubmit = async (e) => {
-    e.preventDefault();
-    const amountNum = Number(createForm.amount);
-    if (!amountNum || amountNum <= 0) {
-      toast.error('Please enter a valid expense amount');
-      return;
-    }
-
-    let branchId = createForm.branchId;
-    if (isManager || !isAdmin) {
-      branchId = user?.branchId;
-    }
-
-    if (!branchId) {
-      toast.error('Branch selection is required');
-      return;
-    }
-
-    setCreating(true);
-    try {
-      const payload = {
-        branchId,
-        category: createForm.category,
-        amount: amountNum,
-        description: createForm.description.trim() || null,
-        date: createForm.date,
-      };
-
-      const res = await createExpense(payload);
-      if (res.data?.success) {
-        toast.success('Expense recorded successfully');
-        setCreateOpen(false);
-        setCreateForm({ ...EMPTY_FORM });
-        fetchExpensesList();
-        fetchMoMData();
-      } else {
-        toast.error(res.data?.message || 'Failed to record expense');
-      }
-    } catch (err) {
-      console.error('createExpense error:', err);
-      toast.error(err.response?.data?.message || 'Failed to record expense');
-    } finally {
-      setCreating(false);
-    }
-  };
-
-  // ── Edit Handlers ─────────────────────────────────────────────────────────
   const openEditModal = (exp, e) => {
     e?.stopPropagation();
     setEditTarget(exp);
-    setEditForm({
-      branchId: exp.branchId?._id ?? exp.branchId ?? '',
-      category: exp.category || 'misc',
-      amount: String(exp.amount || ''),
-      description: exp.description || '',
-      date: exp.date ? new Date(exp.date).toISOString().slice(0, 10) : today(),
-    });
-    setEditOpen(true);
   };
 
-  const handleEditSubmit = async (e) => {
-    e.preventDefault();
-    if (!editTarget) return;
-
-    const amountNum = Number(editForm.amount);
-    if (!amountNum || amountNum <= 0) {
-      toast.error('Please enter a valid expense amount');
-      return;
-    }
-
-    setEditing(true);
-    try {
-      const payload = {
-        category: editForm.category,
-        amount: amountNum,
-        description: editForm.description.trim() || null,
-        date: editForm.date,
-      };
-
-      const res = await updateExpense(editTarget._id, payload);
-      if (res.data?.success) {
-        toast.success('Expense updated successfully');
-        setEditOpen(false);
-        setEditTarget(null);
-        fetchExpensesList();
-        fetchMoMData();
-      } else {
-        toast.error(res.data?.message || 'Failed to update expense');
-      }
-    } catch (err) {
-      console.error('updateExpense error:', err);
-      toast.error(err.response?.data?.message || 'Failed to update expense');
-    } finally {
-      setEditing(false);
-    }
+  const afterEdit = () => {
+    toast.success('Expense updated successfully');
+    setEditTarget(null);
+    fetchExpensesList();
+    fetchMoMData();
   };
 
   // ── Delete Handlers ───────────────────────────────────────────────────────
@@ -460,16 +361,14 @@ export default function Expenses() {
     setDeleting(true);
     try {
       const res = await deleteExpense(deleteTarget._id);
-      if (res.data?.success) {
-        toast.success('Expense deleted');
-        setConfirmOpen(false);
-        setDeleteTarget(null);
-        fetchExpensesList();
-        fetchMoMData();
-      } else {
-        toast.error(res.data?.message || 'Failed to delete expense');
-      }
+      if (!res.data?.success) throw Object.assign(new Error('Delete refused'), { response: res });
+      toast.success('Expense deleted');
+      setConfirmOpen(false);
+      setDeleteTarget(null);
+      fetchExpensesList();
+      fetchMoMData();
     } catch (err) {
+      // Row action (yes/no confirm, no fields): a toast is enough here.
       console.error('deleteExpense error:', err);
       toast.error(err.response?.data?.message || 'Failed to delete expense');
     } finally {
@@ -942,6 +841,7 @@ export default function Expenses() {
         </div>
 
         {/* ── Expenses DataTable ──────────────────────────────────────── */}
+        <FormError message={loadFailed ? t('expenseForms.loadFailed') : null} onRetry={fetchExpensesList} />
         <DataTable
           columns={columns}
           data={expenses}
@@ -955,199 +855,34 @@ export default function Expenses() {
         {/* ── Add Expense Modal ───────────────────────────────────────── */}
         <Modal
           isOpen={createOpen}
-          onClose={() => !creating && setCreateOpen(false)}
+          onClose={() => setCreateOpen(false)}
           title="Record Operating Expense"
         >
-          <form onSubmit={handleCreateSubmit} className="space-y-4">
-            {/* Branch Field: Selectable for Admin, Locked for Manager */}
-            {isAdmin ? (
-              <div>
-                <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">
-                  Branch <span className="text-rose-500">*</span>
-                </label>
-                <CustomSelect
-                  required
-                  value={createForm.branchId}
-                  onChange={(e) => setCreateForm((p) => ({ ...p, branchId: e.target.value }))}
-                  className="w-full text-xs py-2 bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 rounded-md"
-                >
-                  <option value="">Select Branch</option>
-                  {branches
-                    .filter((b) => b.isActive)
-                    .map((b) => (
-                      <option key={b._id} value={b._id}>
-                        {b.name}
-                      </option>
-                    ))}
-                </CustomSelect>
-              </div>
-            ) : (
-              <div>
-                <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">
-                  Branch
-                </label>
-                <div className="flex items-center gap-2 px-3 py-2 rounded-md bg-neutral-100 dark:bg-neutral-800/80 border border-neutral-200 dark:border-neutral-700 text-xs text-neutral-600 dark:text-neutral-300">
-                  <svg className="w-3.5 h-3.5 text-neutral-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-                  </svg>
-                  <span className="font-medium">{userBranchName}</span>
-                </div>
-              </div>
-            )}
-
-            {/* Category Dropdown */}
-            <div>
-              <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">
-                Expense Category <span className="text-rose-500">*</span>
-              </label>
-              <CustomSelect
-                required
-                value={createForm.category}
-                onChange={(e) => setCreateForm((p) => ({ ...p, category: e.target.value }))}
-                className="w-full text-xs py-2 bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 rounded-md"
-              >
-                {CATEGORIES.map((c) => (
-                  <option key={c} value={c}>
-                    {CATEGORY_META[c]?.label || c}
-                  </option>
-                ))}
-              </CustomSelect>
-            </div>
-
-            {/* Amount */}
-            <Input
-              label={`Amount (${currencySymbol})`}
-              required
-              type="number"
-              min="0.01"
-              step="0.01"
-              value={createForm.amount}
-              onChange={(e) => setCreateForm((p) => ({ ...p, amount: e.target.value }))}
-              placeholder="0.00"
-              className="font-mono"
-            />
-
-            {/* Date */}
-            <Input
-              label="Date Incurred"
-              required
-              type="date"
-              max={today()}
-              value={createForm.date}
-              onChange={(e) => setCreateForm((p) => ({ ...p, date: e.target.value }))}
-            />
-
-            {/* Description */}
-            <Input
-              label="Description / Memo"
-              type="text"
-              maxLength={500}
-              value={createForm.description}
-              onChange={(e) => setCreateForm((p) => ({ ...p, description: e.target.value }))}
-              placeholder="e.g. Electric bill for warehouse, office stationery"
-              helperText="Optional"
-            />
-
-            {/* Actions */}
-            <div className="flex items-center justify-end gap-3 pt-3 border-t border-neutral-100 dark:border-neutral-800">
-              <button
-                type="button"
-                onClick={() => setCreateOpen(false)}
-                disabled={creating}
-                className="px-4 py-2 rounded-md text-xs font-medium text-neutral-600 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={creating || !createForm.amount || Number(createForm.amount) <= 0}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md text-xs font-semibold bg-brand-900 dark:bg-brand-800 text-brand-accent border border-brand-700 hover:bg-brand-950 transition-colors shadow-sm disabled:opacity-50"
-              >
-                {creating && <Spinner size="sm" />}
-                <span>Record Expense</span>
-              </button>
-            </div>
-          </form>
+          <ExpenseCreateForm
+            isAdmin={isAdmin}
+            branches={branches}
+            userBranchId={user?.branchId}
+            userBranchName={userBranchName}
+            categories={categoryOptions}
+            onSave={createExpense}
+            onSaved={afterCreate}
+            onCancel={() => setCreateOpen(false)}
+          />
         </Modal>
 
         {/* ── Edit Expense Modal ────────────────────────────────────────── */}
         <Modal
-          isOpen={editOpen}
-          onClose={() => !editing && setEditOpen(false)}
+          isOpen={Boolean(editTarget)}
+          onClose={() => setEditTarget(null)}
           title="Edit Operating Expense"
         >
-          <form onSubmit={handleEditSubmit} className="space-y-4">
-            {/* Category Dropdown */}
-            <div>
-              <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">
-                Expense Category <span className="text-rose-500">*</span>
-              </label>
-              <CustomSelect
-                required
-                value={editForm.category}
-                onChange={(e) => setEditForm((p) => ({ ...p, category: e.target.value }))}
-                className="w-full text-xs py-2 bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 rounded-md"
-              >
-                {CATEGORIES.map((c) => (
-                  <option key={c} value={c}>
-                    {CATEGORY_META[c]?.label || c}
-                  </option>
-                ))}
-              </CustomSelect>
-            </div>
-
-            {/* Amount */}
-            <Input
-              label={`Amount (${currencySymbol})`}
-              required
-              type="number"
-              min="0.01"
-              step="0.01"
-              value={editForm.amount}
-              onChange={(e) => setEditForm((p) => ({ ...p, amount: e.target.value }))}
-              className="font-mono"
-            />
-
-            {/* Date */}
-            <Input
-              label="Date Incurred"
-              required
-              type="date"
-              max={today()}
-              value={editForm.date}
-              onChange={(e) => setEditForm((p) => ({ ...p, date: e.target.value }))}
-            />
-
-            {/* Description */}
-            <Input
-              label="Description / Memo"
-              type="text"
-              maxLength={500}
-              value={editForm.description}
-              onChange={(e) => setEditForm((p) => ({ ...p, description: e.target.value }))}
-              helperText="Optional"
-            />
-
-            {/* Actions */}
-            <div className="flex items-center justify-end gap-3 pt-3 border-t border-neutral-100 dark:border-neutral-800">
-              <button
-                type="button"
-                onClick={() => setEditOpen(false)}
-                disabled={editing}
-                className="px-4 py-2 rounded-md text-xs font-medium text-neutral-600 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={editing || !editForm.amount || Number(editForm.amount) <= 0}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md text-xs font-semibold bg-brand-900 dark:bg-brand-800 text-brand-accent border border-brand-700 hover:bg-brand-950 transition-colors shadow-sm disabled:opacity-50"
-              >
-                {editing && <Spinner size="sm" />}
-                <span>Save Changes</span>
-              </button>
-            </div>
-          </form>
+          <ExpenseEditForm
+            expense={editTarget}
+            categories={categoryOptions}
+            onSave={(body) => updateExpense(editTarget._id, body)}
+            onSaved={afterEdit}
+            onCancel={() => setEditTarget(null)}
+          />
         </Modal>
 
         {/* ── Delete Confirmation Dialog ────────────────────────────────── */}
