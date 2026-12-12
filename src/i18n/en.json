@@ -413,7 +413,8 @@
       "receiveFailed": "Could not receive the transfer",
       "cancelled": "{{number}} cancelled, stock returned",
       "cancelFailed": "Could not cancel the transfer"
-    }
+    },
+    "historyOnly": "You have one open branch, so new transfers are off. Your past transfers are below."
   },
   "adjustments": {
     "title": "Stock corrections",
@@ -992,6 +993,13 @@
       "items_one": "{{count}} product",
       "items_other": "{{count}} products"
     }
+  },
+  "multiBranch": {
+    "transfersTitle": "Transfers need at least 2 branches",
+    "branchResultsTitle": "Branch results need at least 2 branches",
+    "body": "Once you open a second shop or godown, you can move stock and compare branches here.",
+    "planFull": "Your plan allows {{max}} branch(es). To add another, contact the Dukaan Plus team.",
+    "askOwner": "Ask the shop owner to add another branch."
   },
   "reports": {
     "total": "Total",

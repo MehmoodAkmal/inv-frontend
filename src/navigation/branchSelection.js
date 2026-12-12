@@ -1,9 +1,10 @@
-import { createContext, useContext } from 'react';
+import { createContext, useContext, useMemo } from 'react';
 
 export const SELECTED_BRANCH_KEY = 'selectedBranchId';
 
 export const BranchSelectionContext = createContext({
   branches: [],
+  branchesStatus: 'ready',
   selectedBranchId: 'all',
   setSelectedBranchId: () => {},
   ownBranch: null,
@@ -16,6 +17,31 @@ export const BranchSelectionContext = createContext({
  */
 export function useBranchSelection() {
   return useContext(BranchSelectionContext);
+}
+
+/**
+ * How many ACTIVE branches the shop has, and whether multi-branch screens
+ * (transfers, branch results, "All branches") should show.
+ * - loading: neither multi nor single, so nothing appears and then vanishes.
+ * - error: fail open (treated as multi-branch), like before this rule existed.
+ */
+export function branchCountState(branches = [], status = 'ready') {
+  const list = Array.isArray(branches) ? branches : [];
+  const activeBranches = list.filter((b) => b.isActive !== false);
+  const isLoading = status === 'loading';
+  return {
+    activeBranches,
+    activeCount: activeBranches.length,
+    isLoading,
+    isMultiBranch: status === 'error' || (!isLoading && activeBranches.length >= 2),
+    isSingleBranch: status === 'ready' && activeBranches.length < 2,
+  };
+}
+
+/** branchCountState() for the branches loaded by BranchSelectionProvider. */
+export function useBranchCount() {
+  const { branches, branchesStatus = 'ready' } = useBranchSelection();
+  return useMemo(() => branchCountState(branches, branchesStatus), [branches, branchesStatus]);
 }
 
 export function readStoredBranch() {

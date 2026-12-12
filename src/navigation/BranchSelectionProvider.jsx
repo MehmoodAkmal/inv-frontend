@@ -20,6 +20,10 @@ export default function BranchSelectionProvider({ children }) {
   const [fetchedName, setFetchedName] = useState('');
   const [selected, setSelected] = useState(readStoredBranch);
   const [version, setVersion] = useState(0); // bumped by reloadBranches()
+  // 'loading' until the first list arrives, then 'ready'. 'error' only when the
+  // list never loaded (multi-branch screens then fail open). A reload keeps the
+  // old list and status until the new one arrives, so nothing flickers.
+  const [status, setStatus] = useState('loading');
 
   useEffect(() => {
     // The Super Admin belongs to no shop, so there are no branches to load.
@@ -30,9 +34,13 @@ export default function BranchSelectionProvider({ children }) {
     const load = canListBranches ? getBranches({ includeInactive: true }) : getBranchDirectory();
     load
       .then((res) => {
-        if (alive) setBranches(Array.isArray(res?.data?.data) ? res.data.data : []);
+        if (!alive) return;
+        setBranches(Array.isArray(res?.data?.data) ? res.data.data : []);
+        setStatus('ready');
       })
-      .catch(() => {});
+      .catch(() => {
+        if (alive) setStatus((s) => (s === 'ready' ? s : 'error'));
+      });
     return () => {
       alive = false;
     };
@@ -59,6 +67,7 @@ export default function BranchSelectionProvider({ children }) {
     const listedOwn = own && branches.find((b) => String(b._id) === own.id);
     return {
       branches,
+      branchesStatus: isSuperAdmin ? 'ready' : status,
       selectedBranchId: isOwner ? selectedBranchId : (own?.id ?? 'all'),
       setSelectedBranchId: (id) => {
         storeBranch(id);
@@ -68,7 +77,7 @@ export default function BranchSelectionProvider({ children }) {
       // Pages that add, rename or close a branch call this so the top bar follows.
       reloadBranches: () => setVersion((v) => v + 1),
     };
-  }, [branches, selected, isOwner, own, fetchedName]);
+  }, [branches, status, isSuperAdmin, selected, isOwner, own, fetchedName]);
 
   return (
     <BranchSelectionContext.Provider value={value}>{children}</BranchSelectionContext.Provider>
