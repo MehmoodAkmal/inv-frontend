@@ -247,12 +247,12 @@ const fail = (status, data) =>
   Object.assign(new Error('Request failed'), { isAxiosError: true, response: { status, data } });
 
 describe('Product form dialog — server errors inline', () => {
-  it('shows a duplicate SKU under the SKU field, not as a toast, and keeps the same Idempotency-Key', async () => {
+  it('shows a duplicate SKU (400 DUPLICATE) under the SKU field, not as a toast, and keeps the same Idempotency-Key', async () => {
     mockUser = { id: 'u1', role: 'admin' };
     mockPermissions = null;
     createItem.mockImplementationOnce(() =>
       Promise.reject(
-        fail(409, {
+        fail(400, {
           success: false,
           code: 'DUPLICATE',
           message: 'SKU "UREA-50" is already in use',
@@ -284,7 +284,7 @@ describe('Product form dialog — server errors inline', () => {
     mockUser = { id: 'u1', role: 'admin' };
     mockPermissions = null;
     createItem.mockImplementationOnce(() =>
-      Promise.reject(fail(409, { success: false, code: 'DUPLICATE', message: 'Barcode taken', errors: { barcode: 'Barcode taken' } }))
+      Promise.reject(fail(400, { success: false, code: 'DUPLICATE', message: 'Barcode taken', errors: { barcode: 'Barcode taken' } }))
     );
     renderDialog({}, { selectedBranchId: 'b1' });
     await fillBasics();

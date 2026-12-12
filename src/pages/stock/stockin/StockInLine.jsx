@@ -5,10 +5,11 @@ import { useMoney } from '../../dayclose/useMoney';
 import { lineValue } from './stockInUtils';
 
 /** One product being received: quantity, cost price, optional new selling price and lot code. */
-export default function StockInLine({ line, item, errors, showErrors, onChange, onRemove, disabled }) {
+export default function StockInLine({ line, item, errors, showErrors, serverErrors, onChange, onRemove, disabled }) {
   const { t } = useTranslation();
   const money = useMoney();
-  const err = (field) => (showErrors && errors?.[field] ? t(errors[field]) : undefined);
+  // The form's own check first; else what the server said about this line (already translated)
+  const err = (field) => (showErrors && errors?.[field] ? t(errors[field]) : serverErrors?.[field]);
   const set = (field) => (v) => onChange({ ...line, [field]: v });
 
   return (
@@ -62,6 +63,7 @@ export default function StockInLine({ line, item, errors, showErrors, onChange, 
           onChange={(e) => set('lotCode')(e.target.value)}
           maxLength={50}
           disabled={disabled}
+          error={err('lotCode')}
         />
       </div>
       <p className="mt-3 flex justify-between border-t border-border pt-2 text-body-sm">

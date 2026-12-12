@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -8,6 +8,7 @@ import {
   Button,
   Card,
   CardHeader,
+  FormError,
   Input,
   MoneyInput,
   PageHeader,
@@ -15,8 +16,9 @@ import {
   Skeleton,
   branchColorClass,
 } from '../../../design-system';
+import { messageText, parseServerError } from '../../../forms';
 import { getItems } from '../../../services/itemService';
-import { errorMessage, idOf, unwrap, useStockAccess } from '../stockShared';
+import { idOf, unwrap, useStockAccess } from '../stockShared';
 import ItemPicker from '../parts/ItemPicker';
 import StockSubnav from '../parts/StockSubnav';
 import { useMoney } from '../../dayclose/useMoney';
@@ -26,6 +28,11 @@ import SupplierPicker from './SupplierPicker';
 import StockInDone from './StockInDone';
 import { useStockInSave } from './useStockInSave';
 import { NOTE_MAX, addedToBalance, buildStockInRequests, hasErrors, spreadPaid, stockInTotal, validateStockIn } from './stockInUtils';
+
+// POST /stock/add body keys (one request per line) → where the message shows.
+const LINE_FIELDS = { quantity: 'quantity', costPrice: 'costPrice', sellingPrice: 'sellingPrice', batchNumber: 'lotCode' };
+const PAGE_FIELDS = { paidAmount: 'paid', branchId: 'branch', note: 'note' };
+const NO_SERVER_ERROR = { fields: {}, lineKey: null, line: {}, form: null };
 
 let lineSeq = 0;
 const newLine = (item) => ({
@@ -56,6 +63,25 @@ export default function StockInPage() {
   const [note, setNote] = useState('');
   const [showErrors, setShowErrors] = useState(false);
   const [done, setDone] = useState(null);
+  // The failed save: under "Paid now" / branch / note, on the line that failed, or above Save.
+  const [serverError, setServerError] = useState(NO_SERVER_ERROR);
+  const formRef = useRef(null);
+  const formErrorRef = useRef(null);
+  const [focusTick, setFocusTick] = useState(0);
+  const say = (m) => messageText(t, m);
+  useEffect(() => {
+    if (!focusTick) return;
+    const bad = formRef.current?.querySelector('[aria-invalid="true"]');
+    if (bad) bad.focus();
+    else formErrorRef.current?.focus();
+  }, [focusTick]);
+  // Any change starts over: the old server message no longer applies.
+  const edited =
+    (fn) =>
+    (...args) => {
+      setServerError(NO_SERVER_ERROR);
+      fn(...args);
+    };
 
   const items = useQuery({ queryKey: ['items', 'active'], queryFn: () => getItems().then(unwrap) });
   const suppliers = useQuery({ ...suppliersQuery(), enabled: canSuppliers });
@@ -71,13 +97,19 @@ export default function StockInPage() {
     ? (branches.find((b) => String(b._id) === branchId)?.name ?? '')
     : ownBranch?.name || t('shell.yourBranch');
 
-  const pickItem = (o) => setLines((ls) => [...ls, newLine(itemById.get(o.id) ?? { _id: o.id })]);
+  const pickItem = edited((o) => setLines((ls) => [...ls, newLine(itemById.get(o.id) ?? { _id: o.id })]));
 
   const submit = async (e) => {
     e.preventDefault();
+    if (saving) return;
     setShowErrors(true);
+    setServerError(NO_SERVER_ERROR);
     if (hasErrors(errors)) {
-      toast.error(t('stockIn.errors.fix'));
+      // Focus goes to the first marked field; if none can take focus, say so above Save.
+      if (!formRef.current?.querySelector('[aria-invalid="true"]')) {
+        setServerError({ ...NO_SERVER_ERROR, form: 'stockIn.errors.fix' });
+      }
+      setFocusTick((n) => n + 1);
       return;
     }
     const requests = buildStockInRequests({ branchId, supplierId: supplier?._id, lines, paid: paidNum, note });
@@ -98,13 +130,23 @@ export default function StockInPage() {
     }
     // Stopped at a failed line: keep only what was not saved, with what is still to pay on it.
     const savedPaid = parts.slice(0, result.savedCount).reduce((s, p) => s + p, 0);
-    const message = errorMessage(result.error, t('stockIn.toast.failed'));
-    toast.error(
-      result.savedCount
-        ? t('stockIn.toast.partly', { saved: result.savedCount, left: lines.length - result.savedCount, message })
-        : message,
-      { duration: 8000 }
-    );
+    const parsed = parseServerError(result.error, {
+      fieldNames: [...Object.keys(LINE_FIELDS), ...Object.keys(PAGE_FIELDS)],
+    });
+    const fields = {};
+    const line = {};
+    for (const [key, msg] of Object.entries(parsed.fieldErrors)) {
+      if (PAGE_FIELDS[key]) fields[PAGE_FIELDS[key]] = msg;
+      else if (LINE_FIELDS[key]) line[LINE_FIELDS[key]] = msg;
+    }
+    let form = parsed.formError;
+    if (result.savedCount) {
+      // Say what was saved; the reason stays under its field (or is told here).
+      const message = say(form) ?? t('stockIn.errors.fix');
+      form = { key: 'stockIn.toast.partly', values: { saved: result.savedCount, left: lines.length - result.savedCount, message } };
+    }
+    setServerError({ fields, lineKey: lines[result.failedIndex]?.key ?? null, line, form });
+    setFocusTick((n) => n + 1);
     if (result.savedCount) {
       setLines((ls) => ls.slice(result.savedCount));
       if (supplier && paid !== '') setPaid(String(Math.max(0, Math.round((paidNum - savedPaid) * 100) / 100)));
@@ -117,6 +159,7 @@ export default function StockInPage() {
     setPaid('');
     setNote('');
     setShowErrors(false);
+    setServerError(NO_SERVER_ERROR);
   };
 
   if (done) {
@@ -135,7 +178,7 @@ export default function StockInPage() {
     <div className="mx-auto max-w-[1280px]">
       <StockSubnav />
       <PageHeader title={t('stockIn.title')} description={t('stockIn.description')} />
-      <form onSubmit={submit} noValidate className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+      <form ref={formRef} onSubmit={submit} noValidate className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="flex min-w-0 flex-col gap-4">
           <Card className="p-4">
             {isOwner ? (
@@ -143,7 +186,7 @@ export default function StockInPage() {
                 label={t('stockIn.branch')}
                 required
                 value={branchId || undefined}
-                onValueChange={setBranchId}
+                onValueChange={edited(setBranchId)}
                 placeholder={t('dayClose.choose.pickBranch')}
                 disabled={saving}
                 options={activeBranches.map((b) => ({
@@ -151,7 +194,7 @@ export default function StockInPage() {
                   label: b.name,
                   icon: <BranchDot colorClass={branchColorClass(b, branches)} />,
                 }))}
-                error={showErrors && errors.branch ? t(errors.branch) : undefined}
+                error={showErrors && errors.branch ? t(errors.branch) : say(serverError.fields.branch)}
               />
             ) : (
               <div>
@@ -167,8 +210,9 @@ export default function StockInPage() {
               label={t('stockIn.note')}
               hint={t('stockIn.noteHint')}
               value={note}
-              onChange={(e) => setNote(e.target.value)}
+              onChange={edited((e) => setNote(e.target.value))}
               maxLength={NOTE_MAX}
+              error={say(serverError.fields.note)}
               autoComplete="off"
               disabled={saving}
               data-testid="stockin-note"
@@ -207,9 +251,14 @@ export default function StockInPage() {
                       item={itemById.get(l.itemId)}
                       errors={errors.lines[l.key]}
                       showErrors={showErrors}
+                      serverErrors={
+                        serverError.lineKey === l.key
+                          ? Object.fromEntries(Object.entries(serverError.line).map(([f, m]) => [f, say(m)]))
+                          : undefined
+                      }
                       disabled={saving}
-                      onChange={(next) => setLines((ls) => ls.map((x) => (x.key === l.key ? next : x)))}
-                      onRemove={() => setLines((ls) => ls.filter((x) => x.key !== l.key))}
+                      onChange={edited((next) => setLines((ls) => ls.map((x) => (x.key === l.key ? next : x))))}
+                      onRemove={edited(() => setLines((ls) => ls.filter((x) => x.key !== l.key)))}
                     />
                   ))}
                 </ul>
@@ -231,10 +280,10 @@ export default function StockInPage() {
                     value={supplier}
                     canCreate={can('suppliers', 'create')}
                     disabled={saving}
-                    onChange={(s) => {
+                    onChange={edited((s) => {
                       setSupplierId(s?._id ?? '');
                       if (s && !(suppliers.data ?? []).some((x) => x._id === s._id)) setNewSupplier(s);
-                    }}
+                    })}
                   />
                 )}
               </div>
@@ -254,11 +303,15 @@ export default function StockInPage() {
                   label={t('stockIn.totals.paidNow')}
                   hint={t('stockIn.totals.paidHint')}
                   value={paid}
-                  onChange={setPaid}
+                  onChange={edited(setPaid)}
                   disabled={saving}
-                  error={showErrors && errors.paid ? t(errors.paid, { total: money(total) }) : undefined}
+                  error={
+                    showErrors && errors.paid
+                      ? t(errors.paid, { total: money(total) })
+                      : say(serverError.fields.paid)
+                  }
                 />
-                {!errors.paid && (
+                {!errors.paid && !serverError.fields.paid && (
                   <p className="rounded-md bg-fg/5 p-3 text-body-sm text-fg" data-testid="stockin-added">
                     {t('stockIn.totals.added', { amount: money(addedToBalance(lines, paidNum)), name: supplier.name })}
                   </p>
@@ -276,6 +329,7 @@ export default function StockInPage() {
                 </div>
               </div>
             )}
+            <FormError ref={formErrorRef} message={say(serverError.form)} />
             <Button type="submit" size="lg" loading={saving} className="w-full">
               {t('stockIn.save')}
             </Button>

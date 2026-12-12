@@ -423,5 +423,79 @@ describe('Stock in with a supplier', () => {
     expect(screen.getByTestId('stockin-line')).toHaveTextContent('Cotton Seed');
     // 1700 was paid with the saved line; 1300 is left for the cotton line
     expect(screen.getByRole('textbox', { name: /Paid now/ })).toHaveValue('1300');
+    // Told inside the form, above Save, not in a toast
+    expect(screen.getByRole('alert')).toHaveTextContent('1 saved, 1 not saved: Item not found');
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  const rejectWith = (status, data) => () =>
+    Promise.reject(Object.assign(new Error('x'), { isAxiosError: true, response: { status, data } }));
+
+  async function addTwoLines() {
+    const search = await screen.findByRole('searchbox', { name: 'Find a product to add' });
+    await screen.findByTestId('chosen-supplier');
+    fireEvent.change(search, { target: { value: 'maize' } });
+    fireEvent.click(screen.getByRole('button', { name: /Maize Seed/ }));
+    fireEvent.change(search, { target: { value: 'cotton' } });
+    fireEvent.click(screen.getByRole('button', { name: /Cotton Seed/ }));
+    const qty = screen.getAllByRole('textbox', { name: /Quantity/ });
+    fireEvent.change(qty[0], { target: { value: '2' } });
+    fireEvent.change(qty[1], { target: { value: '5' } });
+  }
+
+  it("shows the server's paidAmount refusal under Paid now, not in a toast", async () => {
+    mockUser = { id: 'm1', role: 'manager', branchId: 'b1' };
+    mockPermissions = { stock: { addPurchase: true }, suppliers: { view: true } };
+    stockService.addStock.mockImplementationOnce(
+      rejectWith(400, {
+        success: false,
+        code: 'BUSINESS_RULE',
+        message: 'paidAmount cannot be more than the stock value (1700)',
+        errors: { paidAmount: 'paidAmount cannot be more than the stock value (1700)' },
+      })
+    );
+    renderWith(<StockInPage />, { ownBranch: { id: 'b1', name: 'Lahore' }, path: '/stock/in?supplier=s1' });
+    await addTwoLines();
+    fireEvent.change(screen.getByRole('textbox', { name: /Paid now/ }), { target: { value: '3000' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save stock in' }));
+
+    const paid = screen.getByRole('textbox', { name: /Paid now/ });
+    await waitFor(() => expect(paid).toHaveAttribute('aria-invalid', 'true'));
+    expect(screen.getByText('paidAmount cannot be more than the stock value (1700)')).toBeInTheDocument();
+    expect(paid).toHaveFocus();
+    expect(toast.error).not.toHaveBeenCalled();
+    // Changing the amount clears the old message
+    fireEvent.change(paid, { target: { value: '1000' } });
+    expect(screen.queryByText('paidAmount cannot be more than the stock value (1700)')).not.toBeInTheDocument();
+  });
+
+  it('puts a line error on the line that failed and sends only once on a double tap', async () => {
+    mockUser = { id: 'm1', role: 'manager', branchId: 'b1' };
+    mockPermissions = { stock: { addPurchase: true }, suppliers: { view: true } };
+    let release;
+    stockService.addStock
+      .mockImplementationOnce(() => new Promise((r) => { release = () => r({ data: { data: {} } }); }))
+      .mockImplementationOnce(
+        rejectWith(400, {
+          success: false,
+          code: 'VALIDATION_ERROR',
+          message: '"costPrice" must be greater than or equal to 0',
+          errors: { costPrice: '"costPrice" must be greater than or equal to 0' },
+        })
+      );
+    renderWith(<StockInPage />, { ownBranch: { id: 'b1', name: 'Lahore' }, path: '/stock/in?supplier=s1' });
+    await addTwoLines();
+    const save = screen.getByRole('button', { name: 'Save stock in' });
+    fireEvent.click(save);
+    fireEvent.click(save);
+    await waitFor(() => expect(stockService.addStock).toHaveBeenCalledTimes(1));
+    release();
+
+    await waitFor(() => expect(screen.getAllByTestId('stockin-line')).toHaveLength(1));
+    const line = screen.getByTestId('stockin-line');
+    expect(line).toHaveTextContent('Cotton Seed');
+    expect(within(line).getByText('"costPrice" must be greater than or equal to 0')).toBeInTheDocument();
+    expect(stockService.addStock).toHaveBeenCalledTimes(2);
+    expect(toast.error).not.toHaveBeenCalled();
   });
 });
