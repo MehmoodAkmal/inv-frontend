@@ -1680,6 +1680,7 @@
       "errors": {
         "amount": "Enter an amount more than 0.",
         "moreThanOwed": "That is more than you owe ({{owed}}). Tick “Pay in advance” to pay more.",
+        "overpaidNow": "The balance changed: this is now more than you owe. Tick “Pay in advance” to pay more.",
         "nothingOwed": "You owe nothing now. Tick “Pay in advance” to pay ahead.",
         "branch": "Choose the branch that paid."
       }

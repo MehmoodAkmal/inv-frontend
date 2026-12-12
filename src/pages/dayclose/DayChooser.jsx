@@ -3,10 +3,9 @@ import {
   BranchDot,
   Button,
   Card,
-  Field,
+  DateInput,
   Select,
   branchColorClass,
-  controlClasses,
 } from '../../design-system';
 
 /** Branch (owner only; staff see their own) and day. */
@@ -49,18 +48,12 @@ export default function DayChooser({
           </p>
         </div>
       )}
-      <Field label={t('dayClose.choose.day')}>
-        {(p) => (
-          <input
-            type="date"
-            className={controlClasses}
-            value={date}
-            max={today}
-            onChange={(e) => e.target.value && e.target.value <= today && onDate(e.target.value)}
-            {...p}
-          />
-        )}
-      </Field>
+      <DateInput
+        label={t('dayClose.choose.day')}
+        value={date}
+        max={today}
+        onChange={(value) => value && value <= today && onDate(value)}
+      />
       {date !== today && (
         <Button variant="secondary" size="sm" className="self-start" onClick={() => onDate(today)}>
           {t('dayClose.choose.today')}

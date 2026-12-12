@@ -2,11 +2,11 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
-import { Button, Card, EmptyState } from '../../design-system';
+import { Button, Card, EmptyState, FormError, Textarea } from '../../design-system';
+import { maxLen, useForm } from '../../forms';
 import { closeDay, getExpectedCash } from '../../services/dayCloseService';
 import { errorMessage, unwrap } from '../stock/stockShared';
 import ConfirmDialog from '../stock/parts/ConfirmDialog';
-import TextArea from '../stock/parts/TextArea';
 import { useSaleSync } from '../counter/offline/saleSyncContext';
 import ExpectedCard from './ExpectedCard';
 import CashInput from './CashInput';
@@ -15,20 +15,30 @@ import DifferenceText from './DifferenceText';
 import { cashDifference, monthOf, parseAmount } from './dayCloseUtils';
 import { useMoney } from './useMoney';
 
+// The server calls the count countedCash.
+const FIELD_MAP = { countedCash: 'counted' };
+
+// The server needs a number of 0 or more, and a note of at most 500 characters.
+const validate = (values) => {
+  const errors = {};
+  if (parseAmount(values.counted) === null) errors.counted = 'dayClose.counted.required';
+  const noteError = maxLen(500)(values.note);
+  if (noteError) errors.note = noteError;
+  return errors;
+};
+
 /**
  * Count the drawer of one branch for one day and save it. The expected cash
  * comes from the server; the difference updates as the count is typed.
+ * A refusal from the server shows under the field or above the button.
  */
 export default function CloseForm({ branchId, branchName, date, dayLabel, isToday, canClose, onClosed }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const money = useMoney();
   const { waitingCount } = useSaleSync();
-  const [counted, setCounted] = useState('');
   const [notesOpen, setNotesOpen] = useState(false);
   const [notes, setNotes] = useState({ counts: {}, coins: '' });
-  const [note, setNote] = useState('');
-  const [tried, setTried] = useState(false);
   const [confirming, setConfirming] = useState(false);
 
   const expected = useQuery({
@@ -38,9 +48,19 @@ export default function CloseForm({ branchId, branchName, date, dayLabel, isToda
     refetchInterval: isToday ? 60_000 : false,
   });
 
+  const { values, field, setValue, handleSubmit, formError, formErrorRef, setServerError } = useForm({
+    initialValues: { counted: '', note: '' },
+    validate,
+    fieldMap: FIELD_MAP,
+    // Saving waits for "Yes, close the day" in the confirm step
+    onSubmit: () => {
+      if (expected.data) setConfirming(true);
+    },
+  });
+  const { counted, note } = values;
+
   const amount = parseAmount(counted);
   const diff = expected.data ? cashDifference(expected.data.expectedCash, amount) : null;
-  const missing = amount === null;
 
   const save = useMutation({
     mutationFn: () =>
@@ -63,8 +83,8 @@ export default function CloseForm({ branchId, branchName, date, dayLabel, isToda
       onClosed?.(record);
     },
     onError: (err) => {
-      toast.error(errorMessage(err, t('dayClose.toast.failed')));
       setConfirming(false);
+      setServerError(err);
       // Closed meanwhile (e.g. on another device): load the saved record
       if (err?.response?.status === 409) qc.invalidateQueries({ queryKey: ['dayClose', 'month', branchId] });
     },
@@ -79,13 +99,6 @@ export default function CloseForm({ branchId, branchName, date, dayLabel, isToda
       />
     );
   }
-
-  const submit = (e) => {
-    e.preventDefault();
-    setTried(true);
-    if (missing || !expected.data) return;
-    setConfirming(true);
-  };
 
   return (
     <div className="flex flex-col gap-4">
@@ -102,13 +115,11 @@ export default function CloseForm({ branchId, branchName, date, dayLabel, isToda
       />
 
       {canClose ? (
-        <Card as="form" onSubmit={submit} noValidate className="flex flex-col gap-4 p-4">
+        <Card as="form" onSubmit={handleSubmit} noValidate className="flex flex-col gap-4 p-4">
           <CashInput
             label={t('dayClose.counted.label')}
             hint={notesOpen ? t('dayClose.counted.fromNotes') : t('dayClose.counted.hint')}
-            value={counted}
-            onChange={setCounted}
-            error={tried && missing ? t('dayClose.counted.required') : undefined}
+            {...field('counted')}
           />
 
           <div>
@@ -122,7 +133,7 @@ export default function CloseForm({ branchId, branchName, date, dayLabel, isToda
               coins={notes.coins}
               onChange={({ counts, coins, total }) => {
                 setNotes({ counts, coins });
-                setCounted(String(total));
+                setValue('counted', String(total));
               }}
             />
           )}
@@ -131,13 +142,14 @@ export default function CloseForm({ branchId, branchName, date, dayLabel, isToda
             <DifferenceText diff={diff} boxed />
           </div>
 
-          <TextArea
+          <Textarea
             label={t('dayClose.note.label')}
             hint={diff && diff.kind !== 'exact' ? t('dayClose.note.hintDiff') : t('dayClose.note.hint')}
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
             maxLength={500}
+            {...field('note')}
           />
+
+          <FormError ref={formErrorRef} message={formError} />
 
           <Button type="submit" size="lg" disabled={!expected.data} className="w-full sm:w-auto sm:self-end">
             {t('dayClose.actions.close')}

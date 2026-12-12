@@ -1,26 +1,31 @@
-import { useRef, useState } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useRef } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import {
   BranchDot,
   Button,
+  Checkbox,
   Dialog,
   DialogContent,
   DialogFooter,
+  FormError,
   MoneyInput,
   Select,
+  Textarea,
   branchColorClass,
-  cn,
-  focusRing,
 } from '../../design-system';
+import { maxLen, useForm } from '../../forms';
 import { paySupplier } from '../../services/supplierService';
-import { errorMessage, newIdempotencyKey, unwrap } from '../stock/stockShared';
-import TextArea from '../stock/parts/TextArea';
+import { newIdempotencyKey, unwrap } from '../stock/stockShared';
 import { useMoney } from '../dayclose/useMoney';
 import { useSupplierAccess } from './useSupplierAccess';
 import { balanceAfterPayment, validatePayment } from './supplierUtils';
 import { refreshSuppliers } from './supplierQueries';
+
+const noteRule = maxLen(500);
+// The server calls the tick box allowAdvance.
+const FIELD_MAP = { allowAdvance: 'advance' };
 
 function PayForm({ supplier, onDone, onCancel }) {
   const { t } = useTranslation();
@@ -28,59 +33,95 @@ function PayForm({ supplier, onDone, onCancel }) {
   const money = useMoney();
   const access = useSupplierAccess();
   const owed = Number(supplier.currentBalance) || 0;
-  const [amount, setAmount] = useState(owed > 0 ? String(owed) : '');
-  const [advance, setAdvance] = useState(owed <= 0);
-  const [branchId, setBranchId] = useState(() => {
-    if (!access.isOwner) return access.ownBranch?.id ?? '';
-    const top = access.selectedBranchId;
-    if (top && top !== 'all' && access.activeBranches.some((b) => String(b._id) === top)) return top;
-    return access.activeBranches.length === 1 ? String(access.activeBranches[0]._id) : '';
-  });
-  const [note, setNote] = useState('');
-  const [tried, setTried] = useState(false);
   const keyRef = useRef(null); // one key per payment attempt; kept when the same attempt is retried
 
-  // Staff always pay from their own branch (the server sets it), so only the owner picks one
-  const error = validatePayment({ amount, owed, advance, branchId: access.isOwner ? branchId : undefined });
-  const after = balanceAfterPayment(owed, Number(amount) || 0);
-  const changed = (fn) => (v) => {
-    keyRef.current = null; // the form changed: a new attempt
-    fn(v);
+  const initialBranch = () => {
+    if (!access.isOwner) return access.ownBranch?.id ?? '';
+    const top = access.selectedBranchId;
+    if (top && top !== 'all' && access.activeBranches.some((b) => String(b._id) === top))
+      return top;
+    return access.activeBranches.length === 1 ? String(access.activeBranches[0]._id) : '';
   };
 
-  const pay = useMutation({
-    mutationFn: ({ key }) =>
-      paySupplier(
-        supplier._id,
-        {
-          amount: Number(amount),
-          ...(access.isOwner ? { branchId } : {}),
-          ...(note.trim() ? { note: note.trim() } : {}),
-          ...(advance ? { allowAdvance: true } : {}),
-        },
-        key
-      ).then(unwrap),
-    onSuccess: () => {
+  // Staff always pay from their own branch (the server sets it), so only the owner picks one
+  const validate = (values) => {
+    const errors = {};
+    const amountError = validatePayment({ amount: values.amount, owed, advance: values.advance });
+    if (amountError) {
+      errors.amount =
+        amountError.values?.owed !== undefined
+          ? { key: amountError.key, values: { owed: money(amountError.values.owed) } }
+          : amountError.key;
+    }
+    if (access.isOwner && !values.branchId) errors.branchId = 'suppliers.pay.errors.branch';
+    const noteError = noteRule(values.note);
+    if (noteError) errors.note = noteError;
+    return errors;
+  };
+
+  const { values, field, handleSubmit, formError, formErrorRef, submitting, isValid } = useForm({
+    initialValues: {
+      amount: owed > 0 ? String(owed) : '',
+      advance: owed <= 0,
+      branchId: initialBranch(),
+      note: '',
+    },
+    validate,
+    fieldMap: FIELD_MAP,
+    onSubmit: async (v, { setFieldError }) => {
+      if (!keyRef.current) keyRef.current = newIdempotencyKey();
+      try {
+        await paySupplier(
+          supplier._id,
+          {
+            amount: Number(v.amount),
+            ...(access.isOwner ? { branchId: v.branchId } : {}),
+            ...(v.note.trim() ? { note: v.note.trim() } : {}),
+            ...(v.advance ? { allowAdvance: true } : {}),
+          },
+          keyRef.current
+        ).then(unwrap);
+      } catch (err) {
+        // The server's overpayment rule (the balance changed meanwhile): say it simply, under the amount
+        const data = err?.response?.data;
+        if (data?.code === 'BUSINESS_RULE' && data?.errors?.amount) {
+          setFieldError('amount', {
+            key: 'suppliers.pay.errors.overpaidNow',
+            text: data.errors.amount,
+          });
+          return;
+        }
+        throw err;
+      }
       keyRef.current = null;
-      toast.success(t('suppliers.toast.paid', { amount: money(Number(amount)), name: supplier.name }));
+      toast.success(
+        t('suppliers.toast.paid', { amount: money(Number(v.amount)), name: supplier.name })
+      );
       refreshSuppliers(qc);
       onDone();
     },
-    onError: (err) => toast.error(errorMessage(err, t('suppliers.toast.payFailed'))),
   });
 
-  const submit = (e) => {
-    e.preventDefault();
-    setTried(true);
-    if (error) return;
-    if (!keyRef.current) keyRef.current = newIdempotencyKey();
-    pay.mutate({ key: keyRef.current });
+  // Changing the amount, the tick box or the branch makes it a new attempt (new key)
+  const keyed = (name) => {
+    const props = field(name);
+    return {
+      ...props,
+      onChange: (v) => {
+        keyRef.current = null;
+        props.onChange(v);
+      },
+    };
   };
 
-  const amountError = error && error.key !== 'suppliers.pay.errors.branch' ? error : null;
+  const amount = keyed('amount');
+  // Checkbox takes `checked`, Select takes `onValueChange`; the rest goes straight through
+  const { value: advanceValue, ...advanceProps } = keyed('advance');
+  const { value: _branchValue, onChange: onBranch, ...branchProps } = keyed('branchId');
+  const after = balanceAfterPayment(owed, Number(values.amount) || 0);
 
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+    <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
       <p className="text-body-sm text-muted">
         {owed > 0
           ? t('suppliers.pay.owedNow', { amount: money(owed) })
@@ -88,45 +129,28 @@ function PayForm({ supplier, onDone, onCancel }) {
             ? t('suppliers.pay.aheadNow', { amount: money(-owed) })
             : t('suppliers.pay.nothingNow')}
       </p>
-      <MoneyInput
-        label={t('suppliers.pay.amount')}
-        required
-        value={amount}
-        onChange={changed(setAmount)}
-        autoFocus
-        error={
-          tried && amountError
-            ? t(amountError.key, amountError.values?.owed !== undefined ? { owed: money(amountError.values.owed) } : {})
-            : undefined
-        }
+      <MoneyInput label={t('suppliers.pay.amount')} required autoFocus {...amount} />
+      <Checkbox
+        label={t('suppliers.pay.advance')}
+        hint={t('suppliers.pay.advanceHint')}
+        checked={advanceValue}
+        {...advanceProps}
       />
-      <label className={cn('flex min-h-touch cursor-pointer items-center gap-3 rounded-md text-body-sm text-fg', focusRing)}>
-        <input
-          type="checkbox"
-          checked={advance}
-          onChange={(e) => changed(setAdvance)(e.target.checked)}
-          className="h-5 w-5 rounded border-border text-primary focus:ring-ring"
-        />
-        <span>
-          <span className="block font-medium">{t('suppliers.pay.advance')}</span>
-          <span className="block text-caption text-muted">{t('suppliers.pay.advanceHint')}</span>
-        </span>
-      </label>
 
       {access.isOwner ? (
         <Select
           label={t('suppliers.pay.branch')}
           hint={t('suppliers.pay.branchHint')}
           required
-          value={branchId || undefined}
-          onValueChange={changed(setBranchId)}
+          value={values.branchId || undefined}
+          onValueChange={onBranch}
           placeholder={t('dayClose.choose.pickBranch')}
           options={access.activeBranches.map((b) => ({
             value: String(b._id),
             label: b.name,
             icon: <BranchDot colorClass={branchColorClass(b, access.branches)} />,
           }))}
-          error={tried && error?.key === 'suppliers.pay.errors.branch' ? t(error.key) : undefined}
+          {...branchProps}
         />
       ) : (
         <div>
@@ -138,9 +162,9 @@ function PayForm({ supplier, onDone, onCancel }) {
         </div>
       )}
 
-      <TextArea label={t('suppliers.pay.note')} value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} />
+      <Textarea label={t('suppliers.pay.note')} maxLength={500} {...field('note')} />
 
-      {!error && (
+      {isValid && (
         <p className="rounded-md bg-fg/5 p-3 text-body-sm text-fg" data-testid="pay-after">
           {after > 0
             ? t('suppliers.pay.afterOwe', { amount: money(after) })
@@ -150,11 +174,12 @@ function PayForm({ supplier, onDone, onCancel }) {
         </p>
       )}
 
+      <FormError ref={formErrorRef} message={formError} />
       <DialogFooter>
         <Button variant="secondary" onClick={onCancel}>
           {t('stock.actions.goBack')}
         </Button>
-        <Button type="submit" loading={pay.isPending}>
+        <Button type="submit" loading={submitting}>
           {t('suppliers.pay.confirm')}
         </Button>
       </DialogFooter>
@@ -168,7 +193,13 @@ export default function PaySupplierDialog({ supplier, open, onOpenChange }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent title={t('suppliers.pay.title', { name: supplier?.name ?? '' })}>
-        {open && supplier && <PayForm supplier={supplier} onDone={() => onOpenChange(false)} onCancel={() => onOpenChange(false)} />}
+        {open && supplier && (
+          <PayForm
+            supplier={supplier}
+            onDone={() => onOpenChange(false)}
+            onCancel={() => onOpenChange(false)}
+          />
+        )}
       </DialogContent>
     </Dialog>
   );

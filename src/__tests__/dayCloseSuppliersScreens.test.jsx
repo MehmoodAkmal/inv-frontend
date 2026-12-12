@@ -11,6 +11,7 @@ import StockInPage from '../pages/stock/stockin/StockInPage';
 import * as stockService from '../services/stockService';
 import * as dayCloseService from '../services/dayCloseService';
 import * as supplierService from '../services/supplierService';
+import toast from 'react-hot-toast';
 
 let mockUser;
 let mockPermissions;
@@ -182,6 +183,49 @@ describe('Close the day', () => {
     expect(await screen.findByTestId('close-record')).toHaveTextContent('Saved — the day is closed');
   });
 
+  it('shows a server refusal under the cash field, not in a toast', async () => {
+    mockUser = { id: 'c1', role: 'cashier', branchId: 'b1' };
+    mockPermissions = { dayClose: { view: true, close: true } };
+    dayCloseService.closeDay.mockImplementationOnce(() =>
+      Promise.reject({
+        response: {
+          status: 400,
+          data: { message: '"countedCash" must be a number', code: 'VALIDATION_ERROR', errors: { countedCash: 'Counted cash must be a number' } },
+        },
+      })
+    );
+    renderWith(<DayClosePage />, { ownBranch: { id: 'b1', name: 'Lahore' } });
+    await screen.findByTestId('expected-cash');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Close the day' }));
+    expect(await screen.findByText('Enter the cash you counted.')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    const cash = screen.getByRole('textbox', { name: 'Cash in the drawer' });
+    fireEvent.change(cash, { target: { value: '12300' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Close the day' }));
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Yes, close the day' }));
+
+    expect(await screen.findByText('Counted cash must be a number')).toBeInTheDocument();
+    expect(cash).toHaveAttribute('aria-invalid', 'true');
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it('shows a refusal without a field above the button', async () => {
+    mockUser = { id: 'c1', role: 'cashier', branchId: 'b1' };
+    mockPermissions = { dayClose: { view: true, close: true } };
+    dayCloseService.closeDay.mockImplementationOnce(() =>
+      Promise.reject({ response: { status: 400, data: { message: 'Branch not found' } } })
+    );
+    renderWith(<DayClosePage />, { ownBranch: { id: 'b1', name: 'Lahore' } });
+    await screen.findByTestId('expected-cash');
+    fireEvent.change(screen.getByRole('textbox', { name: 'Cash in the drawer' }), { target: { value: '12300' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Close the day' }));
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Yes, close the day' }));
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Branch not found'));
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
   it('shows an already-closed day read-only', async () => {
     mockUser = { id: 'o1', role: 'admin' };
     mockPermissions = null;
@@ -230,6 +274,49 @@ describe('Pay supplier', () => {
     expect(body).toEqual({ amount: 6000, allowAdvance: true });
     expect(typeof key).toBe('string');
     expect(key.length).toBeGreaterThan(8);
+  });
+
+  it('shows the server’s overpayment rule under the amount and keeps the key for a retry', async () => {
+    mockUser = { id: 'm1', role: 'manager', branchId: 'b1' };
+    mockPermissions = { suppliers: { view: true, pay: true } };
+    supplierService.paySupplier.mockImplementationOnce(() =>
+      Promise.reject({
+        response: {
+          status: 400,
+          data: { message: 'Payment is more than the balance', code: 'BUSINESS_RULE', errors: { amount: 'Payment is more than the balance' } },
+        },
+      })
+    );
+    renderWith(<PaySupplierDialog supplier={supplier} open onOpenChange={() => {}} />, { ownBranch: { id: 'b1', name: 'Lahore' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save payment' }));
+
+    // The server's overpayment rule gets a simpler, translated line
+    expect(await screen.findByText(/The balance changed: this is now more than you owe/)).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: /Amount/ })).toHaveAttribute('aria-invalid', 'true');
+    expect(toast.error).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save payment' }));
+    await waitFor(() => expect(supplierService.paySupplier).toHaveBeenCalledTimes(2));
+    expect(supplierService.paySupplier.mock.calls[1][2]).toBe(supplierService.paySupplier.mock.calls[0][2]);
+    expect(toast.success).toHaveBeenCalled();
+  });
+
+  it('shows no internet inside the dialog, and a changed amount is a new attempt', async () => {
+    mockUser = { id: 'm1', role: 'manager', branchId: 'b1' };
+    mockPermissions = { suppliers: { view: true, pay: true } };
+    supplierService.paySupplier.mockImplementationOnce(() =>
+      Promise.reject({ isAxiosError: true, code: 'ERR_NETWORK', request: {} })
+    );
+    renderWith(<PaySupplierDialog supplier={supplier} open onOpenChange={() => {}} />, { ownBranch: { id: 'b1', name: 'Lahore' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save payment' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/internet/i);
+    expect(toast.error).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByRole('textbox', { name: /Amount/ }), { target: { value: '4000' } });
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Save payment' }));
+    await waitFor(() => expect(supplierService.paySupplier).toHaveBeenCalledTimes(2));
+    expect(supplierService.paySupplier.mock.calls[1][2]).not.toBe(supplierService.paySupplier.mock.calls[0][2]);
   });
 
   it('makes the owner choose the paying branch', async () => {
