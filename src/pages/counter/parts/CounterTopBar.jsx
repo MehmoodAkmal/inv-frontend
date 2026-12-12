@@ -17,8 +17,8 @@ import WaitingDialog from './WaitingDialog';
 
 function BranchControl() {
   const { t } = useTranslation();
-  const { isOwner, branchId, branchName, branches, choose } = useCounterBranch();
-  if (!isOwner) {
+  const { isOwner, branchId, branchName, branches, multiBranch, choose } = useCounterBranch();
+  if (!isOwner || !multiBranch) {
     return (
       <span className="flex min-w-0 items-center gap-2 text-body-sm font-semibold text-fg" data-testid="counter-branch">
         <BranchDot className="bg-primary" colorClass="bg-primary" />

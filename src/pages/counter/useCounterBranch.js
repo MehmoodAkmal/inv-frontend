@@ -16,12 +16,14 @@ function readSaved() {
 /**
  * The branch the Counter sells for.
  * Owner: the top-bar branch; "All branches" is not allowed here, so the owner
- * must pick one (picking it also sets the top bar). Staff: their own branch.
+ * must pick one (picking it also sets the top bar). An owner with a single
+ * open branch sells for it straight away (derived only; the top bar keeps
+ * 'all'). Staff: their own branch.
  * Branch names are remembered so the Counter can show them offline.
  */
 export function useCounterBranch() {
   const { user } = useAuth();
-  const { branches, selectedBranchId, setSelectedBranchId, ownBranch } = useBranchSelection();
+  const { branches, branchesStatus, selectedBranchId, setSelectedBranchId, ownBranch } = useBranchSelection();
   const isOwner = user?.role === 'admin';
 
   const live = useMemo(
@@ -39,11 +41,8 @@ export function useCounterBranch() {
   }, [live]);
 
   const list = live.length ? live : readSaved();
-  const branchId = isOwner
-    ? selectedBranchId && selectedBranchId !== 'all'
-      ? String(selectedBranchId)
-      : null
-    : (ownBranch?.id ?? null);
+  const picked = selectedBranchId && selectedBranchId !== 'all' ? String(selectedBranchId) : null;
+  const branchId = isOwner ? (picked ?? (list.length === 1 ? list[0]._id : null)) : (ownBranch?.id ?? null);
   const branchName = list.find((b) => b._id === branchId)?.name || (!isOwner ? ownBranch?.name : '') || '';
 
   return {
@@ -51,6 +50,10 @@ export function useCounterBranch() {
     branchId,
     branchName,
     branches: list,
+    // Nothing to choose with one branch: show its name, not a picker.
+    multiBranch: list.length >= 2,
+    // First load with nothing saved yet: wait instead of flashing the branch chooser.
+    loading: branchesStatus === 'loading' && list.length === 0,
     choose: (id) => setSelectedBranchId(id),
   };
 }

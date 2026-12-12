@@ -126,8 +126,8 @@ function TodaySales({ branchId, branchName }) {
 }
 
 function TodayForBranch() {
-  const { isOwner, branchId, branchName, branches, choose } = useCounterBranch();
-  if (!branchId) return isOwner ? <BranchGate branches={branches} onChoose={choose} /> : null;
+  const { isOwner, branchId, branchName, branches, loading, choose } = useCounterBranch();
+  if (!branchId) return isOwner && !loading ? <BranchGate branches={branches} onChoose={choose} /> : null;
   return <TodaySales key={branchId} branchId={branchId} branchName={branchName} />;
 }
 

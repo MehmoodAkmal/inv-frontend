@@ -7,8 +7,9 @@ import { useCounterBranch } from './useCounterBranch';
 
 function CounterForBranch() {
   const { t } = useTranslation();
-  const { isOwner, branchId, branchName, branches, choose } = useCounterBranch();
+  const { isOwner, branchId, branchName, branches, loading, choose } = useCounterBranch();
   if (!branchId) {
+    if (isOwner && loading) return null;
     return isOwner ? (
       <BranchGate branches={branches} onChoose={choose} />
     ) : (
