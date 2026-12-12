@@ -7,7 +7,7 @@ import { getSales, getSalesForReview } from '../../services/saleService';
 import { getTransfers } from '../../services/transferService';
 import { getAdjustments } from '../../services/adjustmentService';
 import { getStockCounts } from '../../services/stockCountService';
-import { useBranchSelection } from '../../navigation/branchSelection';
+import { useBranchCount, useBranchSelection } from '../../navigation/branchSelection';
 import { getDayCloses } from '../../services/dayCloseService';
 import { toISODate } from '../../design-system';
 import { addDaysISO, monthsCovering, unclosedList } from '../dayclose/dayCloseUtils';
@@ -56,6 +56,8 @@ export function useOwnerHomeData() {
   const isOwner = user?.role === 'admin';
   const can = (module, action) => isOwner || Boolean(permissions?.[module]?.[action]);
   const { selectedBranchId, ownBranch } = useBranchSelection();
+  // "Branches today" only for shops with 2+ open branches (not while loading).
+  const { isMultiBranch } = useBranchCount();
   // Owner: the top-bar choice. Others: the server already limits them to their branch.
   const branchId = isOwner ? selectedBranchId : 'all';
   const oneBranch = branchId !== 'all';
@@ -71,8 +73,8 @@ export function useOwnerHomeData() {
       { queryKey: ['home', 'lowStock', branchId], queryFn: () => getLowStock(b).then(unwrap), enabled: can('reports', 'lowStock') },
       { queryKey: ['home', 'dues'], queryFn: () => getOutstandingBalance({ limit: 5 }).then(unwrap), enabled: can('payments', 'viewLedger') },
       { queryKey: ['home', 'branches'], queryFn: () => getBranches().then(unwrap), enabled: isOwner },
-      { queryKey: ['home', 'branchesToday', r.today], queryFn: () => getBranchComparison({ startDate: r.today, endDate: r.today }).then(unwrap), enabled: isOwner },
-      { queryKey: ['home', 'branchesMonth', r.month], queryFn: () => getBranchComparison(r.month).then(unwrap), enabled: isOwner },
+      { queryKey: ['home', 'branchesToday', r.today], queryFn: () => getBranchComparison({ startDate: r.today, endDate: r.today }).then(unwrap), enabled: isOwner && isMultiBranch },
+      { queryKey: ['home', 'branchesMonth', r.month], queryFn: () => getBranchComparison(r.month).then(unwrap), enabled: isOwner && isMultiBranch },
       { queryKey: ['home', 'recentSales', branchId], queryFn: () => getSales({ limit: 6, ...b }).then(unwrap), enabled: can('sales', 'view') },
       {
         queryKey: ['home', 'incoming', receivingBranch],
@@ -133,6 +135,7 @@ export function useOwnerHomeData() {
     can,
     branchId,
     oneBranch,
+    isMultiBranch,
     summary,
     monthPnl,
     prevMonthPnl,

@@ -1,5 +1,6 @@
 import { useQueries } from '@tanstack/react-query';
 import { useAuth } from '../../context/AuthContext';
+import { useBranchCount } from '../../navigation/branchSelection';
 import { getBranchById } from '../../services/branchService';
 import { getDashboardSummary, getLowStock, getProfitLoss } from '../../services/reportService';
 import { getStock } from '../../services/stockService';
@@ -22,6 +23,8 @@ export function useBranchPageData(branchId) {
   const r = monthToDateRanges();
   const b = { branchId };
   const on = Boolean(branchId);
+  // Stock on the road only matters with 2+ open branches.
+  const { isMultiBranch } = useBranchCount();
 
   const [branch, summary, monthPnl, prevMonthPnl, stock, lowStock, staff, sales, transfers] = useQueries({
     queries: [
@@ -36,10 +39,10 @@ export function useBranchPageData(branchId) {
       {
         queryKey: ['branchPage', 'transfers', branchId],
         queryFn: () => getTransfers({ status: 'sent', limit: 100, ...b }).then(unwrap).then((list) => splitTransfers(list ?? [], branchId)),
-        enabled: on && can('transfers', 'view'),
+        enabled: on && can('transfers', 'view') && isMultiBranch,
       },
     ],
   });
 
-  return { isOwner, can, branch, summary, monthPnl, prevMonthPnl, stock, lowStock, staff, sales, transfers };
+  return { isOwner, can, isMultiBranch, branch, summary, monthPnl, prevMonthPnl, stock, lowStock, staff, sales, transfers };
 }

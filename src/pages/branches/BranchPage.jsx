@@ -65,7 +65,7 @@ function BranchView({ id }) {
   const showMoney = can('reports', 'dashboard');
   const showPnl = can('reports', 'profitLoss');
   const showStock = can('stock', 'view') || can('reports', 'lowStock');
-  const showTransfers = can('transfers', 'view');
+  const showTransfers = can('transfers', 'view') && d.isMultiBranch;
 
   return (
     <div className="mx-auto max-w-[1280px] space-y-6">

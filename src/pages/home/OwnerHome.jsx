@@ -65,7 +65,7 @@ export default function OwnerHome() {
           lowStock={d.lowStock.data}
           dues={d.dues.data}
           summary={d.summary.data}
-          branchesToday={d.oneBranch ? null : d.branchesToday.data}
+          branchesToday={d.oneBranch || !d.isMultiBranch ? null : d.branchesToday.data}
           incoming={d.incoming.data}
           pendingAdjustments={d.pendingAdjustments.data}
           pendingCounts={d.pendingCounts.data}
@@ -77,8 +77,8 @@ export default function OwnerHome() {
         />
       </div>
 
-      {/* Every branch side by side; hidden when the owner picked one branch */}
-      {d.isOwner && !d.oneBranch && (
+      {/* Every branch side by side; hidden when the owner picked one branch or has only one */}
+      {d.isOwner && d.isMultiBranch && !d.oneBranch && (
         <BranchStrip
           branches={d.branches.data}
           todayRows={d.branchesToday.data?.branches}

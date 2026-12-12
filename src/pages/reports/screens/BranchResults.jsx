@@ -1,5 +1,8 @@
+import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { BranchDot, EmptyState, branchColorClass, cn } from '../../../design-system';
+import { BranchDot, EmptyState, branchColorClass, cn, focusRing } from '../../../design-system';
+import { useBranchCount } from '../../../navigation/branchSelection';
+import MultiBranchNeeded from '../../branches/MultiBranchNeeded';
 import { useCurrency } from '../../../utils/currency';
 import ReportFrame from '../parts/ReportFrame';
 import DataTable from '../parts/DataTable';
@@ -22,14 +25,38 @@ function ShareBar({ pct, colorClass }) {
   );
 }
 
+/** One open branch: nothing to compare, so say what is needed instead. */
+function SingleBranchView() {
+  const { t } = useTranslation();
+  return (
+    <div className="mx-auto max-w-[1280px] space-y-6">
+      <div>
+        <Link
+          to="/reports"
+          className={cn('inline-flex min-h-touch items-center gap-1 rounded text-body-sm font-medium text-primary hover:underline', focusRing)}
+        >
+          <span aria-hidden="true" className="rtl:rotate-180">
+            ←
+          </span>
+          {t('nav.items.allReports')}
+        </Link>
+        <h1 className="mt-1 text-title font-bold tracking-tight text-fg">{t('nav.items.branchResults')}</h1>
+      </div>
+      <MultiBranchNeeded feature="branchResults" />
+    </div>
+  );
+}
+
 /** "Which branch is doing best?" — one row per branch (owner only). */
 export default function BranchResults() {
   const { t, i18n } = useTranslation();
   const { fmtCurr } = useCurrency();
+  const { isSingleBranch, isMultiBranch } = useBranchCount();
   const frame = useReportFrame();
   // Every branch side by side, so the branch choice does not apply here
   const { branchId: _ignored, ...params } = frame.apiParams;
-  const q = useReport('branch-performance', params);
+  // Not loaded until the shop is known to have 2+ branches (skeleton meanwhile).
+  const q = useReport('branch-performance', params, { enabled: isMultiBranch });
   const res = q.data;
   const d = res?.data;
   const comparing = frame.compare !== 'none' && Boolean(res?.compare);
@@ -127,6 +154,8 @@ export default function BranchResults() {
     ],
   });
 
+  if (isSingleBranch) return <SingleBranchView />;
+
   return (
     <ReportFrame
       reportId="branches"
@@ -134,7 +163,7 @@ export default function BranchResults() {
       question={t('reports.catalog.branches')}
       frame={frame}
       response={res}
-      loading={q.isLoading}
+      loading={q.isLoading || !isMultiBranch}
       fetching={q.isFetching}
       getExport={d ? getExport : null}
       showBranch={false}

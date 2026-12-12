@@ -100,11 +100,16 @@ vi.mock('../services/stockCountService', () => ({
   getStockCounts: vi.fn(() => Promise.resolve({ data: { data: [], pagination: { total: 1 } } })),
 }));
 
-const renderHome = (selectedBranchId = 'all') =>
+const TWO_BRANCHES = [
+  { _id: 'b1', name: 'Lahore', isActive: true },
+  { _id: 'b2', name: 'Multan', isActive: true },
+];
+
+const renderHome = (selectedBranchId = 'all', { branches = TWO_BRANCHES, branchesStatus = 'ready' } = {}) =>
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <BranchSelectionContext.Provider
-        value={{ branches: [], selectedBranchId, setSelectedBranchId: () => {}, ownBranch: null }}
+        value={{ branches, branchesStatus, selectedBranchId, setSelectedBranchId: () => {}, ownBranch: null }}
       >
         <MemoryRouter>
           <OwnerHome />
@@ -192,6 +197,42 @@ describe('OwnerHome and the top-bar branch choice', () => {
       '/stock/adjustments?status=pending',
       '/stock/counts?status=submitted',
     ]);
+  });
+
+  it('hides "Branches today" for a shop with one open branch and never asks for the comparison', async () => {
+    mockUser = { id: 'u1', firstName: 'Ali', role: 'admin' };
+    mockPermissions = null;
+    renderHome('all', {
+      branches: [
+        { _id: 'b1', name: 'Lahore', isActive: true },
+        { _id: 'b2', name: 'Multan', isActive: false },
+      ],
+    });
+
+    expect(await screen.findByText('3 items are running low')).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Branches today' })).not.toBeInTheDocument();
+    expect(screen.queryByText(/has no sale yet today/)).not.toBeInTheDocument();
+    expect(reportService.getBranchComparison).not.toHaveBeenCalled();
+  });
+
+  it('shows the branches strip for a shop with two open branches', async () => {
+    mockUser = { id: 'u1', firstName: 'Ali', role: 'admin' };
+    mockPermissions = null;
+    renderHome('all');
+
+    const strip = await screen.findByRole('region', { name: 'Branches today' });
+    expect(await within(strip).findByText('Lahore')).toBeInTheDocument();
+    expect(reportService.getBranchComparison).toHaveBeenCalled();
+  });
+
+  it('shows no branches strip (not even its skeleton) while branches load', async () => {
+    mockUser = { id: 'u1', firstName: 'Ali', role: 'admin' };
+    mockPermissions = null;
+    renderHome('all', { branches: [], branchesStatus: 'loading' });
+
+    expect(await screen.findByText('3 items are running low')).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Branches today' })).not.toBeInTheDocument();
+    expect(reportService.getBranchComparison).not.toHaveBeenCalled();
   });
 
   it('counts only transfers coming into the given branch', () => {

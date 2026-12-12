@@ -18,6 +18,8 @@ export const REPORTS = [
     titleKey: 'nav.items.branchResults',
     questionKey: 'reports.catalog.branches',
     ownerOnly: true,
+    // Needs 2+ active branches to compare
+    multiBranchOnly: true,
   },
   {
     id: 'profit-loss',
@@ -62,14 +64,19 @@ export const REPORTS = [
   },
 ];
 
-/** Same rule as RoleRoute: the owner opens everything, staff need the permission. */
-export function canOpenReport(report, user, permissions) {
+/**
+ * Same rule as RoleRoute: the owner opens everything, staff need the permission.
+ * multiBranch: false hides reports that only make sense with 2+ branches.
+ */
+export function canOpenReport(report, user, permissions, { multiBranch = true } = {}) {
   const role = user?.role;
   if (!role || role === 'superAdmin') return false;
+  if (report.multiBranchOnly && !multiBranch) return false;
   if (role === 'admin') return true;
   if (report.ownerOnly) return false;
   const [module, action] = report.permission ?? [];
   return Boolean(permissions?.[module]?.[action]);
 }
 
-export const reportsFor = (user, permissions) => REPORTS.filter((r) => canOpenReport(r, user, permissions));
+export const reportsFor = (user, permissions, options = {}) =>
+  REPORTS.filter((r) => canOpenReport(r, user, permissions, options));

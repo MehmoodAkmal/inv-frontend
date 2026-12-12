@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { EmptyState, cn, focusRing } from '../../design-system';
 import { useAuth } from '../../context/AuthContext';
+import { useBranchCount } from '../../navigation/branchSelection';
 import ReportIcon from './parts/ReportIcon';
 import MonthCloseBanner from './MonthCloseBanner';
 import { reportsFor } from './reportCatalog';
@@ -11,7 +12,8 @@ export default function ReportsHome() {
   const { t } = useTranslation();
   const { user, permissions } = useAuth();
   const isOwner = user?.role === 'admin';
-  const reports = reportsFor(user, permissions);
+  const { isMultiBranch } = useBranchCount();
+  const reports = reportsFor(user, permissions, { multiBranch: isMultiBranch });
 
   return (
     <div className="mx-auto max-w-[1280px] space-y-6">
