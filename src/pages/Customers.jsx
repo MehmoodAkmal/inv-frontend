@@ -3,7 +3,21 @@ import Input from '../components/ui/Input';
 import { useState, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
+import {
+  Button,
+  FormError,
+  Input as DsInput,
+  MoneyInput,
+} from '../design-system';
+import { useForm } from '../forms';
+import { CustomerCreateForm, CustomerEditForm } from './customers/CustomerForms';
+import {
+  noteRule,
+  overpaymentMessage,
+  paymentAmountRule,
+} from './customers/customerFormRules';
 import { useAuth } from '../context/AuthContext';
 import { lowersBalance, ledgerTypeLabel, RETURN_ICON_PATH } from '../utils/ledgerTypes';
 import { useCurrency } from '../utils/currency';
@@ -21,8 +35,6 @@ import Spinner from '../components/ui/Spinner';
 import Pagination from '../components/ui/Pagination';
 
 // ── Helpers ───────────────────────────────────────────────────────────────
-const fmt = (n) =>
-  Number(n ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const fmtd = (d) =>
   new Date(d).toLocaleDateString('en-US', { day: '2-digit', month: 'short', year: 'numeric' });
 
@@ -60,6 +72,58 @@ function EntryBadge({ type }) {
 }
 
 // ══════════════════════════════════════════════════════════════════════════
+// Quick payment (inside the drawer): amount up to the balance, optional note
+// ══════════════════════════════════════════════════════════════════════════
+function QuickPaymentForm({ customerId, branchId, balance, onDone, onCancel }) {
+  const { fmtCurr } = useCurrency();
+  const { field, handleSubmit, formError, formErrorRef, submitting } = useForm({
+    initialValues: { amount: '', note: '' },
+    validate: { amount: paymentAmountRule(balance, fmtCurr), note: noteRule },
+    onSubmit: async (values, { setFieldError }) => {
+      try {
+        await recordPayment({
+          customerId,
+          amount: Number(values.amount),
+          branchId,
+          note: values.note || null,
+        });
+      } catch (err) {
+        const over = overpaymentMessage(err, fmtCurr);
+        if (over) {
+          setFieldError('amount', over);
+          return;
+        }
+        throw err;
+      }
+      onDone();
+    },
+  });
+
+  return (
+    <form
+      onSubmit={handleSubmit}
+      noValidate
+      className="px-6 py-4 bg-white border-b border-brand-100 space-y-3 dark:bg-surface-raised dark:border-border"
+    >
+      <p className="text-xs font-bold text-brand-700 uppercase tracking-wider">Quick Payment</p>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <MoneyInput label="Amount" required autoFocus placeholder="0.00" {...field('amount')} />
+        <DsInput label="Note" maxLength={500} placeholder="Optional" {...field('note')} />
+      </div>
+      <FormError ref={formErrorRef} message={formError} />
+      <div className="flex justify-end gap-2">
+        <Button variant="secondary" size="sm" onClick={onCancel} disabled={submitting}>
+          Cancel
+        </Button>
+        <Button type="submit" size="sm" loading={submitting}>
+          Record
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+// ══════════════════════════════════════════════════════════════════════════
 // Customer Detail Drawer — full ledger + quick payment
 // ══════════════════════════════════════════════════════════════════════════
 function CustomerDetailDrawer({
@@ -70,26 +134,26 @@ function CustomerDetailDrawer({
   onClose,
   onCustomerUpdated,
 }) {
+  const { t } = useTranslation();
   const { fmtCurr } = useCurrency();
   const [ledgerLoading, setLedgerLoading] = useState(true);
   const [ledgerData, setLedgerData] = useState(null);
   const [ledgerPag, setLedgerPag] = useState(null);
   const [page, setPage] = useState(1);
 
-  // Quick payment form state
-  const [payAmount, setPayAmount] = useState('');
-  const [payNote, setPayNote] = useState('');
-  const [paying, setPaying] = useState(false);
+  const [ledgerFailed, setLedgerFailed] = useState(false);
   const [showPay, setShowPay] = useState(false);
 
   const fetchLedger = useCallback(async () => {
     setLedgerLoading(true);
+    setLedgerFailed(false);
     try {
       const res = await getCustomerLedger(customer._id, { page, limit: 15 });
       setLedgerData(res.data.data);
       setLedgerPag(res.data.pagination);
     } catch {
-      toast.error('Failed to load ledger');
+      // Shown in place of the ledger, with "Try again"
+      setLedgerFailed(true);
     } finally {
       setLedgerLoading(false);
     }
@@ -99,32 +163,15 @@ function CustomerDetailDrawer({
     fetchLedger();
   }, [fetchLedger]);
 
-  const handlePayment = async (e) => {
-    e.preventDefault();
-    if (!payAmount || Number(payAmount) <= 0) return;
-    setPaying(true);
-    try {
-      const branchId =
-        userRole === 'admin' ? (customer.branchId?._id ?? customer.branchId) : allowedBranchId;
+  const branchId =
+    userRole === 'admin' ? (customer.branchId?._id ?? customer.branchId) : allowedBranchId;
 
-      await recordPayment({
-        customerId: customer._id,
-        amount: Number(payAmount),
-        branchId,
-        note: payNote || null,
-      });
-      toast.success('Payment recorded');
-      setPayAmount('');
-      setPayNote('');
-      setShowPay(false);
-      setPage(1);
-      fetchLedger();
-      onCustomerUpdated(); // refresh parent list
-    } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to record payment');
-    } finally {
-      setPaying(false);
-    }
+  const afterPayment = () => {
+    toast.success('Payment recorded');
+    setShowPay(false);
+    setPage(1);
+    fetchLedger();
+    onCustomerUpdated(); // refresh parent list
   };
 
   const balance = ledgerData?.customer?.currentBalance ?? customer.currentBalance;
@@ -198,51 +245,13 @@ function CustomerDetailDrawer({
 
         {/* ── Quick payment form ────────────────────────────────────── */}
         {showPay && (
-          <form
-            onSubmit={handlePayment}
-            className="px-6 py-4 bg-white border-b border-brand-100 space-y-3 dark:bg-surface-raised dark:border-border"
-          >
-            <p className="text-xs font-bold text-brand-700 uppercase tracking-wider">
-              Quick Payment
-            </p>
-            <div className="grid grid-cols-2 gap-3">
-              <Input
-                label="Amount"
-                required
-                type="number"
-                min="0.01"
-                step="0.01"
-                value={payAmount}
-                onChange={(e) => setPayAmount(e.target.value)}
-                placeholder="0.00"
-                error={Number(payAmount) > balance ? `Exceeds balance (${fmtCurr(balance)})` : undefined}
-              />
-              <Input
-                label="Note"
-                type="text"
-                value={payNote}
-                onChange={(e) => setPayNote(e.target.value)}
-                placeholder="Optional"
-              />
-            </div>
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                className="btn-secondary py-1.5 px-4 text-xs"
-                onClick={() => setShowPay(false)}
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                className="btn-primary py-1.5 px-4 text-xs"
-                disabled={paying || !payAmount || Number(payAmount) > balance}
-              >
-                {paying && <Spinner size="sm" className="mr-1.5" />}
-                Record
-              </button>
-            </div>
-          </form>
+          <QuickPaymentForm
+            customerId={customer._id}
+            branchId={branchId}
+            balance={balance}
+            onDone={afterPayment}
+            onCancel={() => setShowPay(false)}
+          />
         )}
 
         {/* ── Ledger timeline ───────────────────────────────────────── */}
@@ -259,6 +268,10 @@ function CustomerDetailDrawer({
           {ledgerLoading ? (
             <div className="flex justify-center py-10">
               <Spinner size="lg" className="text-primary-500" />
+            </div>
+          ) : ledgerFailed ? (
+            <div className="px-6 py-4">
+              <FormError message={t('customerForms.loadLedgerFailed')} onRetry={fetchLedger} />
             </div>
           ) : !ledgerData?.entries?.length ? (
             <div className="empty-state">
@@ -397,140 +410,6 @@ function CustomerDetailDrawer({
 }
 
 // ══════════════════════════════════════════════════════════════════════════
-// Create / Edit forms — defined outside for stable React identity
-// ══════════════════════════════════════════════════════════════════════════
-function CustomerCreateForm({
-  branches,
-  userRole,
-  allowedBranchId,
-  form,
-  onChange,
-  onSubmit,
-  onCancel,
-  saving,
-}) {
-  const isAdmin = userRole === 'admin';
-  return (
-    <form onSubmit={onSubmit} className="space-y-4">
-      {isAdmin ? (
-        <div>
-          <label className="label">
-            Branch <span className="text-rose-500">*</span>
-          </label>
-          <CustomSelect
-            name="branchId"
-            required
-            value={form.branchId}
-            onChange={onChange}
-            className="input-field"
-          >
-            <option value="">Select branch</option>
-            {branches
-              .filter((b) => b.isActive)
-              .map((b) => (
-                <option key={b._id} value={b._id}>
-                  {b.name}
-                </option>
-              ))}
-          </CustomSelect>
-        </div>
-      ) : (
-        <Input
-          label="Branch"
-          value={branches.find((b) => b._id === allowedBranchId)?.name ?? '—'}
-          disabled
-        />
-      )}
-      <Input
-        name="name"
-        label="Name"
-        type="text"
-        required
-        value={form.name}
-        onChange={onChange}
-        placeholder="Customer full name"
-      />
-      <div className="grid grid-cols-2 gap-3">
-        <Input
-          name="phone"
-          label="Phone"
-          type="text"
-          value={form.phone}
-          onChange={onChange}
-          placeholder="03001234567"
-        />
-        <Input
-          name="openingBalance"
-          label="Opening balance"
-          type="number"
-          min="0"
-          step="0.01"
-          value={form.openingBalance}
-          onChange={onChange}
-          placeholder="0.00"
-        />
-      </div>
-      <Input
-        name="address"
-        label="Address"
-        type="text"
-        value={form.address}
-        onChange={onChange}
-        placeholder="Optional"
-      />
-      <p className="text-xs text-brand-400">
-        Opening balance: set if migrating an existing customer with prior dues.
-      </p>
-      <div className="flex justify-end gap-3 pt-1">
-        <button type="button" className="btn-secondary" onClick={onCancel} disabled={saving}>
-          Cancel
-        </button>
-        <button type="submit" className="btn-primary" disabled={saving}>
-          {saving && <Spinner size="sm" className="mr-2" />}Add customer
-        </button>
-      </div>
-    </form>
-  );
-}
-
-function CustomerEditForm({ form, onChange, onSubmit, onCancel, saving }) {
-  return (
-    <form onSubmit={onSubmit} className="space-y-4">
-      <Input
-        name="name"
-        label="Name"
-        type="text"
-        required
-        value={form.name}
-        onChange={onChange}
-      />
-      <Input
-        name="phone"
-        label="Phone"
-        type="text"
-        value={form.phone}
-        onChange={onChange}
-      />
-      <Input
-        name="address"
-        label="Address"
-        type="text"
-        value={form.address}
-        onChange={onChange}
-      />
-      <div className="flex justify-end gap-3 pt-1">
-        <button type="button" className="btn-secondary" onClick={onCancel} disabled={saving}>
-          Cancel
-        </button>
-        <button type="submit" className="btn-primary" disabled={saving}>
-          {saving && <Spinner size="sm" className="mr-2" />}Save changes
-        </button>
-      </div>
-    </form>
-  );
-}
-
-// ══════════════════════════════════════════════════════════════════════════
 // Main Customers page
 // ══════════════════════════════════════════════════════════════════════════
 export default function Customers() {
@@ -539,9 +418,11 @@ export default function Customers() {
   const isAdmin = user?.role === 'admin';
   const canWrite = user?.role === 'admin' || user?.role === 'manager';
 
+  const { t } = useTranslation();
   const [customers, setCustomers] = useState([]);
   const [branches, setBranches] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [search, setSearch] = useState('');
   const [filterBranch, setFilterBranch] = useState('');
   const [includeInactive, setIncludeInactive] = useState(false);
@@ -558,20 +439,10 @@ export default function Customers() {
 
   // Create
   const [createOpen, setCreateOpen] = useState(false);
-  const [createForm, setCreateForm] = useState({
-    branchId: '',
-    name: '',
-    phone: '',
-    address: '',
-    openingBalance: '0',
-  });
-  const [creating, setCreating] = useState(false);
 
   // Edit
   const [editOpen, setEditOpen] = useState(false);
   const [editTarget, setEditTarget] = useState(null);
-  const [editForm, setEditForm] = useState({ name: '', phone: '', address: '' });
-  const [editing, setEditing] = useState(false);
 
   // Deactivate
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -586,6 +457,7 @@ export default function Customers() {
 
   const fetchCustomers = useCallback(async () => {
     setLoading(true);
+    setLoadFailed(false);
     try {
       const params = { page, limit: 20 };
       if (isAdmin && filterBranch) params.branchId = filterBranch;
@@ -594,8 +466,9 @@ export default function Customers() {
       const { data } = await getCustomers(params);
       setCustomers(data.data);
       setPagination(data.pagination || null);
-    } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to load customers');
+    } catch {
+      // Shown in place of the table, with "Try again"
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
@@ -611,54 +484,34 @@ export default function Customers() {
     0
   );
   const withBalance = customers.filter((c) => c.currentBalance > 0).length;
-  const settled = customers.filter((c) => c.currentBalance <= 0 && c.isActive).length;
 
   // ── Handlers ───────────────────────────────────────────────────────────
-  const handleCreateChange = (e) =>
-    setCreateForm((p) => ({ ...p, [e.target.name]: e.target.value }));
-  const handleCreate = async (e) => {
-    e.preventDefault();
-    setCreating(true);
-    try {
-      await createCustomer({
-        ...createForm,
-        openingBalance: Number(createForm.openingBalance || 0),
-        branchId: isAdmin ? createForm.branchId : user?.branchId,
-      });
-      toast.success('Customer added');
-      setCreateOpen(false);
-      setCreateForm({ branchId: '', name: '', phone: '', address: '', openingBalance: '0' });
-      fetchCustomers();
-    } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to add customer');
-    } finally {
-      setCreating(false);
-    }
+  // Form errors stay in the form (under the field, or above the buttons); only success is a toast.
+  const saveNewCustomer = (values) =>
+    createCustomer({
+      ...values,
+      openingBalance: Number(values.openingBalance || 0),
+      branchId: isAdmin ? values.branchId : user?.branchId,
+    });
+  const afterCreate = () => {
+    toast.success('Customer added');
+    setCreateOpen(false);
+    fetchCustomers();
   };
 
   const openEdit = (c, e) => {
     e.stopPropagation();
     setEditTarget(c);
-    setEditForm({ name: c.name, phone: c.phone ?? '', address: c.address ?? '' });
     setEditOpen(true);
   };
-  const handleEditChange = (e) => setEditForm((p) => ({ ...p, [e.target.name]: e.target.value }));
-  const handleEdit = async (e) => {
-    e.preventDefault();
-    setEditing(true);
-    try {
-      await updateCustomer(editTarget._id, editForm);
-      toast.success('Customer updated');
-      setEditOpen(false);
-      if (selectedCustomer?._id === editTarget._id) {
-        setSelectedCustomer((prev) => ({ ...prev, ...editForm }));
-      }
-      fetchCustomers();
-    } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to update');
-    } finally {
-      setEditing(false);
+  const saveEdit = (values) => updateCustomer(editTarget._id, values);
+  const afterEdit = (values) => {
+    toast.success('Customer updated');
+    setEditOpen(false);
+    if (selectedCustomer?._id === editTarget._id) {
+      setSelectedCustomer((prev) => ({ ...prev, ...values }));
     }
+    fetchCustomers();
   };
 
   const handleDeactivate = async () => {
@@ -703,7 +556,7 @@ export default function Customers() {
       </div>
 
       {/* ── Stats strip ──────────────────────────────────────────────── */}
-      {!loading && customers.length > 0 && (
+      {!loading && !loadFailed && customers.length > 0 && (
         <div className="grid grid-cols-3 gap-3">
           {[
             { label: 'Total Customers', value: customers.length, color: 'bg-primary-500' },
@@ -776,6 +629,10 @@ export default function Customers() {
               ))}
             </tbody>
           </table>
+        ) : loadFailed ? (
+          <div className="p-5">
+            <FormError message={t('customerForms.loadCustomersFailed')} onRetry={fetchCustomers} />
+          </div>
         ) : customers.length === 0 ? (
           <div className="empty-state">
             <svg className="empty-state-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -890,23 +747,20 @@ export default function Customers() {
       <Modal isOpen={createOpen} onClose={() => setCreateOpen(false)} title="Add customer">
         <CustomerCreateForm
           branches={branches}
-          userRole={user?.role}
+          isAdmin={isAdmin}
           allowedBranchId={user?.branchId}
-          form={createForm}
-          onChange={handleCreateChange}
-          onSubmit={handleCreate}
+          onSave={saveNewCustomer}
+          onSaved={afterCreate}
           onCancel={() => setCreateOpen(false)}
-          saving={creating}
         />
       </Modal>
 
       <Modal isOpen={editOpen} onClose={() => setEditOpen(false)} title="Edit customer">
         <CustomerEditForm
-          form={editForm}
-          onChange={handleEditChange}
-          onSubmit={handleEdit}
+          customer={editTarget}
+          onSave={saveEdit}
+          onSaved={afterEdit}
           onCancel={() => setEditOpen(false)}
-          saving={editing}
         />
       </Modal>
 
