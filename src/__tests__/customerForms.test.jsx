@@ -1,0 +1,425 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, act, fireEvent, waitFor, within } from '@testing-library/react';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import toast from 'react-hot-toast';
+import { setLanguage } from '../i18n';
+import Customers from '../pages/Customers';
+import Payments from '../pages/Payments';
+import CustomerStatement from '../pages/CustomerStatement';
+import { createCustomer, getCustomers, updateCustomer } from '../services/customerService';
+import {
+  getCustomerLedger,
+  getOutstandingBalance,
+  recordPayment,
+} from '../services/paymentService';
+
+let authUser = { id: 'u1', role: 'admin', branchId: null };
+vi.mock('../context/AuthContext', () => ({
+  useAuth: () => ({ user: authUser, permissions: null }),
+}));
+vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
+
+const ali = {
+  _id: 'a'.repeat(24),
+  name: 'Ali Khan',
+  phone: '03001234567',
+  address: 'Main bazaar',
+  openingBalance: 0,
+  currentBalance: 500,
+  isActive: true,
+  branchId: { _id: 'b'.repeat(24), name: 'Main' },
+};
+
+vi.mock('../services/customerService', () => ({
+  getCustomers: vi.fn(),
+  createCustomer: vi.fn(),
+  updateCustomer: vi.fn(),
+  deactivateCustomer: vi.fn(() => Promise.resolve({ data: { success: true } })),
+}));
+vi.mock('../services/branchService', () => ({
+  getBranches: vi.fn(() =>
+    Promise.resolve({
+      data: { success: true, data: [{ _id: 'b'.repeat(24), name: 'Main', isActive: true }] },
+    })
+  ),
+}));
+vi.mock('../services/paymentService', () => ({
+  recordPayment: vi.fn(),
+  getCustomerLedger: vi.fn(),
+  getOutstandingBalance: vi.fn(),
+}));
+vi.mock('../services/saleService', () => ({
+  getSales: vi.fn(() => Promise.resolve({ data: { success: true, data: [] } })),
+}));
+
+const ok = (data = {}) => Promise.resolve({ data: { success: true, data } });
+const fail = (status, data) =>
+  Promise.reject(
+    Object.assign(new Error('Request failed'), {
+      isAxiosError: true,
+      response: { status, data: { success: false, ...data } },
+    })
+  );
+const overpaid = () =>
+  fail(400, {
+    code: 'BUSINESS_RULE',
+    message: 'Payment exceeds outstanding balance (balance: 300.00)',
+    errors: { amount: 'Payment exceeds outstanding balance (balance: 300.00)' },
+  });
+
+beforeEach(async () => {
+  vi.clearAllMocks();
+  authUser = { id: 'u1', role: 'admin', branchId: null };
+  getCustomers.mockImplementation(() =>
+    Promise.resolve({ data: { success: true, data: [ali], pagination: null } })
+  );
+  createCustomer.mockImplementation((body) => ok({ _id: 'c9', ...body }));
+  updateCustomer.mockImplementation((id, body) => ok({ _id: id, ...body }));
+  recordPayment.mockImplementation(() => ok({ currentBalance: 0 }));
+  getCustomerLedger.mockImplementation(() =>
+    Promise.resolve({
+      data: {
+        success: true,
+        data: { customer: { ...ali, branch: 'Main' }, entries: [] },
+        pagination: { total: 0, totalPages: 1 },
+      },
+    })
+  );
+  getOutstandingBalance.mockImplementation(() =>
+    Promise.resolve({ data: { success: true, data: [ali], pagination: null } })
+  );
+  await act(() => setLanguage('en'));
+});
+
+const renderAt = (ui) => render(<MemoryRouter>{ui}</MemoryRouter>);
+const dialog = () => within(screen.getByRole('dialog'));
+
+async function openAddCustomer() {
+  renderAt(<Customers />);
+  await screen.findByText('Ali Khan');
+  fireEvent.click(screen.getByRole('button', { name: /Add customer/ }));
+  const d = dialog();
+  // The branch list loads separately; wait for it before choosing
+  await waitFor(() => expect(d.getByRole('option', { name: 'Main' })).toBeInTheDocument());
+  return d;
+}
+
+describe('Add customer form', () => {
+  it('asks for a name under the field, focuses it and sends nothing', async () => {
+    const d = await openAddCustomer();
+    fireEvent.change(d.getByLabelText(/^Branch/), { target: { value: 'b'.repeat(24) } });
+    fireEvent.click(d.getByRole('button', { name: 'Add customer' }));
+
+    const name = d.getByLabelText(/^Name/);
+    expect(await d.findByText('This is required')).toBeInTheDocument();
+    expect(name).toHaveAttribute('aria-invalid', 'true');
+    expect(name).toHaveFocus();
+    expect(createCustomer).not.toHaveBeenCalled();
+  });
+
+  it('shows a server phone error under the phone field, not as a toast', async () => {
+    createCustomer.mockImplementationOnce(() =>
+      fail(400, {
+        code: 'VALIDATION_ERROR',
+        message: 'Phone is not valid',
+        errors: { phone: 'Phone is not valid' },
+      })
+    );
+    const d = await openAddCustomer();
+    fireEvent.change(d.getByLabelText(/^Branch/), { target: { value: 'b'.repeat(24) } });
+    fireEvent.change(d.getByLabelText(/^Name/), { target: { value: 'Bilal' } });
+    fireEvent.change(d.getByLabelText(/^Phone/), { target: { value: '0300 1234567' } });
+    fireEvent.click(d.getByRole('button', { name: 'Add customer' }));
+
+    expect(await d.findByText('Phone is not valid')).toBeInTheDocument();
+    const phone = d.getByLabelText(/^Phone/);
+    expect(phone).toHaveAttribute('aria-invalid', 'true');
+    await waitFor(() => expect(phone).toHaveFocus());
+    expect(toast.error).not.toHaveBeenCalled();
+    expect(createCustomer).toHaveBeenCalledWith({
+      branchId: 'b'.repeat(24),
+      name: 'Bilal',
+      phone: '0300 1234567',
+      address: '',
+      openingBalance: 0,
+    });
+  });
+
+  it('shows a server failure (500) in the form, not as a toast, then saves on retry', async () => {
+    createCustomer.mockImplementationOnce(() => fail(500, { message: 'An unexpected error occurred' }));
+    const d = await openAddCustomer();
+    fireEvent.change(d.getByLabelText(/^Branch/), { target: { value: 'b'.repeat(24) } });
+    fireEvent.change(d.getByLabelText(/^Name/), { target: { value: 'Bilal' } });
+    fireEvent.change(d.getByLabelText(/^Opening balance/), { target: { value: '250' } });
+    fireEvent.click(d.getByRole('button', { name: 'Add customer' }));
+
+    expect(await d.findByRole('alert')).toHaveTextContent('Something went wrong. Please try again.');
+    expect(toast.error).not.toHaveBeenCalled();
+
+    fireEvent.click(d.getByRole('button', { name: 'Add customer' }));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Customer added'));
+    expect(createCustomer).toHaveBeenLastCalledWith(
+      expect.objectContaining({ name: 'Bilal', openingBalance: 250 })
+    );
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('uses the staff member’s own branch (no branch to pick)', async () => {
+    authUser = { id: 'u2', role: 'manager', branchId: 'b'.repeat(24) };
+    renderAt(<Customers />);
+    await screen.findByText('Ali Khan');
+    fireEvent.click(screen.getByRole('button', { name: /Add customer/ }));
+    const d = dialog();
+    fireEvent.change(d.getByLabelText(/^Name/), { target: { value: 'Bilal' } });
+    fireEvent.click(d.getByRole('button', { name: 'Add customer' }));
+    await waitFor(() =>
+      expect(createCustomer).toHaveBeenCalledWith(
+        expect.objectContaining({ name: 'Bilal', branchId: 'b'.repeat(24) })
+      )
+    );
+  });
+});
+
+describe('Edit customer form', () => {
+  it('shows a server refusal inside the form', async () => {
+    updateCustomer.mockImplementationOnce(() => fail(404, { message: 'Customer not found' }));
+    renderAt(<Customers />);
+    await screen.findByText('Ali Khan');
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    const d = dialog();
+    expect(d.getByLabelText(/^Name/)).toHaveValue('Ali Khan');
+    fireEvent.change(d.getByLabelText(/^Name/), { target: { value: 'Ali Raza' } });
+    fireEvent.click(d.getByRole('button', { name: 'Save changes' }));
+
+    expect(await d.findByRole('alert')).toHaveTextContent('Customer not found');
+    expect(toast.error).not.toHaveBeenCalled();
+    expect(updateCustomer).toHaveBeenCalledWith(ali._id, {
+      name: 'Ali Raza',
+      phone: '03001234567',
+      address: 'Main bazaar',
+    });
+  });
+
+  it('checks the name length before sending', async () => {
+    renderAt(<Customers />);
+    await screen.findByText('Ali Khan');
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    const d = dialog();
+    fireEvent.change(d.getByLabelText(/^Name/), { target: { value: 'A' } });
+    fireEvent.click(d.getByRole('button', { name: 'Save changes' }));
+    expect(await d.findByText('Use at least 2 letters')).toBeInTheDocument();
+    expect(updateCustomer).not.toHaveBeenCalled();
+  });
+});
+
+describe('Record payment on the Payments page', () => {
+  async function openPay() {
+    renderAt(<Payments />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Pay' }));
+    const d = dialog();
+    await waitFor(() => expect(d.getByLabelText(/^Customer/)).toHaveValue(ali._id));
+    fireEvent.change(d.getByLabelText(/^Branch/), { target: { value: 'b'.repeat(24) } });
+    return d;
+  }
+
+  it('asks for an amount above 0, under the amount', async () => {
+    const d = await openPay();
+    fireEvent.click(d.getByRole('button', { name: 'Record payment' }));
+    expect(await d.findByText('This is required')).toBeInTheDocument();
+    expect(d.getByLabelText(/^Amount/)).toHaveFocus();
+
+    fireEvent.change(d.getByLabelText(/^Amount/), { target: { value: '0' } });
+    expect(await d.findByText('Enter 0.01 or more')).toBeInTheDocument();
+    fireEvent.click(d.getByRole('button', { name: 'Record payment' }));
+
+    fireEvent.change(d.getByLabelText(/^Amount/), { target: { value: '900' } });
+    expect(await d.findByText(/more than the customer owes/)).toBeInTheDocument();
+    expect(recordPayment).not.toHaveBeenCalled();
+  });
+
+  it('shows the server overpayment under the amount, not as a toast', async () => {
+    recordPayment.mockImplementationOnce(overpaid);
+    const d = await openPay();
+    fireEvent.change(d.getByLabelText(/^Amount/), { target: { value: '400' } });
+    fireEvent.click(d.getByRole('button', { name: 'Record payment' }));
+
+    expect(await d.findByText(/The customer now owes only .*300\.00/)).toBeInTheDocument();
+    const amount = d.getByLabelText(/^Amount/);
+    expect(amount).toHaveAttribute('aria-invalid', 'true');
+    expect(toast.error).not.toHaveBeenCalled();
+    expect(recordPayment).toHaveBeenCalledWith({
+      branchId: 'b'.repeat(24),
+      customerId: ali._id,
+      amount: 400,
+      referenceSaleId: null,
+      note: null,
+    });
+  });
+
+  it('sends one request when the button is tapped twice', async () => {
+    let finish;
+    recordPayment.mockImplementationOnce(
+      () => new Promise((resolve) => (finish = () => resolve({ data: { success: true } })))
+    );
+    const d = await openPay();
+    fireEvent.change(d.getByLabelText(/^Amount/), { target: { value: '100' } });
+    const submit = d.getByRole('button', { name: 'Record payment' });
+    fireEvent.click(submit);
+    fireEvent.click(submit);
+    await waitFor(() => expect(recordPayment).toHaveBeenCalledTimes(1));
+    await act(async () => finish());
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Payment recorded'));
+    expect(recordPayment).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows a balances load failure with Try again', async () => {
+    getOutstandingBalance.mockImplementationOnce(() => fail(500, {}));
+    renderAt(<Payments />);
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Could not load the outstanding balances.');
+    fireEvent.click(within(alert).getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('Ali Khan')).toBeInTheDocument();
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+});
+
+describe('Quick payment in the customer drawer', () => {
+  async function openDrawerPay() {
+    renderAt(<Customers />);
+    fireEvent.click(await screen.findByText('Ali Khan'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Record Payment' }));
+    return screen.getByLabelText(/^Amount/);
+  }
+
+  it('asks for an amount above 0, under the amount', async () => {
+    const amount = await openDrawerPay();
+    fireEvent.click(screen.getByRole('button', { name: 'Record' }));
+    expect(await screen.findByText('This is required')).toBeInTheDocument();
+    fireEvent.change(amount, { target: { value: '0' } });
+    expect(await screen.findByText('Enter 0.01 or more')).toBeInTheDocument();
+    expect(recordPayment).not.toHaveBeenCalled();
+  });
+
+  it('shows the server overpayment under the amount and refreshes after a good payment', async () => {
+    recordPayment.mockImplementationOnce(overpaid);
+    const amount = await openDrawerPay();
+    fireEvent.change(amount, { target: { value: '400' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Record' }));
+    expect(await screen.findByText(/The customer now owes only .*300\.00/)).toBeInTheDocument();
+    expect(toast.error).not.toHaveBeenCalled();
+    expect(recordPayment).toHaveBeenCalledWith({
+      customerId: ali._id,
+      amount: 400,
+      branchId: 'b'.repeat(24),
+      note: null,
+    });
+
+    const ledgerCalls = getCustomerLedger.mock.calls.length;
+    const listCalls = getCustomers.mock.calls.length;
+    fireEvent.change(amount, { target: { value: '300' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Record' }));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Payment recorded'));
+    await waitFor(() => expect(getCustomerLedger.mock.calls.length).toBeGreaterThan(ledgerCalls));
+    expect(getCustomers.mock.calls.length).toBeGreaterThan(listCalls);
+  });
+
+  it('sends one request when the button is tapped twice', async () => {
+    let finish;
+    recordPayment.mockImplementationOnce(
+      () => new Promise((resolve) => (finish = () => resolve({ data: { success: true } })))
+    );
+    const amount = await openDrawerPay();
+    fireEvent.change(amount, { target: { value: '100' } });
+    const submit = screen.getByRole('button', { name: 'Record' });
+    fireEvent.click(submit);
+    fireEvent.click(submit);
+    await waitFor(() => expect(recordPayment).toHaveBeenCalledTimes(1));
+    await act(async () => finish());
+    await waitFor(() => expect(toast.success).toHaveBeenCalled());
+    expect(recordPayment).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows a ledger load failure with Try again', async () => {
+    getCustomerLedger.mockImplementationOnce(() => fail(500, {}));
+    renderAt(<Customers />);
+    fireEvent.click(await screen.findByText('Ali Khan'));
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Could not load the ledger.');
+    fireEvent.click(within(alert).getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('No ledger entries yet')).toBeInTheDocument();
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+});
+
+describe('Customers list load failure', () => {
+  it('shows the failure in place of the table, with Try again', async () => {
+    getCustomers.mockImplementationOnce(() => fail(500, {}));
+    renderAt(<Customers />);
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Could not load the customers.');
+    fireEvent.click(within(alert).getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('Ali Khan')).toBeInTheDocument();
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+});
+
+describe('Customer statement', () => {
+  const renderStatement = () =>
+    render(
+      <MemoryRouter initialEntries={[`/customers/${ali._id}/ledger`]}>
+        <Routes>
+          <Route path="/customers/:id/ledger" element={<CustomerStatement />} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+  it('shows a payment refusal inside the payment form, not as a toast', async () => {
+    recordPayment.mockImplementationOnce(() => fail(400, { message: 'Invalid sale reference' }));
+    renderStatement();
+    const open = await screen.findByRole('button', { name: 'Record Payment' });
+    await waitFor(() => expect(open).toBeEnabled());
+    fireEvent.click(open);
+    const d = dialog();
+    const amount = d.getByLabelText(/^Payment Amount/);
+
+    fireEvent.click(d.getByRole('button', { name: 'Record Payment' }));
+    expect(await d.findByText('This is required')).toBeInTheDocument();
+    expect(recordPayment).not.toHaveBeenCalled();
+
+    fireEvent.change(amount, { target: { value: '200' } });
+    fireEvent.click(d.getByRole('button', { name: 'Record Payment' }));
+    expect(await d.findByRole('alert')).toHaveTextContent('Invalid sale reference');
+    expect(toast.error).not.toHaveBeenCalled();
+    expect(recordPayment).toHaveBeenCalledWith({
+      customerId: ali._id,
+      branchId: 'b'.repeat(24),
+      amount: 200,
+      note: null,
+      referenceSaleId: null,
+    });
+  });
+
+  it('shows the server overpayment under the amount', async () => {
+    recordPayment.mockImplementationOnce(overpaid);
+    renderStatement();
+    const open = await screen.findByRole('button', { name: 'Record Payment' });
+    await waitFor(() => expect(open).toBeEnabled());
+    fireEvent.click(open);
+    const d = dialog();
+    fireEvent.change(d.getByLabelText(/^Payment Amount/), { target: { value: '400' } });
+    fireEvent.click(d.getByRole('button', { name: 'Record Payment' }));
+    expect(await d.findByText(/The customer now owes only .*300\.00/)).toBeInTheDocument();
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it('shows a statement load failure with Try again', async () => {
+    getCustomerLedger.mockImplementationOnce(() => fail(500, {}));
+    renderStatement();
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Could not load the statement.');
+    fireEvent.click(within(alert).getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
+    expect(await screen.findAllByText('Ali Khan')).not.toHaveLength(0);
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+});
