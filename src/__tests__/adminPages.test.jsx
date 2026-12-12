@@ -196,7 +196,7 @@ describe('AppUsersStaff Page', () => {
 
     await waitFor(() => {
       expect(screen.getByText('Add New Salaried Employee')).toBeDefined();
-      expect(screen.getByPlaceholderText('e.g. Alex Morgan')).toBeDefined();
+      expect(screen.getByPlaceholderText('e.g. John Doe')).toBeDefined();
       expect(screen.getByPlaceholderText('0.00')).toBeDefined();
     });
   });
