@@ -317,8 +317,8 @@ export default function AppUsers() {
   // Table Columns
   const columns = [
     {
-      header: 'Staff Member',
-      accessor: 'name',
+      label: 'Staff Member',
+      key: 'name',
       render: (_, s) => {
         const fullName = `${s.firstName || ''} ${s.lastName || ''}`.trim() || 'Unnamed';
         return (
@@ -343,8 +343,8 @@ export default function AppUsers() {
       },
     },
     {
-      header: 'Portal Role',
-      accessor: 'role',
+      label: 'Portal Role',
+      key: 'role',
       render: (role) => (
         <Badge
           variant={
@@ -366,8 +366,8 @@ export default function AppUsers() {
       ),
     },
     {
-      header: 'Branch Assignment',
-      accessor: 'branchId',
+      label: 'Branch Assignment',
+      key: 'branchId',
       render: (b) => {
         const bName = typeof b === 'object' ? b?.name : null;
         return (
@@ -378,8 +378,8 @@ export default function AppUsers() {
       },
     },
     {
-      header: 'Last Login',
-      accessor: 'lastLogin',
+      label: 'Last Login',
+      key: 'lastLogin',
       render: (val) => (
         <span className="text-xs text-neutral-500 dark:text-neutral-400 whitespace-nowrap">
           {formatDateTime(val)}
@@ -387,8 +387,8 @@ export default function AppUsers() {
       ),
     },
     {
-      header: 'Account Status',
-      accessor: 'isActive',
+      label: 'Account Status',
+      key: 'isActive',
       render: (isActive, s) => {
         const isToggling = togglingIds.has(s._id);
         return (
@@ -415,8 +415,8 @@ export default function AppUsers() {
       },
     },
     {
-      header: 'Actions',
-      accessor: '_id',
+      label: 'Actions',
+      key: '_id',
       align: 'right',
       render: (_, s) => (
         <div className="flex items-center justify-end gap-2">

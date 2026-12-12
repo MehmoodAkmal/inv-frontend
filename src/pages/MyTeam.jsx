@@ -304,8 +304,8 @@ export default function MyTeam() {
   // Table Columns
   const columns = [
     {
-      header: 'Employee Name',
-      accessor: 'name',
+      label: 'Employee Name',
+      key: 'name',
       render: (name, emp) => (
         <div className="flex items-center gap-3">
           <div
@@ -329,8 +329,8 @@ export default function MyTeam() {
       ),
     },
     {
-      header: 'Designation / Role',
-      accessor: 'designation',
+      label: 'Designation / Role',
+      key: 'designation',
       render: (desig) => (
         <span className="text-xs font-medium text-neutral-700 dark:text-neutral-300">
           {desig || 'Staff Member'}
@@ -338,8 +338,8 @@ export default function MyTeam() {
       ),
     },
     {
-      header: 'Branch Assignment',
-      accessor: 'branchId',
+      label: 'Branch Assignment',
+      key: 'branchId',
       render: (b) => {
         const bName = typeof b === 'object' ? b?.name : null;
         return (
@@ -350,8 +350,8 @@ export default function MyTeam() {
       },
     },
     {
-      header: 'Monthly Salary',
-      accessor: 'monthlySalary',
+      label: 'Monthly Salary',
+      key: 'monthlySalary',
       render: (val) => (
         <span className="font-mono text-xs font-bold text-neutral-900 dark:text-neutral-100">
           {fmtCurr(val)}
@@ -359,8 +359,8 @@ export default function MyTeam() {
       ),
     },
     {
-      header: 'Employment Status',
-      accessor: 'isActive',
+      label: 'Employment Status',
+      key: 'isActive',
       render: (isActive, emp) => {
         const isToggling = togglingIds.has(emp._id);
         return (
@@ -387,8 +387,8 @@ export default function MyTeam() {
       },
     },
     {
-      header: 'Actions',
-      accessor: '_id',
+      label: 'Actions',
+      key: '_id',
       align: 'right',
       render: (_, emp) => (
         <div className="flex items-center justify-end gap-2">
