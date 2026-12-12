@@ -32,6 +32,7 @@ import {
   getPeriod,
 } from '../../design-system';
 import { ColorSwatches, TypeScale } from './GalleryFoundations';
+import GalleryForms from './GalleryForms';
 
 const SAMPLE_BRANCHES = [
   { _id: 'b1', name: 'Main Bazaar', isActive: true, createdAt: '2024-01-01' },
@@ -123,6 +124,10 @@ export default function GallerySections() {
           <MoneyInput label="Amount (USD)" currencySymbol="$" value="" onChange={() => {}} />
         </div>
         <SearchInput label="Search products" value={search} onChange={setSearch} />
+      </Section>
+
+      <Section title="Form fields and useForm">
+        <GalleryForms />
       </Section>
 
       <Section title="Select">
