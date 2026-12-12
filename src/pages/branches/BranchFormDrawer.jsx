@@ -1,68 +1,68 @@
-import { useState } from 'react';
-import { useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
-import { Button, Drawer, DrawerContent, Input } from '../../design-system';
+import { Button, Drawer, DrawerContent, FormError, Input } from '../../design-system';
+import { compose, maxLen, minLen, required, useForm } from '../../forms';
 import { createBranch, updateBranch } from '../../services/branchService';
-import { errorMessage, unwrap } from '../stock/stockShared';
-import Notice from '../setup/parts/Notice';
+import { assertOk } from '../customers/customerFormRules';
+import { unwrap } from '../stock/stockShared';
 
+/**
+ * Same limits as the server (backend/src/validation/branch.js). The name is
+ * sent trimmed, so it is checked trimmed.
+ */
+const branchSchema = {
+  name: compose(
+    required('branches.form.nameRequired'),
+    minLen(2, 'branches.form.nameRequired'),
+    maxLen(100)
+  ),
+  address: maxLen(300),
+};
+
+/**
+ * Problems show under the field (server errors.name / errors.address) or in
+ * FormError above the button, e.g. the plan's branch limit (a plain message).
+ * Only success is a toast.
+ */
 function BranchForm({ branch, onSaved }) {
   const { t } = useTranslation();
   const editing = Boolean(branch?._id);
-  const [name, setName] = useState(branch?.name ?? '');
-  const [address, setAddress] = useState(branch?.address ?? '');
-  const [tried, setTried] = useState(false);
-  const [refusal, setRefusal] = useState('');
-  const nameError = name.trim().length < 2 ? t('branches.form.nameRequired') : null;
-
-  const save = useMutation({
-    mutationFn: () => {
-      const body = { name: name.trim(), address: address.trim() };
-      if (editing) return updateBranch(branch._id, body).then(unwrap);
-      if (!body.address) delete body.address;
-      return createBranch(body).then(unwrap);
-    },
-    onSuccess: (saved) => {
-      toast.success(t(editing ? 'branches.toast.updated' : 'branches.toast.added', { name: saved?.name ?? name.trim() }));
+  const { field, handleSubmit, formError, formErrorRef, submitting } = useForm({
+    initialValues: { name: branch?.name ?? '', address: branch?.address ?? '' },
+    validate: branchSchema,
+    onSubmit: async (values) => {
+      const body = { name: values.name.trim(), address: values.address.trim() };
+      let saved;
+      if (editing) saved = unwrap(assertOk(await updateBranch(branch._id, body)));
+      else {
+        if (!body.address) delete body.address;
+        saved = unwrap(assertOk(await createBranch(body)));
+      }
+      toast.success(
+        t(editing ? 'branches.toast.updated' : 'branches.toast.added', { name: saved?.name ?? body.name })
+      );
       onSaved(saved);
-    },
-    onError: (err) => {
-      const msg = errorMessage(err, t('branches.toast.saveFailed'));
-      setRefusal(msg);
-      toast.error(msg);
     },
   });
 
   return (
-    <form
-      noValidate
-      onSubmit={(e) => {
-        e.preventDefault();
-        setTried(true);
-        if (!nameError) save.mutate();
-      }}
-      className="flex flex-col gap-4 px-4 pb-4"
-    >
+    <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-4 px-4 pb-4">
       <Input
         label={t('branches.form.name')}
         hint={t('branches.form.nameHint')}
         required
-        value={name}
-        onChange={(e) => setName(e.target.value)}
         maxLength={100}
-        error={tried && nameError ? nameError : undefined}
+        {...field('name')}
       />
       <Input
         label={t('branches.form.address')}
         hint={t('branches.form.addressHint')}
-        value={address}
-        onChange={(e) => setAddress(e.target.value)}
         maxLength={300}
+        {...field('address')}
       />
-      {refusal && <Notice tone="danger">{refusal}</Notice>}
+      <FormError ref={formErrorRef} message={formError} />
       <div className="sticky bottom-0 -mx-4 flex gap-2 border-t border-border bg-surface-raised px-4 py-3">
-        <Button type="submit" loading={save.isPending} className="flex-1">
+        <Button type="submit" loading={submitting} className="flex-1">
           {editing ? t('branches.form.save') : t('branches.form.add')}
         </Button>
       </div>
