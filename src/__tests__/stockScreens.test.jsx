@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, within, act, fireEvent } from '@testing-library/react';
+import { render, screen, within, act, fireEvent, waitFor } from '@testing-library/react';
+import toast from 'react-hot-toast';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { setLanguage } from '../i18n';
@@ -7,6 +8,12 @@ import { BranchSelectionContext } from '../navigation/branchSelection';
 import StockPage from '../pages/stock/StockPage';
 import ReceiveDialog from '../pages/stock/transfers/ReceiveDialog';
 import AdjustDrawer from '../pages/stock/adjustments/AdjustDrawer';
+import NewTransferDrawer from '../pages/stock/transfers/NewTransferDrawer';
+import CountSheet from '../pages/stock/counts/CountSheet';
+import CountReview from '../pages/stock/counts/CountReview';
+import { receiveTransfer, sendTransfer } from '../services/transferService';
+import { createAdjustment } from '../services/adjustmentService';
+import { rejectStockCount, saveStockCountLines } from '../services/stockCountService';
 import { buildStockRows, filterStockRows, describeMovement, stockLevel } from '../pages/stock/stockUtils';
 import { validateTransfer, hasErrors, receiveSummary, transferRights } from '../pages/stock/transfers/transferUtils';
 import { needsApproval, adjustmentValue, validateAdjustment } from '../pages/stock/adjustments/adjustmentUtils';
@@ -55,6 +62,19 @@ vi.mock('../services/transferService', () => ({
   sendTransfer: vi.fn(() => ok({})),
 }));
 vi.mock('../services/adjustmentService', () => ({ createAdjustment: vi.fn(() => ok({ status: 'pending' })) }));
+vi.mock('../services/stockCountService', () => ({
+  saveStockCountLines: vi.fn(() => ok({})),
+  submitStockCount: vi.fn(() => ok({})),
+  approveStockCount: vi.fn(() => ok({})),
+  rejectStockCount: vi.fn(() => ok({})),
+}));
+vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
+
+const failWith = (status, data) =>
+  Promise.reject(Object.assign(new Error('Request failed'), { isAxiosError: true, response: { status, data } }));
+// Radix Select keeps a hidden native <select> next to its trigger inside a form.
+const choose = (trigger, value) =>
+  fireEvent.change(trigger.parentElement.querySelector('select'), { target: { value } });
 
 const BRANCHES = [
   { _id: 'b1', name: 'Lahore', isActive: true, createdAt: '2024-01-01' },
@@ -253,5 +273,142 @@ describe('Stock counts', () => {
       { itemId: 'i1', countedQuantity: 5 },
       { itemId: 'i3', countedQuantity: null },
     ]);
+  });
+});
+
+describe('Stock forms: server errors inline, not in toasts', () => {
+  it('shows a same-branch refusal under "To" and sends once on a double tap', async () => {
+    mockUser = { id: 'u2', role: 'manager', branchId: 'b1' };
+    mockPermissions = { transfers: { send: true } };
+    let rejectSend;
+    sendTransfer.mockImplementationOnce(() => new Promise((_, r) => { rejectSend = r; }));
+    renderWith(<NewTransferDrawer open onOpenChange={() => {}} presetItemId="i1" />, { ownBranch: { id: 'b1', name: 'Lahore' } });
+
+    choose(screen.getByRole('combobox', { name: /To/ }), 'b2');
+    fireEvent.change(await screen.findByLabelText(/How many/), { target: { value: '2' } });
+    const send = screen.getByRole('button', { name: 'Send stock' });
+    fireEvent.click(send);
+    fireEvent.click(send);
+    await waitFor(() => expect(sendTransfer).toHaveBeenCalledTimes(1));
+    await act(async () =>
+      rejectSend(
+        Object.assign(new Error('x'), {
+          isAxiosError: true,
+          response: {
+            status: 400,
+            data: {
+              success: false,
+              code: 'BUSINESS_RULE',
+              message: 'Sending and receiving branch must be different',
+              errors: { toBranchId: 'Sending and receiving branch must be different' },
+            },
+          },
+        })
+      )
+    );
+    expect(await screen.findByText('Sending and receiving branch must be different')).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: /To/ })).toHaveAttribute('aria-invalid', 'true');
+    expect(toast.error).not.toHaveBeenCalled();
+    expect(sendTransfer).toHaveBeenCalledTimes(1);
+  });
+
+  it('puts a product line error from the server on that line', async () => {
+    mockUser = { id: 'u2', role: 'manager', branchId: 'b1' };
+    mockPermissions = { transfers: { send: true } };
+    sendTransfer.mockImplementationOnce(() =>
+      failWith(400, { success: false, code: 'VALIDATION_ERROR', message: 'bad', errors: { 'items.0.quantity': '"quantity" must be an integer' } })
+    );
+    renderWith(<NewTransferDrawer open onOpenChange={() => {}} presetItemId="i1" />, { ownBranch: { id: 'b1', name: 'Lahore' } });
+    choose(screen.getByRole('combobox', { name: /To/ }), 'b2');
+    const qty = await screen.findByLabelText(/How many/);
+    fireEvent.change(qty, { target: { value: '2' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send stock' }));
+    expect(await screen.findByText('"quantity" must be an integer')).toBeInTheDocument();
+    expect(qty).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('shows "received more than sent" from the server on the right line of the receive dialog', async () => {
+    mockUser = { id: 'u1', role: 'admin' };
+    receiveTransfer.mockImplementationOnce(() =>
+      failWith(400, {
+        success: false,
+        code: 'BUSINESS_RULE',
+        message: 'Received quantity for "Cotton Seed" cannot be more than sent (4)',
+        errors: { 'items.1.receivedQuantity': 'Received quantity for "Cotton Seed" cannot be more than sent (4)' },
+      })
+    );
+    const transfer = {
+      _id: 't1',
+      transferNumber: 'TRF-1',
+      items: [
+        { itemId: 'i1', itemName: 'Urea 50kg', quantity: 5 },
+        { itemId: 'i2', itemName: 'Cotton Seed', quantity: 4 },
+      ],
+    };
+    renderWith(<ReceiveDialog transfer={transfer} open onOpenChange={() => {}} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Receive stock' }));
+    const cotton = screen.getByLabelText('Arrived (sent 4)');
+    await waitFor(() => expect(cotton).toHaveAttribute('aria-invalid', 'true'));
+    expect(screen.getByLabelText('Arrived (sent 5)')).not.toHaveAttribute('aria-invalid');
+    expect(screen.getByText('Received quantity for "Cotton Seed" cannot be more than sent (4)')).toBeInTheDocument();
+    expect(cotton).toHaveFocus();
+    expect(toast.error).not.toHaveBeenCalled();
+    expect(receiveTransfer.mock.calls[0][1].items.map((l) => l.itemId)).toEqual(['i1', 'i2']);
+  });
+
+  it('shows insufficient stock (quantityChange) under the quantity of a correction', async () => {
+    mockUser = { id: 'u1', role: 'admin' };
+    createAdjustment.mockImplementationOnce(() =>
+      failWith(400, { success: false, code: 'BUSINESS_RULE', message: 'Insufficient stock', errors: { quantityChange: 'Insufficient stock for "Urea 50kg" (available: 4)' } })
+    );
+    renderWith(<AdjustDrawer open onOpenChange={() => {}} presetItemId="i1" />, { selectedBranchId: 'b2' });
+    expect(await screen.findByText('In stock now: 4')).toBeInTheDocument();
+    const qty = screen.getByLabelText(/Quantity/);
+    fireEvent.change(qty, { target: { value: '3' } });
+    choose(screen.getByRole('combobox', { name: /Reason/ }), 'damaged');
+    fireEvent.click(screen.getByRole('button', { name: 'Save correction' }));
+    expect(await screen.findByText('Insufficient stock for "Urea 50kg" (available: 4)')).toBeInTheDocument();
+    expect(qty).toHaveAttribute('aria-invalid', 'true');
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it('shows a refused count on its row and a reject failure inside the dialog', async () => {
+    mockUser = { id: 'u1', role: 'admin' };
+    saveStockCountLines.mockImplementationOnce(() =>
+      failWith(400, { success: false, code: 'VALIDATION_ERROR', message: 'bad', errors: { 'lines.0.countedQuantity': '"countedQuantity" must be a number' } })
+    );
+    const count = {
+      _id: 'k1',
+      status: 'draft',
+      lines: [
+        { itemId: 'i1', itemName: 'Urea 50kg', expectedQuantity: 4, countedQuantity: null },
+        { itemId: 'i2', itemName: 'Cotton Seed', expectedQuantity: 2, countedQuantity: null },
+      ],
+    };
+    renderWith(<CountSheet count={count} />);
+    const seed = screen.getByLabelText('Cotton Seed');
+    fireEvent.change(seed, { target: { value: '7' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('"countedQuantity" must be a number')).toBeInTheDocument();
+    expect(seed).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByLabelText('Urea 50kg')).not.toHaveAttribute('aria-invalid');
+    expect(screen.getByRole('alert')).toHaveTextContent('Please fix the marked fields.');
+    // Typing again clears it
+    fireEvent.change(seed, { target: { value: '8' } });
+    expect(screen.queryByText('"countedQuantity" must be a number')).not.toBeInTheDocument();
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it('keeps a failed count reject inside its dialog', async () => {
+    mockUser = { id: 'u1', role: 'admin' };
+    rejectStockCount.mockImplementationOnce(() => failWith(400, { success: false, message: 'This count is no longer waiting for approval' }));
+    const count = { _id: 'k1', status: 'submitted', lines: [{ itemId: 'i1', itemName: 'Urea 50kg', expectedQuantity: 4, countedQuantity: 3 }] };
+    renderWith(<CountReview count={count} canApprove showValue={false} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Reject' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Reject' }));
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('This count is no longer waiting for approval');
+    expect(toast.error).not.toHaveBeenCalled();
   });
 });

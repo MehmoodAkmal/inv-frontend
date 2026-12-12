@@ -16,7 +16,7 @@ import {
   Select,
   branchColorClass,
 } from '../../../design-system';
-import { messageText, parseServerError } from '../../../forms';
+import { messageText, parseServerError, useFocusOnError } from '../../../forms';
 import { useCurrency } from '../../../utils/currency';
 import { getCategories } from '../../../services/categoryService';
 import { createItem, generateSku, updateItem } from '../../../services/itemService';
@@ -184,9 +184,7 @@ function ProductForm({ item, categories: categoriesProp, defaultCategoryId, onCl
   // The last save's problem: under the field it is about, on the stock row, or above the buttons.
   const [serverError, setServerError] = useState(NO_SERVER_ERROR);
   const [sentRowKeys, setSentRowKeys] = useState([]); // openingStock index → row key, for row errors
-  const formRef = useRef(null);
-  const formErrorRef = useRef(null);
-  const [focusTick, setFocusTick] = useState(0);
+  const { formRef, formErrorRef, focusError } = useFocusOnError();
   const set = (k) => (v) => {
     setForm((f) => ({ ...f, [k]: v }));
     setServerError((prev) => {
@@ -227,14 +225,6 @@ function ProductForm({ item, categories: categoriesProp, defaultCategoryId, onCl
       .map(([i, e]) => [sentRowKeys[i], e.text])
   );
 
-  // After a failed save, move focus to the first marked field (or the form error).
-  useEffect(() => {
-    if (!focusTick) return;
-    const bad = formRef.current?.querySelector('[aria-invalid="true"]');
-    if (bad) bad.focus();
-    else formErrorRef.current?.focus();
-  }, [focusTick]);
-
   const save = useMutation({
     mutationFn: (body) =>
       (isEdit ? updateItem(item._id, body) : createItem(body, { idempotencyKey })).then(unwrap),
@@ -262,7 +252,7 @@ function ProductForm({ item, categories: categoriesProp, defaultCategoryId, onCl
       setServerError(
         lost.length && !parsed.formError ? { ...parsed, formError: { text: lost.join(' ') } } : parsed
       );
-      setFocusTick((n) => n + 1);
+      focusError();
     },
   });
 

@@ -5,8 +5,9 @@ import toast from 'react-hot-toast';
 import { Button, Card, cn } from '../../../design-system';
 import { useCurrency } from '../../../utils/currency';
 import { getItems } from '../../../services/itemService';
+import { messageText, parseServerError } from '../../../forms';
 import { approveStockCount, rejectStockCount } from '../../../services/stockCountService';
-import { errorMessage, formatQty, idOf, unwrap } from '../stockShared';
+import { formatQty, idOf, unwrap } from '../stockShared';
 import { countSummary, keepPopulated } from './countUtils';
 import QuickFilter from '../parts/QuickFilter';
 import ConfirmDialog from '../parts/ConfirmDialog';
@@ -48,13 +49,15 @@ export default function CountReview({ count, canApprove, showValue }) {
   const approve = useMutation({
     mutationFn: () => approveStockCount(count._id).then(unwrap),
     onSuccess: after(t('counts.toast.approved')),
-    onError: (e) => toast.error(errorMessage(e, t('counts.toast.failed'))),
   });
   const reject = useMutation({
     mutationFn: (reason) => rejectStockCount(count._id, reason ? { reason } : {}).then(unwrap),
     onSuccess: after(t('counts.toast.rejected')),
-    onError: (e) => toast.error(errorMessage(e, t('counts.toast.failed'))),
   });
+  // Failures are told inside the dialog that asked (approve, or reject with its reason box).
+  const approveError = approve.error ? parseServerError(approve.error) : null;
+  const rejectError = reject.error ? parseServerError(reject.error, { fieldNames: ['reason'] }) : null;
+  const say = (m) => messageText(t, m);
 
   return (
     <div className="flex flex-col gap-4">
@@ -146,23 +149,32 @@ export default function CountReview({ count, canApprove, showValue }) {
 
       <ConfirmDialog
         open={approveOpen}
-        onOpenChange={setApproveOpen}
+        onOpenChange={(o) => {
+          setApproveOpen(o);
+          if (!o) approve.reset();
+        }}
         title={t('counts.approve.title')}
         description={t('counts.approve.description', { count: s.differenceCount })}
         confirmLabel={t('counts.actions.approve')}
         variant="primary"
         loading={approve.isPending}
-        onConfirm={() => approve.mutate()}
+        error={say(approveError?.formError)}
+        onConfirm={() => !approve.isPending && approve.mutate()}
       />
       <ConfirmDialog
         open={rejectOpen}
-        onOpenChange={setRejectOpen}
+        onOpenChange={(o) => {
+          setRejectOpen(o);
+          if (!o) reject.reset();
+        }}
         title={t('counts.reject.title')}
         description={t('counts.reject.description')}
         reasonLabel={t('adjustments.reject.reason')}
         confirmLabel={t('adjustments.actions.reject')}
         loading={reject.isPending}
-        onConfirm={(reason) => reject.mutate(reason)}
+        error={say(rejectError?.formError)}
+        reasonError={say(rejectError?.fieldErrors.reason)}
+        onConfirm={(reason) => !reject.isPending && reject.mutate(reason)}
       />
     </div>
   );

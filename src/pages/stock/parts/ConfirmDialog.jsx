@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, Dialog, DialogContent, DialogFooter } from '../../../design-system';
+import { Button, Dialog, DialogContent, DialogFooter, FormError } from '../../../design-system';
 import TextArea from './TextArea';
 
 /**
  * Yes / no question with an optional reason box.
  * onConfirm(reason) may return a promise; the dialog stays open while it runs.
+ * If the request fails, the caller passes `error` (shown above the buttons) and/or
+ * `reasonError` (shown under the reason box), already translated.
  */
 export default function ConfirmDialog({
   open,
@@ -17,6 +19,8 @@ export default function ConfirmDialog({
   reasonLabel,
   reasonRequired = false,
   loading = false,
+  error,
+  reasonError,
   onConfirm,
 }) {
   const { t } = useTranslation();
@@ -51,9 +55,10 @@ export default function ConfirmDialog({
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               maxLength={500}
-              error={tried && missing ? t('stock.errors.reasonRequired') : undefined}
+              error={tried && missing ? t('stock.errors.reasonRequired') : reasonError}
             />
           )}
+          <FormError message={error} className={reasonLabel ? 'mt-3' : undefined} />
           <DialogFooter>
             <Button variant="secondary" onClick={() => onOpenChange(false)}>
               {t('stock.actions.goBack')}

@@ -2,11 +2,12 @@ import { useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
-import { BranchDot, Button, Drawer, DrawerContent, Select, branchColorClass, cn, focusRing } from '../../../design-system';
+import { BranchDot, Button, Drawer, DrawerContent, FormError, Select, branchColorClass, cn, focusRing } from '../../../design-system';
+import { messageText, parseServerError, useFocusOnError } from '../../../forms';
 import { getStock } from '../../../services/stockService';
 import { getItems } from '../../../services/itemService';
 import { sendTransfer } from '../../../services/transferService';
-import { errorMessage, formatQty, idOf, newIdempotencyKey, unwrap, useStockAccess } from '../stockShared';
+import { formatQty, idOf, newIdempotencyKey, unwrap, useStockAccess } from '../stockShared';
 import { hasErrors, validateTransfer } from './transferUtils';
 import ItemPicker from '../parts/ItemPicker';
 import NumberInput from '../parts/NumberInput';
@@ -22,6 +23,11 @@ function TransferForm({ presetItemId, onDone }) {
   const [note, setNote] = useState('');
   const [showErrors, setShowErrors] = useState(false);
   const keyRef = useRef(null); // one key per send attempt; kept for a retry of the same attempt
+  // The failed send: under the branch / note, on the product line (items.N.x), or above Send.
+  const [serverError, setServerError] = useState(null);
+  const [sentIds, setSentIds] = useState([]);
+  const { formRef, formErrorRef, focusError } = useFocusOnError();
+  const say = (m) => messageText(t, m);
 
   const items = useQuery({ queryKey: ['items', 'active'], queryFn: () => getItems().then(unwrap) });
   const stock = useQuery({
@@ -48,7 +54,12 @@ function TransferForm({ presetItemId, onDone }) {
 
   const changed = (fn) => (...args) => {
     keyRef.current = null; // the form changed: a new send is a new attempt
+    setServerError(null);
     fn(...args);
+  };
+  const lineError = (itemId) => {
+    const i = sentIds.indexOf(itemId);
+    return i >= 0 ? serverError?.lineErrors.items?.[i]?.text : undefined;
   };
 
   const mutation = useMutation({
@@ -61,13 +72,27 @@ function TransferForm({ presetItemId, onDone }) {
       qc.invalidateQueries({ queryKey: ['home'] });
       onDone(tr);
     },
-    onError: (err) => toast.error(errorMessage(err, t('transfers.toast.sendFailed'))),
+    onError: (err) => {
+      setServerError(
+        parseServerError(err, {
+          fieldNames: ['fromBranchId', 'toBranchId', 'items', 'note'],
+          lists: ['items'],
+        })
+      );
+      focusError();
+    },
   });
 
   const submit = (e) => {
     e.preventDefault();
+    if (mutation.isPending) return;
     setShowErrors(true);
-    if (hasErrors(errors)) return;
+    setServerError(null);
+    if (hasErrors(errors)) {
+      focusError();
+      return;
+    }
+    setSentIds(fullLines.map((l) => l.itemId));
     if (!keyRef.current) keyRef.current = newIdempotencyKey();
     mutation.mutate({
       key: keyRef.current,
@@ -91,7 +116,7 @@ function TransferForm({ presetItemId, onDone }) {
   const toOptions = branchOptions(fromBranchId);
 
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-4 px-4 pb-4">
+    <form ref={formRef} onSubmit={submit} noValidate className="flex flex-col gap-4 px-4 pb-4">
       {isOwner ? (
         <Select
           label={t('transfers.form.from')}
@@ -100,7 +125,7 @@ function TransferForm({ presetItemId, onDone }) {
           onValueChange={changed(setFrom)}
           options={branchOptions('')}
           placeholder={t('transfers.form.chooseBranch')}
-          error={showErrors && errors.from ? t(errors.from) : undefined}
+          error={showErrors && errors.from ? t(errors.from) : say(serverError?.fieldErrors.fromBranchId)}
         />
       ) : (
         <div>
@@ -122,7 +147,7 @@ function TransferForm({ presetItemId, onDone }) {
           onValueChange={changed(setTo)}
           options={toOptions}
           placeholder={t('transfers.form.chooseBranch')}
-          error={showErrors && errors.to ? t(errors.to) : undefined}
+          error={showErrors && errors.to ? t(errors.to) : say(serverError?.fieldErrors.toBranchId)}
         />
       )}
 
@@ -135,8 +160,12 @@ function TransferForm({ presetItemId, onDone }) {
           onPick={changed((o) => setLines((ls) => [...ls, { itemId: o.id, quantity: '' }]))}
         />
         {!fromBranchId && <p className="text-caption text-muted">{t('transfers.form.pickFromFirst')}</p>}
-        {showErrors && errors.items && (
+        {showErrors && errors.items ? (
           <p className="text-caption font-medium text-danger" role="alert">{t(errors.items)}</p>
+        ) : (
+          serverError?.fieldErrors.items && (
+            <p className="text-caption font-medium text-danger" role="alert">{say(serverError.fieldErrors.items)}</p>
+          )
         )}
         <ul className="flex flex-col gap-2">
           {fullLines.map((l) => {
@@ -161,7 +190,7 @@ function TransferForm({ presetItemId, onDone }) {
                   value={l.quantity}
                   onChange={changed((v) => setLines((ls) => ls.map((x) => (x.itemId === l.itemId ? { ...x, quantity: v } : x))))}
                   hint={t('transfers.form.available', { qty: formatQty(l.available) })}
-                  error={showErrors && err ? t(err.key, err.values) : undefined}
+                  error={showErrors && err ? t(err.key, err.values) : lineError(l.itemId)}
                   className="mt-1"
                 />
               </li>
@@ -170,8 +199,18 @@ function TransferForm({ presetItemId, onDone }) {
         </ul>
       </fieldset>
 
-      <TextArea label={t('transfers.form.note')} value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} />
+      <TextArea
+        label={t('transfers.form.note')}
+        value={note}
+        onChange={(e) => {
+          setServerError(null); // the key stays: a note alone does not make it a new send (as before)
+          setNote(e.target.value);
+        }}
+        maxLength={500}
+        error={say(serverError?.fieldErrors.note)}
+      />
 
+      <FormError ref={formErrorRef} message={say(serverError?.formError)} />
       <div className="sticky bottom-0 -mx-4 flex gap-2 border-t border-border bg-surface-raised px-4 py-3">
         <Button type="submit" loading={mutation.isPending} className="flex-1">
           {t('transfers.form.send')}

@@ -2,9 +2,10 @@ import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
-import { Button, SearchInput, cn } from '../../../design-system';
+import { Button, FormError, SearchInput, cn } from '../../../design-system';
+import { messageText, parseServerError } from '../../../forms';
 import { saveStockCountLines, submitStockCount } from '../../../services/stockCountService';
-import { errorMessage, idOf, unwrap } from '../stockShared';
+import { idOf, unwrap } from '../stockShared';
 import { changedLines, keepPopulated } from './countUtils';
 import QuickFilter from '../parts/QuickFilter';
 import ConfirmDialog from '../parts/ConfirmDialog';
@@ -20,6 +21,7 @@ export default function CountSheet({ count }) {
   const [search, setSearch] = useState('');
   const [show, setShow] = useState('all');
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [sentIds, setSentIds] = useState([]); // item ids in the order they were sent (lines.N)
 
   const lines = count.lines ?? [];
   const valueOf = (l) => {
@@ -39,7 +41,10 @@ export default function CountSheet({ count }) {
     qc.invalidateQueries({ queryKey: ['stockCounts'] });
   };
   const save = useMutation({
-    mutationFn: (changes) => saveStockCountLines(count._id, changes).then(unwrap),
+    mutationFn: (changes) => {
+      setSentIds(changes.map((c) => idOf(c.itemId)));
+      return saveStockCountLines(count._id, changes).then(unwrap);
+    },
     onSuccess: (updated) => {
       qc.setQueryData(['stockCount', count._id], (old) => keepPopulated(old, updated));
       setValues({});
@@ -48,6 +53,7 @@ export default function CountSheet({ count }) {
   });
   const submit = useMutation({
     mutationFn: async () => {
+      setSentIds(pending.map((c) => idOf(c.itemId)));
       if (pending.length) await saveStockCountLines(count._id, pending);
       return submitStockCount(count._id).then(unwrap);
     },
@@ -59,14 +65,32 @@ export default function CountSheet({ count }) {
       refresh();
       qc.invalidateQueries({ queryKey: ['home'] });
     },
-    onError: (e) => toast.error(errorMessage(e, t('counts.toast.failed'))),
   });
 
-  const onSave = () =>
-    save.mutate(pending, {
-      onSuccess: () => toast.success(t('counts.toast.saved')),
-      onError: (e) => toast.error(errorMessage(e, t('counts.toast.failed'))),
-    });
+  const onSave = () => {
+    if (save.isPending) return;
+    submit.reset();
+    save.mutate(pending, { onSuccess: () => toast.success(t('counts.toast.saved')) });
+  };
+
+  // Problems are told on the page: a count the server refused on its row
+  // ('lines.N.countedQuantity'), anything else above the buttons (or in the submit dialog).
+  const say = (m) => messageText(t, m);
+  const saveError = save.error ? parseServerError(save.error, { lists: ['lines'] }) : null;
+  const submitError = submit.error ? parseServerError(submit.error, { lists: ['lines'] }) : null;
+  const lineErrors = (saveError ?? submitError)?.lineErrors.lines ?? {};
+  const lineError = (id) => {
+    const i = sentIds.indexOf(id);
+    return i >= 0 ? lineErrors[i]?.text : undefined;
+  };
+  const hasLineErrors = Object.keys(lineErrors).length > 0;
+  const submitMessage =
+    say(submitError?.formError) ?? (submitError && hasLineErrors ? t('validation.fixErrors') : undefined);
+  const editCount = (id, v) => {
+    save.reset();
+    submit.reset();
+    setValues((s) => ({ ...s, [id]: v }));
+  };
 
   return (
     <div>
@@ -97,8 +121,9 @@ export default function CountSheet({ count }) {
             const id = idOf(l.itemId);
             const v = valueOf(l);
             const inputId = `count-${id}`;
+            const error = lineError(id);
             return (
-              <li key={id} className="flex items-center gap-3 px-3 py-2">
+              <li key={id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2">
                 <label htmlFor={inputId} className="min-w-0 flex-1 text-body font-medium text-fg">
                   {l.itemName}
                 </label>
@@ -111,13 +136,20 @@ export default function CountSheet({ count }) {
                   dir="ltr"
                   placeholder="—"
                   value={v}
-                  onChange={(e) => setValues((s) => ({ ...s, [id]: e.target.value.replace(/[^\d]/g, '') }))}
+                  onChange={(e) => editCount(id, e.target.value.replace(/[^\d]/g, ''))}
+                  aria-invalid={error ? true : undefined}
+                  aria-describedby={error ? `${inputId}-error` : undefined}
                   className={cn(
                     'money h-14 w-24 shrink-0 rounded-md border bg-surface-raised px-3 text-end text-title-sm font-semibold text-fg',
                     'focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/40',
-                    v === '' ? 'border-border' : 'border-primary/50'
+                    error ? 'border-danger' : v === '' ? 'border-border' : 'border-primary/50'
                   )}
                 />
+                {error && (
+                  <p id={`${inputId}-error`} className="w-full text-end text-caption font-medium text-danger">
+                    {error}
+                  </p>
+                )}
               </li>
             );
           })}
@@ -125,6 +157,10 @@ export default function CountSheet({ count }) {
       )}
 
       <div className="sticky bottom-0 z-10 -mx-4 -mb-6 mt-4 border-t border-border bg-surface-raised px-4 py-3 lg:-mx-6 lg:px-6">
+        <FormError
+          className="mb-2"
+          message={say(saveError?.formError) ?? (saveError && hasLineErrors ? t('validation.fixErrors') : undefined)}
+        />
         <div className="flex gap-2">
           <Button variant="secondary" className="flex-1" loading={save.isPending} disabled={!pending.length || submit.isPending} onClick={onSave}>
             {t('counts.sheet.save')}
@@ -137,13 +173,18 @@ export default function CountSheet({ count }) {
 
       <ConfirmDialog
         open={confirmOpen}
-        onOpenChange={setConfirmOpen}
+        onOpenChange={(o) => {
+          setConfirmOpen(o);
+          // Keep row errors visible after closing, so the marked counts can be fixed
+          if (!o && !hasLineErrors) submit.reset();
+        }}
         title={t('counts.submit.title')}
         description={t('counts.submit.description', { counted: countedNow, total: lines.length })}
         confirmLabel={t('counts.sheet.submit')}
         variant="primary"
         loading={submit.isPending}
-        onConfirm={() => submit.mutate()}
+        error={submitMessage}
+        onConfirm={() => !submit.isPending && submit.mutate()}
       />
     </div>
   );

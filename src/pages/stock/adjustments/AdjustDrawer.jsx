@@ -2,18 +2,23 @@ import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
-import { BranchDot, Button, Drawer, DrawerContent, Select, branchColorClass } from '../../../design-system';
+import { BranchDot, Button, Drawer, DrawerContent, FormError, Select, branchColorClass } from '../../../design-system';
+import { messageText, parseServerError, useFocusOnError } from '../../../forms';
 import { useCurrency } from '../../../utils/currency';
 import { getStock } from '../../../services/stockService';
 import { getItems } from '../../../services/itemService';
 import { createAdjustment } from '../../../services/adjustmentService';
-import { errorMessage, formatQty, idOf, toWholeNumber, unwrap, useStockAccess } from '../stockShared';
+import { formatQty, idOf, toWholeNumber, unwrap, useStockAccess } from '../stockShared';
 import { REASONS_FOR, adjustmentValue, needsApproval, validateAdjustment } from './adjustmentUtils';
 import { useApprovalLimit } from './useApprovalLimit';
 import ItemPicker from '../parts/ItemPicker';
 import NumberInput from '../parts/NumberInput';
 import QuickFilter from '../parts/QuickFilter';
 import TextArea from '../parts/TextArea';
+
+// Server body key → the form's field (the quantity box is sent as quantityChange).
+const FIELD_MAP = { branchId: 'branch', itemId: 'item', quantityChange: 'quantity' };
+const SERVER_FIELDS = ['branch', 'item', 'quantity', 'reason', 'note'];
 
 function AdjustForm({ presetItemId, onDone }) {
   const { t } = useTranslation();
@@ -28,6 +33,13 @@ function AdjustForm({ presetItemId, onDone }) {
   const [reason, setReason] = useState('');
   const [note, setNote] = useState('');
   const [tried, setTried] = useState(false);
+  const [serverError, setServerError] = useState(null);
+  const { formRef, formErrorRef, focusError } = useFocusOnError();
+  // Any change makes the old server message stale
+  const edit = (fn) => (...args) => {
+    setServerError(null);
+    fn(...args);
+  };
 
   const items = useQuery({ queryKey: ['items', 'active'], queryFn: () => getItems().then(unwrap) });
   const stock = useQuery({
@@ -47,7 +59,10 @@ function AdjustForm({ presetItemId, onDone }) {
   const value = adjustmentValue(quantity, item?.costPrice);
   const approval = needsApproval({ isOwner, value, limit });
   const errors = validateAdjustment({ branchId, itemId, direction, quantity, available: inStock, reason, note });
-  const err = (k) => (tried && errors[k] ? t(errors[k], { available: formatQty(inStock ?? 0) }) : undefined);
+  const err = (k) =>
+    tried && errors[k]
+      ? t(errors[k], { available: formatQty(inStock ?? 0) })
+      : messageText(t, serverError?.fieldErrors[k]);
 
   const mutation = useMutation({
     mutationFn: (body) => createAdjustment(body).then(unwrap),
@@ -58,13 +73,21 @@ function AdjustForm({ presetItemId, onDone }) {
       qc.invalidateQueries({ queryKey: ['home'] });
       onDone();
     },
-    onError: (e) => toast.error(errorMessage(e, t('adjustments.toast.failed'))),
+    onError: (e) => {
+      setServerError(parseServerError(e, { fieldNames: SERVER_FIELDS, fieldMap: FIELD_MAP }));
+      focusError();
+    },
   });
 
   const submit = (e) => {
     e.preventDefault();
+    if (mutation.isPending) return;
     setTried(true);
-    if (Object.keys(errors).length) return;
+    setServerError(null);
+    if (Object.keys(errors).length) {
+      focusError();
+      return;
+    }
     mutation.mutate({
       ...(isOwner ? { branchId } : {}),
       itemId,
@@ -84,13 +107,13 @@ function AdjustForm({ presetItemId, onDone }) {
   const after = typeof inStock === 'number' && quantity ? inStock + (direction === 'add' ? quantity : -quantity) : null;
 
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-4 px-4 pb-4">
+    <form ref={formRef} onSubmit={submit} noValidate className="flex flex-col gap-4 px-4 pb-4">
       {isOwner ? (
         <Select
           label={t('adjustments.form.branch')}
           required
           value={branchId}
-          onValueChange={setBranchId}
+          onValueChange={edit(setBranchId)}
           placeholder={t('transfers.form.chooseBranch')}
           options={activeBranches.map((b) => ({
             value: String(b._id),
@@ -122,12 +145,12 @@ function AdjustForm({ presetItemId, onDone }) {
                 <p className="text-caption text-muted">{t('adjustments.form.inStock', { qty: formatQty(inStock) })}</p>
               )}
             </div>
-            <Button variant="ghost" size="sm" onClick={() => setItemId('')}>
+            <Button variant="ghost" size="sm" onClick={edit(() => setItemId(''))}>
               {t('adjustments.form.change')}
             </Button>
           </div>
         ) : (
-          <ItemPicker options={options} onPick={(o) => setItemId(o.id)} label={t('transfers.form.findProduct')} />
+          <ItemPicker options={options} onPick={edit((o) => setItemId(o.id))} label={t('transfers.form.findProduct')} />
         )}
         {err('item') && (
           <p className="mt-1 text-caption font-medium text-danger" role="alert">{err('item')}</p>
@@ -137,10 +160,10 @@ function AdjustForm({ presetItemId, onDone }) {
       <QuickFilter
         label={t('adjustments.form.direction')}
         value={direction}
-        onChange={(d) => {
+        onChange={edit((d) => {
           setDirection(d);
           if (reason && !REASONS_FOR[d].includes(reason)) setReason('');
-        }}
+        })}
         options={[
           { value: 'remove', label: t('adjustments.form.remove') },
           { value: 'add', label: t('adjustments.form.add') },
@@ -151,7 +174,7 @@ function AdjustForm({ presetItemId, onDone }) {
         label={t('adjustments.form.quantity')}
         required
         value={qtyRaw}
-        onChange={setQtyRaw}
+        onChange={edit(setQtyRaw)}
         hint={after !== null ? t('adjustments.form.after', { qty: formatQty(after) }) : undefined}
         error={err('quantity')}
       />
@@ -160,7 +183,7 @@ function AdjustForm({ presetItemId, onDone }) {
         label={t('adjustments.form.reason')}
         required
         value={reason}
-        onValueChange={setReason}
+        onValueChange={edit(setReason)}
         options={reasonOptions}
         placeholder={t('adjustments.form.chooseReason')}
         error={err('reason')}
@@ -169,7 +192,7 @@ function AdjustForm({ presetItemId, onDone }) {
         label={t('adjustments.form.note')}
         required={reason === 'other'}
         value={note}
-        onChange={(e) => setNote(e.target.value)}
+        onChange={edit((e) => setNote(e.target.value))}
         maxLength={500}
         error={err('note')}
       />
@@ -192,6 +215,7 @@ function AdjustForm({ presetItemId, onDone }) {
         </div>
       ) : null}
 
+      <FormError ref={formErrorRef} message={messageText(t, serverError?.formError)} />
       <div className="sticky bottom-0 -mx-4 border-t border-border bg-surface-raised px-4 py-3">
         <Button type="submit" loading={mutation.isPending} className="w-full">
           {approval ? t('adjustments.form.sendForApproval') : t('adjustments.form.save')}

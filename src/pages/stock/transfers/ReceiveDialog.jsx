@@ -2,9 +2,10 @@ import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
-import { Button, Dialog, DialogContent, DialogFooter, cn } from '../../../design-system';
+import { Button, Dialog, DialogContent, DialogFooter, FormError, cn } from '../../../design-system';
+import { messageText, parseServerError, useFocusOnError } from '../../../forms';
 import { receiveTransfer } from '../../../services/transferService';
-import { errorMessage, formatQty, unwrap } from '../stockShared';
+import { formatQty, unwrap } from '../stockShared';
 import { receiveSummary } from './transferUtils';
 import NumberInput from '../parts/NumberInput';
 import TextArea from '../parts/TextArea';
@@ -15,6 +16,15 @@ function ReceiveForm({ transfer, onDone, onCancel }) {
   const [received, setReceived] = useState({});
   const [note, setNote] = useState('');
   const summary = receiveSummary(transfer.items, received);
+  // The failed save: 'items.N.receivedQuantity' goes on line N of what was sent, the rest above the buttons.
+  const [serverError, setServerError] = useState(null);
+  const [sentIds, setSentIds] = useState([]);
+  const { formRef, formErrorRef, focusError } = useFocusOnError();
+  const say = (m) => messageText(t, m);
+  const lineError = (itemId) => {
+    const i = sentIds.indexOf(itemId);
+    return i >= 0 ? serverError?.lineErrors.items?.[i]?.text : undefined;
+  };
 
   const mutation = useMutation({
     mutationFn: (body) => receiveTransfer(transfer._id, body).then(unwrap),
@@ -26,12 +36,22 @@ function ReceiveForm({ transfer, onDone, onCancel }) {
       qc.invalidateQueries({ queryKey: ['home'] });
       onDone();
     },
-    onError: (err) => toast.error(errorMessage(err, t('transfers.toast.receiveFailed'))),
+    onError: (err) => {
+      setServerError(parseServerError(err, { fieldNames: ['note'], lists: ['items'] }));
+      focusError();
+    },
   });
+
+  const edit = (fn) => (...args) => {
+    setServerError(null);
+    fn(...args);
+  };
 
   const submit = (e) => {
     e.preventDefault();
-    if (!summary.valid) return;
+    if (!summary.valid || mutation.isPending) return;
+    setServerError(null);
+    setSentIds(summary.lines.map((l) => l.itemId));
     mutation.mutate({
       items: summary.lines.map((l) => ({ itemId: l.itemId, receivedQuantity: l.received })),
       ...(note.trim() ? { note: note.trim() } : {}),
@@ -39,7 +59,7 @@ function ReceiveForm({ transfer, onDone, onCancel }) {
   };
 
   return (
-    <form onSubmit={submit} noValidate>
+    <form ref={formRef} onSubmit={submit} noValidate>
       <p className="mb-3 text-body-sm text-muted">{t('transfers.receive.help')}</p>
       <ul className="flex flex-col gap-3">
         {summary.lines.map((l) => (
@@ -49,8 +69,8 @@ function ReceiveForm({ transfer, onDone, onCancel }) {
               <NumberInput
                 label={t('transfers.receive.arrived', { sent: formatQty(l.sent) })}
                 value={received[l.itemId] ?? String(l.sent)}
-                onChange={(v) => setReceived((r) => ({ ...r, [l.itemId]: v }))}
-                error={!l.valid ? t('transfers.receive.tooMany', { sent: formatQty(l.sent) }) : undefined}
+                onChange={edit((v) => setReceived((r) => ({ ...r, [l.itemId]: v })))}
+                error={!l.valid ? t('transfers.receive.tooMany', { sent: formatQty(l.sent) }) : lineError(l.itemId)}
               />
               <p
                 className={cn(
@@ -74,9 +94,11 @@ function ReceiveForm({ transfer, onDone, onCancel }) {
         className="mt-3"
         label={t('transfers.form.note')}
         value={note}
-        onChange={(e) => setNote(e.target.value)}
+        onChange={edit((e) => setNote(e.target.value))}
         maxLength={500}
+        error={say(serverError?.fieldErrors.note)}
       />
+      <FormError ref={formErrorRef} className="mt-3" message={say(serverError?.formError)} />
       <DialogFooter>
         <Button variant="secondary" onClick={onCancel}>
           {t('stock.actions.goBack')}

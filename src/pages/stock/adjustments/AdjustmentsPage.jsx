@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { BranchDot, Button, EmptyState, PageHeader, branchColorClass, cn } from '../../../design-system';
 import { useCurrency } from '../../../utils/currency';
+import { messageText, parseServerError } from '../../../forms';
 import { approveAdjustment, getAdjustments, rejectAdjustment } from '../../../services/adjustmentService';
 import { branchParam, errorMessage, formatDateTime, formatQty, idOf, nameOf, unwrap, useStockAccess } from '../stockShared';
 import StatusBadge from '../parts/StatusBadge';
@@ -64,8 +65,9 @@ export default function AdjustmentsPage() {
       done(t('adjustments.toast.rejected'))();
       setRejecting(null);
     },
-    onError: (e) => toast.error(errorMessage(e, t('adjustments.toast.failed'))),
   });
+  // A failed reject is told inside its dialog (reason box or above the buttons).
+  const rejectError = reject.error ? parseServerError(reject.error, { fieldNames: ['reason'] }) : null;
 
   const canCreate = can('adjustments', 'create');
   const canApprove = isOwner && can('adjustments', 'approve');
@@ -167,7 +169,11 @@ export default function AdjustmentsPage() {
 
       <ConfirmDialog
         open={Boolean(rejecting)}
-        onOpenChange={(o) => !o && setRejecting(null)}
+        onOpenChange={(o) => {
+          if (o) return;
+          setRejecting(null);
+          reject.reset();
+        }}
         title={t('adjustments.reject.title')}
         description={
           rejecting
@@ -180,7 +186,9 @@ export default function AdjustmentsPage() {
         reasonLabel={t('adjustments.reject.reason')}
         confirmLabel={t('adjustments.actions.reject')}
         loading={reject.isPending}
-        onConfirm={(reason) => reject.mutate({ id: rejecting._id, reason })}
+        error={messageText(t, rejectError?.formError)}
+        reasonError={messageText(t, rejectError?.fieldErrors.reason)}
+        onConfirm={(reason) => !reject.isPending && reject.mutate({ id: rejecting._id, reason })}
       />
       {canCreate && <AdjustDrawer open={newOpen} onOpenChange={(o) => setParam('new', o ? '1' : null)} />}
     </div>

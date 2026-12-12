@@ -3,10 +3,11 @@ import { useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
-import { BranchDot, Button, Dialog, DialogContent, DialogFooter, Select, branchColorClass } from '../../../design-system';
+import { BranchDot, Button, Dialog, DialogContent, DialogFooter, FormError, Select, branchColorClass } from '../../../design-system';
+import { messageText, parseServerError } from '../../../forms';
 import { getCategories } from '../../../services/categoryService';
 import { createStockCount } from '../../../services/stockCountService';
-import { errorMessage, unwrap, useStockAccess } from '../stockShared';
+import { unwrap, useStockAccess } from '../stockShared';
 
 function StartForm({ onClose }) {
   const { t } = useTranslation();
@@ -26,8 +27,14 @@ function StartForm({ onClose }) {
       onClose();
       navigate(`/stock/counts/${count._id}`);
     },
-    onError: (e) => toast.error(errorMessage(e, t('counts.toast.failed'))),
   });
+  // A failed start: under the branch / category, or above the buttons. Changing a choice clears it.
+  const serverError = start.error ? parseServerError(start.error, { fieldNames: ['branchId', 'categoryId'] }) : null;
+  const say = (m) => messageText(t, m);
+  const edit = (fn) => (v) => {
+    start.reset();
+    fn(v);
+  };
 
   return (
     <form
@@ -35,7 +42,7 @@ function StartForm({ onClose }) {
       onSubmit={(e) => {
         e.preventDefault();
         setTried(true);
-        if (!branchId) return;
+        if (!branchId || start.isPending) return;
         start.mutate({
           ...(isOwner ? { branchId } : {}),
           ...(categoryId !== 'all' ? { categoryId } : {}),
@@ -49,14 +56,14 @@ function StartForm({ onClose }) {
           label={t('adjustments.form.branch')}
           required
           value={branchId}
-          onValueChange={setBranchId}
+          onValueChange={edit(setBranchId)}
           placeholder={t('transfers.form.chooseBranch')}
           options={activeBranches.map((b) => ({
             value: String(b._id),
             label: b.name,
             icon: <BranchDot colorClass={branchColorClass(b, branches)} />,
           }))}
-          error={tried && !branchId ? t('adjustments.errors.branch') : undefined}
+          error={tried && !branchId ? t('adjustments.errors.branch') : say(serverError?.fieldErrors.branchId)}
         />
       ) : (
         <p className="flex min-h-touch items-center gap-2 text-body-sm">
@@ -67,12 +74,14 @@ function StartForm({ onClose }) {
       <Select
         label={t('counts.start.category')}
         value={categoryId}
-        onValueChange={setCategoryId}
+        onValueChange={edit(setCategoryId)}
+        error={say(serverError?.fieldErrors.categoryId)}
         options={[
           { value: 'all', label: t('counts.start.allProducts') },
           ...(categories.data ?? []).map((c) => ({ value: String(c._id), label: c.name })),
         ]}
       />
+      <FormError message={say(serverError?.formError)} />
       <DialogFooter>
         <Button variant="secondary" onClick={onClose}>
           {t('stock.actions.goBack')}

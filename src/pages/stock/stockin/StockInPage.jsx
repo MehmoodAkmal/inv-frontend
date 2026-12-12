@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -16,7 +16,7 @@ import {
   Skeleton,
   branchColorClass,
 } from '../../../design-system';
-import { messageText, parseServerError } from '../../../forms';
+import { messageText, parseServerError, useFocusOnError } from '../../../forms';
 import { getItems } from '../../../services/itemService';
 import { idOf, unwrap, useStockAccess } from '../stockShared';
 import ItemPicker from '../parts/ItemPicker';
@@ -65,16 +65,8 @@ export default function StockInPage() {
   const [done, setDone] = useState(null);
   // The failed save: under "Paid now" / branch / note, on the line that failed, or above Save.
   const [serverError, setServerError] = useState(NO_SERVER_ERROR);
-  const formRef = useRef(null);
-  const formErrorRef = useRef(null);
-  const [focusTick, setFocusTick] = useState(0);
+  const { formRef, formErrorRef, focusError } = useFocusOnError();
   const say = (m) => messageText(t, m);
-  useEffect(() => {
-    if (!focusTick) return;
-    const bad = formRef.current?.querySelector('[aria-invalid="true"]');
-    if (bad) bad.focus();
-    else formErrorRef.current?.focus();
-  }, [focusTick]);
   // Any change starts over: the old server message no longer applies.
   const edited =
     (fn) =>
@@ -109,7 +101,7 @@ export default function StockInPage() {
       if (!formRef.current?.querySelector('[aria-invalid="true"]')) {
         setServerError({ ...NO_SERVER_ERROR, form: 'stockIn.errors.fix' });
       }
-      setFocusTick((n) => n + 1);
+      focusError();
       return;
     }
     const requests = buildStockInRequests({ branchId, supplierId: supplier?._id, lines, paid: paidNum, note });
@@ -146,7 +138,7 @@ export default function StockInPage() {
       form = { key: 'stockIn.toast.partly', values: { saved: result.savedCount, left: lines.length - result.savedCount, message } };
     }
     setServerError({ fields, lineKey: lines[result.failedIndex]?.key ?? null, line, form });
-    setFocusTick((n) => n + 1);
+    focusError();
     if (result.savedCount) {
       setLines((ls) => ls.slice(result.savedCount));
       if (supplier && paid !== '') setPaid(String(Math.max(0, Math.round((paidNum - savedPaid) * 100) / 100)));

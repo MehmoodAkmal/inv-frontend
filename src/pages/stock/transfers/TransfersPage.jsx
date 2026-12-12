@@ -4,8 +4,9 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { Button, PageHeader, Tabs, TabsContent, TabsList, TabsTrigger } from '../../../design-system';
+import { messageText, parseServerError } from '../../../forms';
 import { cancelTransfer } from '../../../services/transferService';
-import { errorMessage, unwrap, useStockAccess } from '../stockShared';
+import { unwrap, useStockAccess } from '../stockShared';
 import { transferRights } from './transferUtils';
 import TransferList from './TransferList';
 import TransferDetailDrawer from './TransferDetailDrawer';
@@ -52,8 +53,9 @@ export default function TransfersPage() {
       qc.invalidateQueries({ queryKey: ['home'] });
       setCancelling(null);
     },
-    onError: (err) => toast.error(errorMessage(err, t('transfers.toast.cancelFailed'))),
   });
+  // A failed cancel is told inside the dialog (reason box or above the buttons).
+  const cancelError = cancel.error ? parseServerError(cancel.error, { fieldNames: ['reason'] }) : null;
 
   return (
     <div className="mx-auto max-w-[1280px]">
@@ -113,13 +115,19 @@ export default function TransfersPage() {
       <ReceiveDialog transfer={receiving} open={Boolean(receiving)} onOpenChange={(o) => !o && setReceiving(null)} />
       <ConfirmDialog
         open={Boolean(cancelling)}
-        onOpenChange={(o) => !o && setCancelling(null)}
+        onOpenChange={(o) => {
+          if (o) return;
+          setCancelling(null);
+          cancel.reset();
+        }}
         title={t('transfers.cancel.title', { number: cancelling?.transferNumber ?? '' })}
         description={t('transfers.cancel.description')}
         reasonLabel={t('transfers.cancel.reason')}
         confirmLabel={t('transfers.cancel.confirm')}
         loading={cancel.isPending}
-        onConfirm={(reason) => cancel.mutate({ id: cancelling._id, reason })}
+        error={messageText(t, cancelError?.formError)}
+        reasonError={messageText(t, cancelError?.fieldErrors.reason)}
+        onConfirm={(reason) => !cancel.isPending && cancel.mutate({ id: cancelling._id, reason })}
       />
       {canSend && <NewTransferDrawer open={newOpen} onOpenChange={setNewOpen} />}
     </div>

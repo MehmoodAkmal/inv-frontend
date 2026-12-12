@@ -2,3 +2,4 @@
 export { default as useForm } from './useForm';
 export * from './rules';
 export { messageText, parseServerError } from './serverErrors';
+export { default as useFocusOnError } from './useFocusOnError';
