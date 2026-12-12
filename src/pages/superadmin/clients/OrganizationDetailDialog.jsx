@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Badge, Button, Dialog, DialogContent, Spinner } from '../../../design-system';
 import BillingBadge from './BillingBadge';
@@ -24,7 +25,8 @@ function Fact({ label, children }) {
 /**
  * One client: status, numbers, billing, the owner (with "Reset owner password")
  * and the plan editor. `detail` starts as the list row and is replaced by the
- * full record once loaded (`loading` false).
+ * full record once loaded (`loading` false). `peopleHref` adds a "See people"
+ * link to the client's people list.
  */
 export default function OrganizationDetailDialog({
   detail,
@@ -34,6 +36,7 @@ export default function OrganizationDetailDialog({
   toggling,
   onPlanSaved,
   onOwnerReset,
+  peopleHref,
 }) {
   const { t, i18n } = useTranslation();
   const owner = findOwner(detail?.users);
@@ -80,6 +83,13 @@ export default function OrganizationDetailDialog({
                 <span className="money">{detail.userCount ?? 0}</span>
               </Fact>
             </dl>
+            {peopleHref && (
+              <div className="-mt-2">
+                <Button asChild variant="ghost" size="sm">
+                  <Link to={peopleHref}>{t('platform.clients.seePeople')}</Link>
+                </Button>
+              </div>
+            )}
 
             <section aria-labelledby="owner-title" className="flex flex-col gap-3 border-t border-border pt-4">
               <div className="flex flex-wrap items-center justify-between gap-2">

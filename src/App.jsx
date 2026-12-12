@@ -8,7 +8,6 @@ import { ThemeProvider } from './context/ThemeContext';
 import PrivateRoute from './components/layout/PrivateRoute';
 import RoleRoute from './components/layout/RoleRoute';
 import DashboardLayout from './components/layout/DashboardLayout';
-import SuperAdminLayout from './components/layout/SuperAdminLayout';
 import ErrorBoundary from './components/ui/ErrorBoundary';
 import { useNewDesign } from './navigation/designPreference';
 import SaleSyncProvider from './pages/counter/offline/SaleSyncProvider';
@@ -55,8 +54,11 @@ const StockReport = lazy(() => import('./pages/reports/screens/StockReport'));
 const ProductSalesReport = lazy(() => import('./pages/reports/screens/ProductSales'));
 const CustomerDuesReport = lazy(() => import('./pages/reports/screens/CustomerDues'));
 const SupplierDuesReport = lazy(() => import('./pages/reports/screens/SupplierDues'));
-const PlatformDashboard = lazy(() => import('./pages/superadmin/PlatformDashboard'));
-const SuperAdminUsers = lazy(() => import('./pages/SuperAdminUsers'));
+const PlatformHomePage = lazy(() => import('./pages/superadmin/PlatformHomePage'));
+const ClientsPage = lazy(() => import('./pages/superadmin/clients/ClientsPage'));
+const PeoplePage = lazy(() => import('./pages/superadmin/people/PeoplePage'));
+const NewClientsPage = lazy(() => import('./pages/superadmin/growth/NewClientsPage'));
+const BusiestClientsPage = lazy(() => import('./pages/superadmin/growth/BusiestClientsPage'));
 const Permissions = lazy(() => import('./pages/Permissions'));
 const BranchComparison = lazy(() => import('./pages/BranchComparison'));
 const ProfitLoss = lazy(() => import('./pages/ProfitLoss'));
@@ -196,14 +198,14 @@ function AppContent() {
 
             {/* SuperAdmin Platform Management Section */}
             <Route element={<RoleRoute allowedRoles={['superAdmin']} />}>
-              <Route path="/superadmin" element={<PlatformDashboard view="overview" />} />
-              <Route path="/superadmin/dashboard" element={<Navigate to="/superadmin" replace />} />
-              <Route path="/superadmin/organizations" element={<PlatformDashboard view="organizations" />} />
-              <Route path="/superadmin/signup-trends" element={<PlatformDashboard view="trends" />} />
-              <Route path="/superadmin/activity" element={<PlatformDashboard view="activity" />} />
-              <Route element={<SuperAdminLayout />}>
-                <Route path="/superadmin/users" element={<SuperAdminUsers />} />
+              <Route element={<DashboardLayout />}>
+                <Route path="/superadmin" element={<PlatformHomePage />} />
+                <Route path="/superadmin/organizations" element={<ClientsPage />} />
+                <Route path="/superadmin/users" element={<PeoplePage />} />
+                <Route path="/superadmin/signup-trends" element={<NewClientsPage />} />
+                <Route path="/superadmin/activity" element={<BusiestClientsPage />} />
               </Route>
+              <Route path="/superadmin/dashboard" element={<Navigate to="/superadmin" replace />} />
               <Route path="/superadmin/*" element={<Navigate to="/superadmin" replace />} />
             </Route>
 
