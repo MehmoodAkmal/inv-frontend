@@ -9,6 +9,9 @@ import CreditPayment from './CreditPayment';
 import DiscountField from './DiscountField';
 import PaymentToggle from './PaymentToggle';
 
+/** Longest sale note the server accepts. */
+const NOTE_MAX = 500;
+
 function Row({ label, value, strong }) {
   return (
     <div className="flex items-center justify-between gap-2">
@@ -99,6 +102,22 @@ export default function CartPanel({
               <Row label={t('counter.cart.subtotal')} value={fmtCurr(totals.subtotal)} />
               {totals.discount > 0 && <Row label={t('counter.cart.discount')} value={`−${fmtCurr(totals.discount)}`} />}
               <Row label={t('counter.cart.total')} value={fmtCurr(totals.total)} strong />
+            </div>
+            <div className="flex items-center gap-2">
+              <label htmlFor="counter-note" className="shrink-0 text-body-sm font-medium text-fg">
+                {t('counter.cart.note')}
+              </label>
+              <input
+                id="counter-note"
+                type="text"
+                autoComplete="off"
+                maxLength={NOTE_MAX}
+                placeholder={t('counter.cart.notePlaceholder')}
+                className="h-12 w-full min-w-0 rounded-md border border-border bg-surface-raised px-3 text-body-sm text-fg placeholder:text-muted focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/40"
+                value={cart.note ?? ''}
+                onChange={(e) => dispatch({ type: 'note', note: e.target.value })}
+                data-testid="counter-note"
+              />
             </div>
             <PaymentToggle value={payment.type} onChange={(type) => dispatch({ type: 'payment', patch: { type } })} />
             {payment.type === 'cash' ? (

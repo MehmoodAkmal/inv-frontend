@@ -68,13 +68,17 @@ export function validateStockIn({ branchId, lines = [], paid = '', withSupplier 
 export const hasErrors = (errors) =>
   Boolean(errors.branch || errors.items || errors.paid || Object.keys(errors.lines ?? {}).length);
 
+/** Longest bill no. / note the server accepts on /stock/add. */
+export const NOTE_MAX = 500;
+
 /**
  * The POST /stock/add bodies, one per line, in order. paidAmount (and
  * supplierId) only when a supplier is chosen (the server refuses paidAmount
- * without a supplier).
+ * without a supplier). The optional bill no. / note goes on every line.
  */
-export function buildStockInRequests({ branchId, supplierId, lines = [], paid = 0 }) {
+export function buildStockInRequests({ branchId, supplierId, lines = [], paid = 0, note = '' }) {
   const parts = supplierId ? spreadPaid(lines, paid) : [];
+  const cleanNote = typeof note === 'string' ? note.trim().slice(0, NOTE_MAX) : '';
   return lines.map((l, i) => ({
     itemId: l.itemId,
     branchId,
@@ -83,5 +87,6 @@ export function buildStockInRequests({ branchId, supplierId, lines = [], paid = 
     ...(l.sellingPrice !== '' && l.sellingPrice !== undefined ? { sellingPrice: Number(l.sellingPrice) } : {}),
     ...(l.lotCode && l.lotCode.trim() ? { batchNumber: l.lotCode.trim() } : {}),
     ...(supplierId ? { supplierId, paidAmount: parts[i] } : {}),
+    ...(cleanNote ? { note: cleanNote } : {}),
   }));
 }

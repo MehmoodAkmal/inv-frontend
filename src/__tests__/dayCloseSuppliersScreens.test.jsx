@@ -323,6 +323,26 @@ describe('Stock in with a supplier', () => {
     ]);
   });
 
+  it('sends the optional bill no. / note with every line', async () => {
+    mockUser = { id: 'm1', role: 'manager', branchId: 'b1' };
+    mockPermissions = { stock: { addPurchase: true }, suppliers: { view: false } };
+    renderWith(<StockInPage />, { ownBranch: { id: 'b1', name: 'Lahore' }, path: '/stock/in' });
+
+    const search = await screen.findByRole('searchbox', { name: 'Find a product to add' });
+    fireEvent.change(search, { target: { value: 'maize' } });
+    fireEvent.click(screen.getByRole('button', { name: /Maize Seed/ }));
+    fireEvent.change(search, { target: { value: 'cotton' } });
+    fireEvent.click(screen.getByRole('button', { name: /Cotton Seed/ }));
+    const qty = screen.getAllByRole('textbox', { name: /Quantity/ });
+    fireEvent.change(qty[0], { target: { value: '2' } });
+    fireEvent.change(qty[1], { target: { value: '5' } });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Bill no. / note' }), { target: { value: ' Bill 778 ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save stock in' }));
+
+    await screen.findByTestId('stockin-done');
+    expect(stockService.addStock.mock.calls.map(([b]) => b.note)).toEqual(['Bill 778', 'Bill 778']);
+  });
+
   it('stops at a failed line and keeps the rest with what is still to pay', async () => {
     mockUser = { id: 'm1', role: 'manager', branchId: 'b1' };
     mockPermissions = { stock: { addPurchase: true }, suppliers: { view: true } };

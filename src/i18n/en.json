@@ -1304,7 +1304,9 @@
       "discount": "Discount",
       "discountType": "Discount as amount or percent",
       "subtotal": "Subtotal",
-      "total": "Total"
+      "total": "Total",
+      "note": "Note",
+      "notePlaceholder": "Add a note (optional)"
     },
     "pay": {
       "how": "How is the customer paying?",
@@ -1689,6 +1691,8 @@
     "title": "Stock in",
     "description": "Receive products at a branch, from a supplier if you like.",
     "branch": "Branch receiving the stock",
+    "note": "Bill no. / note",
+    "noteHint": "Optional. For example the supplier's bill number.",
     "products": "Products",
     "productsHint": "Search and add each product you received.",
     "findProduct": "Find a product to add",

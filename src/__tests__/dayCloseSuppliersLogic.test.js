@@ -232,6 +232,16 @@ describe('stock in: paid now spread over the lines', () => {
     expect(addedToBalance(lines, 3000)).toBe(4299.99);
   });
 
+  it('puts the bill no. / note on every POST /stock/add body, and leaves it out when empty', () => {
+    const withNote = buildStockInRequests({ branchId: 'b1', supplierId: 's1', lines, paid: 0, note: '  Bill 1234 ' });
+    expect(withNote).toHaveLength(lines.length);
+    withNote.forEach((r) => expect(r.note).toBe('Bill 1234'));
+    const noNote = buildStockInRequests({ branchId: 'b1', supplierId: null, lines, note: '   ' });
+    noNote.forEach((r) => expect(r).not.toHaveProperty('note'));
+    const long = buildStockInRequests({ branchId: 'b1', lines, note: 'x'.repeat(600) });
+    expect(long[0].note).toHaveLength(500);
+  });
+
   it('checks the form', () => {
     const ok = validateStockIn({ branchId: 'b1', lines, paid: '3000', withSupplier: true });
     expect(hasErrors(ok)).toBe(false);

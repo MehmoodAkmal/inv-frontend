@@ -8,6 +8,7 @@ import {
   Button,
   Card,
   CardHeader,
+  Input,
   MoneyInput,
   PageHeader,
   Select,
@@ -24,7 +25,7 @@ import StockInLine from './StockInLine';
 import SupplierPicker from './SupplierPicker';
 import StockInDone from './StockInDone';
 import { useStockInSave } from './useStockInSave';
-import { addedToBalance, buildStockInRequests, hasErrors, spreadPaid, stockInTotal, validateStockIn } from './stockInUtils';
+import { NOTE_MAX, addedToBalance, buildStockInRequests, hasErrors, spreadPaid, stockInTotal, validateStockIn } from './stockInUtils';
 
 let lineSeq = 0;
 const newLine = (item) => ({
@@ -52,6 +53,7 @@ export default function StockInPage() {
   const [newSupplier, setNewSupplier] = useState(null);
   const [lines, setLines] = useState([]);
   const [paid, setPaid] = useState('');
+  const [note, setNote] = useState('');
   const [showErrors, setShowErrors] = useState(false);
   const [done, setDone] = useState(null);
 
@@ -78,7 +80,7 @@ export default function StockInPage() {
       toast.error(t('stockIn.errors.fix'));
       return;
     }
-    const requests = buildStockInRequests({ branchId, supplierId: supplier?._id, lines, paid: paidNum });
+    const requests = buildStockInRequests({ branchId, supplierId: supplier?._id, lines, paid: paidNum, note });
     const parts = supplier ? spreadPaid(lines, paidNum) : [];
     const result = await run(requests);
     if (result.failedIndex === null) {
@@ -113,6 +115,7 @@ export default function StockInPage() {
     setDone(null);
     setLines([]);
     setPaid('');
+    setNote('');
     setShowErrors(false);
   };
 
@@ -159,6 +162,17 @@ export default function StockInPage() {
                 </p>
               </div>
             )}
+            <Input
+              className="mt-4"
+              label={t('stockIn.note')}
+              hint={t('stockIn.noteHint')}
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              maxLength={NOTE_MAX}
+              autoComplete="off"
+              disabled={saving}
+              data-testid="stockin-note"
+            />
           </Card>
 
           <Card>
