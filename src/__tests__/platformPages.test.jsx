@@ -246,8 +246,16 @@ describe('Super Admin shell', () => {
 });
 
 describe('Owner shell is unchanged', () => {
-  it('still shows the branch picker to owners, and no "Use old design"', () => {
+  it('still shows the branch picker to owners, and no "Use old design"', async () => {
     mockUser = { id: 'u1', firstName: 'Akmal', role: 'admin', organizationId: 'o1' };
+    getBranches.mockResolvedValueOnce({
+      data: {
+        data: [
+          { _id: 'b1', name: 'Lahore', isActive: true },
+          { _id: 'b2', name: 'Multan', isActive: true },
+        ],
+      },
+    });
     render(
       <MemoryRouter initialEntries={['/dashboard']}>
         <AppShell>
@@ -255,7 +263,7 @@ describe('Owner shell is unchanged', () => {
         </AppShell>
       </MemoryRouter>
     );
-    expect(screen.getByRole('combobox', { name: 'Choose branch' })).toBeInTheDocument();
+    expect(await screen.findByRole('combobox', { name: 'Choose branch' })).toBeInTheDocument();
     expect(screen.queryByTestId('platform-label')).not.toBeInTheDocument();
     expect(screen.getByTestId('user-menu')).toHaveTextContent('Account settings');
     expect(screen.getByTestId('user-menu')).not.toHaveTextContent('Use old design');

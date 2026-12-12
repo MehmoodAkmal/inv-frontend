@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { cn } from './cn';
 import Select from './Select';
+import Skeleton from './Skeleton';
 import { branchColorClass } from './branchColors';
 import '../i18n';
 
@@ -24,6 +25,10 @@ export function BranchDot({ colorClass, className }) {
  *
  * branches: [{ _id, name, isActive, createdAt }]; value: 'all' or a branch id.
  * For non-owners pass `branchName` and `branchId`.
+ *
+ * Owners with fewer than 2 open branches (multiBranch false) see the same
+ * plain label, with their one branch — there is nothing to choose.
+ * loading: the branch list is still loading (owner sees a placeholder).
  */
 export default function BranchPicker({
   role,
@@ -32,11 +37,22 @@ export default function BranchPicker({
   onChange,
   branchName,
   branchId,
+  multiBranch,
+  loading = false,
   className,
 }) {
   const { t } = useTranslation();
+  const activeBranches = branches.filter((b) => b.isActive !== false);
+  const isMulti = multiBranch ?? activeBranches.length >= 2;
 
-  if (role !== 'admin') {
+  if (role === 'admin' && loading) {
+    return <Skeleton data-testid="branch-picker-loading" className={cn('h-11 w-40', className)} />;
+  }
+
+  if (role !== 'admin' || !isMulti) {
+    const only = role === 'admin' ? activeBranches[0] : null;
+    const labelName = role === 'admin' ? only?.name : branchName;
+    const labelId = role === 'admin' ? only?._id : branchId;
     return (
       <div
         data-testid="branch-label"
@@ -46,8 +62,8 @@ export default function BranchPicker({
         )}
         title={t('shell.yourBranch')}
       >
-        <BranchDot colorClass={branchId ? branchColorClass(branchId, branches) : undefined} />
-        <span className="max-w-[12rem] truncate">{branchName || t('shell.yourBranch')}</span>
+        <BranchDot colorClass={labelId ? branchColorClass(labelId, branches) : undefined} />
+        <span className="max-w-[12rem] truncate">{labelName || t('shell.yourBranch')}</span>
       </div>
     );
   }
@@ -58,13 +74,11 @@ export default function BranchPicker({
       label: t('shell.allBranches'),
       icon: <BranchDot className="bg-transparent ring-fg/50" colorClass="bg-transparent" />,
     },
-    ...branches
-      .filter((b) => b.isActive !== false)
-      .map((b) => ({
-        value: String(b._id),
-        label: b.name,
-        icon: <BranchDot colorClass={branchColorClass(b, branches)} />,
-      })),
+    ...activeBranches.map((b) => ({
+      value: String(b._id),
+      label: b.name,
+      icon: <BranchDot colorClass={branchColorClass(b, branches)} />,
+    })),
   ];
 
   return (

@@ -7,6 +7,7 @@
  *  - permission: [module, action] that managers/cashiers must have.
  *  - anyPermission: [[module, action], …] — at least one of them.
  *    Owners (admin) and superAdmin skip permission checks, like RoleRoute does.
+ *  - multiBranchOnly: hidden unless the shop has 2+ active branches.
  */
 
 const ALL_STAFF = ['admin', 'manager', 'cashier'];
@@ -125,6 +126,8 @@ export const NAV_SECTIONS = [
         icon: 'transfer',
         roles: ALL_STAFF,
         permission: ['transfers', 'view'],
+        // Hidden for shops with fewer than 2 active branches
+        multiBranchOnly: true,
       },
       {
         to: '/stock/adjustments',
@@ -204,6 +207,7 @@ export const NAV_SECTIONS = [
         labelKey: 'nav.items.branchResults',
         icon: 'compare',
         roles: OWNER,
+        multiBranchOnly: true,
       },
       {
         to: '/reports/profit-loss',
@@ -336,14 +340,16 @@ export function canSeeItem(item, user, permissions, permissionsLoading = false) 
 export function filterNav(
   user,
   permissions,
-  { permissionsLoading = false, sections = NAV_SECTIONS } = {}
+  { permissionsLoading = false, sections = NAV_SECTIONS, multiBranch = true } = {}
 ) {
   return sections
     .filter((section) => !section.ownerOnly || user?.role === 'admin')
     .map((section) => ({
       ...section,
-      items: section.items.filter((item) =>
-        canSeeItem(item, user, permissions, permissionsLoading)
+      items: section.items.filter(
+        (item) =>
+          (!item.multiBranchOnly || multiBranch) &&
+          canSeeItem(item, user, permissions, permissionsLoading)
       ),
     }))
     .filter((section) => section.items.length > 0);

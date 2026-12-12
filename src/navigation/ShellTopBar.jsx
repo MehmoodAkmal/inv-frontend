@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../context/AuthContext';
 import { Button, BranchPicker } from '../design-system';
-import { useBranchSelection } from './branchSelection';
+import { useBranchCount, useBranchSelection } from './branchSelection';
 import LanguageSwitch from './LanguageSwitch';
 import ThemeSwitch from './ThemeSwitch';
 import UserMenu from './UserMenu';
@@ -19,6 +19,7 @@ export default function ShellTopBar({ onMenuClick }) {
   const { t } = useTranslation();
   const { user } = useAuth();
   const { branches, selectedBranchId, setSelectedBranchId, ownBranch } = useBranchSelection();
+  const { isMultiBranch, isLoading } = useBranchCount();
 
   return (
     <header className="flex h-16 shrink-0 items-center justify-between gap-2 border-b border-border bg-surface-raised px-2 sm:px-4 lg:px-6">
@@ -55,6 +56,8 @@ export default function ShellTopBar({ onMenuClick }) {
             onChange={setSelectedBranchId}
             branchId={ownBranch?.id}
             branchName={ownBranch?.name}
+            multiBranch={isMultiBranch}
+            loading={isLoading}
           />
         )}
       </div>

@@ -5,61 +5,71 @@ import { Drawer, DrawerContent } from '../design-system';
 import '../i18n';
 import DirectionProvider from '../i18n/DirectionProvider';
 import BranchSelectionProvider from './BranchSelectionProvider';
+import { useBranchCount } from './branchSelection';
 import { filterNav, navSectionsFor } from './navConfig';
 import ShellTopBar from './ShellTopBar';
 import RailNav from './RailNav';
 
 /** New app shell (Phase 2): side menu, top bar, mobile drawer, main area. */
 export default function AppShell({ children }) {
-  const { t } = useTranslation();
-  const { user, permissions, permissionsLoading } = useAuth();
-  const [menuOpen, setMenuOpen] = useState(false);
-  const sections = useMemo(
-    () => filterNav(user, permissions, { permissionsLoading, sections: navSectionsFor(user) }),
-    [user, permissions, permissionsLoading]
-  );
-
   return (
     <DirectionProvider>
       <BranchSelectionProvider>
-        <div
-          className="flex h-screen overflow-hidden bg-surface font-sans text-fg antialiased"
-          data-testid="app-shell"
-        >
-          <a
-            href="#main-content"
-            className="sr-only z-[60] rounded-md bg-primary px-4 py-2 text-primary-foreground focus:not-sr-only focus:fixed focus:start-2 focus:top-2"
-          >
-            {t('app.skipToContent')}
-          </a>
-
-          <aside className="hidden shrink-0 border-e border-sidebar-border bg-sidebar lg:flex">
-            <RailNav sections={sections} />
-          </aside>
-
-          <Drawer open={menuOpen} onOpenChange={setMenuOpen}>
-            <DrawerContent
-              side="start"
-              title={t('nav.main')}
-              hideTitle
-              className="border-sidebar-border bg-sidebar text-sidebar-fg [&_button]:text-sidebar-fg"
-            >
-              <RailNav inDrawer sections={sections} onNavigate={() => setMenuOpen(false)} />
-            </DrawerContent>
-          </Drawer>
-
-          <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-            <ShellTopBar onMenuClick={() => setMenuOpen(true)} />
-            <main
-              id="main-content"
-              tabIndex={-1}
-              className="flex-1 overflow-y-auto focus:outline-none"
-            >
-              <div className="mx-auto w-full max-w-[1600px] px-4 py-6 lg:px-6">{children}</div>
-            </main>
-          </div>
-        </div>
+        <ShellLayout>{children}</ShellLayout>
       </BranchSelectionProvider>
     </DirectionProvider>
+  );
+}
+
+/** Inside the branch provider, so the menu can hide multi-branch items. */
+function ShellLayout({ children }) {
+  const { t } = useTranslation();
+  const { user, permissions, permissionsLoading } = useAuth();
+  const { isMultiBranch } = useBranchCount();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const sections = useMemo(
+    () =>
+      filterNav(user, permissions, {
+        permissionsLoading,
+        sections: navSectionsFor(user),
+        multiBranch: isMultiBranch,
+      }),
+    [user, permissions, permissionsLoading, isMultiBranch]
+  );
+
+  return (
+    <div
+      className="flex h-screen overflow-hidden bg-surface font-sans text-fg antialiased"
+      data-testid="app-shell"
+    >
+      <a
+        href="#main-content"
+        className="sr-only z-[60] rounded-md bg-primary px-4 py-2 text-primary-foreground focus:not-sr-only focus:fixed focus:start-2 focus:top-2"
+      >
+        {t('app.skipToContent')}
+      </a>
+
+      <aside className="hidden shrink-0 border-e border-sidebar-border bg-sidebar lg:flex">
+        <RailNav sections={sections} />
+      </aside>
+
+      <Drawer open={menuOpen} onOpenChange={setMenuOpen}>
+        <DrawerContent
+          side="start"
+          title={t('nav.main')}
+          hideTitle
+          className="border-sidebar-border bg-sidebar text-sidebar-fg [&_button]:text-sidebar-fg"
+        >
+          <RailNav inDrawer sections={sections} onNavigate={() => setMenuOpen(false)} />
+        </DrawerContent>
+      </Drawer>
+
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+        <ShellTopBar onMenuClick={() => setMenuOpen(true)} />
+        <main id="main-content" tabIndex={-1} className="flex-1 overflow-y-auto focus:outline-none">
+          <div className="mx-auto w-full max-w-[1600px] px-4 py-6 lg:px-6">{children}</div>
+        </main>
+      </div>
+    </div>
   );
 }

@@ -14,7 +14,7 @@ import {
   toISODate,
 } from '../../design-system';
 import ListSkeleton from '../stock/parts/ListSkeleton';
-import { useBranchSelection } from '../../navigation/branchSelection';
+import { useBranchCount, useBranchSelection } from '../../navigation/branchSelection';
 import { useDayCloseAccess } from './useDayCloseAccess';
 import { monthQuery } from './dayCloseQueries';
 import DayCloseSubnav from './DayCloseSubnav';
@@ -41,6 +41,7 @@ export default function DayCloseHistoryPage() {
   const money = useMoney();
   const access = useDayCloseAccess();
   const { selectedBranchId, setSelectedBranchId } = useBranchSelection();
+  const { isMultiBranch, isLoading: branchesLoading } = useBranchCount();
   const [params, setParams] = useSearchParams();
   const thisMonth = monthOf(toISODate(new Date()));
   const urlMonth = params.get('month');
@@ -154,6 +155,8 @@ export default function DayCloseHistoryPage() {
             onChange={setSelectedBranchId}
             branchName={access.ownBranch?.name}
             branchId={access.ownBranch?.id}
+            multiBranch={isMultiBranch}
+            loading={branchesLoading}
             className="sm:w-56"
           />
         }

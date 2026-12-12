@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Badge, BranchPicker, PeriodPicker, Select, Spinner, cn, focusRing } from '../../../design-system';
+import { useBranchCount } from '../../../navigation/branchSelection';
 import { COMPARE_OPTIONS } from '../reportState';
 import { periodText } from '../reportUtils';
 import ExportButtons from './ExportButtons';
@@ -34,6 +35,7 @@ export default function ReportFrame({
 }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
+  const { isMultiBranch, isLoading: branchesLoading } = useBranchCount();
   const compareTo = showCompare && frame.compare !== 'none' ? response?.compareTo : null;
 
   return (
@@ -78,6 +80,8 @@ export default function ReportFrame({
               onChange={frame.setBranch}
               branchName={frame.ownBranch?.name}
               branchId={frame.ownBranch?.id}
+              multiBranch={isMultiBranch}
+              loading={branchesLoading}
               className="sm:w-56"
             />
           )}

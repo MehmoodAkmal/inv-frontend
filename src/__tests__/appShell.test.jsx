@@ -78,8 +78,8 @@ describe('AppShell (new design)', () => {
     fireEvent.click(within(nav).getByRole('button', { name: 'Settings' }));
     expect(within(nav).getByRole('link', { name: 'Access rights' })).toBeInTheDocument();
 
-    // Owners pick "All branches" or one branch in the top bar
-    expect(screen.getByRole('combobox', { name: 'Choose branch' })).toHaveTextContent('All branches');
+    // Owners pick "All branches" or one branch in the top bar (once branches load)
+    expect(await screen.findByRole('combobox', { name: 'Choose branch' })).toHaveTextContent('All branches');
     expect(screen.queryByTestId('branch-label')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Switch to Urdu' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /dark mode|light mode/i })).toBeInTheDocument();
