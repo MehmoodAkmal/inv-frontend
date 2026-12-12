@@ -1,18 +1,20 @@
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Button,
+  DateInput,
   Dialog,
   DialogContent,
   DialogFooter,
-  Field,
+  FormError,
   Input,
-  cn,
-  controlClasses,
+  NativeSelect,
+  NumberInput,
+  PhoneInput,
 } from '../../../design-system';
+import { compose, email, maxLen, minLen, required, useForm, validateWith, wholeNumber } from '../../../forms';
 import { SUPPORTED_CURRENCIES } from '../../../utils/currency';
 import { createClient } from '../../../services/organizationService';
-import { PLANS, isEmail, paidUntilForApi } from './clientUtils';
+import { PLANS, paidUntilForApi } from './clientUtils';
 
 const INITIAL = {
   businessName: '',
@@ -26,24 +28,27 @@ const INITIAL = {
   paidUntil: '',
 };
 
-const selectClass = cn(controlClasses, 'pe-9 rtl:[background-position:left_0.5rem_center]');
+const between = (min, max, message) => compose(required(message), minLen(min, message), maxLen(max, message));
 
-/** Returns i18n keys for each field that is not valid (same limits as the server). */
-function validate(form) {
-  const errs = {};
-  const name = form.businessName.trim();
-  if (name.length < 2 || name.length > 100) errs.businessName = 'clients.errors.businessName';
-  const first = form.ownerFirstName.trim();
-  if (first.length < 2 || first.length > 50) errs.ownerFirstName = 'clients.errors.firstName';
-  const last = form.ownerLastName.trim();
-  if (last.length < 2 || last.length > 50) errs.ownerLastName = 'clients.errors.lastName';
-  if (!form.ownerEmail.trim()) errs.ownerEmail = 'clients.errors.email';
-  else if (!isEmail(form.ownerEmail)) errs.ownerEmail = 'clients.errors.emailInvalid';
-  if (form.ownerPhone.trim().length > 25) errs.ownerPhone = 'clients.errors.phone';
-  const branches = Number(form.maxBranches);
-  if (!Number.isInteger(branches) || branches < 1) errs.maxBranches = 'clients.errors.maxBranches';
-  return errs;
-}
+// Same limits as the server's createClientSchema.
+const validate = validateWith({
+  businessName: between(2, 100, 'clients.errors.businessName'),
+  ownerFirstName: between(2, 50, 'clients.errors.firstName'),
+  ownerLastName: between(2, 50, 'clients.errors.lastName'),
+  ownerEmail: compose(required('clients.errors.email'), email('clients.errors.emailInvalid')),
+  ownerPhone: maxLen(25, 'clients.errors.phone'),
+  maxBranches: compose(
+    required('clients.errors.maxBranches'),
+    wholeNumber({ min: 1, message: 'clients.errors.maxBranches' })
+  ),
+});
+
+// Server error keys that are named differently in this form.
+const FIELD_MAP = {
+  currency: 'currencyCode',
+  'currency.code': 'currencyCode',
+  'currency.symbol': 'currencyCode',
+};
 
 function toPayload(form) {
   const currency =
@@ -64,89 +69,54 @@ function toPayload(form) {
 
 function NewClientForm({ onCancel, onCreated }) {
   const { t } = useTranslation();
-  const [form, setForm] = useState(INITIAL);
-  const [errors, setErrors] = useState({});
-  const [serverError, setServerError] = useState('');
-  const [saving, setSaving] = useState(false);
-
-  const err = (name) => (errors[name] ? t(errors[name]) : undefined);
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    setForm((prev) => ({ ...prev, [name]: value }));
-    if (errors[name]) setErrors((prev) => ({ ...prev, [name]: '' }));
-    if (serverError) setServerError('');
-  };
-
-  const submit = async (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    const errs = validate(form);
-    setErrors(errs);
-    if (Object.keys(errs).length) return;
-
-    setSaving(true);
-    try {
-      const res = await createClient(toPayload(form));
-      onCreated(res?.data?.data);
-    } catch (error) {
-      const status = error.response?.status;
-      const message = error.response?.data?.message;
-      if (status === 409) {
-        // "An account with this email already exists"
-        setErrors({ ownerEmail: 'clients.errors.emailTaken' });
-      } else {
-        setServerError(message || t('clients.new.failed'));
+  const { field, handleSubmit, formError, formErrorRef, submitting } = useForm({
+    initialValues: INITIAL,
+    validate,
+    fieldMap: FIELD_MAP,
+    onSubmit: async (values, { setFieldError, setServerError }) => {
+      try {
+        const res = await createClient(toPayload(values));
+        onCreated(res?.data?.data);
+      } catch (error) {
+        const data = error.response?.data;
+        // Older servers answer a taken email with a bare 409 (no field list).
+        if (error.response?.status === 409 && !data?.errors) {
+          setFieldError('ownerEmail', 'clients.errors.emailTaken');
+        } else {
+          setServerError(error);
+        }
       }
-      setSaving(false);
-    }
-  };
+    },
+  });
 
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-4">
-      {serverError && (
-        <p
-          role="alert"
-          className="rounded-md border border-danger/30 bg-danger/10 px-3 py-2.5 text-body-sm font-medium text-danger"
-        >
-          {serverError}
-        </p>
-      )}
+    <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
       <Input
         id="businessName"
-        name="businessName"
         label={t('clients.fields.businessName')}
         required
         autoFocus
         autoComplete="off"
-        value={form.businessName}
-        onChange={handleChange}
-        error={err('businessName')}
+        {...field('businessName')}
       />
       <div className="grid gap-4 sm:grid-cols-2">
         <Input
           id="ownerFirstName"
-          name="ownerFirstName"
           label={t('clients.fields.ownerFirstName')}
           required
           autoComplete="off"
-          value={form.ownerFirstName}
-          onChange={handleChange}
-          error={err('ownerFirstName')}
+          {...field('ownerFirstName')}
         />
         <Input
           id="ownerLastName"
-          name="ownerLastName"
           label={t('clients.fields.ownerLastName')}
           required
           autoComplete="off"
-          value={form.ownerLastName}
-          onChange={handleChange}
-          error={err('ownerLastName')}
+          {...field('ownerLastName')}
         />
       </div>
       <Input
         id="ownerEmail"
-        name="ownerEmail"
         type="email"
         dir="ltr"
         label={t('clients.fields.ownerEmail')}
@@ -154,90 +124,52 @@ function NewClientForm({ onCancel, onCreated }) {
         required
         autoComplete="off"
         placeholder="owner@example.com"
-        value={form.ownerEmail}
-        onChange={handleChange}
-        error={err('ownerEmail')}
+        {...field('ownerEmail')}
       />
-      <Input
+      <PhoneInput
         id="ownerPhone"
-        name="ownerPhone"
-        type="tel"
-        inputMode="tel"
-        dir="ltr"
         label={t('clients.fields.ownerPhone')}
         hint={t('clients.fields.ownerPhoneHint')}
         autoComplete="off"
-        value={form.ownerPhone}
-        onChange={handleChange}
-        error={err('ownerPhone')}
+        {...field('ownerPhone')}
       />
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label={t('clients.fields.currency')} id="currencyCode">
-          {(fieldProps) => (
-            <select
-              {...fieldProps}
-              name="currencyCode"
-              value={form.currencyCode}
-              onChange={handleChange}
-              className={selectClass}
-            >
-              {SUPPORTED_CURRENCIES.map((c) => (
-                <option key={c.code} value={c.code}>
-                  {c.label}
-                </option>
-              ))}
-            </select>
-          )}
-        </Field>
-        <Field label={t('clients.fields.plan')} id="subscriptionPlan">
-          {(fieldProps) => (
-            <select
-              {...fieldProps}
-              name="subscriptionPlan"
-              value={form.subscriptionPlan}
-              onChange={handleChange}
-              className={selectClass}
-            >
-              {PLANS.map((p) => (
-                <option key={p} value={p}>
-                  {t(`clients.plans.${p}`)}
-                </option>
-              ))}
-            </select>
-          )}
-        </Field>
+        <NativeSelect
+          id="currencyCode"
+          label={t('clients.fields.currency')}
+          options={SUPPORTED_CURRENCIES.map((c) => ({ value: c.code, label: c.label }))}
+          {...field('currencyCode')}
+        />
+        <NativeSelect
+          id="subscriptionPlan"
+          label={t('clients.fields.plan')}
+          options={PLANS.map((p) => ({ value: p, label: t(`clients.plans.${p}`) }))}
+          {...field('subscriptionPlan')}
+        />
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Input
+        <NumberInput
           id="maxBranches"
-          name="maxBranches"
-          type="number"
-          inputMode="numeric"
-          min={1}
-          step={1}
           label={t('clients.fields.maxBranches')}
           hint={t('clients.fields.maxBranchesHint')}
           required
-          value={form.maxBranches}
-          onChange={handleChange}
-          error={err('maxBranches')}
+          inputClassName="text-start"
+          {...field('maxBranches')}
         />
-        <Input
+        <DateInput
           id="paidUntil"
-          name="paidUntil"
-          type="date"
           label={t('clients.fields.paidUntil')}
           hint={t('clients.fields.paidUntilHint')}
-          value={form.paidUntil}
-          onChange={handleChange}
+          {...field('paidUntil')}
         />
       </div>
+      <FormError ref={formErrorRef} message={formError} />
       <DialogFooter>
         <Button variant="secondary" onClick={onCancel}>
           {t('clients.cancel')}
         </Button>
-        <Button type="submit" loading={saving}>
-          {saving ? t('clients.new.submitting') : t('clients.new.submit')}
+        <Button type="submit" loading={submitting}>
+          {submitting ? t('clients.new.submitting') : t('clients.new.submit')}
         </Button>
       </DialogFooter>
     </form>

@@ -72,14 +72,35 @@ describe('Login', () => {
     expect(toast.success).toHaveBeenCalledWith('Welcome back, Ali!');
   });
 
-  it('shows the server message when sign in fails', async () => {
-    mockLogin.mockRejectedValueOnce({ response: { data: { message: 'Invalid credentials' } } });
+  it('shows the server message inside the form when sign in fails (no toast)', async () => {
+    mockLogin.mockRejectedValueOnce({ response: { status: 403, data: { message: 'Account is deactivated' } } });
     renderAt('/login');
     type('Email address', 'ali@example.com');
     type('Password', 'wrong1');
     fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Invalid credentials'));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Account is deactivated');
+    expect(toast.error).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: 'Sign in' })).not.toBeDisabled();
+  });
+
+  it('explains a wrong email or password in plain words', async () => {
+    mockLogin.mockRejectedValueOnce({ response: { status: 400, data: { message: 'Invalid Email or Password' } } });
+    renderAt('/login');
+    type('Email address', 'ali@example.com');
+    type('Password', 'wrong1');
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Wrong email or password. Please try again.');
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it('says so when the server cannot be reached', async () => {
+    mockLogin.mockRejectedValueOnce({ isAxiosError: true, code: 'ERR_NETWORK', message: 'Network Error' });
+    renderAt('/login');
+    type('Email address', 'ali@example.com');
+    type('Password', 'secret1');
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not reach the server');
+    expect(toast.error).not.toHaveBeenCalled();
   });
 
   it('has no sign up link and says the team sets up accounts', () => {

@@ -1,44 +1,38 @@
-import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
-import { Button, Card, Input } from '../design-system';
+import { Button, Card, FormError, Input, PasswordInput } from '../design-system';
+import { compose, email, required, useForm, validateWith } from '../forms';
 import AuthLayout from './auth/AuthLayout';
-import PasswordField from './auth/PasswordField';
 
-/** Returns i18n keys for each field that is not valid. */
-function validate(form) {
-  const errs = {};
-  if (!form.email.trim()) errs.email = 'auth.errors.emailRequired';
-  else if (!/\S+@\S+\.\S+/.test(form.email)) errs.email = 'auth.errors.emailInvalid';
-  if (!form.password) errs.password = 'auth.errors.passwordRequired';
-  return errs;
-}
+// Only "filled in" and "looks like an email": the server checks the rest.
+const validate = validateWith({
+  email: compose(required('auth.errors.emailRequired'), email('auth.errors.emailInvalid')),
+  password: required('auth.errors.passwordRequired'),
+});
+
+// The server's wrong email / password answer (a plain 400 with only a message).
+const WRONG_LOGIN = /invalid email or password/i;
 
 export default function Login() {
   const { t } = useTranslation();
   const { login, authNotice } = useAuth();
   const navigate = useNavigate();
-  const [form, setForm] = useState({ email: '', password: '' });
-  const [errors, setErrors] = useState({});
-  const [loading, setLoading] = useState(false);
 
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    setForm((prev) => ({ ...prev, [name]: value }));
-    if (errors[name]) setErrors((prev) => ({ ...prev, [name]: '' }));
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    const errs = validate(form);
-    setErrors(errs);
-    if (Object.keys(errs).length) return;
-
-    setLoading(true);
-    try {
-      const data = await login(form);
+  const { field, handleSubmit, formError, formErrorRef, submitting } = useForm({
+    initialValues: { email: '', password: '' },
+    validate,
+    onSubmit: async (values, { setFormError, setServerError }) => {
+      let data;
+      try {
+        data = await login({ email: values.email, password: values.password });
+      } catch (err) {
+        const message = err?.response?.data?.message;
+        if (!err?.response?.data?.errors && WRONG_LOGIN.test(message ?? '')) setFormError('auth.login.invalid');
+        else setServerError(err);
+        return;
+      }
       // First sign in with a temporary password: the "Set your new password"
       // screen greets them instead of a toast.
       if (!data.user?.mustChangePassword) {
@@ -47,12 +41,8 @@ export default function Login() {
       if (data.user?.role === 'cashier') navigate('/pos');
       else if (data.user?.role === 'superAdmin') navigate('/superadmin');
       else navigate('/dashboard');
-    } catch (err) {
-      toast.error(err.response?.data?.message || t('auth.login.failed'));
-    } finally {
-      setLoading(false);
-    }
-  };
+    },
+  });
 
   return (
     <AuthLayout>
@@ -72,25 +62,23 @@ export default function Login() {
         <form onSubmit={handleSubmit} noValidate className="mt-6 flex flex-col gap-4">
           <Input
             id="email"
-            name="email"
             type="email"
+            dir="ltr"
             label={t('auth.email')}
             autoComplete="email"
             placeholder="you@example.com"
-            value={form.email}
-            onChange={handleChange}
-            error={errors.email ? t(errors.email) : undefined}
+            {...field('email')}
           />
-          <PasswordField
+          <PasswordInput
+            id="password"
             label={t('auth.password')}
             autoComplete="current-password"
             placeholder="••••••••"
-            value={form.password}
-            onChange={handleChange}
-            error={errors.password ? t(errors.password) : undefined}
+            {...field('password')}
           />
-          <Button type="submit" size="lg" loading={loading} className="mt-2 w-full">
-            {loading ? t('auth.login.submitting') : t('auth.login.submit')}
+          <FormError ref={formErrorRef} message={formError} />
+          <Button type="submit" size="lg" loading={submitting} className="mt-2 w-full">
+            {submitting ? t('auth.login.submitting') : t('auth.login.submit')}
           </Button>
         </form>
 

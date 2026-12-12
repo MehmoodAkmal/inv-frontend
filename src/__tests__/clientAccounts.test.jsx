@@ -231,7 +231,7 @@ describe('New client form', () => {
     renderForm();
     expect(screen.getByLabelText('Currency')).toHaveValue('PKR');
     expect(screen.getByLabelText('Plan')).toHaveValue('basic');
-    expect(screen.getByLabelText(/Branches allowed/)).toHaveValue(1);
+    expect(screen.getByLabelText(/Branches allowed/)).toHaveValue('1');
     expect(screen.getByLabelText('Paid until')).toHaveValue('');
   });
 
@@ -282,6 +282,54 @@ describe('New client form', () => {
     ).toBeInTheDocument();
     expect(field("Owner's email")).toHaveAttribute('aria-invalid', 'true');
     expect(onCreated).not.toHaveBeenCalled();
+  });
+
+  it('shows a duplicate email from the new error format under the email field', async () => {
+    svc.createClient.mockRejectedValueOnce({
+      response: {
+        status: 409,
+        data: {
+          success: false,
+          code: 'DUPLICATE',
+          message: 'An account with this email already exists',
+          errors: { ownerEmail: 'An account with this email already exists' },
+        },
+      },
+    });
+    renderForm();
+    type('Business name', 'Ali Traders');
+    type("Owner's first name", 'Ali');
+    type("Owner's last name", 'Khan');
+    type("Owner's email", 'ali@example.com');
+    fireEvent.click(screen.getByRole('button', { name: 'Create client' }));
+    expect(
+      await screen.findByText('An account with this email already exists. Use a different email.')
+    ).toBeInTheDocument();
+    expect(field("Owner's email")).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.queryByRole('alert')).toBeNull();
+    await waitFor(() => expect(field("Owner's email")).toHaveFocus());
+  });
+
+  it('puts a nested server field error (currency.code) under Currency', async () => {
+    svc.createClient.mockRejectedValueOnce({
+      response: {
+        status: 400,
+        data: {
+          success: false,
+          code: 'VALIDATION_ERROR',
+          message: '"currency.code" length must be less than or equal to 10 characters long',
+          errors: { 'currency.code': '"currency.code" length must be less than or equal to 10 characters long' },
+        },
+      },
+    });
+    renderForm();
+    type('Business name', 'Ali Traders');
+    type("Owner's first name", 'Ali');
+    type("Owner's last name", 'Khan');
+    type("Owner's email", 'ali@example.com');
+    fireEvent.click(screen.getByRole('button', { name: 'Create client' }));
+    await waitFor(() => expect(field('Currency')).toHaveAttribute('aria-invalid', 'true'));
+    expect(screen.getByText(/"currency.code" length must be/)).toBeInTheDocument();
   });
 
   it('shows other server errors at the top of the form', async () => {
@@ -404,6 +452,35 @@ describe('Plan editor', () => {
         paidUntil: '2027-03-31T23:59:59.999+05:00',
       })
     );
+  });
+});
+
+describe('Plan editor errors', () => {
+  it('shows a failed save inside the form, not in a toast', async () => {
+    svc.updateOrganizationPlan.mockRejectedValueOnce({ response: { status: 500, data: { message: 'boom' } } });
+    render(
+      <PlanEditor
+        organization={{ _id: 'org1', subscriptionPlan: 'basic', maxBranches: 2, activeBranchCount: 1 }}
+        onSaved={vi.fn()}
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong. Please try again.');
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it('checks branches allowed before saving', () => {
+    render(
+      <PlanEditor
+        organization={{ _id: 'org1', subscriptionPlan: 'basic', maxBranches: 2, activeBranchCount: 1 }}
+        onSaved={vi.fn()}
+      />
+    );
+    type('Branches allowed', '0');
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    expect(screen.getByText('Enter a whole number, 1 or more')).toBeInTheDocument();
+    expect(field('Branches allowed')).toHaveFocus();
+    expect(svc.updateOrganizationPlan).not.toHaveBeenCalled();
   });
 });
 

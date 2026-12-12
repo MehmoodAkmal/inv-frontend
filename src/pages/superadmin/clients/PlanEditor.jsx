@@ -1,11 +1,17 @@
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
-import { Button, Field, Input, cn, controlClasses, focusRing } from '../../../design-system';
+import { Button, DateInput, FormError, NativeSelect, NumberInput, cn, focusRing } from '../../../design-system';
+import { compose, required, useForm, validateWith, wholeNumber } from '../../../forms';
 import { updateOrganizationPlan } from '../../../services/organizationService';
 import { PLANS, paidUntilForApi, toDateInput } from './clientUtils';
 
-const selectClass = cn(controlClasses, 'pe-9 rtl:[background-position:left_0.5rem_center]');
+// Same rules as the server's updatePlanSchema.
+const validate = validateWith({
+  maxBranches: compose(
+    required('clients.errors.maxBranches'),
+    wholeNumber({ min: 1, message: 'clients.errors.maxBranches' })
+  ),
+});
 
 /**
  * Plan, branches allowed and "Paid until" for one client.
@@ -14,44 +20,38 @@ const selectClass = cn(controlClasses, 'pe-9 rtl:[background-position:left_0.5re
  */
 export default function PlanEditor({ organization, onSaved }) {
   const { t } = useTranslation();
-  const [plan, setPlan] = useState(organization.subscriptionPlan || 'free');
-  const [maxBranches, setMaxBranches] = useState(String(organization.maxBranches || 1));
-  const [paidUntil, setPaidUntil] = useState(toDateInput(organization.paidUntil));
-  const [tried, setTried] = useState(false);
-  const [saving, setSaving] = useState(false);
-
   const inUse = Number(organization.activeBranchCount ?? organization.branchCount ?? 0);
-  const branches = Number(maxBranches);
-  const branchesValid = Number.isInteger(branches) && branches >= 1;
-  const belowInUse = branchesValid && branches < inUse;
 
-  const save = async (e) => {
-    e.preventDefault();
-    setTried(true);
-    if (!branchesValid) return;
-    setSaving(true);
-    try {
+  const { field, values, setValue, handleSubmit, formError, formErrorRef, submitting } = useForm({
+    initialValues: {
+      subscriptionPlan: organization.subscriptionPlan || 'free',
+      maxBranches: String(organization.maxBranches || 1),
+      paidUntil: toDateInput(organization.paidUntil),
+    },
+    validate,
+    onSubmit: async (values) => {
+      const maxBranches = Number(values.maxBranches);
       const res = await updateOrganizationPlan(organization._id, {
-        subscriptionPlan: plan,
-        maxBranches: branches,
-        paidUntil: paidUntilForApi(paidUntil),
+        subscriptionPlan: values.subscriptionPlan,
+        maxBranches,
+        paidUntil: paidUntilForApi(values.paidUntil),
       });
       toast.success(t('clients.plan.saved'));
       onSaved?.({
-        subscriptionPlan: plan,
-        maxBranches: branches,
-        paidUntil: paidUntil || null,
+        subscriptionPlan: values.subscriptionPlan,
+        maxBranches,
+        paidUntil: values.paidUntil || null,
         ...(res?.data?.data ?? {}),
       });
-    } catch (err) {
-      toast.error(err.response?.data?.message || t('clients.plan.failed'));
-    } finally {
-      setSaving(false);
-    }
-  };
+    },
+  });
+
+  const branches = Number(values.maxBranches);
+  const belowInUse = values.maxBranches !== '' && Number.isInteger(branches) && branches >= 1 && branches < inUse;
+  const paidUntil = values.paidUntil;
 
   return (
-    <form onSubmit={save} noValidate className="flex flex-col gap-4" aria-labelledby="plan-editor-title">
+    <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4" aria-labelledby="plan-editor-title">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 id="plan-editor-title" className="text-body font-semibold text-fg">
           {t('clients.plan.title')}
@@ -61,27 +61,17 @@ export default function PlanEditor({ organization, onSaved }) {
         </p>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label={t('clients.fields.plan')} id="editPlan">
-          {(fieldProps) => (
-            <select {...fieldProps} value={plan} onChange={(e) => setPlan(e.target.value)} className={selectClass}>
-              {PLANS.map((p) => (
-                <option key={p} value={p}>
-                  {t(`clients.plans.${p}`)}
-                </option>
-              ))}
-            </select>
-          )}
-        </Field>
-        <Input
+        <NativeSelect
+          id="editPlan"
+          label={t('clients.fields.plan')}
+          options={PLANS.map((p) => ({ value: p, label: t(`clients.plans.${p}`) }))}
+          {...field('subscriptionPlan')}
+        />
+        <NumberInput
           id="editMaxBranches"
-          type="number"
-          inputMode="numeric"
-          min={1}
-          step={1}
           label={t('clients.fields.maxBranches')}
-          value={maxBranches}
-          onChange={(e) => setMaxBranches(e.target.value)}
-          error={tried && !branchesValid ? t('clients.errors.maxBranches') : undefined}
+          inputClassName="text-start"
+          {...field('maxBranches')}
         />
       </div>
       {belowInUse && (
@@ -92,33 +82,29 @@ export default function PlanEditor({ organization, onSaved }) {
           {t('clients.plan.belowWarning')}
         </p>
       )}
-      <Field label={t('clients.fields.paidUntil')} id="editPaidUntil" hint={t('clients.fields.paidUntilHint')}>
-        {(fieldProps) => (
-          <div className="flex items-center gap-2">
-            <input
-              {...fieldProps}
-              type="date"
-              value={paidUntil}
-              onChange={(e) => setPaidUntil(e.target.value)}
-              className={cn(controlClasses, 'flex-1')}
-            />
-            <button
-              type="button"
-              onClick={() => setPaidUntil('')}
-              disabled={!paidUntil}
-              aria-label={t('clients.plan.clearLabel')}
-              className={cn(
-                'h-11 shrink-0 rounded-md px-3 text-body-sm font-semibold text-muted hover:bg-fg/5 hover:text-fg disabled:opacity-40',
-                focusRing
-              )}
-            >
-              {t('clients.plan.clear')}
-            </button>
-          </div>
-        )}
-      </Field>
+      <DateInput
+        id="editPaidUntil"
+        label={t('clients.fields.paidUntil')}
+        hint={t('clients.fields.paidUntilHint')}
+        {...field('paidUntil')}
+        action={
+          <button
+            type="button"
+            onClick={() => setValue('paidUntil', '')}
+            disabled={!paidUntil}
+            aria-label={t('clients.plan.clearLabel')}
+            className={cn(
+              'h-11 min-w-touch shrink-0 rounded-md px-3 text-body-sm font-semibold text-muted hover:bg-fg/5 hover:text-fg disabled:opacity-40',
+              focusRing
+            )}
+          >
+            {t('clients.plan.clear')}
+          </button>
+        }
+      />
+      <FormError ref={formErrorRef} message={formError} />
       <div className="flex justify-end">
-        <Button type="submit" loading={saving}>
+        <Button type="submit" loading={submitting}>
           {t('clients.plan.save')}
         </Button>
       </div>
