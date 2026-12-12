@@ -2,16 +2,19 @@ import { useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
-import { Button, Dialog, DialogContent, DialogFooter, Select, cn } from '../../design-system';
+import { Button, Dialog, DialogContent, DialogFooter, FormError, Select, Textarea, cn } from '../../design-system';
+import { parseServerError } from '../../forms';
 import { useCurrency } from '../../utils/currency';
 import { createSaleReturn } from '../../services/saleService';
-import { errorMessage, newIdempotencyKey, toWholeNumber, unwrap } from '../stock/stockShared';
+import { newIdempotencyKey, toWholeNumber, unwrap } from '../stock/stockShared';
 import NumberInput from '../stock/parts/NumberInput';
-import TextArea from '../stock/parts/TextArea';
 import { refundFor, returnableItems, settlementFor } from './returnUtils';
 
 // Stored on the return in English (a record), shown translated.
 const REASONS = { damaged: 'Damaged', wrongItem: 'Wrong item', notNeeded: 'Not needed', expired: 'Expired', other: 'Other' };
+// Server error keys ('items.0.quantity' lands on 'items') → where they show.
+const SERVER_FIELDS = ['items', 'reason', 'note'];
+const NO_SERVER_ERROR = { fieldErrors: {}, formError: null };
 
 function ReturnForm({ sale, onDone, onCancel }) {
   const { t } = useTranslation();
@@ -21,7 +24,10 @@ function ReturnForm({ sale, onDone, onCancel }) {
   const [reason, setReason] = useState('');
   const [note, setNote] = useState('');
   const [tried, setTried] = useState(false);
+  const [serverError, setServerError] = useState(NO_SERVER_ERROR);
   const keyRef = useRef(null);
+  // A message from parseServerError: an i18n key (server text as fallback) or the server's text
+  const say = (m) => (!m ? undefined : m.key ? t(m.key, { ...m.values, defaultValue: m.text }) : m.text);
 
   const items = returnableItems(sale);
   const parsed = Object.fromEntries(Object.entries(qty).map(([k, v]) => [k, toWholeNumber(v) ?? 0]));
@@ -42,17 +48,20 @@ function ReturnForm({ sale, onDone, onCancel }) {
       qc.invalidateQueries({ queryKey: ['home'] });
       onDone(ret);
     },
-    onError: (e) => toast.error(errorMessage(e, t('returns.toast.failed'))),
+    // Shown in the form, under the field it is about or above the buttons
+    onError: (e) => setServerError(parseServerError(e, { fieldNames: SERVER_FIELDS })),
   });
 
   const edit = (fn) => (...a) => {
     keyRef.current = null;
+    setServerError(NO_SERVER_ERROR);
     fn(...a);
   };
 
   const submit = (e) => {
     e.preventDefault();
     setTried(true);
+    setServerError(NO_SERVER_ERROR);
     if (!chosen.length || overMax.length) return;
     if (!keyRef.current) keyRef.current = newIdempotencyKey();
     mutation.mutate({
@@ -96,8 +105,12 @@ function ReturnForm({ sale, onDone, onCancel }) {
           );
         })}
       </ul>
-      {tried && !chosen.length && (
+      {tried && !chosen.length ? (
         <p className="text-caption font-medium text-danger" role="alert">{t('returns.pickSomething')}</p>
+      ) : (
+        serverError.fieldErrors.items && (
+          <p className="text-caption font-medium text-danger" role="alert">{say(serverError.fieldErrors.items)}</p>
+        )
       )}
 
       <Select
@@ -106,8 +119,15 @@ function ReturnForm({ sale, onDone, onCancel }) {
         onValueChange={edit(setReason)}
         placeholder={t('returns.chooseReason')}
         options={Object.keys(REASONS).map((k) => ({ value: k, label: t(`returns.reasons.${k}`) }))}
+        error={say(serverError.fieldErrors.reason)}
       />
-      <TextArea label={t('returns.note')} value={note} onChange={edit((e) => setNote(e.target.value))} maxLength={500} />
+      <Textarea
+        label={t('returns.note')}
+        value={note}
+        onChange={edit((e) => setNote(e.target.value))}
+        maxLength={500}
+        error={say(serverError.fieldErrors.note)}
+      />
 
       <div className="rounded-md bg-primary/10 p-3 text-body-sm" aria-live="polite">
         <div className="flex items-center justify-between gap-2">
@@ -128,6 +148,7 @@ function ReturnForm({ sale, onDone, onCancel }) {
         )}
       </div>
 
+      <FormError message={say(serverError.formError)} />
       <DialogFooter>
         <Button variant="secondary" onClick={onCancel}>
           {t('stock.actions.goBack')}

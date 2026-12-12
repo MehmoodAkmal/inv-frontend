@@ -13,6 +13,8 @@ import SalesReviewPage from '../pages/sales/review/SalesReviewPage';
 import { getSalesForReview, reviewSale } from '../services/saleService';
 
 let mockUser = { role: 'admin', currency: { code: 'PKR', symbol: 'Rs.' } };
+const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
+vi.mock('react-hot-toast', () => ({ default: toast }));
 
 vi.mock('../context/AuthContext', () => ({
   useAuth: () => ({ user: mockUser, permissions: {}, permissionsLoading: false }),
@@ -200,5 +202,31 @@ describe('Sales to review', () => {
     fireEvent.click(within(card).getByRole('button', { name: 'Accept as is' }));
     fireEvent.click(within(await screen.findByRole('dialog')).getByTestId('review-confirm'));
     await waitFor(() => expect(reviewSale).toHaveBeenCalledWith('s1', { resolution: 'accepted' }));
+  });
+
+  it('shows a refusal inside the dialog, not in a toast', async () => {
+    reviewSale.mockImplementationOnce(() =>
+      Promise.reject({ response: { status: 400, data: { message: 'Only the owner can review this sale' } } })
+    );
+    wrap(<SalesReviewPage />);
+    const card = await screen.findByTestId('review-card');
+    fireEvent.click(within(card).getByRole('button', { name: 'Accept as is' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(within(dialog).getByTestId('review-confirm'));
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('Only the owner can review this sale');
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it('closes the dialog and says so above the list when the sale was already decided', async () => {
+    reviewSale.mockImplementationOnce(() =>
+      Promise.reject({ response: { status: 409, data: { message: 'This sale was already reviewed' } } })
+    );
+    wrap(<SalesReviewPage />);
+    const card = await screen.findByTestId('review-card');
+    fireEvent.click(within(card).getByRole('button', { name: 'Accept as is' }));
+    fireEvent.click(within(await screen.findByRole('dialog')).getByTestId('review-confirm'));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(screen.getByRole('alert')).toHaveTextContent('This sale was already reviewed');
+    expect(toast.error).not.toHaveBeenCalled();
   });
 });

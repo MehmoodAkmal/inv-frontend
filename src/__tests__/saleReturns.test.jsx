@@ -96,6 +96,8 @@ describe('ReturnDialog', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Return items' }));
     await screen.findByRole('button', { name: 'Return items' });
     await act(async () => {});
+    // The problem shows inside the dialog, above the buttons
+    expect(screen.getByRole('alert')).toHaveTextContent('Network down');
     fireEvent.click(screen.getByRole('button', { name: 'Return items' }));
     await act(async () => {});
 
@@ -104,5 +106,21 @@ describe('ReturnDialog', () => {
     expect(first[1]).toEqual({ items: [{ itemId: 'i2', quantity: 1 }] });
     expect(first[2]).toEqual(expect.any(String));
     expect(second[2]).toBe(first[2]);
+  });
+
+  it('puts a server problem with the note under the note box', async () => {
+    saleService.createSaleReturn.mockImplementationOnce(() =>
+      Promise.reject({
+        response: { status: 400, data: { message: 'Note is too long', code: 'VALIDATION_ERROR', errors: { note: 'Note is too long' } } },
+      })
+    );
+    renderDialog();
+    fireEvent.change(await screen.findByLabelText('Quantity to return (up to 2)'), { target: { value: '1' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Return items' }));
+    expect(await screen.findByText('Note is too long')).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: /Note/ })).toHaveAttribute('aria-invalid', 'true');
+    // Changing the form clears it
+    fireEvent.change(screen.getByRole('textbox', { name: /Note/ }), { target: { value: 'Torn bag' } });
+    expect(screen.queryByText('Note is too long')).not.toBeInTheDocument();
   });
 });

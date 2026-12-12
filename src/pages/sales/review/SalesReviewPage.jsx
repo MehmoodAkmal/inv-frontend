@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
-import { EmptyState, PageHeader, Tabs, TabsList, TabsTrigger } from '../../../design-system';
+import { EmptyState, FormError, PageHeader, Tabs, TabsList, TabsTrigger } from '../../../design-system';
+import { parseServerError } from '../../../forms';
 import { getSalesForReview, reviewSale } from '../../../services/saleService';
 import ListSkeleton from '../../stock/parts/ListSkeleton';
 import { branchParam, errorMessage, useStockAccess } from '../../stock/stockShared';
@@ -20,6 +21,13 @@ export default function SalesReviewPage() {
   const { branchId } = useStockAccess();
   const [status, setStatus] = useState('pending');
   const [decision, setDecision] = useState(null); // { sale, resolution }
+  // A refused decision: shown in the dialog, or above the list when the sale was already decided (409)
+  const [failure, setFailure] = useState(null); // { where: 'dialog' | 'page', fieldErrors, formError }
+  const say = (m) => (!m ? undefined : m.key ? t(m.key, { ...m.values, defaultValue: m.text }) : m.text);
+  const decide = (next) => {
+    setFailure(null);
+    setDecision(next);
+  };
 
   const q = useQuery({
     queryKey: ['sales', 'review', status, branchId],
@@ -31,15 +39,18 @@ export default function SalesReviewPage() {
     mutationFn: ({ sale, resolution, note }) => reviewSale(sale._id, { resolution, ...(note ? { note } : {}) }),
     onSuccess: (_res, vars) => {
       toast.success(t(`salesReview.toast.${vars.resolution}`));
-      setDecision(null);
+      decide(null);
       qc.invalidateQueries({ queryKey: ['sales', 'review'] });
       qc.invalidateQueries({ queryKey: ['home'] });
     },
     onError: (err) => {
-      toast.error(errorMessage(err, t('salesReview.toast.failed')));
+      const parsed = parseServerError(err, { fieldNames: ['note'] });
       if (err?.response?.status === 409) {
         setDecision(null);
+        setFailure({ where: 'page', ...parsed });
         qc.invalidateQueries({ queryKey: ['sales', 'review'] });
+      } else {
+        setFailure({ where: 'dialog', ...parsed });
       }
     },
   });
@@ -54,6 +65,12 @@ export default function SalesReviewPage() {
         </TabsList>
       </Tabs>
       <div className="pt-4">
+        {failure?.where === 'page' && (
+          <FormError
+            className="mb-3"
+            message={say(failure.formError) ?? say(failure.fieldErrors.note)}
+          />
+        )}
         {q.isLoading ? (
           <ListSkeleton />
         ) : q.isError ? (
@@ -66,7 +83,7 @@ export default function SalesReviewPage() {
         ) : (
           <ul className="flex flex-col gap-3" data-testid="review-list">
             {list.map((sale) => (
-              <ReviewCard key={sale._id} sale={sale} onDecide={(s, resolution) => setDecision({ sale: s, resolution })} />
+              <ReviewCard key={sale._id} sale={sale} onDecide={(s, resolution) => decide({ sale: s, resolution })} />
             ))}
           </ul>
         )}
@@ -74,8 +91,13 @@ export default function SalesReviewPage() {
       <ReviewDialog
         resolution={decision?.resolution ?? null}
         loading={mutation.isPending}
-        onOpenChange={(o) => !o && setDecision(null)}
-        onConfirm={(note) => mutation.mutate({ ...decision, note })}
+        formError={failure?.where === 'dialog' ? say(failure.formError) : undefined}
+        noteError={failure?.where === 'dialog' ? say(failure.fieldErrors.note) : undefined}
+        onOpenChange={(o) => !o && decide(null)}
+        onConfirm={(note) => {
+          setFailure(null);
+          mutation.mutate({ ...decision, note });
+        }}
       />
     </div>
   );

@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, Dialog, DialogContent, DialogFooter } from '../../../design-system';
-import TextArea from '../../stock/parts/TextArea';
+import { Button, Dialog, DialogContent, DialogFooter, FormError, Textarea } from '../../../design-system';
 
 /**
  * Confirm a decision on a flagged sale with an optional note.
  * resolution: 'stock_corrected' | 'accepted'. onConfirm(note) may return a promise.
+ * formError / noteError: why the server refused it, shown inside the dialog.
  */
-export default function ReviewDialog({ resolution, onOpenChange, onConfirm, loading }) {
+export default function ReviewDialog({ resolution, onOpenChange, onConfirm, loading, formError, noteError }) {
   const { t } = useTranslation();
   const [note, setNote] = useState('');
   const open = Boolean(resolution);
@@ -29,14 +29,16 @@ export default function ReviewDialog({ resolution, onOpenChange, onConfirm, load
             onConfirm(note.trim());
           }}
         >
-          <TextArea
+          <Textarea
             label={t('salesReview.note')}
             hint={t('salesReview.noteHint')}
             value={note}
             onChange={(e) => setNote(e.target.value)}
             maxLength={500}
             rows={3}
+            error={noteError}
           />
+          <FormError className="mt-3" message={formError} />
           <DialogFooter>
             <Button variant="secondary" onClick={() => onOpenChange(false)}>
               {t('stock.actions.goBack')}
