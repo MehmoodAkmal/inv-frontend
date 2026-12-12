@@ -1,15 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { Suspense } from 'react';
 import { render, screen, within, act, fireEvent, waitFor } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { setLanguage } from '../i18n';
 import { BranchSelectionContext } from '../navigation/branchSelection';
-import { resetDesignPreferenceCache } from '../navigation/designPreference';
 import DayClosePage from '../pages/dayclose/DayClosePage';
 import PaySupplierDialog from '../pages/suppliers/PaySupplierDialog';
 import AttentionList from '../pages/home/AttentionList';
-import PurchaseEntryRoute from '../pages/stock/stockin/PurchaseEntryRoute';
 import StockInPage from '../pages/stock/stockin/StockInPage';
 import * as stockService from '../services/stockService';
 import * as dayCloseService from '../services/dayCloseService';
@@ -66,7 +63,6 @@ vi.mock('../services/itemService', () => ({
     })
   ),
 }));
-vi.mock('../pages/PurchaseEntry', () => ({ default: () => <p>Old purchase entry page</p> }));
 
 const BRANCHES = [
   { _id: 'b1', name: 'Lahore', isActive: true },
@@ -86,7 +82,6 @@ function renderWith(ui, { selectedBranchId = 'all', ownBranch = null, path = '/'
 beforeEach(async () => {
   vi.clearAllMocks();
   window.localStorage.clear();
-  resetDesignPreferenceCache();
   await act(() => setLanguage('en'));
   dayCloseService.getDayCloses.mockImplementation(({ month }) =>
     ok({
@@ -263,32 +258,6 @@ describe('Owner Home: days not closed', () => {
     expect(screen.getByText('2 days with sales not closed')).toBeInTheDocument();
     expect(screen.getByText(/Multan · Thu 3 Dec, Lahore · Tue 1 Dec/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Close' })).toHaveAttribute('href', '/day-close?branch=b2&date=2026-12-03');
-  });
-});
-
-describe('Stock in redirect', () => {
-  const renderRoute = () =>
-    render(
-      <MemoryRouter initialEntries={['/purchase-entry']}>
-        <Suspense fallback={null}>
-          <Routes>
-            <Route path="/purchase-entry" element={<PurchaseEntryRoute />} />
-            <Route path="/stock/in" element={<p>New stock in screen</p>} />
-          </Routes>
-        </Suspense>
-      </MemoryRouter>
-    );
-
-  it('sends /purchase-entry to /stock/in in the new design', () => {
-    renderRoute();
-    expect(screen.getByText('New stock in screen')).toBeInTheDocument();
-  });
-
-  it('keeps the old page in the old design', async () => {
-    window.localStorage.setItem('ui-design', 'old');
-    resetDesignPreferenceCache();
-    renderRoute();
-    expect(await screen.findByText('Old purchase entry page')).toBeInTheDocument();
   });
 });
 

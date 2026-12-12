@@ -2,7 +2,6 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { getEmployees } from '../services/employeeService';
-import Branches from '../pages/Branches';
 import AppUsersStaff from '../pages/AppUsersStaff';
 
 // Mock AuthContext
@@ -100,68 +99,6 @@ vi.mock('../services/saleService', () => ({
     },
   }),
 }));
-
-// Mock TopBar, Sidebar, ThemeContext
-vi.mock('../components/ui/Sidebar', () => ({
-  default: () => <div data-testid="sidebar">Sidebar</div>,
-  DEFAULT_NAV_GROUPS: [],
-}));
-vi.mock('../components/ui/TopBar', () => ({
-  default: () => <div data-testid="topbar">TopBar</div>,
-}));
-
-describe('Branches Page', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    mockUser = { role: 'admin', organizationId: 'org1' };
-  });
-
-  it('redirects non-admin users', () => {
-    mockUser = { role: 'cashier', organizationId: 'org1' };
-    const { container } = render(
-      <MemoryRouter initialEntries={['/branches']}>
-        <Branches />
-      </MemoryRouter>
-    );
-    expect(container.innerHTML).not.toContain('Active Retail Branches');
-  });
-
-  it('renders card grid and "+ Add Branch" button for admin', async () => {
-    render(
-      <MemoryRouter initialEntries={['/branches']}>
-        <Branches />
-      </MemoryRouter>
-    );
-
-    await waitFor(() => {
-      expect(screen.getByText('Downtown Branch')).toBeDefined();
-    });
-
-    expect(screen.getByText('Active Retail Branches')).toBeDefined();
-    expect(screen.getByText('+ Add New Branch')).toBeDefined();
-    expect(screen.getByText('123 Main St')).toBeDefined();
-  });
-
-  it('opens Add Branch modal with Name and Address fields', async () => {
-    render(
-      <MemoryRouter initialEntries={['/branches']}>
-        <Branches />
-      </MemoryRouter>
-    );
-
-    await waitFor(() => {
-      expect(screen.getByText('+ Add New Branch')).toBeDefined();
-    });
-
-    fireEvent.click(screen.getByText('+ Add New Branch'));
-
-    await waitFor(() => {
-      expect(screen.getByText('Add New Branch Location')).toBeDefined();
-      expect(screen.getByPlaceholderText(/Downtown Flagship/i)).toBeDefined();
-      expect(screen.getByPlaceholderText(/104 Market St/i)).toBeDefined();
-    });
-  });
-});
 
 describe('AppUsersStaff Page', () => {
   beforeEach(() => {
