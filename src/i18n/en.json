@@ -2100,7 +2100,8 @@
       "welcome": "Welcome back, {{name}}!",
       "failed": "Sign in failed. Please try again.",
       "byTeam": "Accounts are set up by the Dukaan Plus team.",
-      "sessionEnded": "Your session has ended. Please sign in again."
+      "sessionEnded": "Your session has ended. Please sign in again.",
+      "invalid": "Wrong email or password. Please try again."
     },
     "strength": {
       "label": "Password strength",
@@ -2426,6 +2427,34 @@
       "showEveryone": "Show everyone",
       "emptyTitle": "No people yet",
       "empty": "People show here once clients add their team."
+    }
+  },
+  "validation": {
+    "required": "This is required",
+    "tooShort": "Use at least {{min}} letters",
+    "tooLong": "Use {{max}} letters or fewer",
+    "email": "Enter a valid email address, like name@example.com",
+    "phone": "Enter a valid phone number, like 0300 1234567",
+    "number": "Enter a whole number, like 5",
+    "money": "Enter a valid amount, like 1250 or 99.50",
+    "min": "Enter {{min}} or more",
+    "max": "Enter {{max}} or less",
+    "date": "Choose a valid date",
+    "dateMin": "Choose {{min}} or a later date",
+    "dateMax": "Choose {{max}} or an earlier date",
+    "dateRange": "The end date cannot be before the start date",
+    "network": "Could not reach the server. Check your internet and try again.",
+    "unexpected": "Something went wrong. Please try again.",
+    "fixErrors": "Please fix the marked fields.",
+    "retry": "Try again",
+    "between": "From {{min}} to {{max}}",
+    "atLeast": "At least {{min}}",
+    "atMost": "At most {{max}}",
+    "duplicate": {
+      "email": "An account with this email already exists. Use a different email.",
+      "sku": "This SKU is already used by another product.",
+      "barcode": "This barcode is already used by another product.",
+      "name": "This name is already used. Choose a different name."
     }
   }
 }

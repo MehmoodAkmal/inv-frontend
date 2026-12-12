@@ -1,0 +1,45 @@
+import { describe, it, expect } from 'vitest';
+import en from '../i18n/en.json';
+import ur from '../i18n/ur.json';
+
+const flatten = (obj, prefix = '') =>
+  Object.entries(obj).flatMap(([k, v]) =>
+    v && typeof v === 'object' ? flatten(v, `${prefix}${k}.`) : [[`${prefix}${k}`, v]]
+  );
+
+const enKeys = new Map(flatten(en));
+const urKeys = new Map(flatten(ur));
+const placeholders = (s) => (String(s).match(/{{\s*\w+\s*}}/g) ?? []).map((p) => p.replace(/\s/g, '')).sort();
+
+describe('English and Urdu translations', () => {
+  it('have every validation message in both languages', () => {
+    const needed = [
+      'required', 'tooShort', 'tooLong', 'email', 'phone', 'number', 'money', 'min', 'max', 'date',
+      'dateRange', 'network', 'unexpected', 'fixErrors', 'duplicate.email', 'duplicate.sku',
+      'duplicate.barcode', 'duplicate.name',
+    ];
+    for (const key of needed) {
+      expect(enKeys.get(`validation.${key}`), `en validation.${key}`).toBeTruthy();
+      expect(urKeys.get(`validation.${key}`), `ur validation.${key}`).toBeTruthy();
+    }
+  });
+
+  it('have exactly the same keys', () => {
+    expect([...enKeys.keys()].filter((k) => !urKeys.has(k))).toEqual([]);
+    expect([...urKeys.keys()].filter((k) => !enKeys.has(k))).toEqual([]);
+  });
+
+  it('use the same {{placeholders}} in validation messages', () => {
+    for (const [key, value] of enKeys) {
+      if (!key.startsWith('validation.')) continue;
+      expect(placeholders(urKeys.get(key)), key).toEqual(placeholders(value));
+    }
+  });
+
+  it('really translate the validation messages into Urdu', () => {
+    for (const [key, value] of urKeys) {
+      if (!key.startsWith('validation.')) continue;
+      expect(/[؀-ۿ]/.test(value), key).toBe(true);
+    }
+  });
+});
