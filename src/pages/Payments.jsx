@@ -1,8 +1,11 @@
 import CustomSelect from '../components/ui/CustomSelect';
-import Input from '../components/ui/Input';
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
+import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
+import { Button, FormError, Input as DsInput, MoneyInput, NativeSelect } from '../design-system';
+import { required, useForm, validateWith } from '../forms';
+import { noteRule, overpaymentMessage, paymentAmountRule } from './customers/customerFormRules';
 import { useAuth } from '../context/AuthContext';
 import { lowersBalance, ledgerTypeLabel, RETURN_ICON_PATH } from '../utils/ledgerTypes';
 import { useCurrency } from '../utils/currency';
@@ -17,8 +20,6 @@ import Modal from '../components/ui/Modal';
 import Spinner from '../components/ui/Spinner';
 import Pagination from '../components/ui/Pagination';
 
-const fmt = (n) =>
-  Number(n ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const fmtd = (d) =>
   new Date(d).toLocaleDateString('en-US', { day: '2-digit', month: 'short', year: 'numeric' });
 
@@ -43,147 +44,109 @@ function EntryBadge({ type }) {
 }
 
 // ── Record Payment form (stable identity — defined outside) ───────────────
+// Errors show under the field (overpayment under Amount) or in FormError above
+// the buttons; only success is a toast (done by onDone).
 function RecordPaymentForm({
   customers,
   branches,
   userRole,
   allowedBranchId,
   initialCustomerId,
-  onSubmit,
+  onDone,
   onCancel,
-  saving,
 }) {
   const { fmtCurr } = useCurrency();
   const isAdmin = userRole === 'admin';
-  const [form, setForm] = useState({
-    branchId: isAdmin ? '' : (allowedBranchId ?? ''),
-    customerId: initialCustomerId ?? '',
-    amount: '',
-    referenceSaleId: '',
-    note: '',
-  });
 
-  // Sync if initialCustomerId changes (when opened from Pay button)
-  useEffect(() => {
-    if (initialCustomerId) setForm((p) => ({ ...p, customerId: initialCustomerId }));
-  }, [initialCustomerId]);
-
-  const change = (e) => setForm((p) => ({ ...p, [e.target.name]: e.target.value }));
-  const selected = customers.find((c) => c._id === form.customerId);
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    onSubmit({
-      branchId: form.branchId || allowedBranchId,
-      customerId: form.customerId,
-      amount: Number(form.amount),
-      referenceSaleId: form.referenceSaleId || null,
-      note: form.note || null,
-    });
+  const validate = (values) => {
+    const selected = customers.find((c) => c._id === values.customerId);
+    return validateWith({
+      ...(isAdmin ? { branchId: [required()] } : {}),
+      customerId: [required()],
+      amount: paymentAmountRule(selected?.currentBalance, fmtCurr),
+      note: noteRule,
+    })(values);
   };
 
+  const { values, field, handleSubmit, formError, formErrorRef, submitting } = useForm({
+    initialValues: {
+      branchId: isAdmin ? '' : (allowedBranchId ?? ''),
+      customerId: initialCustomerId ?? '',
+      amount: '',
+      referenceSaleId: '',
+      note: '',
+    },
+    validate,
+    onSubmit: async (v, { setFieldError }) => {
+      try {
+        await recordPayment({
+          branchId: v.branchId || allowedBranchId,
+          customerId: v.customerId,
+          amount: Number(v.amount),
+          referenceSaleId: v.referenceSaleId || null,
+          note: v.note || null,
+        });
+      } catch (err) {
+        const over = overpaymentMessage(err, fmtCurr);
+        if (over) {
+          setFieldError('amount', over);
+          return;
+        }
+        throw err;
+      }
+      onDone();
+    },
+  });
+
+  const selected = customers.find((c) => c._id === values.customerId);
+
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
+    <form onSubmit={handleSubmit} noValidate className="space-y-4">
       {isAdmin ? (
-        <div>
-          <label className="label">
-            Branch <span className="text-rose-500">*</span>
-          </label>
-          <CustomSelect
-            name="branchId"
-            required
-            value={form.branchId}
-            onChange={change}
-            className="input-field"
-          >
-            <option value="">Select branch</option>
-            {branches
-              .filter((b) => b.isActive)
-              .map((b) => (
-                <option key={b._id} value={b._id}>
-                  {b.name}
-                </option>
-              ))}
-          </CustomSelect>
-        </div>
+        <NativeSelect
+          label="Branch"
+          required
+          placeholder="Select branch"
+          options={branches
+            .filter((b) => b.isActive)
+            .map((b) => ({ value: b._id, label: b.name }))}
+          {...field('branchId')}
+        />
       ) : (
-        <div>
-          <label className="label">Branch</label>
-          <input
-            value={branches.find((b) => b._id === allowedBranchId)?.name ?? '—'}
-            disabled
-            className="input-field"
-          />
-        </div>
+        <DsInput
+          label="Branch"
+          value={branches.find((b) => b._id === allowedBranchId)?.name ?? '—'}
+          disabled
+          readOnly
+        />
       )}
 
-      <div>
-        <label className="label">
-          Customer <span className="text-rose-500">*</span>
-        </label>
-        <CustomSelect
-          name="customerId"
-          required
-          value={form.customerId}
-          onChange={change}
-          className="input-field"
-        >
-          <option value="">Select customer</option>
-          {customers
-            .filter((c) => c.isActive && c.currentBalance > 0)
-            .map((c) => (
-              <option key={c._id} value={c._id}>
-                {c.name}
-                {c.phone ? ` — ${c.phone}` : ''} · owes {fmtCurr(c.currentBalance)}
-              </option>
-            ))}
-        </CustomSelect>
-        {selected && (
-          <p className="text-xs text-amber-700 mt-1 font-medium">
-            Outstanding: <strong>{fmtCurr(selected.currentBalance)}</strong>
-          </p>
-        )}
-      </div>
+      <NativeSelect
+        label="Customer"
+        required
+        placeholder="Select customer"
+        hint={selected ? `Outstanding: ${fmtCurr(selected.currentBalance)}` : undefined}
+        options={customers
+          .filter((c) => c.isActive && c.currentBalance > 0)
+          .map((c) => ({
+            value: c._id,
+            label: `${c.name}${c.phone ? ` — ${c.phone}` : ''} · owes ${fmtCurr(c.currentBalance)}`,
+          }))}
+        {...field('customerId')}
+      />
 
-      <div>
-        <label className="label">
-          Amount <span className="text-rose-500">*</span>
-        </label>
-        <input
-          name="amount"
-          type="number"
-          min="0.01"
-          step="0.01"
-          required
-          value={form.amount}
-          onChange={change}
-          className="input-field"
-          placeholder="0.00"
-        />
-        {selected && Number(form.amount) > selected.currentBalance && (
-          <p className="text-xs text-rose-600 mt-1">Exceeds outstanding balance.</p>
-        )}
-      </div>
+      <MoneyInput label="Amount" required placeholder="0.00" {...field('amount')} />
 
-      <div>
-        <label className="label">Note</label>
-        <input
-          name="note"
-          type="text"
-          value={form.note}
-          onChange={change}
-          className="input-field"
-          placeholder="Optional"
-        />
-      </div>
+      <DsInput label="Note" maxLength={500} placeholder="Optional" {...field('note')} />
 
-      <div className="flex justify-end gap-3 pt-1">
-        <button type="button" className="btn-secondary" onClick={onCancel} disabled={saving}>
+      <FormError ref={formErrorRef} message={formError} />
+      <div className="flex flex-wrap justify-end gap-2 pt-1">
+        <Button variant="secondary" onClick={onCancel} disabled={submitting}>
           Cancel
-        </button>
-        <button type="submit" className="btn-primary" disabled={saving}>
-          {saving && <Spinner size="sm" className="mr-2" />}Record payment
-        </button>
+        </Button>
+        <Button type="submit" loading={submitting}>
+          Record payment
+        </Button>
       </div>
     </form>
   );
@@ -191,8 +154,10 @@ function RecordPaymentForm({
 
 // ── Ledger drawer ─────────────────────────────────────────────────────────
 function LedgerDrawer({ customerId, customers, onClose }) {
+  const { t } = useTranslation();
   const { fmtCurr } = useCurrency();
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [data, setData] = useState(null);
   const [pagination, setPagination] = useState(null);
   const [page, setPage] = useState(1);
@@ -203,6 +168,7 @@ function LedgerDrawer({ customerId, customers, onClose }) {
 
   const fetchLedger = useCallback(async () => {
     setLoading(true);
+    setLoadFailed(false);
     try {
       const params = { page, limit: 20 };
       if (startDate) params.startDate = startDate;
@@ -211,7 +177,8 @@ function LedgerDrawer({ customerId, customers, onClose }) {
       setData(res.data.data);
       setPagination(res.data.pagination);
     } catch {
-      toast.error('Failed to load ledger');
+      // Shown in place of the entries, with "Try again"
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
@@ -298,6 +265,10 @@ function LedgerDrawer({ customerId, customers, onClose }) {
           {loading ? (
             <div className="flex justify-center py-10">
               <Spinner size="lg" className="text-primary-500" />
+            </div>
+          ) : loadFailed ? (
+            <div className="px-6 py-4">
+              <FormError message={t('customerForms.loadLedgerFailed')} onRetry={fetchLedger} />
             </div>
           ) : !data?.entries?.length ? (
             <div className="empty-state">
@@ -394,6 +365,7 @@ function LedgerDrawer({ customerId, customers, onClose }) {
 // Main Payments page
 // ══════════════════════════════════════════════════════════════════════════
 export default function Payments() {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const { fmtCurr } = useCurrency();
   const isAdmin = user?.role === 'admin';
@@ -403,6 +375,7 @@ export default function Payments() {
   const [customers, setCustomers] = useState([]);
   const [outstanding, setOutstanding] = useState([]);
   const [outLoading, setOutLoading] = useState(true);
+  const [outFailed, setOutFailed] = useState(false);
   const [filterBranch, setFilterBranch] = useState('');
   const [searchCustomer, setSearchCustomer] = useState('');
   const [page, setPage] = useState(1);
@@ -412,7 +385,6 @@ export default function Payments() {
   // Record payment modal
   const [payOpen, setPayOpen] = useState(false);
   const [preselectedCustomer, setPreselectedCustomer] = useState(null);
-  const [saving, setSaving] = useState(false);
 
   // Ledger drawer
   const [ledgerCustomerId, setLedgerCustomerId] = useState(null);
@@ -429,6 +401,7 @@ export default function Payments() {
 
   const fetchOutstanding = useCallback(async () => {
     setOutLoading(true);
+    setOutFailed(false);
     try {
       const params = { page, limit: 20 };
       if (isAdmin && filterBranch) params.branchId = filterBranch;
@@ -439,8 +412,9 @@ export default function Payments() {
       if (data.summary) {
         setSummary(data.summary);
       }
-    } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to load outstanding balances');
+    } catch {
+      // Shown in place of the table, with "Try again"
+      setOutFailed(true);
     } finally {
       setOutLoading(false);
     }
@@ -450,22 +424,14 @@ export default function Payments() {
     fetchOutstanding();
   }, [fetchOutstanding]);
 
-  const handlePayment = async (payload) => {
-    setSaving(true);
-    try {
-      await recordPayment(payload);
-      toast.success('Payment recorded');
-      setPayOpen(false);
-      setPreselectedCustomer(null);
-      fetchOutstanding();
-      getCustomers()
-        .then((r) => setCustomers(r.data.data))
-        .catch(() => {});
-    } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to record payment');
-    } finally {
-      setSaving(false);
-    }
+  const afterPayment = () => {
+    toast.success('Payment recorded');
+    setPayOpen(false);
+    setPreselectedCustomer(null);
+    fetchOutstanding();
+    getCustomers()
+      .then((r) => setCustomers(r.data.data))
+      .catch(() => {});
   };
 
   const openPayFor = (customerId, e) => {
@@ -509,7 +475,7 @@ export default function Payments() {
       </div>
 
       {/* ── Summary banner ────────────────────────────────────────────── */}
-      {!outLoading && (outstanding.length > 0 || customerCount > 0) && (
+      {!outLoading && !outFailed && (outstanding.length > 0 || customerCount > 0) && (
         <div className="card p-4 flex flex-wrap items-center gap-6">
           <div className="flex items-center gap-3">
             <div className="p-2.5 rounded-xl bg-amber-50">
@@ -609,6 +575,10 @@ export default function Payments() {
         {outLoading ? (
           <div className="flex justify-center py-10">
             <Spinner size="lg" className="text-primary-500" />
+          </div>
+        ) : outFailed ? (
+          <div className="p-5">
+            <FormError message={t('customerForms.loadOutstandingFailed')} onRetry={fetchOutstanding} />
           </div>
         ) : outstanding.length === 0 ? (
           <div className="empty-state">
@@ -715,12 +685,11 @@ export default function Payments() {
           userRole={user?.role}
           allowedBranchId={user?.branchId}
           initialCustomerId={preselectedCustomer}
-          onSubmit={handlePayment}
+          onDone={afterPayment}
           onCancel={() => {
             setPayOpen(false);
             setPreselectedCustomer(null);
           }}
-          saving={saving}
         />
       </Modal>
 
