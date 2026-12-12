@@ -2497,6 +2497,14 @@
     "loadPaymentsFailed": "Could not load the salary payments for this month.",
     "loadEmployeesFailed": "Could not load the staff list."
   },
+  "staffForms": {
+    "loadStaffFailed": "Could not load the staff accounts.",
+    "loadEmployeesFailed": "Could not load the employees.",
+    "loadTeamFailed": "Could not load the team list.",
+    "loadBranchesFailed": "Could not load the branches.",
+    "passwordShort": "Use at least {{min}} characters",
+    "passwordLong": "Use {{max}} characters or fewer"
+  },
   "saleForm": {
     "loadSalesFailed": "Could not load the sales.",
     "loadDetailFailed": "Could not load this sale.",

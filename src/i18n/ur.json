@@ -2497,6 +2497,14 @@
     "loadPaymentsFailed": "اس مہینے کی تنخواہوں کی ادائیگیاں نہیں کھل سکیں۔",
     "loadEmployeesFailed": "ملازمین کی فہرست نہیں کھل سکی۔"
   },
+  "staffForms": {
+    "loadStaffFailed": "اسٹاف اکاؤنٹس لوڈ نہیں ہو سکے۔",
+    "loadEmployeesFailed": "ملازمین کی فہرست لوڈ نہیں ہو سکی۔",
+    "loadTeamFailed": "ٹیم کی فہرست لوڈ نہیں ہو سکی۔",
+    "loadBranchesFailed": "برانچز لوڈ نہیں ہو سکیں۔",
+    "passwordShort": "کم از کم {{min}} حروف استعمال کریں",
+    "passwordLong": "{{max}} یا اس سے کم حروف استعمال کریں"
+  },
   "saleForm": {
     "loadSalesFailed": "سیلز نہیں کھل سکیں۔",
     "loadDetailFailed": "یہ سیل نہیں کھل سکی۔",

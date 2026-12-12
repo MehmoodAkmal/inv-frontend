@@ -51,4 +51,6 @@ export const employeeBody = (values, mode) => ({
   phone: String(values.phone ?? '').trim() || null,
   designation: String(values.designation ?? '').trim() || null,
   monthlySalary: Number(values.monthlySalary),
+  // Only the staff pages' edit form has the "is active" tick box
+  ...(mode === 'edit' && typeof values.isActive === 'boolean' ? { isActive: values.isActive } : {}),
 });

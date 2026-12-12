@@ -1,5 +1,6 @@
 import {
   Button,
+  Checkbox,
   DateInput,
   FormError,
   Input,
@@ -100,27 +101,49 @@ export function SalaryPaymentForm({ employees, initialValues, onSave, onSaved, o
   );
 }
 
-/** Add employee (mode 'create') or edit an employee's profile (mode 'edit'). */
-export function EmployeeForm({ mode, employee, branches, onSave, onSaved, onCancel }) {
+/**
+ * Add employee (mode 'create') or edit an employee's profile (mode 'edit').
+ * Also used by the staff pages (/staff, /my-team):
+ *   intro        short text above the fields
+ *   activeLabel  edit mode only: shows an "is active" tick box with this label
+ *                and sends isActive
+ *   submitLabel  text of the save button
+ */
+export function EmployeeForm({
+  mode,
+  employee,
+  branches,
+  intro,
+  activeLabel,
+  submitLabel,
+  onSave,
+  onSaved,
+  onCancel,
+}) {
+  const withActive = mode === 'edit' && Boolean(activeLabel);
   const { field, handleSubmit, formError, formErrorRef, submitting } = useForm({
     initialValues:
       mode === 'create'
-        ? { branchId: branches[0]?._id || '', name: '', phone: '', designation: '', monthlySalary: '' }
+        ? { branchId: branches.filter((b) => b.isActive)[0]?._id || '', name: '', phone: '', designation: '', monthlySalary: '' }
         : {
             name: employee?.name || '',
             phone: employee?.phone || '',
             designation: employee?.designation || '',
             monthlySalary: String(employee?.monthlySalary ?? ''),
+            ...(withActive ? { isActive: employee?.isActive ?? true } : {}),
           },
     validate: employeeSchema(mode),
     onSubmit: async (values) => {
-      assertOk(await onSave(employeeBody(values, mode)));
-      await onSaved?.();
+      const body = employeeBody(values, mode);
+      const res = assertOk(await onSave(body));
+      await onSaved?.(res, body);
     },
   });
+  const { value: isActive, ...activeField } = field('isActive');
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-4">
+      {intro && <p className="text-xs text-neutral-500 dark:text-neutral-400">{intro}</p>}
       <Input
         label="Full Name"
         required
@@ -159,11 +182,12 @@ export function EmployeeForm({ mode, employee, branches, onSave, onSaved, onCanc
         placeholder="03001234567"
         {...field('phone')}
       />
+      {withActive && <Checkbox label={activeLabel} {...activeField} checked={isActive} />}
       <FormError ref={formErrorRef} message={formError} />
       <Actions
         submitting={submitting}
         onCancel={onCancel}
-        label={mode === 'create' ? 'Create Employee' : 'Save Changes'}
+        label={submitLabel ?? (mode === 'create' ? 'Create Employee' : 'Save Changes')}
       />
     </form>
   );
