@@ -1,10 +1,10 @@
-import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../context/AuthContext';
 import { changePassword } from '../../services/accountService';
 import { getSetupStatus } from '../../services/setupService';
-import { Button, Card } from '../../design-system';
+import { Button, Card, FormError } from '../../design-system';
+import { useForm } from '../../forms';
 import AuthLayout from './AuthLayout';
 import PasswordField from './PasswordField';
 import PasswordStrength from './PasswordStrength';
@@ -14,7 +14,10 @@ const INITIAL = { currentPassword: '', newPassword: '', confirmPassword: '' };
 // The server's wording when the new password is the temporary one again.
 const SAME_AS_TEMPORARY = /different from the temporary/i;
 
-/** Returns i18n keys for each field that is not valid. */
+/**
+ * Returns i18n keys for each field that is not valid (cross-field: the new
+ * password must differ from the temporary one, and the confirmation must match).
+ */
 function validate(form) {
   const errs = {};
   if (!form.currentPassword) errs.currentPassword = 'auth.setPassword.errors.current';
@@ -50,42 +53,36 @@ export default function SetPasswordPage() {
   const { t } = useTranslation();
   const { user, updateUser, logout } = useAuth();
   const navigate = useNavigate();
-  const [form, setForm] = useState(INITIAL);
-  const [errors, setErrors] = useState({});
-  const [formError, setFormError] = useState('');
-  const [saving, setSaving] = useState(false);
-
-  const err = (name) => (errors[name] ? t(errors[name]) : undefined);
-
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    setForm((prev) => ({ ...prev, [name]: value }));
-    if (errors[name]) setErrors((prev) => ({ ...prev, [name]: '' }));
-    if (formError) setFormError('');
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    const errs = validate(form);
-    setErrors(errs);
-    if (Object.keys(errs).length) return;
-
-    setSaving(true);
-    try {
-      await changePassword(form);
+  const { field, values, handleSubmit, formError, formErrorRef, submitting } = useForm({
+    initialValues: INITIAL,
+    validate,
+    onSubmit: async (form) => {
+      try {
+        await changePassword(form);
+      } catch (error) {
+        // The temporary password again (errors.newPassword, or the message on an older
+        // server): our own words, under New password (focus moves there).
+        const data = error?.response?.data;
+        if (SAME_AS_TEMPORARY.test(data?.errors?.newPassword ?? data?.message ?? '')) {
+          throw {
+            response: {
+              status: 400,
+              data: { errors: { newPassword: t('auth.setPassword.errors.same') } },
+            },
+          };
+        }
+        // Wrong temporary password (errors.currentPassword) → under that field;
+        // a plain message, network or server problem → FormError.
+        throw error;
+      }
       const path = await startPathFor(user);
       updateUser({ mustChangePassword: false });
       navigate(path, { replace: true });
-    } catch (error) {
-      const message = error.response?.data?.message;
-      if (message && SAME_AS_TEMPORARY.test(message)) {
-        setErrors({ newPassword: 'auth.setPassword.errors.same' });
-      } else {
-        setFormError(message || t('auth.setPassword.failed'));
-      }
-      setSaving(false);
-    }
-  };
+    },
+  });
+
+  // Each field's props, with the ids the page always used (labels and tests rely on them).
+  const passwordField = (name) => ({ id: name, ...field(name) });
 
   const signOut = () => {
     logout();
@@ -101,47 +98,28 @@ export default function SetPasswordPage() {
         </p>
 
         <form onSubmit={handleSubmit} noValidate className="mt-6 flex flex-col gap-4">
-          {formError && (
-            <p
-              role="alert"
-              className="rounded-md border border-danger/30 bg-danger/10 px-3 py-2.5 text-body-sm font-medium text-danger"
-            >
-              {formError}
-            </p>
-          )}
           <PasswordField
-            id="currentPassword"
-            name="currentPassword"
             label={t('auth.setPassword.current')}
             hint={t('auth.setPassword.currentHint')}
             autoComplete="current-password"
-            value={form.currentPassword}
-            onChange={handleChange}
-            error={err('currentPassword')}
+            {...passwordField('currentPassword')}
           />
           <PasswordField
-            id="newPassword"
-            name="newPassword"
             label={t('auth.setPassword.new')}
             autoComplete="new-password"
             placeholder={t('auth.setPassword.newPlaceholder')}
-            value={form.newPassword}
-            onChange={handleChange}
-            error={err('newPassword')}
+            {...passwordField('newPassword')}
           >
-            <PasswordStrength password={form.newPassword} />
+            <PasswordStrength password={values.newPassword} />
           </PasswordField>
           <PasswordField
-            id="confirmPassword"
-            name="confirmPassword"
             label={t('auth.setPassword.confirm')}
             autoComplete="new-password"
-            value={form.confirmPassword}
-            onChange={handleChange}
-            error={err('confirmPassword')}
+            {...passwordField('confirmPassword')}
           />
-          <Button type="submit" size="lg" loading={saving} className="mt-2 w-full">
-            {saving ? t('auth.setPassword.submitting') : t('auth.setPassword.submit')}
+          <FormError ref={formErrorRef} message={formError} />
+          <Button type="submit" size="lg" loading={submitting} className="mt-2 w-full">
+            {submitting ? t('auth.setPassword.submitting') : t('auth.setPassword.submit')}
           </Button>
         </form>
 
