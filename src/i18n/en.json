@@ -2465,7 +2465,8 @@
       "barcode": "This barcode is already used by another product.",
       "name": "This name is already used. Choose a different name.",
       "month": "A payment for this employee and month was just saved. Reload the page to see it, then add more if needed."
-    }
+    },
+    "passwordMismatch": "The two passwords do not match"
   },
   "categoryForm": {
     "name": "Category name",
@@ -2504,6 +2505,10 @@
     "loadBranchesFailed": "Could not load the branches.",
     "passwordShort": "Use at least {{min}} characters",
     "passwordLong": "Use {{max}} characters or fewer"
+  },
+  "accountForms": {
+    "loadFailed": "Could not load your account details. The form shows what this device remembers.",
+    "loadPermissionsFailed": "Could not load the role permissions."
   },
   "saleForm": {
     "loadSalesFailed": "Could not load the sales.",

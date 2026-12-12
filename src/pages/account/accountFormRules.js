@@ -1,0 +1,72 @@
+import { email, maxLen, minLen, required } from '../../forms';
+
+/**
+ * Rules for the Account Settings forms. Same limits as the server
+ * (backend/src/validation/account.js), never stricter.
+ */
+
+const nameRule = [required(), minLen(2), maxLen(50)];
+
+/** Personal profile. */
+export const profileSchema = {
+  firstName: nameRule,
+  lastName: nameRule,
+  email: [required(), email()],
+  phone: [maxLen(25)], // the server only checks the length
+};
+
+/** PUT /account/profile body: the same shape the page always sent. */
+export const profileBody = (values) => ({
+  firstName: String(values.firstName ?? '').trim(),
+  lastName: String(values.lastName ?? '').trim(),
+  email: String(values.email ?? '').trim().toLowerCase(),
+  phone: String(values.phone ?? '').trim() || undefined,
+});
+
+/** A new password is sent as typed (no trimming), so its raw length counts. */
+export const newPasswordRule = (value) => {
+  const raw = String(value ?? '');
+  if (raw === '') return 'validation.required';
+  if (raw.length < 6) return { key: 'staffForms.passwordShort', values: { min: 6 } };
+  if (raw.length > 128) return { key: 'staffForms.passwordLong', values: { max: 128 } };
+  return undefined;
+};
+
+/** Cross-field rule: the confirmation must match the new password (error on confirm). */
+export const passwordsMatch =
+  (from = 'newPassword', to = 'confirmPassword', message = 'validation.passwordMismatch') =>
+  (values) => {
+    const a = String(values?.[from] ?? '');
+    const b = String(values?.[to] ?? '');
+    if (!b || a === b) return {};
+    return { [to]: message };
+  };
+
+/** Change password. Use with the cross-field rule: validateWith(changePasswordSchema, passwordsMatch()). */
+export const changePasswordSchema = {
+  currentPassword: [required()],
+  newPassword: newPasswordRule,
+  confirmPassword: [required()],
+};
+
+/** Organization settings. The code and symbol are always sent, and the server refuses empty ones. */
+export const organizationSchema = {
+  name: [required(), minLen(2), maxLen(100)],
+  currencyCode: [required(), maxLen(10)],
+  currencySymbol: [required(), maxLen(10)],
+};
+
+/** PUT /account/organization body: the same shape the page always sent. */
+export const organizationBody = (values) => ({
+  name: String(values.name ?? '').trim(),
+  currency: {
+    code: String(values.currencyCode ?? '').toUpperCase().trim(),
+    symbol: String(values.currencySymbol ?? '').trim(),
+  },
+});
+
+/** Server keys for the organization body → form fields. */
+export const organizationFieldMap = {
+  'currency.code': 'currencyCode',
+  'currency.symbol': 'currencySymbol',
+};

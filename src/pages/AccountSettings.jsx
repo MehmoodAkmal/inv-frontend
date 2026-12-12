@@ -1,6 +1,7 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import toast from 'react-hot-toast';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '../context/AuthContext';
 import {
   getAccountProfile,
@@ -9,6 +10,8 @@ import {
   updateOrganizationSettings,
 } from '../services/accountService';
 import Spinner from '../components/ui/Spinner';
+import { FormError } from '../design-system';
+import { ChangePasswordForm, OrganizationForm, ProfileForm } from './account/AccountForms';
 
 const CURRENCY_PRESETS = [
   { code: 'PKR', symbol: 'Rs.', label: 'Pakistani Rupee (PKR - Rs.)' },
@@ -42,6 +45,7 @@ const ROLE_BADGE_STYLES = {
 };
 
 export default function AccountSettings() {
+  const { t } = useTranslation();
   const { user, updateUser, permissions } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -58,38 +62,28 @@ export default function AccountSettings() {
 
   const [loading, setLoading] = useState(true);
   const [profileData, setProfileData] = useState(null);
+  // Shown inline with "Try again" when the profile could not be loaded
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
 
-  // Profile Form
-  const [profileForm, setProfileForm] = useState({
+  // Starting values for the forms (they keep their own state, errors and saving)
+  const [profileValues, setProfileValues] = useState({
     firstName: '',
     lastName: '',
     email: '',
     phone: '',
   });
-  const [savingProfile, setSavingProfile] = useState(false);
-
-  // Password Form
-  const [passwordForm, setPasswordForm] = useState({
-    currentPassword: '',
-    newPassword: '',
-    confirmPassword: '',
-  });
-  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
-  const [showNewPassword, setShowNewPassword] = useState(false);
-  const [savingPassword, setSavingPassword] = useState(false);
-
-  // Organization Form (Admin Only)
-  const [orgForm, setOrgForm] = useState({
+  const [orgValues, setOrgValues] = useState({
     name: '',
     currencyCode: 'PKR',
     currencySymbol: 'Rs.',
   });
-  const [savingOrg, setSavingOrg] = useState(false);
 
   // Fetch full account profile on mount
   useEffect(() => {
     let isMounted = true;
     setLoading(true);
+    setLoadFailed(false);
 
     getAccountProfile()
       .then((res) => {
@@ -102,7 +96,7 @@ export default function AccountSettings() {
             updateUser({ mustChangePassword: mustChange });
           }
           setProfileData(data);
-          setProfileForm({
+          setProfileValues({
             firstName: data.user?.firstName || '',
             lastName: data.user?.lastName || '',
             email: data.user?.email || '',
@@ -110,7 +104,7 @@ export default function AccountSettings() {
           });
 
           if (data.organization) {
-            setOrgForm({
+            setOrgValues({
               name: data.organization.name || '',
               currencyCode: data.organization.currency?.code || 'PKR',
               currencySymbol: data.organization.currency?.symbol || 'Rs.',
@@ -123,14 +117,14 @@ export default function AccountSettings() {
         console.error('getAccountProfile error:', err);
         // Fallback to local user info
         if (user) {
-          setProfileForm({
+          setProfileValues({
             firstName: user.firstName || '',
             lastName: user.lastName || '',
             email: user.email || '',
             phone: user.phone || '',
           });
         }
-        toast.error('Failed to load profile details from server');
+        setLoadFailed(true);
       })
       .finally(() => {
         if (isMounted) setLoading(false);
@@ -139,136 +133,26 @@ export default function AccountSettings() {
     return () => {
       isMounted = false;
     };
-  }, [user, updateUser]);
+  }, [user, updateUser, reloadKey]);
 
-  // Password strength calculation
-  const passwordStrength = useMemo(() => {
-    const pwd = passwordForm.newPassword;
-    if (!pwd) return { score: 0, label: '', color: '' };
-    let score = 0;
-    if (pwd.length >= 6) score += 1;
-    if (pwd.length >= 8) score += 1;
-    if (/[A-Z]/.test(pwd)) score += 1;
-    if (/[0-9]/.test(pwd)) score += 1;
-    if (/[^A-Za-z0-9]/.test(pwd)) score += 1;
-
-    if (score <= 2) return { score: 1, label: 'Weak', color: 'bg-rose-500' };
-    if (score <= 3) return { score: 2, label: 'Fair', color: 'bg-amber-500' };
-    return { score: 3, label: 'Strong', color: 'bg-emerald-500' };
-  }, [passwordForm.newPassword]);
-
-  // Handle Profile Update
-  const handleProfileSubmit = async (e) => {
-    e.preventDefault();
-    if (!profileForm.firstName.trim() || !profileForm.lastName.trim()) {
-      toast.error('First and last name are required');
-      return;
-    }
-    if (!profileForm.email.trim()) {
-      toast.error('Email address is required');
-      return;
-    }
-
-    setSavingProfile(true);
-    try {
-      const res = await updateAccountProfile({
-        firstName: profileForm.firstName.trim(),
-        lastName: profileForm.lastName.trim(),
-        email: profileForm.email.trim().toLowerCase(),
-        phone: profileForm.phone.trim() || undefined,
-      });
-
-      if (res.data?.success) {
-        toast.success('Account profile updated successfully');
-        if (res.data.user) {
-          updateUser(res.data.user);
-        }
-      }
-    } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to update profile');
-    } finally {
-      setSavingProfile(false);
+  // Form problems show inside the forms; only success is a toast.
+  const handleProfileSaved = (res) => {
+    toast.success('Account profile updated successfully');
+    if (res.data?.user) {
+      updateUser(res.data.user);
     }
   };
 
-  // Handle Password Change
-  const handlePasswordSubmit = async (e) => {
-    e.preventDefault();
-    if (!passwordForm.currentPassword) {
-      toast.error('Please enter your current password');
-      return;
-    }
-    if (passwordForm.newPassword.length < 6) {
-      toast.error('New password must be at least 6 characters');
-      return;
-    }
-    if (passwordForm.newPassword !== passwordForm.confirmPassword) {
-      toast.error('New password and confirmation do not match');
-      return;
-    }
-
-    setSavingPassword(true);
-    try {
-      const res = await changePassword({
-        currentPassword: passwordForm.currentPassword,
-        newPassword: passwordForm.newPassword,
-        confirmPassword: passwordForm.confirmPassword,
-      });
-
-      if (res.data?.success) {
-        toast.success(res.data.message || 'Password changed successfully');
-        setPasswordForm({
-          currentPassword: '',
-          newPassword: '',
-          confirmPassword: '',
-        });
-      }
-    } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to change password');
-    } finally {
-      setSavingPassword(false);
-    }
+  const handlePasswordSaved = (res) => {
+    toast.success(res.data?.message || 'Password changed successfully');
   };
 
-  // Handle Organization Update (Admin Only)
-  const handleOrgSubmit = async (e) => {
-    e.preventDefault();
-    if (!orgForm.name.trim()) {
-      toast.error('Organization name is required');
-      return;
-    }
-
-    setSavingOrg(true);
-    try {
-      const res = await updateOrganizationSettings({
-        name: orgForm.name.trim(),
-        currency: {
-          code: orgForm.currencyCode.toUpperCase().trim(),
-          symbol: orgForm.currencySymbol.trim(),
-        },
-      });
-
-      if (res.data?.success) {
-        toast.success('Organization settings updated successfully');
-        // Update user context currency
-        updateUser((prev) => ({
-          ...prev,
-          currency: res.data.organization?.currency || prev?.currency,
-        }));
-      }
-    } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to update organization settings');
-    } finally {
-      setSavingOrg(false);
-    }
-  };
-
-  // Quick Currency Preset Click
-  const selectCurrencyPreset = (preset) => {
-    setOrgForm((prev) => ({
+  const handleOrgSaved = (res) => {
+    toast.success('Organization settings updated successfully');
+    // Update user context currency
+    updateUser((prev) => ({
       ...prev,
-      currencyCode: preset.code,
-      currencySymbol: preset.symbol,
+      currency: res.data?.organization?.currency || prev?.currency,
     }));
   };
 
@@ -438,6 +322,11 @@ export default function AccountSettings() {
         )}
       </div>
 
+      <FormError
+        message={loadFailed && !loading ? t('accountForms.loadFailed') : null}
+        onRetry={() => setReloadKey((n) => n + 1)}
+      />
+
       {loading ? (
         <div className="py-16 flex flex-col items-center justify-center gap-3">
           <Spinner className="w-8 h-8 text-brand-800 dark:text-brand-accent" />
@@ -457,72 +346,11 @@ export default function AccountSettings() {
                 </p>
               </div>
 
-              <form onSubmit={handleProfileSubmit} className="space-y-5">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">
-                      First Name <span className="text-rose-500">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={profileForm.firstName}
-                      onChange={(e) => setProfileForm({ ...profileForm, firstName: e.target.value })}
-                      placeholder="First name"
-                      className="w-full px-3.5 py-2 text-xs rounded-xl bg-neutral-50 dark:bg-neutral-800/60 border border-neutral-200 dark:border-neutral-700 text-neutral-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-800/30 dark:focus:ring-brand-accent/30 focus:border-brand-800 dark:focus:border-brand-accent transition-all"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">
-                      Last Name <span className="text-rose-500">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={profileForm.lastName}
-                      onChange={(e) => setProfileForm({ ...profileForm, lastName: e.target.value })}
-                      placeholder="Last name"
-                      className="w-full px-3.5 py-2 text-xs rounded-xl bg-neutral-50 dark:bg-neutral-800/60 border border-neutral-200 dark:border-neutral-700 text-neutral-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-800/30 dark:focus:ring-brand-accent/30 focus:border-brand-800 dark:focus:border-brand-accent transition-all"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">
-                      Email Address <span className="text-rose-500">*</span>
-                    </label>
-                    <input
-                      type="email"
-                      required
-                      value={profileForm.email}
-                      onChange={(e) => setProfileForm({ ...profileForm, email: e.target.value })}
-                      placeholder="name@company.com"
-                      className="w-full px-3.5 py-2 text-xs rounded-xl bg-neutral-50 dark:bg-neutral-800/60 border border-neutral-200 dark:border-neutral-700 text-neutral-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-800/30 dark:focus:ring-brand-accent/30 focus:border-brand-800 dark:focus:border-brand-accent transition-all"
-                    />
-                    <p className="text-[11px] text-neutral-400 mt-1">
-                      Used for signing in to your account.
-                    </p>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">
-                      Phone Number
-                    </label>
-                    <input
-                      type="tel"
-                      value={profileForm.phone}
-                      onChange={(e) => setProfileForm({ ...profileForm, phone: e.target.value })}
-                      placeholder="+92 300 1234567"
-                      className="w-full px-3.5 py-2 text-xs rounded-xl bg-neutral-50 dark:bg-neutral-800/60 border border-neutral-200 dark:border-neutral-700 text-neutral-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-800/30 dark:focus:ring-brand-accent/30 focus:border-brand-800 dark:focus:border-brand-accent transition-all"
-                    />
-                    <p className="text-[11px] text-neutral-400 mt-1">
-                      Direct contact phone for official notifications.
-                    </p>
-                  </div>
-                </div>
-
+              <ProfileForm
+                initialValues={profileValues}
+                onSave={updateAccountProfile}
+                onSaved={handleProfileSaved}
+              >
                 {/* Read-only account overview chips */}
                 <div className="p-4 rounded-xl bg-neutral-50 dark:bg-neutral-800/40 border border-neutral-200/60 dark:border-neutral-800 space-y-2.5">
                   <div className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
@@ -550,29 +378,7 @@ export default function AccountSettings() {
                     </div>
                   </div>
                 </div>
-
-                <div className="flex justify-end pt-2">
-                  <button
-                    type="submit"
-                    disabled={savingProfile}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-bold text-white bg-brand-800 hover:bg-brand-900 dark:bg-brand-700 dark:hover:bg-brand-600 rounded-xl transition-all shadow-xs disabled:opacity-60"
-                  >
-                    {savingProfile ? (
-                      <>
-                        <Spinner className="w-3.5 h-3.5 text-white" />
-                        <span>Saving Changes...</span>
-                      </>
-                    ) : (
-                      <>
-                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                          <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                        </svg>
-                        <span>Save Profile Changes</span>
-                      </>
-                    )}
-                  </button>
-                </div>
-              </form>
+              </ProfileForm>
             </div>
           )}
 
@@ -588,151 +394,7 @@ export default function AccountSettings() {
                 </p>
               </div>
 
-              <form onSubmit={handlePasswordSubmit} className="space-y-5 max-w-xl">
-                <div>
-                  <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">
-                    Current Password <span className="text-rose-500">*</span>
-                  </label>
-                  <div className="relative">
-                    <input
-                      type={showCurrentPassword ? 'text' : 'password'}
-                      required
-                      value={passwordForm.currentPassword}
-                      onChange={(e) =>
-                        setPasswordForm({ ...passwordForm, currentPassword: e.target.value })
-                      }
-                      placeholder="Enter your current password"
-                      className="w-full pl-3.5 pr-10 py-2 text-xs rounded-xl bg-neutral-50 dark:bg-neutral-800/60 border border-neutral-200 dark:border-neutral-700 text-neutral-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-800/30 dark:focus:ring-brand-accent/30 focus:border-brand-800 dark:focus:border-brand-accent transition-all"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowCurrentPassword(!showCurrentPassword)}
-                      className="absolute inset-y-0 right-0 pr-3 flex items-center text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-200"
-                    >
-                      {showCurrentPassword ? (
-                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                          <path strokeLinecap="round" strokeLinejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18" />
-                        </svg>
-                      ) : (
-                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                          <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                          <path strokeLinecap="round" strokeLinejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                        </svg>
-                      )}
-                    </button>
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">
-                    New Password <span className="text-rose-500">*</span>
-                  </label>
-                  <div className="relative">
-                    <input
-                      type={showNewPassword ? 'text' : 'password'}
-                      required
-                      minLength={6}
-                      value={passwordForm.newPassword}
-                      onChange={(e) =>
-                        setPasswordForm({ ...passwordForm, newPassword: e.target.value })
-                      }
-                      placeholder="Minimum 6 characters"
-                      className="w-full pl-3.5 pr-10 py-2 text-xs rounded-xl bg-neutral-50 dark:bg-neutral-800/60 border border-neutral-200 dark:border-neutral-700 text-neutral-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-800/30 dark:focus:ring-brand-accent/30 focus:border-brand-800 dark:focus:border-brand-accent transition-all"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowNewPassword(!showNewPassword)}
-                      className="absolute inset-y-0 right-0 pr-3 flex items-center text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-200"
-                    >
-                      {showNewPassword ? (
-                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                          <path strokeLinecap="round" strokeLinejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18" />
-                        </svg>
-                      ) : (
-                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                          <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                          <path strokeLinecap="round" strokeLinejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                        </svg>
-                      )}
-                    </button>
-                  </div>
-
-                  {/* Password strength meter */}
-                  {passwordForm.newPassword && (
-                    <div className="mt-2 space-y-1">
-                      <div className="flex items-center justify-between text-[11px]">
-                        <span className="text-neutral-400">Strength:</span>
-                        <span className="font-semibold text-neutral-700 dark:text-neutral-300">
-                          {passwordStrength.label}
-                        </span>
-                      </div>
-                      <div className="w-full bg-neutral-200 dark:bg-neutral-700 h-1.5 rounded-full overflow-hidden flex gap-1">
-                        <div
-                          className={`h-full transition-all duration-300 ${
-                            passwordStrength.score >= 1 ? passwordStrength.color : 'bg-transparent'
-                          } flex-1`}
-                        />
-                        <div
-                          className={`h-full transition-all duration-300 ${
-                            passwordStrength.score >= 2 ? passwordStrength.color : 'bg-transparent'
-                          } flex-1`}
-                        />
-                        <div
-                          className={`h-full transition-all duration-300 ${
-                            passwordStrength.score >= 3 ? passwordStrength.color : 'bg-transparent'
-                          } flex-1`}
-                        />
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">
-                    Confirm New Password <span className="text-rose-500">*</span>
-                  </label>
-                  <input
-                    type="password"
-                    required
-                    value={passwordForm.confirmPassword}
-                    onChange={(e) =>
-                      setPasswordForm({ ...passwordForm, confirmPassword: e.target.value })
-                    }
-                    placeholder="Repeat new password"
-                    className="w-full px-3.5 py-2 text-xs rounded-xl bg-neutral-50 dark:bg-neutral-800/60 border border-neutral-200 dark:border-neutral-700 text-neutral-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-800/30 dark:focus:ring-brand-accent/30 focus:border-brand-800 dark:focus:border-brand-accent transition-all"
-                  />
-                  {passwordForm.confirmPassword &&
-                    passwordForm.newPassword !== passwordForm.confirmPassword && (
-                      <p className="text-[11px] text-rose-500 mt-1">Passwords do not match.</p>
-                    )}
-                </div>
-
-                <div className="pt-2">
-                  <button
-                    type="submit"
-                    disabled={
-                      savingPassword ||
-                      (passwordForm.confirmPassword &&
-                        passwordForm.newPassword !== passwordForm.confirmPassword)
-                    }
-                    className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-bold text-white bg-brand-800 hover:bg-brand-900 dark:bg-brand-700 dark:hover:bg-brand-600 rounded-xl transition-all shadow-xs disabled:opacity-60"
-                  >
-                    {savingPassword ? (
-                      <>
-                        <Spinner className="w-3.5 h-3.5 text-white" />
-                        <span>Updating Password...</span>
-                      </>
-                    ) : (
-                      <>
-                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                          <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-                        </svg>
-                        <span>Update Password</span>
-                      </>
-                    )}
-                  </button>
-                </div>
-              </form>
+              <ChangePasswordForm onSave={changePassword} onSaved={handlePasswordSaved} />
             </div>
           )}
 
@@ -748,86 +410,12 @@ export default function AccountSettings() {
                 </p>
               </div>
 
-              <form onSubmit={handleOrgSubmit} className="space-y-6 max-w-2xl">
-                <div>
-                  <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">
-                    Organization / Store Name <span className="text-rose-500">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={orgForm.name}
-                    onChange={(e) => setOrgForm({ ...orgForm, name: e.target.value })}
-                    placeholder="e.g. Metro Retailers Pvt Ltd"
-                    className="w-full px-3.5 py-2 text-xs rounded-xl bg-neutral-50 dark:bg-neutral-800/60 border border-neutral-200 dark:border-neutral-700 text-neutral-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-800/30 dark:focus:ring-brand-accent/30 focus:border-brand-800 dark:focus:border-brand-accent transition-all"
-                  />
-                  <p className="text-[11px] text-neutral-400 mt-1">
-                    This business name appears on customer receipts, invoices, and executive reports.
-                  </p>
-                </div>
-
-                {/* Currency selection presets */}
-                <div>
-                  <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-2">
-                    Default Currency Preset
-                  </label>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                    {CURRENCY_PRESETS.map((p) => {
-                      const isSelected =
-                        orgForm.currencyCode === p.code && orgForm.currencySymbol === p.symbol;
-                      return (
-                        <button
-                          key={p.code + p.symbol}
-                          type="button"
-                          onClick={() => selectCurrencyPreset(p)}
-                          className={`p-2 rounded-xl text-left border text-xs transition-all ${
-                            isSelected
-                              ? 'bg-brand-50 dark:bg-brand-950/60 border-brand-800 dark:border-brand-accent text-brand-900 dark:text-brand-accent font-bold shadow-xs'
-                              : 'bg-neutral-50 dark:bg-neutral-800/40 border-neutral-200 dark:border-neutral-700 text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800'
-                          }`}
-                        >
-                          <div className="font-mono font-bold text-sm">
-                            {p.symbol} {p.code}
-                          </div>
-                          <div className="text-[10px] text-neutral-400 truncate">{p.label}</div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">
-                      Currency Code
-                    </label>
-                    <input
-                      type="text"
-                      maxLength={10}
-                      value={orgForm.currencyCode}
-                      onChange={(e) =>
-                        setOrgForm({ ...orgForm, currencyCode: e.target.value.toUpperCase() })
-                      }
-                      placeholder="e.g. PKR"
-                      className="w-full px-3.5 py-2 text-xs font-mono uppercase rounded-xl bg-neutral-50 dark:bg-neutral-800/60 border border-neutral-200 dark:border-neutral-700 text-neutral-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-800/30 dark:focus:ring-brand-accent/30 focus:border-brand-800 dark:focus:border-brand-accent transition-all"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">
-                      Currency Symbol
-                    </label>
-                    <input
-                      type="text"
-                      maxLength={10}
-                      value={orgForm.currencySymbol}
-                      onChange={(e) => setOrgForm({ ...orgForm, currencySymbol: e.target.value })}
-                      placeholder="e.g. Rs."
-                      className="w-full px-3.5 py-2 text-xs font-mono rounded-xl bg-neutral-50 dark:bg-neutral-800/60 border border-neutral-200 dark:border-neutral-700 text-neutral-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-800/30 dark:focus:ring-brand-accent/30 focus:border-brand-800 dark:focus:border-brand-accent transition-all"
-                    />
-                  </div>
-                </div>
-
+              <OrganizationForm
+                initialValues={orgValues}
+                presets={CURRENCY_PRESETS}
+                onSave={updateOrganizationSettings}
+                onSaved={handleOrgSaved}
+              >
                 {/* Plan Information Card */}
                 {profileData?.organization && (
                   <div className="p-4 rounded-xl bg-neutral-50 dark:bg-neutral-800/40 border border-neutral-200/60 dark:border-neutral-800">
@@ -856,29 +444,7 @@ export default function AccountSettings() {
                     </div>
                   </div>
                 )}
-
-                <div className="flex justify-end pt-2">
-                  <button
-                    type="submit"
-                    disabled={savingOrg}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-bold text-white bg-brand-800 hover:bg-brand-900 dark:bg-brand-700 dark:hover:bg-brand-600 rounded-xl transition-all shadow-xs disabled:opacity-60"
-                  >
-                    {savingOrg ? (
-                      <>
-                        <Spinner className="w-3.5 h-3.5 text-white" />
-                        <span>Saving Settings...</span>
-                      </>
-                    ) : (
-                      <>
-                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                          <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                        </svg>
-                        <span>Save Organization Settings</span>
-                      </>
-                    )}
-                  </button>
-                </div>
-              </form>
+              </OrganizationForm>
             </div>
           )}
 
