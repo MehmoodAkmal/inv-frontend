@@ -2457,5 +2457,18 @@
       "barcode": "This barcode is already used by another product.",
       "name": "This name is already used. Choose a different name."
     }
+  },
+  "categoryForm": {
+    "name": "Category name",
+    "namePlaceholder": "e.g. Seeds, Fertilizer",
+    "create": "Create category",
+    "save": "Save changes",
+    "cancel": "Cancel",
+    "addTitle": "Add category",
+    "editTitle": "Edit category"
+  },
+  "catalog": {
+    "loadCategoriesFailed": "Could not load the categories.",
+    "loadItemsFailed": "Could not load the products."
   }
 }

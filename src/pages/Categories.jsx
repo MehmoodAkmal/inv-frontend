@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import toast from 'react-hot-toast';
+import { useTranslation } from 'react-i18next';
 import {
   getCategories,
   createCategory,
@@ -9,13 +10,13 @@ import {
 import Modal from '../components/ui/Modal';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 import Spinner from '../components/ui/Spinner';
-import Input from '../components/ui/Input';
+import { FormError } from '../design-system';
 import { useAuth } from '../context/AuthContext';
 import { formatCategoryName } from '../utils/formatters';
-
-const EMPTY_FORM = { name: '' };
+import CategoryForm from './categories/CategoryForm';
 
 export default function Categories() {
+  const { t } = useTranslation();
   const { user, permissions } = useAuth();
   const can = (action) =>
     ['admin', 'superAdmin'].includes(user?.role) || Boolean(permissions?.categories?.[action]);
@@ -24,13 +25,12 @@ export default function Categories() {
   const canDeactivate = can('deactivate');
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [includeInactive, setIncludeInactive] = useState(false);
 
   // Create / Edit modal
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState(null);
-  const [form, setForm] = useState(EMPTY_FORM);
-  const [saving, setSaving] = useState(false);
 
   // Deactivate confirm
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -39,11 +39,13 @@ export default function Categories() {
 
   const fetchCategories = useCallback(async () => {
     setLoading(true);
+    setLoadFailed(false);
     try {
       const { data } = await getCategories({ includeInactive });
       setCategories(data.data);
-    } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to load categories');
+    } catch {
+      // Shown in place of the table, with "Try again"
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
@@ -56,41 +58,28 @@ export default function Categories() {
   // ── Modal helpers ──────────────────────────────────────────
   const openCreate = () => {
     setEditing(null);
-    setForm(EMPTY_FORM);
     setModalOpen(true);
   };
 
   const openEdit = (cat) => {
     setEditing(cat);
-    setForm({ name: cat.name });
     setModalOpen(true);
   };
 
   const closeModal = () => {
     setModalOpen(false);
     setEditing(null);
-    setForm(EMPTY_FORM);
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setSaving(true);
-    try {
-      const payload = { ...form, name: formatCategoryName(form.name) };
-      if (editing) {
-        await updateCategory(editing._id, payload);
-        toast.success('Category updated');
-      } else {
-        await createCategory(payload);
-        toast.success('Category created');
-      }
-      closeModal();
-      fetchCategories();
-    } catch (err) {
-      toast.error(err.response?.data?.message || 'Operation failed');
-    } finally {
-      setSaving(false);
-    }
+  // Errors stay in the form (under the name, or above the buttons); only success is a toast.
+  const saveCategory = (name) => {
+    const payload = { name: formatCategoryName(name) };
+    return editing ? updateCategory(editing._id, payload) : createCategory(payload);
+  };
+  const afterSave = () => {
+    toast.success(editing ? 'Category updated' : 'Category created');
+    closeModal();
+    fetchCategories();
   };
 
   // ── Deactivate helpers ─────────────────────────────────────
@@ -150,6 +139,10 @@ export default function Categories() {
         {loading ? (
           <div className="flex justify-center py-16">
             <Spinner size="lg" className="text-primary-600" />
+          </div>
+        ) : loadFailed ? (
+          <div className="p-5">
+            <FormError message={t('catalog.loadCategoriesFailed')} onRetry={fetchCategories} />
           </div>
         ) : categories.length === 0 ? (
           <div className="text-center py-16 text-gray-400">
@@ -239,28 +232,16 @@ export default function Categories() {
       <Modal
         isOpen={modalOpen}
         onClose={closeModal}
-        title={editing ? 'Edit category' : 'Add category'}
+        title={editing ? t('categoryForm.editTitle') : t('categoryForm.addTitle')}
       >
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <Input
-            id="cat-name"
-            name="name"
-            label="Category name"
-            required
-            value={form.name}
-            onChange={(e) => setForm({ name: e.target.value })}
-            placeholder="e.g. Seeds, Fertilizer"
-          />
-          <div className="flex justify-end gap-3 pt-2">
-            <button type="button" className="btn-secondary" onClick={closeModal} disabled={saving}>
-              Cancel
-            </button>
-            <button type="submit" className="btn-primary" disabled={saving}>
-              {saving && <Spinner size="sm" className="mr-2" />}
-              {editing ? 'Save changes' : 'Create category'}
-            </button>
-          </div>
-        </form>
+        <CategoryForm
+          key={editing?._id ?? 'new'}
+          initialName={editing?.name ?? ''}
+          isEdit={Boolean(editing)}
+          onSave={saveCategory}
+          onSaved={afterSave}
+          onCancel={closeModal}
+        />
       </Modal>
 
       {/* Deactivate confirm */}

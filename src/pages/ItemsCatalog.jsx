@@ -13,14 +13,14 @@ import {
   DashboardLayout,
   Modal,
   ConfirmDialog,
-  Spinner,
   Input,
   SkeletonRow,
   SkeletonCard,
   Pagination,
 } from '../components/ui';
-import { Button } from '../design-system';
+import { Button, FormError } from '../design-system';
 import ProductFormDialog from './stock/products/ProductFormDialog';
+import CategoryForm from './categories/CategoryForm';
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
 const fmt = (n) =>
@@ -77,8 +77,7 @@ export default function ItemsCatalog() {
 
   // Add Category Modal
   const [catModalOpen, setCatModalOpen] = useState(false);
-  const [catName, setCatName] = useState('');
-  const [savingCat, setSavingCat] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   // Delete / Deactivate Item Dialog
   const [deactivateOpen, setDeactivateOpen] = useState(false);
@@ -100,6 +99,7 @@ export default function ItemsCatalog() {
   // ── 2. Fetch Items ────────────────────────────────────────────────────────
   const fetchItemsData = useCallback(async () => {
     setLoading(true);
+    setLoadFailed(false);
     try {
       const params = { includeInactive: false, page, limit: 20 };
       if (selectedCategory !== 'all') {
@@ -116,7 +116,7 @@ export default function ItemsCatalog() {
       }
     } catch (err) {
       console.error('getItems error:', err);
-      toast.error('Failed to load items catalog');
+      setLoadFailed(true); // shown in place of the list, with "Try again"
     } finally {
       setLoading(false);
     }
@@ -225,34 +225,14 @@ export default function ItemsCatalog() {
   };
 
   // ── 9. Add Category Handlers ──────────────────────────────────────────────
-  const handleCreateCategorySubmit = async (e) => {
-    e.preventDefault();
-    if (!catName.trim()) {
-      toast.error('Category name is required');
-      return;
-    }
-
-    setSavingCat(true);
-    try {
-      const res = await createCategory({ name: catName.trim() });
-      if (res.data?.success) {
-        toast.success(`Category "${catName.trim()}" added`);
-        setCatModalOpen(false);
-        setCatName('');
-        await fetchCategoriesData();
-        // Auto-select the new category
-        if (res.data.data?._id) {
-          setSelectedCategory(res.data.data._id);
-        }
-      } else {
-        toast.error(res.data?.message || 'Failed to create category');
-      }
-    } catch (err) {
-      console.error('createCategory error:', err);
-      toast.error(err.response?.data?.message || 'Failed to add category');
-    } finally {
-      setSavingCat(false);
-    }
+  // Errors stay in the form (CategoryForm); only success is a toast.
+  const afterCategoryCreated = async (res, name) => {
+    const created = res?.data?.data;
+    toast.success(`Category "${name}" added`);
+    setCatModalOpen(false);
+    await fetchCategoriesData();
+    // Auto-select the new category
+    if (created?._id) setSelectedCategory(created._id);
   };
 
   // ── 10. Table Columns ─────────────────────────────────────────────────────
@@ -665,6 +645,8 @@ export default function ItemsCatalog() {
               </div>
             </div>
           )
+        ) : loadFailed ? (
+          <FormError message={t('catalog.loadItemsFailed')} onRetry={fetchItemsData} />
         ) : filteredItems.length === 0 ? (
           <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-card p-12 text-center shadow-card">
             <div className="w-12 h-12 rounded-full bg-brand-50 dark:bg-brand-900/40 text-brand-800 dark:text-brand-accent flex items-center justify-center mx-auto mb-3">
@@ -837,38 +819,14 @@ export default function ItemsCatalog() {
         {/* ── Add Category Modal (Admin Only) ─────────────────────────── */}
         <Modal
           isOpen={catModalOpen}
-          onClose={() => !savingCat && setCatModalOpen(false)}
-          title="Create New Category"
+          onClose={() => setCatModalOpen(false)}
+          title={t('categoryForm.addTitle')}
         >
-          <form onSubmit={handleCreateCategorySubmit} className="space-y-4">
-            <Input
-              label="Category Name"
-              required
-              maxLength={50}
-              value={catName}
-              onChange={(e) => setCatName(e.target.value)}
-              placeholder="e.g. Pesticides, Irrigation Equipment, Tools"
-            />
-
-            <div className="flex items-center justify-end gap-3 pt-3 border-t border-neutral-100 dark:border-neutral-800">
-              <button
-                type="button"
-                onClick={() => setCatModalOpen(false)}
-                disabled={savingCat}
-                className="px-4 py-2 rounded-md text-xs font-medium text-neutral-600 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={savingCat || !catName.trim()}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md text-xs font-semibold bg-brand-900 dark:bg-brand-800 text-brand-accent border border-brand-700 hover:bg-brand-950 transition-colors shadow-sm disabled:opacity-50"
-              >
-                {savingCat && <Spinner size="sm" />}
-                <span>Create Category</span>
-              </button>
-            </div>
-          </form>
+          <CategoryForm
+            onSave={(name) => createCategory({ name })}
+            onSaved={afterCategoryCreated}
+            onCancel={() => setCatModalOpen(false)}
+          />
         </Modal>
 
         {/* ── Deactivate Item Dialog ──────────────────────────────────── */}
