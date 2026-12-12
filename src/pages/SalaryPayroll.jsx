@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
 import { useCurrency } from '../utils/currency';
@@ -11,6 +12,8 @@ import {
   deactivateEmployee,
 } from '../services/employeeService';
 import { getBranches } from '../services/branchService';
+import { FormError } from '../design-system';
+import { EmployeeForm, SalaryPaymentForm } from './salary/SalaryForms';
 
 import {
   StatCard,
@@ -19,15 +22,9 @@ import {
   Modal,
   ConfirmDialog,
   CustomSelect,
-  Spinner,
 } from '../components/ui';
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
-const fmt = (n) =>
-  Number(n ?? 0).toLocaleString(undefined, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
 
 const currentMonth = () => {
   const d = new Date();
@@ -90,17 +87,10 @@ const EMPTY_PAYMENT_FORM = {
   note: '',
 };
 
-const EMPTY_EMPLOYEE_FORM = {
-  branchId: '',
-  name: '',
-  phone: '',
-  designation: '',
-  monthlySalary: '',
-};
-
 export default function SalaryPayroll() {
+  const { t } = useTranslation();
   const { user } = useAuth();
-  const { currencySymbol, fmtCurr } = useCurrency();
+  const { fmtCurr } = useCurrency();
   const isAdmin = user?.role === 'admin';
   const isManager = user?.role === 'manager';
 
@@ -112,6 +102,8 @@ export default function SalaryPayroll() {
   const [employees, setEmployees] = useState([]);
   const [payments, setPayments] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [paymentsFailed, setPaymentsFailed] = useState(false);
+  const [employeesFailed, setEmployeesFailed] = useState(false);
 
   // Filters (Header)
   const [selectedMonth, setSelectedMonth] = useState(currentMonth());
@@ -119,17 +111,13 @@ export default function SalaryPayroll() {
   const [statusFilter, setStatusFilter] = useState('all'); // 'all' | 'paid' | 'partial' | 'pending'
   const [searchEmployee, setSearchEmployee] = useState('');
 
-  // Record Payment Modal
-  const [recordOpen, setRecordOpen] = useState(false);
-  const [recordForm, setRecordForm] = useState({ ...EMPTY_PAYMENT_FORM });
-  const [recording, setRecording] = useState(false);
+  // Record Payment Modal (the form's starting values while open)
+  const [recordInitial, setRecordInitial] = useState(null);
 
   // Employee Add/Edit Modal (Admin Only)
   const [empModalOpen, setEmpModalOpen] = useState(false);
   const [empModalMode, setEmpModalMode] = useState('create'); // 'create' | 'edit'
   const [empTarget, setEmpTarget] = useState(null);
-  const [empForm, setEmpForm] = useState({ ...EMPTY_EMPLOYEE_FORM });
-  const [savingEmp, setSavingEmp] = useState(false);
 
   // Employee Deactivate Dialog
   const [deactivateOpen, setDeactivateOpen] = useState(false);
@@ -157,6 +145,7 @@ export default function SalaryPayroll() {
 
   // ── 2. Fetch Employees (including inactive for admin management) ───────────
   const fetchEmployeesData = useCallback(async () => {
+    setEmployeesFailed(false);
     try {
       const params = { includeInactive: 'true' };
       if (isAdmin && selectedBranch) {
@@ -168,12 +157,14 @@ export default function SalaryPayroll() {
       }
     } catch (err) {
       console.error('getEmployees error:', err);
+      setEmployeesFailed(true);
     }
   }, [isAdmin, selectedBranch]);
 
   // ── 3. Fetch Salary Payments for selected month ───────────────────────────
   const fetchPaymentsData = useCallback(async () => {
     setLoading(true);
+    setPaymentsFailed(false);
     try {
       const params = {
         month: selectedMonth,
@@ -188,7 +179,8 @@ export default function SalaryPayroll() {
       }
     } catch (err) {
       console.error('getSalaryPayments error:', err);
-      toast.error('Failed to load salary payments');
+      // Shown above the table, with "Try again"
+      setPaymentsFailed(true);
     } finally {
       setLoading(false);
     }
@@ -295,10 +287,8 @@ export default function SalaryPayroll() {
   }, [employees, payments, isManager, managerBranchId, selectedBranch, branches, statusFilter, searchEmployee]);
 
   const handleExportPayroll = () => {
-    if (!payrollRows || payrollRows.length === 0) {
-      toast.error('No payroll records to export for this period.');
-      return;
-    }
+    // The button is disabled when there is nothing to export
+    if (!payrollRows || payrollRows.length === 0) return;
     const headers = [
       'Employee Name',
       'Designation',
@@ -382,7 +372,8 @@ export default function SalaryPayroll() {
     };
   }, [employees, payments, isManager, managerBranchId, selectedBranch]);
 
-  // ── 6. Record Payment Modal Handlers ──────────────────────────────────────
+  // ── 6. Record Payment Modal ───────────────────────────────────────────────
+  // The forms (salary/SalaryForms.jsx) show their own errors; here only success.
   const openRecordModal = (preselectedEmp = null) => {
     if (preselectedEmp) {
       const monthly = preselectedEmp.monthlySalary || 0;
@@ -390,7 +381,7 @@ export default function SalaryPayroll() {
       const remaining = Math.max(0, monthly - alreadyPaid);
       const suggestedAmount = remaining > 0 ? remaining : monthly;
 
-      setRecordForm({
+      setRecordInitial({
         employeeId: preselectedEmp.employeeId,
         month: selectedMonth,
         amount: suggestedAmount > 0 ? String(suggestedAmount) : '',
@@ -398,132 +389,46 @@ export default function SalaryPayroll() {
         note: '',
       });
     } else {
-      setRecordForm({
-        ...EMPTY_PAYMENT_FORM,
-        month: selectedMonth,
-      });
-    }
-    setRecordOpen(true);
-  };
-
-  const handleRecordSubmit = async (e) => {
-    e.preventDefault();
-    const amountNum = Number(recordForm.amount);
-    if (!amountNum || amountNum <= 0) {
-      toast.error('Please enter a valid payment amount');
-      return;
-    }
-    if (!recordForm.employeeId) {
-      toast.error('Please select an employee');
-      return;
-    }
-
-    setRecording(true);
-    try {
-      const payload = {
-        employeeId: recordForm.employeeId,
-        month: recordForm.month,
-        amount: amountNum,
-        status: recordForm.status,
-        note: recordForm.note?.trim() || null,
-      };
-
-      const res = await recordSalaryPayment(payload);
-      if (res.data?.success) {
-        toast.success(res.data.message || 'Salary payment recorded successfully');
-        setRecordOpen(false);
-        setRecordForm({ ...EMPTY_PAYMENT_FORM });
-        fetchPaymentsData();
-      } else {
-        toast.error(res.data?.message || 'Failed to record payment');
-      }
-    } catch (err) {
-      console.error('recordSalaryPayment error:', err);
-      toast.error(err.response?.data?.message || 'Failed to record salary payment');
-    } finally {
-      setRecording(false);
+      setRecordInitial({ ...EMPTY_PAYMENT_FORM, month: selectedMonth });
     }
   };
 
-  // ── 7. Employee Management (Admin Only) Handlers ───────────────────────────
+  const afterRecord = (res) => {
+    toast.success(res?.data?.message || 'Salary payment recorded successfully');
+    setRecordInitial(null);
+    fetchPaymentsData();
+  };
+
+  // Active employees this person can pay (managers: their own branch)
+  const payableEmployees = employees.filter((e) => {
+    if (!e.isActive) return false;
+    if (isManager && managerBranchId) {
+      const bid = e.branchId?._id ?? e.branchId;
+      return String(bid) === String(managerBranchId);
+    }
+    return true;
+  });
+
+  // ── 7. Employee Management (Admin Only) ───────────────────────────────────
   const openAddEmployeeModal = () => {
     setEmpModalMode('create');
     setEmpTarget(null);
-    setEmpForm({
-      branchId: branches[0]?._id || '',
-      name: '',
-      phone: '',
-      designation: '',
-      monthlySalary: '',
-    });
     setEmpModalOpen(true);
   };
 
   const openEditEmployeeModal = (emp) => {
     setEmpModalMode('edit');
     setEmpTarget(emp);
-    setEmpForm({
-      branchId: emp.branchId?._id ?? emp.branchId ?? '',
-      name: emp.name || '',
-      phone: emp.phone || '',
-      designation: emp.designation || '',
-      monthlySalary: String(emp.monthlySalary ?? ''),
-    });
     setEmpModalOpen(true);
   };
 
-  const handleEmployeeSubmit = async (e) => {
-    e.preventDefault();
-    const salaryNum = Number(empForm.monthlySalary);
-    if (salaryNum < 0 || isNaN(salaryNum)) {
-      toast.error('Please enter a valid monthly salary');
-      return;
-    }
-    if (!empForm.name.trim()) {
-      toast.error('Employee name is required');
-      return;
-    }
+  const saveEmployee = (body) =>
+    empModalMode === 'create' ? createEmployee(body) : updateEmployee(empTarget._id, body);
 
-    setSavingEmp(true);
-    try {
-      if (empModalMode === 'create') {
-        if (!empForm.branchId) {
-          toast.error('Branch selection is required');
-          return;
-        }
-        const payload = {
-          branchId: empForm.branchId,
-          name: empForm.name.trim(),
-          phone: empForm.phone.trim() || null,
-          designation: empForm.designation.trim() || null,
-          monthlySalary: salaryNum,
-        };
-        const res = await createEmployee(payload);
-        if (res.data?.success) {
-          toast.success('Employee created successfully');
-          setEmpModalOpen(false);
-          fetchEmployeesData();
-        }
-      } else if (empModalMode === 'edit' && empTarget) {
-        const payload = {
-          name: empForm.name.trim(),
-          phone: empForm.phone.trim() || null,
-          designation: empForm.designation.trim() || null,
-          monthlySalary: salaryNum,
-        };
-        const res = await updateEmployee(empTarget._id, payload);
-        if (res.data?.success) {
-          toast.success('Employee updated successfully');
-          setEmpModalOpen(false);
-          fetchEmployeesData();
-        }
-      }
-    } catch (err) {
-      console.error('employee submit error:', err);
-      toast.error(err.response?.data?.message || 'Failed to save employee profile');
-    } finally {
-      setSavingEmp(false);
-    }
+  const afterEmployeeSaved = () => {
+    toast.success(empModalMode === 'create' ? 'Employee created successfully' : 'Employee updated successfully');
+    setEmpModalOpen(false);
+    fetchEmployeesData();
   };
 
   const handleToggleActive = async (emp) => {
@@ -546,6 +451,7 @@ export default function SalaryPayroll() {
       }
     } catch (err) {
       console.error('handleToggleActive error:', err);
+      // Row action (one click, no fields): a toast is enough here.
       toast.error(err.response?.data?.message || 'Failed to update employee status');
     }
   };
@@ -868,6 +774,16 @@ export default function SalaryPayroll() {
           </button>
         </div>
 
+        {/* ── Load problems (with "Try again") ───────────────────────── */}
+        <FormError
+          message={paymentsFailed ? t('salaryForms.loadPaymentsFailed') : null}
+          onRetry={fetchPaymentsData}
+        />
+        <FormError
+          message={employeesFailed ? t('salaryForms.loadEmployeesFailed') : null}
+          onRetry={fetchEmployeesData}
+        />
+
         {/* ── Tab 1: Payroll Register ─────────────────────────────────── */}
         {activeTab === 'payroll' && (
           <div className="space-y-6">
@@ -1083,250 +999,33 @@ export default function SalaryPayroll() {
 
         {/* ── Record Payment Modal ────────────────────────────────────── */}
         <Modal
-          isOpen={recordOpen}
-          onClose={() => !recording && setRecordOpen(false)}
+          isOpen={Boolean(recordInitial)}
+          onClose={() => setRecordInitial(null)}
           title="Record Salary Payment"
         >
-          <form onSubmit={handleRecordSubmit} className="space-y-4">
-            {/* Employee Dropdown */}
-            <div>
-              <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">
-                Employee <span className="text-rose-500">*</span>
-              </label>
-              <CustomSelect
-                required
-                value={recordForm.employeeId}
-                onChange={(e) => {
-                  const empId = e.target.value;
-                  const emp = employees.find((x) => x._id === empId);
-                  setRecordForm((p) => ({
-                    ...p,
-                    employeeId: empId,
-                    amount: emp ? String(emp.monthlySalary || '') : p.amount,
-                  }));
-                }}
-                className="w-full text-xs py-2 bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 rounded-md"
-              >
-                <option value="">Select Employee</option>
-                {employees
-                  .filter((e) => {
-                    if (!e.isActive) return false;
-                    if (isManager && managerBranchId) {
-                      const bid = e.branchId?._id ?? e.branchId;
-                      return String(bid) === String(managerBranchId);
-                    }
-                    return true;
-                  })
-                  .map((e) => (
-                    <option key={e._id} value={e._id}>
-                      {e.name} {e.designation ? `— ${e.designation}` : ''} ({fmtCurr(e.monthlySalary)})
-                    </option>
-                  ))}
-              </CustomSelect>
-            </div>
-
-            {/* Month */}
-            <div>
-              <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">
-                Payroll Month <span className="text-rose-500">*</span>
-              </label>
-              <input
-                type="month"
-                required
-                value={recordForm.month}
-                onChange={(e) => setRecordForm((p) => ({ ...p, month: e.target.value }))}
-                className="w-full px-3 py-2 text-xs rounded-md bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 text-neutral-900 dark:text-neutral-100 focus:outline-none focus:ring-1 focus:ring-brand-accent focus:border-brand-accent"
-              />
-              <p className="text-[11px] text-neutral-400 mt-1">
-                If an earlier partial payment exists for this month, new amounts will be added to it.
-              </p>
-            </div>
-
-            {/* Amount */}
-            <div>
-              <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">
-                Amount Paid ({currencySymbol}) <span className="text-rose-500">*</span>
-              </label>
-              <input
-                type="number"
-                min="0.01"
-                step="0.01"
-                required
-                value={recordForm.amount}
-                onChange={(e) => setRecordForm((p) => ({ ...p, amount: e.target.value }))}
-                placeholder="0.00"
-                className="w-full px-3 py-2 text-sm font-mono rounded-md bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 text-neutral-900 dark:text-neutral-100 placeholder-neutral-400 focus:outline-none focus:ring-1 focus:ring-brand-accent focus:border-brand-accent"
-              />
-            </div>
-
-            {/* Status Dropdown */}
-            <div>
-              <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">
-                Payment Status <span className="text-rose-500">*</span>
-              </label>
-              <CustomSelect
-                required
-                value={recordForm.status}
-                onChange={(e) => setRecordForm((p) => ({ ...p, status: e.target.value }))}
-                className="w-full text-xs py-2 bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 rounded-md"
-              >
-                <option value="paid">Paid (Full Wage)</option>
-                <option value="partial">Partial Payment</option>
-                <option value="pending">Pending</option>
-              </CustomSelect>
-            </div>
-
-            {/* Note */}
-            <div>
-              <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">
-                Note / Memo <span className="text-neutral-400 font-normal">(Optional)</span>
-              </label>
-              <input
-                type="text"
-                maxLength={300}
-                value={recordForm.note}
-                onChange={(e) => setRecordForm((p) => ({ ...p, note: e.target.value }))}
-                placeholder="e.g. Regular monthly salary, bonus, overtime inclusion"
-                className="w-full px-3 py-2 text-xs rounded-md bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 text-neutral-900 dark:text-neutral-100 placeholder-neutral-400 focus:outline-none focus:ring-1 focus:ring-brand-accent focus:border-brand-accent"
-              />
-            </div>
-
-            {/* Modal Actions */}
-            <div className="flex items-center justify-end gap-3 pt-3 border-t border-neutral-100 dark:border-neutral-800">
-              <button
-                type="button"
-                onClick={() => setRecordOpen(false)}
-                disabled={recording}
-                className="px-4 py-2 rounded-md text-xs font-medium text-neutral-600 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={recording || !recordForm.employeeId || !recordForm.amount || Number(recordForm.amount) <= 0}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md text-xs font-semibold bg-brand-900 dark:bg-brand-800 text-brand-accent border border-brand-700 hover:bg-brand-950 transition-colors shadow-sm disabled:opacity-50"
-              >
-                {recording && <Spinner size="sm" />}
-                <span>Record Payment</span>
-              </button>
-            </div>
-          </form>
+          <SalaryPaymentForm
+            employees={payableEmployees}
+            initialValues={recordInitial}
+            onSave={recordSalaryPayment}
+            onSaved={afterRecord}
+            onCancel={() => setRecordInitial(null)}
+          />
         </Modal>
 
         {/* ── Employee Create / Edit Modal (Admin Only) ───────────────── */}
         <Modal
           isOpen={empModalOpen}
-          onClose={() => !savingEmp && setEmpModalOpen(false)}
+          onClose={() => setEmpModalOpen(false)}
           title={empModalMode === 'create' ? 'Add New Employee' : 'Edit Employee Profile'}
         >
-          <form onSubmit={handleEmployeeSubmit} className="space-y-4">
-            {/* Name */}
-            <div>
-              <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">
-                Full Name <span className="text-rose-500">*</span>
-              </label>
-              <input
-                type="text"
-                required
-                maxLength={100}
-                value={empForm.name}
-                onChange={(e) => setEmpForm((p) => ({ ...p, name: e.target.value }))}
-                placeholder="e.g. John Doe"
-                className="w-full px-3 py-2 text-xs rounded-md bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 text-neutral-900 dark:text-neutral-100 placeholder-neutral-400 focus:outline-none focus:ring-1 focus:ring-brand-accent focus:border-brand-accent"
-              />
-            </div>
-
-            {/* Branch (Only editable in create mode) */}
-            {empModalMode === 'create' && (
-              <div>
-                <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">
-                  Branch <span className="text-rose-500">*</span>
-                </label>
-                <CustomSelect
-                  required
-                  value={empForm.branchId}
-                  onChange={(e) => setEmpForm((p) => ({ ...p, branchId: e.target.value }))}
-                  className="w-full text-xs py-2 bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 rounded-md"
-                >
-                  <option value="">Select Branch</option>
-                  {branches
-                    .filter((b) => b.isActive)
-                    .map((b) => (
-                      <option key={b._id} value={b._id}>
-                        {b.name}
-                      </option>
-                    ))}
-                </CustomSelect>
-              </div>
-            )}
-
-            {/* Designation */}
-            <div>
-              <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">
-                Designation / Job Role
-              </label>
-              <input
-                type="text"
-                maxLength={100}
-                value={empForm.designation}
-                onChange={(e) => setEmpForm((p) => ({ ...p, designation: e.target.value }))}
-                placeholder="e.g. Sales Associate, Inventory Clerk, Helper"
-                className="w-full px-3 py-2 text-xs rounded-md bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 text-neutral-900 dark:text-neutral-100 placeholder-neutral-400 focus:outline-none focus:ring-1 focus:ring-brand-accent focus:border-brand-accent"
-              />
-            </div>
-
-            {/* Monthly Salary */}
-            <div>
-              <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">
-                Agreed Monthly Salary ({currencySymbol}) <span className="text-rose-500">*</span>
-              </label>
-              <input
-                type="number"
-                min="0"
-                step="0.01"
-                required
-                value={empForm.monthlySalary}
-                onChange={(e) => setEmpForm((p) => ({ ...p, monthlySalary: e.target.value }))}
-                placeholder="0.00"
-                className="w-full px-3 py-2 text-sm font-mono rounded-md bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 text-neutral-900 dark:text-neutral-100 placeholder-neutral-400 focus:outline-none focus:ring-1 focus:ring-brand-accent focus:border-brand-accent"
-              />
-            </div>
-
-            {/* Phone */}
-            <div>
-              <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">
-                Phone Number <span className="text-neutral-400 font-normal">(Optional)</span>
-              </label>
-              <input
-                type="tel"
-                maxLength={20}
-                value={empForm.phone}
-                onChange={(e) => setEmpForm((p) => ({ ...p, phone: e.target.value }))}
-                placeholder="+1 555 019 2834"
-                className="w-full px-3 py-2 text-xs rounded-md bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 text-neutral-900 dark:text-neutral-100 placeholder-neutral-400 focus:outline-none focus:ring-1 focus:ring-brand-accent focus:border-brand-accent"
-              />
-            </div>
-
-            {/* Modal Actions */}
-            <div className="flex items-center justify-end gap-3 pt-3 border-t border-neutral-100 dark:border-neutral-800">
-              <button
-                type="button"
-                onClick={() => setEmpModalOpen(false)}
-                disabled={savingEmp}
-                className="px-4 py-2 rounded-md text-xs font-medium text-neutral-600 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={savingEmp || !empForm.name.trim()}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md text-xs font-semibold bg-brand-900 dark:bg-brand-800 text-brand-accent border border-brand-700 hover:bg-brand-950 transition-colors shadow-sm disabled:opacity-50"
-              >
-                {savingEmp && <Spinner size="sm" />}
-                <span>{empModalMode === 'create' ? 'Create Employee' : 'Save Changes'}</span>
-              </button>
-            </div>
-          </form>
+          <EmployeeForm
+            mode={empModalMode}
+            employee={empTarget}
+            branches={branches}
+            onSave={saveEmployee}
+            onSaved={afterEmployeeSaved}
+            onCancel={() => setEmpModalOpen(false)}
+          />
         </Modal>
 
         {/* ── Deactivate Employee Confirmation ────────────────────────── */}
