@@ -1,6 +1,9 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
+import { useTranslation } from 'react-i18next';
 import Spinner from '../components/ui/Spinner';
+import { Checkbox, FormError } from '../design-system';
+import { messageText, parseServerError, useFocusOnError } from '../forms';
 import { getRolePermissions, updateRolePermissions } from '../services/permissionService';
 
 const ROLES = ['manager', 'cashier'];
@@ -105,20 +108,15 @@ function RoleCard({ role, permissions, catalog, custom, onToggle }) {
                 </span>
               </button>
               {isOpen && (
-                <div className="px-5 pb-4 grid grid-cols-2 gap-x-4 gap-y-2.5">
+                <div className="px-5 pb-4 grid grid-cols-2 gap-x-4">
                   {actions.map((action) => (
-                    <label
+                    <Checkbox
                       key={action}
-                      className="flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm text-gray-700 cursor-pointer hover:bg-primary-50 dark:text-muted"
-                    >
-                      <input
-                        type="checkbox"
-                        checked={Boolean(permissions?.[module]?.[action])}
-                        onChange={() => onToggle(role, module, action)}
-                        className="h-4 w-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500"
-                      />
-                      {ACTION_LABELS[action]}
-                    </label>
+                      label={ACTION_LABELS[action]}
+                      checked={Boolean(permissions?.[module]?.[action])}
+                      onChange={() => onToggle(role, module, action)}
+                      className="rounded-lg px-2 hover:bg-primary-50 dark:hover:bg-fg/5"
+                    />
                   ))}
                 </div>
               )}
@@ -131,13 +129,20 @@ function RoleCard({ role, permissions, catalog, custom, onToggle }) {
 }
 
 export default function Permissions() {
+  const { t } = useTranslation();
   const [rolePermissions, setRolePermissions] = useState({ manager: {}, cashier: {} });
   const [catalog, setCatalog] = useState({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [customRoles, setCustomRoles] = useState({});
+  // Problems show inline: a failed load (with "Try again") or a failed save.
+  const [loadError, setLoadError] = useState(null);
+  const [saveError, setSaveError] = useState(null);
+  const savingRef = useRef(false);
+  const { formErrorRef, focusError } = useFocusOnError();
   const load = useCallback(async () => {
     setLoading(true);
+    setLoadError(null);
     try {
       const results = await Promise.all(ROLES.map((role) => getRolePermissions(role)));
       setRolePermissions({
@@ -150,7 +155,8 @@ export default function Permissions() {
         cashier: results[1].data.data.hasCustomDefault,
       });
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to load role permissions');
+      console.error('getRolePermissions error:', err);
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
@@ -158,7 +164,8 @@ export default function Permissions() {
   useEffect(() => {
     load();
   }, [load]);
-  const toggle = (role, module, action) =>
+  const toggle = (role, module, action) => {
+    setSaveError(null);
     setRolePermissions((current) => ({
       ...current,
       [role]: {
@@ -166,15 +173,22 @@ export default function Permissions() {
         [module]: { ...current[role]?.[module], [action]: !current[role]?.[module]?.[action] },
       },
     }));
+  };
   const save = async () => {
+    if (savingRef.current) return; // a second tap while saving does nothing
+    savingRef.current = true;
     setSaving(true);
+    setSaveError(null);
     try {
       await Promise.all(ROLES.map((role) => updateRolePermissions(role, rolePermissions[role])));
       setCustomRoles({ manager: true, cashier: true });
       toast.success('Role defaults saved');
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to save permissions');
+      // No fields here: the server's message (or a network / server problem) goes in FormError
+      setSaveError(parseServerError(err).formError ?? { key: 'validation.unexpected' });
+      focusError();
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   };
@@ -188,10 +202,20 @@ export default function Permissions() {
             overrides.
           </p>
         </div>
-        <button className="btn-primary shrink-0" onClick={save} disabled={loading || saving}>
+        <button className="btn-primary shrink-0" onClick={save} disabled={loading || saving || Boolean(loadError)}>
           {saving && <Spinner size="sm" className="mr-2" />}Save defaults
         </button>
       </div>
+      <FormError
+        ref={formErrorRef}
+        message={messageText(t, saveError)}
+        className="mb-4"
+      />
+      <FormError
+        message={loadError && !loading ? t('accountForms.loadPermissionsFailed') : null}
+        onRetry={load}
+        className="mb-4"
+      />
       {loading ? (
         <div className="card flex justify-center py-20">
           <Spinner size="lg" className="text-primary-600" />
