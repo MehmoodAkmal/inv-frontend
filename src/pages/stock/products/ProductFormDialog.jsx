@@ -9,24 +9,24 @@ import {
   Dialog,
   DialogContent,
   DialogFooter,
-  Field,
+  FormError,
   Input,
   MoneyInput,
+  NumberInput,
   Select,
   branchColorClass,
-  cn,
-  controlClasses,
 } from '../../../design-system';
+import { messageText, parseServerError } from '../../../forms';
 import { useCurrency } from '../../../utils/currency';
 import { getCategories } from '../../../services/categoryService';
 import { createItem, generateSku, updateItem } from '../../../services/itemService';
-import { errorMessage, newIdempotencyKey, unwrap, useStockAccess } from '../stockShared';
+import { newIdempotencyKey, unwrap, useStockAccess } from '../stockShared';
 import {
   UNITS,
   buildPayload,
   initialForm,
+  filledRows,
   newStockRow,
-  sanitizeQuantity,
   sellsBelowCost,
   stockValue,
   validateProduct,
@@ -34,29 +34,13 @@ import {
 
 const linkClass = 'font-medium text-primary underline-offset-2 hover:underline';
 
-/** Quantity box that accepts decimals (kg, litres). */
-function QuantityInput({ label, error, value, onChange, ...props }) {
-  return (
-    <Field label={label} error={error}>
-      {(fieldProps) => (
-        <input
-          type="text"
-          inputMode="decimal"
-          autoComplete="off"
-          dir="ltr"
-          className={cn(controlClasses, 'money text-end')}
-          value={value}
-          onChange={(e) => onChange(sanitizeQuantity(e.target.value))}
-          {...fieldProps}
-          {...props}
-        />
-      )}
-    </Field>
-  );
-}
+// Body keys the server can name in `errors` (POST /items, PUT /items/:id). openingStock.N
+// errors go on that stock row; a whole-list one ('openingStock') goes above the buttons.
+const SERVER_FIELDS = ['name', 'categoryId', 'unit', 'sku', 'barcode', 'costPrice', 'sellingPrice', 'reorderLevel'];
+const NO_SERVER_ERROR = { fieldErrors: {}, formError: null, lineErrors: {} };
 
 /** "Stock you have now": branch + quantity rows (add mode only). */
-function StockSection({ rows, setRows, errors, tried, costPrice, unit }) {
+function StockSection({ rows, setRows, errors, tried, serverRowErrors, costPrice, unit }) {
   const { t } = useTranslation();
   const { fmtCurr } = useCurrency();
   const { isOwner, branches, activeBranches, ownBranch, branchId: topBarBranch } = useStockAccess();
@@ -84,6 +68,7 @@ function StockSection({ rows, setRows, errors, tried, costPrice, unit }) {
       {rows.map((row, index) => {
         const taken = chosen(row.key);
         const rowError = tried && errors.rows?.[row.key];
+        const serverRowError = serverRowErrors?.[row.key];
         return (
           <div key={row.key} className="flex flex-col gap-1.5">
             <div className="grid grid-cols-[minmax(0,1fr)_8rem_auto] items-end gap-2">
@@ -110,7 +95,8 @@ function StockSection({ rows, setRows, errors, tried, costPrice, unit }) {
                   </p>
                 </div>
               )}
-              <QuantityInput
+              <NumberInput
+                decimals={3}
                 label={t('productForm.stock.quantity', { unit: unitLabel })}
                 aria-label={t('productForm.stock.quantityRow', { n: index + 1 })}
                 value={row.quantity}
@@ -131,9 +117,9 @@ function StockSection({ rows, setRows, errors, tried, costPrice, unit }) {
                 <span className="w-11" aria-hidden="true" />
               )}
             </div>
-            {rowError && (
+            {(rowError || serverRowError) && (
               <p className="text-caption font-medium text-danger" role="alert">
-                {t(`productForm.errors.${rowError}`)}
+                {rowError ? t(`productForm.errors.${rowError}`) : serverRowError}
               </p>
             )}
           </div>
@@ -195,7 +181,21 @@ function ProductForm({ item, categories: categoriesProp, defaultCategoryId, onCl
   const [skuEdited, setSkuEdited] = useState(isEdit);
   // One key per dialog: a double click or a retry cannot create the product twice.
   const [idempotencyKey] = useState(newIdempotencyKey);
-  const set = (k) => (v) => setForm((f) => ({ ...f, [k]: v }));
+  // The last save's problem: under the field it is about, on the stock row, or above the buttons.
+  const [serverError, setServerError] = useState(NO_SERVER_ERROR);
+  const [sentRowKeys, setSentRowKeys] = useState([]); // openingStock index → row key, for row errors
+  const formRef = useRef(null);
+  const formErrorRef = useRef(null);
+  const [focusTick, setFocusTick] = useState(0);
+  const set = (k) => (v) => {
+    setForm((f) => ({ ...f, [k]: v }));
+    setServerError((prev) => {
+      const fieldErrors = { ...prev.fieldErrors };
+      delete fieldErrors[k];
+      return { fieldErrors, formError: null, lineErrors: k === 'stockRows' ? {} : prev.lineErrors };
+    });
+  };
+  const say = (m) => messageText(t, m);
 
   // Pick the only category when there is just one.
   const categoryId = form.categoryId || (categories.length === 1 ? String(categories[0]._id) : '');
@@ -219,7 +219,21 @@ function ProductForm({ item, categories: categoriesProp, defaultCategoryId, onCl
 
   const errors = validateProduct(current, { withStock });
   const hasErrors = Object.keys(errors).length > 0;
-  const err = (k) => (tried && errors[k] ? t(`productForm.errors.${errors[k]}`) : undefined);
+  const err = (k) =>
+    tried && errors[k] ? t(`productForm.errors.${errors[k]}`) : say(serverError.fieldErrors[k]);
+  const serverRowErrors = Object.fromEntries(
+    Object.entries(serverError.lineErrors.openingStock ?? {})
+      .filter(([i]) => sentRowKeys[i])
+      .map(([i, e]) => [sentRowKeys[i], e.text])
+  );
+
+  // After a failed save, move focus to the first marked field (or the form error).
+  useEffect(() => {
+    if (!focusTick) return;
+    const bad = formRef.current?.querySelector('[aria-invalid="true"]');
+    if (bad) bad.focus();
+    else formErrorRef.current?.focus();
+  }, [focusTick]);
 
   const save = useMutation({
     mutationFn: (body) =>
@@ -238,18 +252,32 @@ function ProductForm({ item, categories: categoriesProp, defaultCategoryId, onCl
       onSaved?.(saved);
       onClose();
     },
-    onError: (e) => toast.error(errorMessage(e, t('productForm.toast.failed'))),
+    onError: (e) => {
+      const parsed = parseServerError(e, { fieldNames: SERVER_FIELDS, lists: ['openingStock'] });
+      // A row error the form cannot place on a row still shows above the buttons.
+      const lost = Object.entries(parsed.lineErrors.openingStock ?? {})
+        .filter(([i]) => !sentRowKeys[i])
+        .map(([, l]) => l.text)
+        .filter(Boolean);
+      setServerError(
+        lost.length && !parsed.formError ? { ...parsed, formError: { text: lost.join(' ') } } : parsed
+      );
+      setFocusTick((n) => n + 1);
+    },
   });
 
   const submit = (e) => {
     e.preventDefault();
     setTried(true);
     if (hasErrors || save.isPending) return;
+    setServerError(NO_SERVER_ERROR);
+    // Same filter as buildPayload: which row each openingStock entry came from.
+    setSentRowKeys(withStock ? filledRows(current.stockRows).filter((r) => r.branchId).map((r) => r.key) : []);
     save.mutate(buildPayload(current, { isEdit, skuEdited, withStock }));
   };
 
   return (
-    <form noValidate onSubmit={submit} className="flex flex-col gap-4">
+    <form ref={formRef} noValidate onSubmit={submit} className="flex flex-col gap-4">
       <Input
         label={t('productForm.name')}
         required
@@ -303,6 +331,7 @@ function ProductForm({ item, categories: categoriesProp, defaultCategoryId, onCl
             setSkuEdited(true);
             set('sku')(e.target.value);
           }}
+          error={err('sku')}
         />
         <Input
           label={t('productForm.barcode')}
@@ -311,6 +340,7 @@ function ProductForm({ item, categories: categoriesProp, defaultCategoryId, onCl
           dir="ltr"
           value={form.barcode}
           onChange={(e) => set('barcode')(e.target.value)}
+          error={err('barcode')}
         />
       </div>
 
@@ -338,20 +368,15 @@ function ProductForm({ item, categories: categoriesProp, defaultCategoryId, onCl
         </p>
       )}
 
-      <Field label={t('productForm.reorder')} hint={t('productForm.reorderHint')} error={err('reorderLevel')}>
-        {(fieldProps) => (
-          <input
-            type="text"
-            inputMode="decimal"
-            autoComplete="off"
-            dir="ltr"
-            className={cn(controlClasses, 'money text-end sm:w-40')}
-            value={form.reorderLevel}
-            onChange={(e) => set('reorderLevel')(sanitizeQuantity(e.target.value))}
-            {...fieldProps}
-          />
-        )}
-      </Field>
+      <NumberInput
+        decimals={3}
+        label={t('productForm.reorder')}
+        hint={t('productForm.reorderHint')}
+        inputClassName="sm:w-40"
+        value={form.reorderLevel}
+        onChange={set('reorderLevel')}
+        error={err('reorderLevel')}
+      />
 
       {withStock && (
         <StockSection
@@ -359,6 +384,7 @@ function ProductForm({ item, categories: categoriesProp, defaultCategoryId, onCl
           setRows={set('stockRows')}
           errors={errors}
           tried={tried}
+          serverRowErrors={serverRowErrors}
           costPrice={form.costPrice}
           unit={form.unit}
         />
@@ -380,6 +406,7 @@ function ProductForm({ item, categories: categoriesProp, defaultCategoryId, onCl
         </div>
       )}
 
+      <FormError ref={formErrorRef} message={say(serverError.formError)} />
       <DialogFooter>
         <Button variant="secondary" onClick={onClose} disabled={save.isPending}>
           {t('productForm.cancel')}

@@ -15,9 +15,15 @@ import { isNoResponse } from '../pages/counter/offline/connectivity';
  *   fieldNames: the form's field names.
  *   fieldMap:   server key → form field, for names that differ,
  *               e.g. { 'currency.code': 'currencyCode', openingBalance: 'opening' }.
+ *   lists:      list keys in the body whose errors belong on a line, e.g. ['items'].
+ *               'items.2.quantity' then lands in lineErrors.items[2] =
+ *               { field: 'quantity', text } instead of the form error. Use '' for a
+ *               body that is a bare array ('2.quantity').
+ *
+ * With `lists`, the result also has lineErrors: { [list]: { [index]: { field, text } } }.
  */
-export function parseServerError(err, { fieldNames = [], fieldMap = {} } = {}) {
-  const none = { fieldErrors: {}, formError: null };
+export function parseServerError(err, { fieldNames = [], fieldMap = {}, lists } = {}) {
+  const none = { fieldErrors: {}, formError: null, ...(lists ? { lineErrors: {} } : {}) };
   if (!err || err.code === 'ERR_CANCELED' || err.name === 'CanceledError') return none;
 
   const response = err.response;
@@ -28,7 +34,7 @@ export function parseServerError(err, { fieldNames = [], fieldMap = {} } = {}) {
       err.request !== undefined ||
       /^(ERR_NETWORK|ECONNABORTED|ETIMEDOUT)$/.test(err.code ?? '');
     return {
-      fieldErrors: {},
+      ...none,
       formError: {
         key: looksLikeRequest && isNoResponse(err) ? 'validation.network' : 'validation.unexpected',
       },
@@ -40,7 +46,7 @@ export function parseServerError(err, { fieldNames = [], fieldMap = {} } = {}) {
   const serverMessage =
     typeof data.message === 'string' && data.message.trim() ? data.message : null;
 
-  if (status >= 500) return { fieldErrors: {}, formError: { key: 'validation.unexpected' } };
+  if (status >= 500) return { ...none, formError: { key: 'validation.unexpected' } };
 
   const names = new Set(fieldNames);
   const toField = (path) => {
@@ -57,11 +63,20 @@ export function parseServerError(err, { fieldNames = [], fieldMap = {} } = {}) {
   };
 
   const fieldErrors = {};
+  const lineErrors = {};
+  const listSet = new Set(lists ?? []);
   const unmatched = [];
   const errors = data.errors && typeof data.errors === 'object' ? data.errors : {};
   for (const [path, message] of Object.entries(errors)) {
-    const field = toField(path);
     const text = typeof message === 'string' && message ? message : serverMessage;
+    const line = listSet.size ? String(path).match(/^(?:(.+?)\.)?(\d+)(?:\.(.+))?$/) : null;
+    if (line && listSet.has(line[1] ?? '')) {
+      const list = line[1] ?? '';
+      lineErrors[list] = lineErrors[list] ?? {};
+      if (!lineErrors[list][line[2]]) lineErrors[list][line[2]] = { field: line[3] ?? null, text };
+      continue;
+    }
+    const field = toField(path);
     if (!field) {
       if (text) unmatched.push(text);
       continue;
@@ -73,10 +88,10 @@ export function parseServerError(err, { fieldNames = [], fieldMap = {} } = {}) {
 
   let formError = null;
   if (unmatched.length) formError = { text: [...new Set(unmatched)].join(' ') };
-  else if (!Object.keys(fieldErrors).length) {
+  else if (!Object.keys(fieldErrors).length && !Object.keys(lineErrors).length) {
     formError = serverMessage ? { text: serverMessage } : { key: 'validation.unexpected' };
   }
-  return { fieldErrors, formError };
+  return lists ? { fieldErrors, formError, lineErrors } : { fieldErrors, formError };
 }
 
 /** 'ownerEmail' → ['validation.duplicate.ownerEmail', 'validation.duplicate.email']. */
@@ -88,4 +103,15 @@ function duplicateKeys(field) {
   const keys = [`validation.duplicate.${field}`];
   if (last !== field) keys.push(`validation.duplicate.${last}`);
   return keys;
+}
+
+/**
+ * Text for a message from parseServerError (or a rule): an i18n key string,
+ * `{ key, values?, text? }` (server text as the fallback) or `{ text }`.
+ */
+export function messageText(t, message) {
+  if (!message) return undefined;
+  if (typeof message === 'string') return t(message);
+  if (message.key) return t(message.key, { ...message.values, defaultValue: message.text });
+  return message.text;
 }

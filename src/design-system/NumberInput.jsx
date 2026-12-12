@@ -2,12 +2,19 @@ import { useTranslation } from 'react-i18next';
 import Field from './Field';
 import { controlClasses } from './controlClasses';
 import { cn } from './cn';
-import { sanitizeMoney } from './money';
+
+/** Digits and one decimal point, at most `decimals` places after it. */
+function sanitizeDecimal(raw, decimals) {
+  const cleaned = String(raw ?? '').replace(/[^\d.]/g, '');
+  const [whole, ...rest] = cleaned.split('.');
+  if (!rest.length) return whole;
+  return `${whole}.${rest.join('').slice(0, decimals)}`;
+}
 
 /**
  * Number box with the phone's number keypad. Numbers read left to right, also in Urdu.
  * `onChange(value)` gets a cleaned string: digits only for decimals={0} (default),
- * up to 2 decimals for decimals={2}. `min`/`max` are shown as a hint when
+ * up to n decimals for decimals={n} (2 for money-like numbers, 3 for kg / litres). `min`/`max` are shown as a hint when
  * `rangeHint` is set and there is no other hint (the form's rules do the checking).
  */
 export default function NumberInput({
@@ -29,7 +36,7 @@ export default function NumberInput({
 }) {
   const { t } = useTranslation();
   const clean = (raw) =>
-    decimals > 0 ? sanitizeMoney(raw) : String(raw ?? '').replace(/[^\d]/g, '');
+    decimals > 0 ? sanitizeDecimal(raw, decimals) : String(raw ?? '').replace(/[^\d]/g, '');
 
   let shownHint = hint;
   if (!shownHint && rangeHint) {

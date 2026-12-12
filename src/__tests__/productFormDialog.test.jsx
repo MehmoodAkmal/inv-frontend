@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { setLanguage } from '../i18n';
 import { BranchSelectionContext } from '../navigation/branchSelection';
 import ProductFormDialog from '../pages/stock/products/ProductFormDialog';
+import toast from 'react-hot-toast';
 import { createItem, updateItem, generateSku } from '../services/itemService';
 import { buildPayload, initialForm, validateProduct } from '../pages/stock/products/productFormUtils';
 
@@ -239,6 +240,84 @@ describe('Product form dialog — edit', () => {
     expect(body).not.toHaveProperty('openingStock');
     expect(createItem).not.toHaveBeenCalled();
     expect(generateSku).not.toHaveBeenCalled();
+  });
+});
+
+const fail = (status, data) =>
+  Object.assign(new Error('Request failed'), { isAxiosError: true, response: { status, data } });
+
+describe('Product form dialog — server errors inline', () => {
+  it('shows a duplicate SKU under the SKU field, not as a toast, and keeps the same Idempotency-Key', async () => {
+    mockUser = { id: 'u1', role: 'admin' };
+    mockPermissions = null;
+    createItem.mockImplementationOnce(() =>
+      Promise.reject(
+        fail(409, {
+          success: false,
+          code: 'DUPLICATE',
+          message: 'SKU "UREA-50" is already in use',
+          errors: { sku: 'SKU "UREA-50" is already in use' },
+        })
+      )
+    );
+    const { onOpenChange } = renderDialog({}, { selectedBranchId: 'b1' });
+    await fillBasics();
+    type('Product code (SKU)', 'UREA-50');
+    fireEvent.click(screen.getByRole('button', { name: 'Add product' }));
+
+    const sku = screen.getByLabelText('Product code (SKU)', { exact: false });
+    await waitFor(() => expect(sku).toHaveAttribute('aria-invalid', 'true'));
+    expect(screen.getByText('This SKU is already used by another product.')).toBeInTheDocument();
+    expect(sku).toHaveFocus();
+    expect(toast.error).not.toHaveBeenCalled();
+    expect(onOpenChange).not.toHaveBeenCalled();
+
+    // Fixing the SKU clears the message; the retry uses the same key
+    type('Product code (SKU)', 'UREA-51');
+    expect(screen.queryByText('This SKU is already used by another product.')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Add product' }));
+    await waitFor(() => expect(createItem).toHaveBeenCalledTimes(2));
+    expect(createItem.mock.calls[1][1].idempotencyKey).toBe(createItem.mock.calls[0][1].idempotencyKey);
+  });
+
+  it('shows a duplicate barcode under the barcode field', async () => {
+    mockUser = { id: 'u1', role: 'admin' };
+    mockPermissions = null;
+    createItem.mockImplementationOnce(() =>
+      Promise.reject(fail(409, { success: false, code: 'DUPLICATE', message: 'Barcode taken', errors: { barcode: 'Barcode taken' } }))
+    );
+    renderDialog({}, { selectedBranchId: 'b1' });
+    await fillBasics();
+    type('Barcode', '123456');
+    fireEvent.click(screen.getByRole('button', { name: 'Add product' }));
+    expect(await screen.findByText('This barcode is already used by another product.')).toBeInTheDocument();
+    expect(screen.getByLabelText('Barcode', { exact: false })).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it('puts an opening-stock error on its row and a server failure above the buttons', async () => {
+    mockUser = { id: 'u1', role: 'admin' };
+    mockPermissions = null;
+    createItem
+      .mockImplementationOnce(() =>
+        Promise.reject(
+          fail(400, {
+            success: false,
+            code: 'VALIDATION_ERROR',
+            message: 'Bad quantity',
+            errors: { 'openingStock.0.quantity': 'Quantity must be a positive number' },
+          })
+        )
+      )
+      .mockImplementationOnce(() => Promise.reject(fail(500, { success: false, message: 'boom' })));
+    renderDialog({}, { selectedBranchId: 'b2' });
+    await fillBasics();
+    fireEvent.change(screen.getByRole('textbox', { name: 'Quantity for row 1' }), { target: { value: '3' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add product' }));
+    expect(await screen.findByText('Quantity must be a positive number')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add product' }));
+    expect(await screen.findByText('Something went wrong. Please try again.')).toBeInTheDocument();
+    expect(toast.error).not.toHaveBeenCalled();
   });
 });
 
