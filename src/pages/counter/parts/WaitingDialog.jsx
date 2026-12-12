@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
-import { Badge, Button, Dialog, DialogContent, DialogFooter } from '../../../design-system';
+import { Badge, Button, Dialog, DialogContent, DialogFooter, FormError } from '../../../design-system';
 import { useAuth } from '../../../context/AuthContext';
 import { useCurrency } from '../../../utils/currency';
 import { formatDateTime } from '../../stock/stockShared';
@@ -54,22 +54,33 @@ function QueuedRow({ entry, onRetry, onDiscard, canDiscard }) {
   );
 }
 
-/** Sales made at this counter that the server has not confirmed yet. */
-export default function WaitingDialog({ open, onOpenChange, online }) {
+/**
+ * Sales made at this counter that the server has not confirmed yet.
+ * stillOffline: the last "Send now" could not reach the server; shown inside
+ * the dialog (the top bar's own "Send now" sets it too and opens the dialog).
+ */
+export default function WaitingDialog({ open, onOpenChange, online, stillOffline = false, onStillOffline }) {
   const { t } = useTranslation();
   const { user } = useAuth();
   const { queue, others, syncing, sendNow, retry, discard } = useSaleSync();
   const [toDiscard, setToDiscard] = useState(null);
 
   const send = async () => {
+    onStillOffline?.(false);
     const res = await sendNow();
     if (res?.sent?.length) toast.success(t('counter.queue.sent', { count: res.sent.length }));
-    else if (res?.stopped) toast.error(t('counter.queue.stillOffline'));
+    else if (res?.stopped) onStillOffline?.(true);
   };
 
   return (
     <>
-      <Dialog open={open} onOpenChange={onOpenChange}>
+      <Dialog
+        open={open}
+        onOpenChange={(o) => {
+          if (!o) onStillOffline?.(false);
+          onOpenChange(o);
+        }}
+      >
         <DialogContent title={t('counter.queue.title')} description={t('counter.queue.help')}>
           {queue.length === 0 ? (
             <p className="py-4 text-center text-body-sm text-muted">{t('counter.queue.empty')}</p>
@@ -91,8 +102,19 @@ export default function WaitingDialog({ open, onOpenChange, online }) {
               {t('counter.queue.others', { count: others.length })}
             </p>
           )}
+          {stillOffline && (
+            <div className="mt-3" data-testid="still-offline">
+              <FormError message={t('counter.queue.stillOffline')} />
+            </div>
+          )}
           <DialogFooter>
-            <Button variant="secondary" onClick={() => onOpenChange(false)}>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                onStillOffline?.(false);
+                onOpenChange(false);
+              }}
+            >
               {t('common.close')}
             </Button>
             <Button onClick={send} loading={syncing} disabled={!queue.length}>

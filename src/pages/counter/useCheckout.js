@@ -1,8 +1,6 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import toast from 'react-hot-toast';
 import { createSale } from '../../services/saleService';
-import { errorMessage } from '../stock/stockShared';
 import { buildSalePayload, cashChange, checkoutProblem, creditSplit } from './cartMath';
 import { isNoResponse, isOnline, markReachable } from './offline/connectivity';
 import { newSaleKey } from './offline/saleQueue';
@@ -17,16 +15,23 @@ const GATEWAY = [502, 503, 504];
  * Offline, or when the request gets no answer: the sale is queued (same key,
  * so a request that did reach the server is never recorded twice) and treated
  * as done. A refusal from the server (e.g. not enough stock) keeps the cart.
+ *
+ * checkoutError: why the last "Take payment" did not go through (the server
+ * refused the sale, or the sale could not be saved on this device). Shown next
+ * to the button. It belongs to the cart it was made for, so it goes away as
+ * soon as the cart changes, and a new attempt clears it too.
  */
 export function useCheckout({ user, branchId, branchName, cart, dispatch, totals, customers, applySale, enqueue, refresh }) {
   const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(null);
   const attemptRef = useRef(null); // { cart, key }: the same cart retried keeps its key
+  const [failure, setFailure] = useState(null); // { cart, message: { key } | { text } }
   const problem = checkoutProblem({ lines: cart.lines, branchId, totals, payment: cart.payment });
 
   const takePayment = async () => {
-    if (problem || busy) return;
+    if (problem || busy) return { ok: false };
+    setFailure(null);
     if (attemptRef.current?.cart !== cart) attemptRef.current = { cart, key: newSaleKey() };
     const { key } = attemptRef.current;
     const { lines, payment } = cart;
@@ -48,9 +53,9 @@ export function useCheckout({ user, branchId, branchName, cart, dispatch, totals
         } catch (err) {
           const unreachable = isNoResponse(err) || GATEWAY.includes(err?.response?.status);
           if (!unreachable) {
-            toast.error(errorMessage(err, t('counter.errors.saleFailed')));
+            setFailure({ cart, message: refusalMessage(err) });
             refresh?.();
-            return;
+            return { ok: false, failed: true };
           }
           markReachable(false);
         }
@@ -68,8 +73,8 @@ export function useCheckout({ user, branchId, branchName, cart, dispatch, totals
             receipt,
           });
         } catch {
-          toast.error(t('counter.errors.couldNotSave'));
-          return;
+          setFailure({ cart, message: { key: 'counter.errors.couldNotSave' } });
+          return { ok: false, failed: true };
         }
       }
       await applySale({
@@ -83,10 +88,30 @@ export function useCheckout({ user, branchId, branchName, cart, dispatch, totals
       });
       attemptRef.current = null;
       dispatch({ type: 'clear' });
+      return { ok: true };
     } finally {
       setBusy(false);
     }
   };
 
-  return { busy, done, problem, takePayment, closeDone: () => setDone(null) };
+  // Any change to the cart (a new object from the reducer) hides the old error.
+  const message = failure && failure.cart === cart ? failure.message : null;
+  const checkoutError = message ? (message.key ? t(message.key) : message.text) : null;
+
+  return { busy, done, problem, checkoutError, takePayment, closeDone: () => setDone(null) };
+}
+
+/**
+ * The server said no (stock ran out, discount too big…). Its own words are
+ * the clearest, also when they are tagged to a field (errors.discount,
+ * errors.amountPaid); without any, a general "could not complete" line.
+ */
+function refusalMessage(err) {
+  const data = err?.response?.data ?? {};
+  const fieldText = Object.values(data.errors && typeof data.errors === 'object' ? data.errors : {}).find(
+    (m) => typeof m === 'string' && m.trim()
+  );
+  const text = typeof data.message === 'string' && data.message.trim() ? data.message : fieldText;
+  if (text) return { text };
+  return { key: 'counter.errors.saleFailed' };
 }

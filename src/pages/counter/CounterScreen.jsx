@@ -94,10 +94,16 @@ export default function CounterScreen({ branchId, branchName }) {
     refresh: catalog.refresh,
   });
 
+  // F4 on a phone with a keyboard: if the sale is refused, open the cart so the reason is seen.
+  const takePayment = async () => {
+    const res = await checkout.takePayment();
+    if (res?.failed && !sideCart) setSheetOpen(true);
+  };
+
   useCounterKeys({
     enabled: !checkout.done,
     searchRef,
-    onTakePayment: () => checkout.takePayment(),
+    onTakePayment: takePayment,
     onStep: (delta) => cart.selectedId && cartDispatch({ type: 'step', itemId: cart.selectedId, delta }),
     onTypeChar: search.typeChar,
   });
@@ -126,6 +132,7 @@ export default function CounterScreen({ branchId, branchName }) {
       dispatch={cartDispatch}
       totals={totals}
       problem={checkout.problem}
+      checkoutError={checkout.checkoutError}
       stockOf={stockOf}
       canEditPrice={canEditPrice(user, permissions)}
       online={online}

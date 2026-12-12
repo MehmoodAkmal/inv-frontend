@@ -49,12 +49,18 @@ export default function CounterTopBar() {
   const showMainMenu = user?.role !== 'cashier';
   const { waitingCount, attentionCount, syncing, sendNow } = useSaleSync();
   const [listOpen, setListOpen] = useState(false);
+  const [stillOffline, setStillOffline] = useState(false);
   const onSales = pathname.startsWith('/pos/sales');
 
+  // Could not reach the server: open the waiting list, which says so inline.
   const send = async () => {
+    setStillOffline(false);
     const res = await sendNow();
     if (res?.sent?.length) toast.success(t('counter.queue.sent', { count: res.sent.length }));
-    else if (res?.stopped) toast.error(t('counter.queue.stillOffline'));
+    else if (res?.stopped) {
+      setStillOffline(true);
+      setListOpen(true);
+    }
   };
 
   return (
@@ -103,7 +109,13 @@ export default function CounterTopBar() {
         </span>
         <CounterUserMenu />
       </div>
-      <WaitingDialog open={listOpen} onOpenChange={setListOpen} online={online} />
+      <WaitingDialog
+        open={listOpen}
+        onOpenChange={setListOpen}
+        online={online}
+        stillOffline={stillOffline}
+        onStillOffline={setStillOffline}
+      />
     </header>
   );
 }

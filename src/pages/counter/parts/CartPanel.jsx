@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '../../../design-system';
+import { Button, FormError } from '../../../design-system';
 import { useCurrency } from '../../../utils/currency';
 import ConfirmDialog from '../../stock/parts/ConfirmDialog';
 import CartLine from './CartLine';
@@ -24,13 +24,15 @@ function Row({ label, value, strong }) {
 /**
  * The cart and checkout: lines, discount, totals, Cash / On credit and the
  * "Take payment" button. Used on the right on tablets and in the bottom sheet
- * on phones.
+ * on phones. checkoutError (the server refused the sale, or it could not be
+ * saved here) shows just above the button; the cart stays as it was.
  */
 export default function CartPanel({
   cart,
   dispatch,
   totals,
   problem,
+  checkoutError,
   stockOf,
   canEditPrice,
   online,
@@ -143,9 +145,15 @@ export default function CartPanel({
       </div>
 
       <footer className="shrink-0 border-t border-border p-3">
-        <p className="mb-1 h-5 truncate text-caption font-medium text-muted" aria-live="polite">
-          {lines.length > 0 && problem ? t(`counter.errors.${problem}`) : ''}
-        </p>
+        {checkoutError ? (
+          <div className="mb-2" data-testid="checkout-error">
+            <FormError message={checkoutError} />
+          </div>
+        ) : (
+          <p className="mb-1 h-5 truncate text-caption font-medium text-muted" aria-live="polite">
+            {lines.length > 0 && problem ? t(`counter.errors.${problem}`) : ''}
+          </p>
+        )}
         <Button
           size="lg"
           className="h-14 w-full justify-between text-body"
