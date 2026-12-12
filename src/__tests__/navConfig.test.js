@@ -177,3 +177,29 @@ describe('navConfig for the Super Admin', () => {
     expect(filterNav(superAdmin, null)).toEqual([]);
   });
 });
+
+describe('navConfig multi-branch items', () => {
+  const MULTI_ONLY = ['/stock/transfers', '/reports/branches'];
+
+  it('hides Transfers and Branch results for a shop with fewer than 2 branches', () => {
+    const owner = paths(filterNav({ role: 'admin' }, null, { multiBranch: false }));
+    for (const p of MULTI_ONLY) expect(owner).not.toContain(p);
+    // Everything else stays
+    expect(owner).toContain('/stock/adjustments');
+    expect(owner).toContain('/reports/business-summary');
+  });
+
+  it('shows both for a shop with 2 or more branches (and by default)', () => {
+    for (const nav of [filterNav({ role: 'admin' }, null, { multiBranch: true }), filterNav({ role: 'admin' }, null)]) {
+      for (const p of MULTI_ONLY) expect(paths(nav)).toContain(p);
+    }
+  });
+
+  it('applies to a manager with transfers.view too', () => {
+    const perms = { stock: { view: true }, transfers: { view: true } };
+    expect(paths(filterNav({ role: 'manager' }, perms, { multiBranch: true }))).toContain('/stock/transfers');
+    const single = paths(filterNav({ role: 'manager' }, perms, { multiBranch: false }));
+    expect(single).toContain('/stock');
+    expect(single).not.toContain('/stock/transfers');
+  });
+});

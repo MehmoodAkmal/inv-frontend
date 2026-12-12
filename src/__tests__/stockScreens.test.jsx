@@ -9,9 +9,11 @@ import StockPage from '../pages/stock/StockPage';
 import ReceiveDialog from '../pages/stock/transfers/ReceiveDialog';
 import AdjustDrawer from '../pages/stock/adjustments/AdjustDrawer';
 import NewTransferDrawer from '../pages/stock/transfers/NewTransferDrawer';
+import TransfersPage from '../pages/stock/transfers/TransfersPage';
 import CountSheet from '../pages/stock/counts/CountSheet';
 import CountReview from '../pages/stock/counts/CountReview';
-import { receiveTransfer, sendTransfer } from '../services/transferService';
+import { getTransfers, receiveTransfer, sendTransfer } from '../services/transferService';
+import { getAccountProfile } from '../services/accountService';
 import { createAdjustment } from '../services/adjustmentService';
 import { rejectStockCount, saveStockCountLines } from '../services/stockCountService';
 import { buildStockRows, filterStockRows, describeMovement, stockLevel } from '../pages/stock/stockUtils';
@@ -56,7 +58,28 @@ vi.mock('../services/categoryService', () => ({
 vi.mock('../services/accountService', () => ({
   getAccountProfile: vi.fn(() => ok({ organization: { adjustmentApprovalLimit: 10000 } })),
 }));
+// How many transfers the shop has ever made (TransfersPage history check).
+let mockTransferTotal = 0;
+const PAST_TRANSFER = {
+  _id: 't1',
+  transferNumber: 'TRF-0001',
+  status: 'received',
+  fromBranchId: { _id: 'b1', name: 'Lahore' },
+  toBranchId: { _id: 'b2', name: 'Multan' },
+  items: [{ itemId: 'i1', itemName: 'Urea 50kg', quantity: 2 }],
+  createdAt: '2026-11-01T10:00:00Z',
+};
 vi.mock('../services/transferService', () => ({
+  getTransfers: vi.fn(() =>
+    Promise.resolve({
+      data: {
+        success: true,
+        data: mockTransferTotal ? [PAST_TRANSFER] : [],
+        pagination: { total: mockTransferTotal, page: 1, limit: 20, totalPages: 1 },
+      },
+    })
+  ),
+  cancelTransfer: vi.fn(() => ok({})),
   receiveTransfer: vi.fn(() => ok({})),
   getTransferById: vi.fn(() => ok(null)),
   sendTransfer: vi.fn(() => ok({})),
@@ -81,11 +104,16 @@ const BRANCHES = [
   { _id: 'b2', name: 'Multan', isActive: true, createdAt: '2024-02-01' },
 ];
 
-function renderWith(ui, { selectedBranchId = 'all', ownBranch = null } = {}) {
+function renderWith(
+  ui,
+  { selectedBranchId = 'all', ownBranch = null, branches = BRANCHES, branchesStatus = 'ready', path = '/' } = {}
+) {
   return render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <BranchSelectionContext.Provider value={{ branches: BRANCHES, selectedBranchId, setSelectedBranchId: () => {}, ownBranch }}>
-        <MemoryRouter>{ui}</MemoryRouter>
+      <BranchSelectionContext.Provider
+        value={{ branches, branchesStatus, selectedBranchId, setSelectedBranchId: () => {}, ownBranch }}
+      >
+        <MemoryRouter initialEntries={[path]}>{ui}</MemoryRouter>
       </BranchSelectionContext.Provider>
     </QueryClientProvider>
   );
@@ -410,5 +438,78 @@ describe('Stock forms: server errors inline, not in toasts', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Reject' }));
     expect(await within(dialog).findByRole('alert')).toHaveTextContent('This count is no longer waiting for approval');
     expect(toast.error).not.toHaveBeenCalled();
+  });
+});
+
+describe('Transfers for a shop with one open branch', () => {
+  const ONE_BRANCH = [BRANCHES[0], { ...BRANCHES[1], isActive: false }];
+  const subnav = () => screen.queryByRole('navigation', { name: 'Stock screens' });
+
+  beforeEach(() => {
+    mockTransferTotal = 0;
+    mockUser = { id: 'u1', role: 'admin' };
+    mockPermissions = null;
+  });
+
+  it('has no Transfers tab in the stock links', async () => {
+    renderWith(<StockPage />, { branches: ONE_BRANCH });
+    await screen.findByRole('table');
+    expect(within(subnav()).getByRole('link', { name: 'Stock corrections' })).toBeInTheDocument();
+    expect(within(subnav()).queryByRole('link', { name: 'Transfers' })).not.toBeInTheDocument();
+  });
+
+  it('owner with room in the plan: needs-2-branches card with an "Add branch" link', async () => {
+    getAccountProfile.mockResolvedValueOnce({ data: { data: { organization: { maxBranches: 3 } } } });
+    renderWith(<TransfersPage />, { branches: ONE_BRANCH });
+
+    expect(await screen.findByText('Transfers need at least 2 branches')).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'Add branch' })).toHaveAttribute('href', '/branches');
+    expect(screen.queryByRole('button', { name: 'New transfer' })).not.toBeInTheDocument();
+    expect(getTransfers).toHaveBeenCalledWith({ limit: 1 });
+  });
+
+  it('owner whose plan is full: tells them to contact the Dukaan Plus team', async () => {
+    getAccountProfile.mockResolvedValueOnce({ data: { data: { organization: { maxBranches: 1 } } } });
+    renderWith(<TransfersPage />, { branches: ONE_BRANCH });
+
+    expect(await screen.findByText(/Your plan allows 1 branch\(es\)\. To add another, contact the Dukaan Plus team\./)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Add branch' })).not.toBeInTheDocument();
+  });
+
+  it('manager: asks them to talk to the owner (no profile request)', async () => {
+    mockUser = { id: 'u2', role: 'manager', branchId: 'b1' };
+    mockPermissions = { transfers: { view: true, send: true } };
+    renderWith(<TransfersPage />, { branches: [BRANCHES[0]], ownBranch: { id: 'b1', name: 'Lahore' } });
+
+    expect(await screen.findByText('Ask the shop owner to add another branch.')).toBeInTheDocument();
+    expect(getAccountProfile).not.toHaveBeenCalled();
+  });
+
+  it('with past transfers: the list and a notice, but no New transfer (even with ?new=1)', async () => {
+    mockTransferTotal = 1;
+    renderWith(<TransfersPage />, { branches: ONE_BRANCH, path: '/stock/transfers?new=1' });
+
+    expect(await screen.findByText(/You have one open branch, so new transfers are off/)).toBeInTheDocument();
+    fireEvent.mouseDown(screen.getByRole('tab', { name: 'All' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'All' }));
+    expect(await screen.findByText(/TRF-0001/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'New transfer' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('two open branches: New transfer is there as before', async () => {
+    renderWith(<TransfersPage />);
+    expect(await screen.findByRole('button', { name: 'New transfer' })).toBeInTheDocument();
+    expect(screen.queryByText('Transfers need at least 2 branches')).not.toBeInTheDocument();
+    // No extra history request for multi-branch shops
+    expect(getTransfers).not.toHaveBeenCalledWith({ limit: 1 });
+  });
+
+  it('while branches load: a skeleton, neither the card nor New transfer', () => {
+    renderWith(<TransfersPage />, { branches: [], branchesStatus: 'loading' });
+    expect(screen.queryByText('Transfers need at least 2 branches')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'New transfer' })).not.toBeInTheDocument();
+    expect(document.querySelector('.animate-pulse')).toBeInTheDocument();
+    expect(getTransfers).not.toHaveBeenCalled();
   });
 });

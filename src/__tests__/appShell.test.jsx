@@ -1,8 +1,9 @@
 import { describe, it, expect, vi, beforeEach, afterAll } from 'vitest';
-import { render, screen, within, act, fireEvent } from '@testing-library/react';
+import { render, screen, within, act, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import AppShell from '../navigation/AppShell';
 import i18n, { setLanguage } from '../i18n';
+import { getBranchDirectory, getBranches } from '../services/branchService';
 
 let mockUser;
 let mockPermissions;
@@ -123,5 +124,100 @@ describe('AppShell (new design)', () => {
     expect(window.localStorage.getItem('language')).toBe('ur');
     expect(within(screen.getByRole('navigation', { name: 'مرکزی مینو' })).getByRole('link', { name: 'گاہکوں کا ادھار' })).toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: 'برانچ منتخب کریں' })).toHaveTextContent('تمام برانچیں');
+  });
+});
+
+const branch = (id, name, isActive = true) => ({ _id: id, name, isActive, createdAt: '2024-01-01' });
+const listOf = (...list) => ({ data: { data: list } });
+
+const renderAt = (path) =>
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <AppShell>
+        <p>Page content</p>
+      </AppShell>
+    </MemoryRouter>
+  );
+
+const transfersLink = () => within(mainNav()).queryByRole('link', { name: 'Transfers' });
+
+describe('AppShell for one-branch and multi-branch shops', () => {
+  beforeEach(async () => {
+    await act(() => setLanguage('en'));
+    mockUser = { id: 'u1', firstName: 'Akmal', role: 'admin', organizationId: 'o1' };
+    mockPermissions = null;
+  });
+
+  it('one open branch: no Transfers, a plain branch label and no "All branches"', async () => {
+    getBranches.mockResolvedValueOnce(listOf(branch('b1', 'Lahore'), branch('b2', 'Multan', false)));
+    renderAt('/stock');
+
+    expect(await screen.findByTestId('branch-label')).toHaveTextContent('Lahore');
+    expect(within(mainNav()).getByRole('link', { name: 'Stock corrections' })).toBeInTheDocument();
+    expect(transfersLink()).not.toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: 'Choose branch' })).not.toBeInTheDocument();
+    expect(screen.queryByText('All branches')).not.toBeInTheDocument();
+  });
+
+  it('three branches: Transfers and "All branches" are there', async () => {
+    getBranches.mockResolvedValueOnce(listOf(branch('b1', 'Lahore'), branch('b2', 'Multan'), branch('b3', 'Okara')));
+    renderAt('/stock');
+
+    expect(await screen.findByRole('combobox', { name: 'Choose branch' })).toHaveTextContent('All branches');
+    expect(transfersLink()).toBeInTheDocument();
+  });
+
+  it('a manager (branch directory) sees Transfers with 3 branches and not with 1', async () => {
+    mockUser = { id: 'u2', firstName: 'Bilal', role: 'manager', branchId: { _id: 'b1', name: 'Lahore' } };
+    mockPermissions = { stock: { view: true }, transfers: { view: true }, adjustments: { view: true } };
+    getBranchDirectory.mockClear();
+
+    getBranchDirectory.mockResolvedValueOnce(listOf(branch('b1', 'Lahore'), branch('b2', 'Multan'), branch('b3', 'Okara')));
+    const first = renderAt('/stock');
+    expect(await screen.findByRole('link', { name: 'Transfers' })).toBeInTheDocument();
+    first.unmount();
+
+    getBranchDirectory.mockResolvedValueOnce(listOf(branch('b1', 'Lahore')));
+    renderAt('/stock');
+    await waitFor(() => expect(getBranchDirectory).toHaveBeenCalledTimes(2));
+    expect(await screen.findByRole('link', { name: 'Stock corrections' })).toBeInTheDocument();
+    await act(async () => {});
+    expect(transfersLink()).not.toBeInTheDocument();
+  });
+
+  it('never flashes Transfers or "All branches" while branches load', async () => {
+    let resolve;
+    getBranches.mockReturnValueOnce(
+      new Promise((r) => {
+        resolve = r;
+      })
+    );
+    // Watch the whole page: a Transfers link must never be added, not even briefly.
+    let flashed = false;
+    const observer = new MutationObserver(() => {
+      if (document.querySelector('a[href="/stock/transfers"]')) flashed = true;
+      if (screen.queryByText('All branches')) flashed = true;
+    });
+    observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+
+    renderAt('/stock');
+    expect(transfersLink()).not.toBeInTheDocument();
+    expect(screen.queryByText('All branches')).not.toBeInTheDocument();
+    expect(screen.getByTestId('branch-picker-loading')).toBeInTheDocument();
+
+    await act(async () => resolve(listOf(branch('b1', 'Lahore'))));
+    expect(await screen.findByTestId('branch-label')).toHaveTextContent('Lahore');
+    expect(screen.queryByTestId('branch-picker-loading')).not.toBeInTheDocument();
+    expect(transfersLink()).not.toBeInTheDocument();
+    observer.disconnect();
+    expect(flashed).toBe(false);
+  });
+
+  it('fails open: when branches cannot load, Transfers stays visible', async () => {
+    getBranches.mockRejectedValueOnce(new Error('network'));
+    renderAt('/stock');
+
+    expect(await screen.findByRole('link', { name: 'Transfers' })).toBeInTheDocument();
+    expect(screen.queryByTestId('branch-picker-loading')).not.toBeInTheDocument();
   });
 });

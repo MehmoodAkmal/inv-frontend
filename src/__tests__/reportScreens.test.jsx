@@ -7,6 +7,7 @@ import toast from 'react-hot-toast';
 import BusinessSummary from '../pages/reports/screens/BusinessSummary';
 import ProductSales from '../pages/reports/screens/ProductSales';
 import ReportsHome from '../pages/reports/ReportsHome';
+import BranchResults from '../pages/reports/screens/BranchResults';
 import ChangeText from '../pages/reports/parts/ChangeText';
 import { BranchSelectionContext } from '../navigation/branchSelection';
 import { setLanguage } from '../i18n';
@@ -81,10 +82,16 @@ const BRANCHES = [
   { _id: 'b2', name: 'Multan', isActive: true, createdAt: '2024-02-01' },
 ];
 
-function renderAt(path, element, { selected = 'all', ownBranch = null, setSelectedBranchId = vi.fn() } = {}) {
+function renderAt(
+  path,
+  element,
+  { selected = 'all', ownBranch = null, setSelectedBranchId = vi.fn(), branches = BRANCHES, branchesStatus = 'ready' } = {}
+) {
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <BranchSelectionContext.Provider value={{ branches: BRANCHES, selectedBranchId: selected, setSelectedBranchId, ownBranch }}>
+      <BranchSelectionContext.Provider
+        value={{ branches, branchesStatus, selectedBranchId: selected, setSelectedBranchId, ownBranch }}
+      >
         <MemoryRouter initialEntries={[path]}>
           <Routes>
             <Route path="*" element={<>{element}<Where /></>} />
@@ -257,5 +264,40 @@ describe('Month close', () => {
     await waitFor(() => expect(reportService.getMonthCloseStatus).toHaveBeenCalled());
     expect(screen.queryByRole('button', { name: /Close / })).not.toBeInTheDocument();
     expect(screen.getAllByRole('link')).toHaveLength(7);
+  });
+});
+
+describe('Branch results for a shop with one open branch', () => {
+  const ONE_BRANCH = [BRANCHES[0], { ...BRANCHES[1], isActive: false }];
+  const reportLinks = () => screen.getAllByRole('link').map((a) => a.getAttribute('href'));
+
+  beforeEach(() => {
+    mockUser = { id: 'u1', role: 'admin' };
+    mockPermissions = null;
+  });
+
+  it('reports home has no Branch results card with one branch', async () => {
+    renderAt('/reports', <ReportsHome />, { branches: ONE_BRANCH });
+    await screen.findByRole('link', { name: /Business summary/ });
+    expect(reportLinks()).not.toContain('/reports/branches');
+    expect(reportLinks()).toContain('/reports/profit-loss');
+  });
+
+  it('reports home has the Branch results card with two branches', async () => {
+    renderAt('/reports', <ReportsHome />);
+    await screen.findByRole('link', { name: /Business summary/ });
+    expect(reportLinks()).toContain('/reports/branches');
+  });
+
+  it('opening /reports/branches directly shows the needs-2-branches card and loads no comparison', async () => {
+    renderAt('/reports/branches', <BranchResults />, { branches: ONE_BRANCH });
+    expect(await screen.findByText('Branch results need at least 2 branches')).toBeInTheDocument();
+    expect(reportService.getPeriodReport).not.toHaveBeenCalled();
+  });
+
+  it('while branches load: no card and no comparison request yet', () => {
+    renderAt('/reports/branches', <BranchResults />, { branches: [], branchesStatus: 'loading' });
+    expect(screen.queryByText('Branch results need at least 2 branches')).not.toBeInTheDocument();
+    expect(reportService.getPeriodReport).not.toHaveBeenCalled();
   });
 });
