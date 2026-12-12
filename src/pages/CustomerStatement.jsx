@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import {
   ResponsiveContainer,
@@ -19,9 +20,22 @@ import {
   Badge,
   DataTable,
   Modal,
-  CustomSelect,
   Spinner,
 } from '../components/ui';
+import {
+  Button,
+  FormError,
+  Input as DsInput,
+  MoneyInput,
+  NativeSelect,
+} from '../design-system';
+import { useForm } from '../forms';
+import {
+  assertOk,
+  noteRule,
+  overpaymentMessage,
+  paymentAmountRule,
+} from './customers/customerFormRules';
 import { lowersBalance, ledgerTypeLabel } from '../utils/ledgerTypes';
 import { useCurrency, getCurrencySymbol } from '../utils/currency';
 import { exportToCsv } from '../utils/exportCsv';
@@ -94,7 +108,121 @@ function StatementChartTooltip({ active, payload }) {
   );
 }
 
+// ── Record payment form (inside the modal) ──────────────────────────────────
+// Errors show under the field (overpayment under the amount) or in FormError
+// above the buttons; only success is a toast (done by onDone).
+function StatementPaymentForm({
+  customerId,
+  branchId,
+  branchName,
+  balance,
+  currencySymbol,
+  customerSales,
+  loadingSales,
+  onDone,
+  onCancel,
+}) {
+  const { formatCurrency: fmtCurr } = useCurrency();
+  const { field, handleSubmit, formError, formErrorRef, submitting } = useForm({
+    initialValues: { amount: '', referenceSaleId: '', note: '' },
+    validate: { amount: paymentAmountRule(balance, fmtCurr), note: noteRule },
+    onSubmit: async (values, { setFieldError, setFormError }) => {
+      if (!branchId) {
+        setFormError('customerForms.noBranch');
+        return;
+      }
+      try {
+        assertOk(
+          await recordPayment({
+            customerId,
+            branchId,
+            amount: Number(values.amount),
+            note: values.note.trim() || null,
+            referenceSaleId: values.referenceSaleId || null,
+          })
+        );
+      } catch (err) {
+        const over = overpaymentMessage(err, fmtCurr);
+        if (over) {
+          setFieldError('amount', over);
+          return;
+        }
+        throw err;
+      }
+      onDone();
+    },
+  });
+
+  return (
+    <form onSubmit={handleSubmit} noValidate className="space-y-4">
+      {/* Balance Overview in Modal */}
+      <div className="p-3 bg-neutral-50 dark:bg-neutral-800/60 border border-neutral-200 dark:border-neutral-700/60 rounded-lg flex items-center justify-between">
+        <div>
+          <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400 dark:text-neutral-500">
+            Current Outstanding
+          </span>
+          <p className="font-mono text-lg font-bold text-rose-600 dark:text-rose-400">
+            {fmtCurr(balance)}
+          </p>
+        </div>
+        <div className="text-right">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400 dark:text-neutral-500">
+            Branch
+          </span>
+          <p className="text-xs font-semibold text-neutral-700 dark:text-neutral-300">
+            {branchName || 'Assigned Branch'}
+          </p>
+        </div>
+      </div>
+
+      <MoneyInput
+        label={`Payment Amount (${currencySymbol})`}
+        required
+        autoFocus
+        placeholder="0.00"
+        {...field('amount')}
+      />
+
+      {loadingSales ? (
+        <div className="flex items-center gap-2 text-xs text-neutral-400 py-1">
+          <Spinner size="sm" />
+          <span>Loading sales...</span>
+        </div>
+      ) : (
+        <NativeSelect
+          label="Reference Sale / Invoice (Optional)"
+          hint="Optionally link this payment to settle a specific credit sale invoice."
+          placeholder="No specific invoice (General Credit Payment)"
+          options={customerSales.map((sale) => ({
+            value: sale._id,
+            label: `#INV-${sale._id.slice(-6).toUpperCase()} — ${fmtCurr(sale.totalAmount)} (${fmtdShort(sale.createdAt)})`,
+          }))}
+          {...field('referenceSaleId')}
+        />
+      )}
+
+      <DsInput
+        label="Payment Note / Reference (Optional)"
+        maxLength={500}
+        placeholder="e.g. Bank transfer ref #1234, cash at counter"
+        {...field('note')}
+      />
+
+      <FormError ref={formErrorRef} message={formError} />
+      <div className="flex flex-wrap items-center justify-end gap-2 pt-3 border-t border-neutral-100 dark:border-neutral-800">
+        <Button variant="secondary" onClick={onCancel} disabled={submitting}>
+          Cancel
+        </Button>
+        <Button type="submit" loading={submitting}>
+          Record Payment
+        </Button>
+      </div>
+    </form>
+  );
+}
+
 export default function CustomerStatement() {
+  const { t } = useTranslation();
   const { id: customerId } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -105,6 +233,7 @@ export default function CustomerStatement() {
 
   // Statement Data State
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [customer, setCustomer] = useState(null);
   const [entries, setEntries] = useState([]);
 
@@ -113,10 +242,6 @@ export default function CustomerStatement() {
 
   // Modal State for Recording Payment
   const [payModalOpen, setPayModalOpen] = useState(false);
-  const [payAmount, setPayAmount] = useState('');
-  const [payNote, setPayNote] = useState('');
-  const [payRefSale, setPayRefSale] = useState('');
-  const [submittingPayment, setSubmittingPayment] = useState(false);
   const [customerSales, setCustomerSales] = useState([]);
   const [loadingSales, setLoadingSales] = useState(false);
 
@@ -124,6 +249,7 @@ export default function CustomerStatement() {
   const fetchLedger = useCallback(async () => {
     if (!customerId) return;
     setLoading(true);
+    setLoadFailed(false);
     try {
       // Fetch up to 200 chronological entries for full statement and chart history
       const res = await getCustomerLedger(customerId, { limit: 200 });
@@ -132,11 +258,11 @@ export default function CustomerStatement() {
         setCustomer(d.customer);
         setEntries(d.entries || []);
       } else {
-        toast.error(res.data?.message || 'Failed to load statement');
+        setLoadFailed(true);
       }
-    } catch (err) {
-      console.error('fetchLedger error:', err);
-      toast.error(err.response?.data?.message || 'Failed to load customer statement');
+    } catch {
+      // Shown at the top of the page, with "Try again"
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
@@ -148,9 +274,6 @@ export default function CustomerStatement() {
 
   // When opening the payment modal, fetch customer's credit sales for optional reference linking
   const handleOpenPayModal = useCallback(async () => {
-    setPayAmount('');
-    setPayNote('');
-    setPayRefSale('');
     setPayModalOpen(true);
 
     if (customerId) {
@@ -168,61 +291,16 @@ export default function CustomerStatement() {
     }
   }, [customerId]);
 
-  // Handle Recording Payment submission
-  const handleRecordPayment = async (e) => {
-    e.preventDefault();
-    const amountNum = Number(payAmount);
+  // Branch for the payment: the owner uses the customer's branch, staff their own
+  const paymentBranchId = isAdmin
+    ? (customer?.branchId?._id ?? customer?.branchId ?? user?.branchId)
+    : user?.branchId;
 
-    if (!amountNum || amountNum <= 0) {
-      toast.error('Please enter a valid payment amount greater than 0');
-      return;
-    }
-
-    const currentBal = customer?.currentBalance || 0;
-    if (amountNum > currentBal) {
-      toast.error(`Payment amount (${fmtCurr(amountNum)}) cannot exceed outstanding balance (${fmtCurr(currentBal)})`);
-      return;
-    }
-
-    // Determine branchId: if admin, use customer's branch; else use assigned branch
-    let targetBranchId = user?.branchId;
-    if (isAdmin) {
-      targetBranchId = customer?.branchId?._id ?? customer?.branchId ?? user?.branchId;
-    }
-
-    if (!targetBranchId) {
-      toast.error('Could not determine branch for this transaction');
-      return;
-    }
-
-    setSubmittingPayment(true);
-    try {
-      const payload = {
-        customerId,
-        branchId: targetBranchId,
-        amount: amountNum,
-        note: payNote.trim() || null,
-        referenceSaleId: payRefSale || null,
-      };
-
-      const res = await recordPayment(payload);
-      if (res.data?.success) {
-        toast.success('Payment recorded successfully');
-        setPayModalOpen(false);
-        setPayAmount('');
-        setPayNote('');
-        setPayRefSale('');
-        // Refresh customer ledger and balance
-        fetchLedger();
-      } else {
-        toast.error(res.data?.message || 'Failed to record payment');
-      }
-    } catch (err) {
-      console.error('recordPayment error:', err);
-      toast.error(err.response?.data?.message || 'Failed to record payment');
-    } finally {
-      setSubmittingPayment(false);
-    }
+  const afterPayment = () => {
+    toast.success('Payment recorded successfully');
+    setPayModalOpen(false);
+    // Refresh customer ledger and balance
+    fetchLedger();
   };
 
   // Chart data: Chronological points with date and balanceAfter
@@ -288,10 +366,8 @@ export default function CustomerStatement() {
   }, [entries, chronologicalOrder]);
 
   const handleExportStatement = () => {
-    if (!displayEntries || displayEntries.length === 0) {
-      toast.error('No ledger transactions to export');
-      return;
-    }
+    // The button is disabled when there is nothing to export
+    if (!displayEntries || displayEntries.length === 0) return;
     const headers = [
       'Date & Time',
       'Transaction Type',
@@ -536,6 +612,10 @@ export default function CustomerStatement() {
           </div>
         </div>
 
+        {loadFailed && !loading && (
+          <FormError message={t('customerForms.loadStatementFailed')} onRetry={fetchLedger} />
+        )}
+
         {/* ── Customer Header Card ──────────────────────────────────── */}
         {loading && !customer ? (
           <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-card p-6 shadow-card animate-pulse">
@@ -739,123 +819,20 @@ export default function CustomerStatement() {
         {/* ── Record Payment Modal Form ───────────────────────────────── */}
         <Modal
           isOpen={payModalOpen}
-          onClose={() => !submittingPayment && setPayModalOpen(false)}
+          onClose={() => setPayModalOpen(false)}
           title={`Record Payment — ${customer?.name || 'Customer'}`}
         >
-          <form onSubmit={handleRecordPayment} className="space-y-4">
-            {/* Balance Overview in Modal */}
-            <div className="p-3 bg-neutral-50 dark:bg-neutral-800/60 border border-neutral-200 dark:border-neutral-700/60 rounded-lg flex items-center justify-between">
-              <div>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400 dark:text-neutral-500">
-                  Current Outstanding
-                </span>
-                <p className="font-mono text-lg font-bold text-rose-600 dark:text-rose-400">
-                  {fmtCurr(currentBal)}
-                </p>
-              </div>
-              <div className="text-right">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400 dark:text-neutral-500">
-                  Branch
-                </span>
-                <p className="text-xs font-semibold text-neutral-700 dark:text-neutral-300">
-                  {customer?.branch || 'Assigned Branch'}
-                </p>
-              </div>
-            </div>
-
-            {/* Payment Amount */}
-            <div>
-              <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">
-                Payment Amount ({currencySymbol}) <span className="text-rose-500">*</span>
-              </label>
-              <input
-                type="number"
-                min="0.01"
-                max={currentBal > 0 ? currentBal : undefined}
-                step="0.01"
-                required
-                value={payAmount}
-                onChange={(e) => setPayAmount(e.target.value)}
-                className="w-full px-3 py-2 text-sm font-mono rounded-md bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 text-neutral-900 dark:text-neutral-100 placeholder-neutral-400 focus:outline-none focus:ring-1 focus:ring-brand-accent focus:border-brand-accent"
-                placeholder="0.00"
-              />
-              {Number(payAmount) > currentBal && (
-                <p className="text-xs text-rose-600 dark:text-rose-400 mt-1">
-                  Payment cannot exceed current balance ({fmtCurr(currentBal)}).
-                </p>
-              )}
-            </div>
-
-            {/* Optional Reference Sale Dropdown */}
-            <div>
-              <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">
-                Reference Sale / Invoice <span className="text-neutral-400 font-normal">(Optional)</span>
-              </label>
-              {loadingSales ? (
-                <div className="flex items-center gap-2 text-xs text-neutral-400 py-1">
-                  <Spinner size="sm" />
-                  <span>Loading sales...</span>
-                </div>
-              ) : (
-                <CustomSelect
-                  value={payRefSale}
-                  onChange={(e) => setPayRefSale(e.target.value)}
-                  className="w-full text-xs py-2 bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 rounded-md"
-                >
-                  <option value="">No specific invoice (General Credit Payment)</option>
-                  {customerSales.map((sale) => (
-                    <option key={sale._id} value={sale._id}>
-                      #INV-{sale._id.slice(-6).toUpperCase()} — {fmtCurr(sale.totalAmount)} (
-                      {fmtdShort(sale.createdAt)})
-                    </option>
-                  ))}
-                </CustomSelect>
-              )}
-              <p className="text-[11px] text-neutral-400 dark:text-neutral-500 mt-1">
-                Optionally link this payment to settle a specific credit sale invoice.
-              </p>
-            </div>
-
-            {/* Note / Remarks */}
-            <div>
-              <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">
-                Payment Note / Reference <span className="text-neutral-400 font-normal">(Optional)</span>
-              </label>
-              <input
-                type="text"
-                value={payNote}
-                onChange={(e) => setPayNote(e.target.value)}
-                maxLength={500}
-                placeholder="e.g. Bank transfer ref #1234, cash at counter"
-                className="w-full px-3 py-2 text-xs rounded-md bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 text-neutral-900 dark:text-neutral-100 placeholder-neutral-400 focus:outline-none focus:ring-1 focus:ring-brand-accent focus:border-brand-accent"
-              />
-            </div>
-
-            {/* Actions */}
-            <div className="flex items-center justify-end gap-3 pt-3 border-t border-neutral-100 dark:border-neutral-800">
-              <button
-                type="button"
-                onClick={() => setPayModalOpen(false)}
-                disabled={submittingPayment}
-                className="px-4 py-2 rounded-md text-xs font-medium text-neutral-600 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={
-                  submittingPayment ||
-                  !payAmount ||
-                  Number(payAmount) <= 0 ||
-                  Number(payAmount) > currentBal
-                }
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md text-xs font-semibold bg-brand-900 dark:bg-brand-800 text-brand-accent border border-brand-700 hover:bg-brand-950 transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {submittingPayment && <Spinner size="sm" />}
-                <span>Record Payment</span>
-              </button>
-            </div>
-          </form>
+          <StatementPaymentForm
+            customerId={customerId}
+            branchId={paymentBranchId}
+            branchName={customer?.branch}
+            balance={currentBal}
+            currencySymbol={currencySymbol}
+            customerSales={customerSales}
+            loadingSales={loadingSales}
+            onDone={afterPayment}
+            onCancel={() => setPayModalOpen(false)}
+          />
         </Modal>
       </div>
   );
