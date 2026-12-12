@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../context/AuthContext';
 import { changePassword } from '../../services/accountService';
 import { getSetupStatus } from '../../services/setupService';
-import { useNewDesign } from '../../navigation/designPreference';
 import { Button, Card } from '../../design-system';
 import AuthLayout from './AuthLayout';
 import PasswordField from './PasswordField';
@@ -29,9 +28,9 @@ function validate(form) {
 }
 
 /** Where to go once the password is set: setup for a new owner, else the usual home. */
-async function startPathFor(user, newDesign) {
+async function startPathFor(user) {
   if (user?.role === 'cashier') return '/pos';
-  if (user?.role === 'admin' && newDesign) {
+  if (user?.role === 'admin') {
     try {
       const res = await getSetupStatus();
       const status = res?.data?.data;
@@ -51,7 +50,6 @@ export default function SetPasswordPage() {
   const { t } = useTranslation();
   const { user, updateUser, logout } = useAuth();
   const navigate = useNavigate();
-  const newDesign = useNewDesign();
   const [form, setForm] = useState(INITIAL);
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState('');
@@ -75,7 +73,7 @@ export default function SetPasswordPage() {
     setSaving(true);
     try {
       await changePassword(form);
-      const path = await startPathFor(user, newDesign);
+      const path = await startPathFor(user);
       updateUser({ mustChangePassword: false });
       navigate(path, { replace: true });
     } catch (error) {

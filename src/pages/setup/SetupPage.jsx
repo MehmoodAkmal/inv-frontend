@@ -1,8 +1,6 @@
 import { useState } from 'react';
-import { Navigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Button, Skeleton } from '../../design-system';
-import { useNewDesign } from '../../navigation/designPreference';
 import SetupLayout from './SetupLayout';
 import StepList from './StepList';
 import { useSetupStatus } from './useSetupStatus';
@@ -38,11 +36,8 @@ function scrollTop() {
  */
 export default function SetupPage() {
   const { t } = useTranslation();
-  const newDesign = useNewDesign();
   const status = useSetupStatus();
   const [picked, setPicked] = useState(null);
-
-  if (!newDesign) return <Navigate to="/dashboard" replace />;
 
   const steps = orderedSteps(status.data?.steps);
   const activeKey = picked ?? (status.data ? resumeStep(status.data.steps) : null);

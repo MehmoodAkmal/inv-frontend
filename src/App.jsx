@@ -9,14 +9,12 @@ import PrivateRoute from './components/layout/PrivateRoute';
 import RoleRoute from './components/layout/RoleRoute';
 import DashboardLayout from './components/layout/DashboardLayout';
 import ErrorBoundary from './components/ui/ErrorBoundary';
-import { useNewDesign } from './navigation/designPreference';
+import { LEGACY_REDIRECTS } from './navigation/legacyRedirects';
 import SaleSyncProvider from './pages/counter/offline/SaleSyncProvider';
 
 import Login from './pages/Login';
 
-const Dashboard = lazy(() => import('./pages/Dashboard'));
 const OwnerHome = lazy(() => import('./pages/home/OwnerHome'));
-const Branches = lazy(() => import('./pages/Branches'));
 const BranchesPage = lazy(() => import('./pages/branches/BranchesPage'));
 const BranchPage = lazy(() => import('./pages/branches/BranchPage'));
 const SetupPage = lazy(() => import('./pages/setup/SetupPage'));
@@ -25,14 +23,11 @@ const AppUsers = lazy(() => import('./pages/AppUsers'));
 const MyTeam = lazy(() => import('./pages/MyTeam'));
 const Categories = lazy(() => import('./pages/Categories'));
 const ItemsCatalog = lazy(() => import('./pages/ItemsCatalog'));
-const StockInventory = lazy(() => import('./pages/StockInventory'));
 const StockPage = lazy(() => import('./pages/stock/StockPage'));
 const TransfersPage = lazy(() => import('./pages/stock/transfers/TransfersPage'));
 const AdjustmentsPage = lazy(() => import('./pages/stock/adjustments/AdjustmentsPage'));
 const CountsPage = lazy(() => import('./pages/stock/counts/CountsPage'));
 const CountScreen = lazy(() => import('./pages/stock/counts/CountScreen'));
-// /purchase-entry: old page in the old design, redirects to /stock/in in the new one
-const PurchaseEntryPage = lazy(() => import('./pages/stock/stockin/PurchaseEntryRoute'));
 const StockInPage = lazy(() => import('./pages/stock/stockin/StockInPage'));
 const SuppliersPage = lazy(() => import('./pages/suppliers/SuppliersPage'));
 const SupplierPage = lazy(() => import('./pages/suppliers/SupplierPage'));
@@ -45,7 +40,6 @@ const CustomerStatement = lazy(() => import('./pages/CustomerStatement'));
 const Payments = lazy(() => import('./pages/Payments'));
 const SalaryPayroll = lazy(() => import('./pages/SalaryPayroll'));
 const Expenses = lazy(() => import('./pages/Expenses'));
-const Reports = lazy(() => import('./pages/Reports'));
 const ReportsHome = lazy(() => import('./pages/reports/ReportsHome'));
 const BusinessSummaryReport = lazy(() => import('./pages/reports/screens/BusinessSummary'));
 const BranchResultsReport = lazy(() => import('./pages/reports/screens/BranchResults'));
@@ -60,15 +54,10 @@ const PeoplePage = lazy(() => import('./pages/superadmin/people/PeoplePage'));
 const NewClientsPage = lazy(() => import('./pages/superadmin/growth/NewClientsPage'));
 const BusiestClientsPage = lazy(() => import('./pages/superadmin/growth/BusiestClientsPage'));
 const Permissions = lazy(() => import('./pages/Permissions'));
-const BranchComparison = lazy(() => import('./pages/BranchComparison'));
-const ProfitLoss = lazy(() => import('./pages/ProfitLoss'));
-const CashierPOS = lazy(() => import('./pages/CashierPOS'));
-const CashierSalesHistory = lazy(() => import('./pages/CashierSalesHistory'));
 const CashierStockLookup = lazy(() => import('./pages/CashierStockLookup'));
 const CounterPage = lazy(() => import('./pages/counter/CounterPage'));
 const TodaySalesPage = lazy(() => import('./pages/counter/TodaySalesPage'));
 const SalesReviewPage = lazy(() => import('./pages/sales/review/SalesReviewPage'));
-const ExecutiveReports = lazy(() => import('./pages/ExecutiveReports'));
 const AccountSettings = lazy(() => import('./pages/AccountSettings'));
 const LandingPage = lazy(() => import('./pages/LandingPage'));
 // Design-system gallery: only registered in development builds.
@@ -86,36 +75,6 @@ const queryClient = new QueryClient({
   },
 });
 
-// New design: Owner Home. "Use old design" keeps the previous dashboard.
-function HomePage() {
-  return useNewDesign() ? <OwnerHome /> : <Dashboard />;
-}
-
-// New design: one stock table with a column per branch. Old design keeps its page.
-function StockLevelsPage() {
-  return useNewDesign() ? <StockPage /> : <StockInventory />;
-}
-
-// New design: branch cards with today's numbers. Old design keeps its page.
-function BranchesListPage() {
-  return useNewDesign() ? <BranchesPage /> : <Branches />;
-}
-
-// New design: full-screen Counter with offline selling. Old design keeps the old POS.
-function PosPage() {
-  return useNewDesign() ? <CounterPage /> : <CashierPOS />;
-}
-
-// New design: today's sales at the counter (incl. ones waiting to send). Old design keeps its page.
-function PosSalesPage() {
-  return useNewDesign() ? <TodaySalesPage /> : <CashierSalesHistory />;
-}
-
-// Old report pages stay in the old design; with the new design their URLs open the new screens.
-function OldOrNew({ old, to }) {
-  return useNewDesign() ? <Navigate to={to} replace /> : old;
-}
-
 function HomeRedirect() {
   const { user } = useAuth();
   if (!user) return <Navigate to="/login" replace />;
@@ -124,9 +83,8 @@ function HomeRedirect() {
   return <Navigate to="/dashboard" replace />;
 }
 
-function AppContent() {
+export function AppContent() {
   const { user } = useAuth();
-  const newDesign = useNewDesign();
 
   useEffect(() => {
     if (!user) return;
@@ -134,16 +92,13 @@ function AppContent() {
     // Quietly prefetch main page chunks during browser idle time
     // so subsequent sidebar navigation transitions are instantaneous
     const preloadAppRoutes = () => {
-      import('./pages/Dashboard');
-      import('./pages/BranchComparison');
-      import('./pages/ProfitLoss');
-      import('./pages/ExecutiveReports');
+      import('./pages/home/OwnerHome');
+      import('./pages/reports/ReportsHome');
+      import('./pages/counter/CounterPage');
       import('./pages/Sales');
       import('./pages/CustomerLedgers');
       import('./pages/Customers');
-      import('./pages/StockInventory');
       import('./pages/stock/StockPage');
-      import('./pages/PurchaseEntry');
       import('./pages/stock/stockin/StockInPage');
       import('./pages/suppliers/SuppliersPage');
       import('./pages/dayclose/DayClosePage');
@@ -151,7 +106,6 @@ function AppContent() {
       import('./pages/Categories');
       import('./pages/Expenses');
       import('./pages/SalaryPayroll');
-      import('./pages/Branches');
       import('./pages/branches/BranchesPage');
       import('./pages/Payments');
       import('./pages/AppUsersStaff');
@@ -183,15 +137,17 @@ function AppContent() {
           <Route element={<PrivateRoute />}>
             {/* Cashier Station / MinimalLayout Routes (Counter Ergonomics) */}
             <Route element={<RoleRoute allowedRoles={['cashier', 'admin', 'manager']} />}>
-              <Route path="/pos" element={<PosPage />} />
-              <Route path="/cashier-pos" element={<Navigate to="/pos" replace />} />
-              <Route path="/pos/sales" element={<PosSalesPage />} />
-              <Route path="/pos/history" element={<Navigate to="/pos/sales" replace />} />
+              <Route path="/pos" element={<CounterPage />} />
+              <Route path="/pos/sales" element={<TodaySalesPage />} />
               <Route path="/pos/stock" element={<CashierStockLookup />} />
-              <Route path="/pos/lookup" element={<Navigate to="/pos/stock" replace />} />
             </Route>
 
-            {/* Guided setup for new owners: full screen, no side menu (new design only) */}
+            {/* Old addresses: each lands on the page that replaced it, which checks access itself */}
+            {LEGACY_REDIRECTS.map(({ from, to }) => (
+              <Route key={from} path={from} element={<Navigate to={to} replace />} />
+            ))}
+
+            {/* Guided setup for new owners: full screen, no side menu */}
             <Route element={<RoleRoute allowedRoles={['admin']} />}>
               <Route path="/setup" element={<SetupPage />} />
             </Route>
@@ -211,34 +167,23 @@ function AppContent() {
 
             {/* General Dashboard Layout for Admin / Manager */}
             <Route element={<DashboardLayout />}>
-              <Route path="/dashboard" element={<HomePage />} />
+              {/* Owner Home: cashiers go to the Counter, the Super Admin to /superadmin */}
+              <Route element={<RoleRoute allowedRoles={['admin', 'manager']} />}>
+                <Route path="/dashboard" element={<OwnerHome />} />
+              </Route>
 
               <Route element={<RoleRoute allowedRoles={['admin']} />}>
-                <Route path="/branches" element={<BranchesListPage />} />
+                <Route path="/branches" element={<BranchesPage />} />
                 <Route path="/staff" element={<AppUsersStaff />} />
-                <Route path="/app-users-staff" element={<Navigate to="/staff" replace />} />
                 <Route path="/app-users" element={<AppUsers />} />
                 <Route path="/my-team" element={<MyTeam />} />
                 <Route path="/permissions" element={<Permissions />} />
                 <Route path="/employees" element={<AppUsersStaff />} />
-                <Route
-                  path="/branch-comparison"
-                  element={<OldOrNew old={<BranchComparison />} to="/reports/branches" />}
-                />
-                <Route
-                  path="/admin/reports"
-                  element={<OldOrNew old={<ExecutiveReports />} to="/reports/business-summary" />}
-                />
                 <Route path="/reports/branches" element={<BranchResultsReport />} />
-                <Route path="/executive-reports" element={<Navigate to="/admin/reports" replace />} />
               </Route>
 
               <Route element={<RoleRoute allowedRoles={['admin', 'manager']} />}>
                 <Route path="/branches/:id" element={<BranchPage />} />
-                <Route
-                  path="/profit-loss"
-                  element={<OldOrNew old={<ProfitLoss />} to="/reports/profit-loss" />}
-                />
               </Route>
 
               <Route element={<RoleRoute allowedRoles={['admin', 'manager', 'cashier']} />}>
@@ -261,7 +206,6 @@ function AppContent() {
                   }
                 >
                   <Route path="/items" element={<ItemsCatalog />} />
-                  <Route path="/items-catalog" element={<Navigate to="/items" replace />} />
                 </Route>
                 <Route
                   element={
@@ -282,23 +226,9 @@ function AppContent() {
                   }
                 >
                   <Route path="/salary" element={<SalaryPayroll />} />
-                  <Route path="/salary-payroll" element={<Navigate to="/salary" replace />} />
                 </Route>
-                {newDesign ? (
-                  // Reports home lists only the reports each person may open
-                  <Route path="/reports" element={<ReportsHome />} />
-                ) : (
-                  <Route
-                    element={
-                      <RoleRoute
-                        allowedRoles={['admin', 'manager', 'cashier']}
-                        permission={['reports', 'dashboard']}
-                      />
-                    }
-                  >
-                    <Route path="/reports" element={<Reports />} />
-                  </Route>
-                )}
+                {/* Reports home lists only the reports each person may open */}
+                <Route path="/reports" element={<ReportsHome />} />
                 {/* Period reports (Phase 4) */}
                 <Route
                   element={
@@ -357,9 +287,7 @@ function AppContent() {
               </Route>
 
               <Route element={<RoleRoute allowedRoles={['admin', 'manager', 'cashier']} />}>
-                <Route path="/stock" element={<StockLevelsPage />} />
-                <Route path="/stock-inventory" element={<Navigate to="/stock" replace />} />
-                <Route path="/purchase-entry" element={<PurchaseEntryPage />} />
+                <Route path="/stock" element={<StockPage />} />
                 <Route path="/sales" element={<Sales />} />
                 <Route path="/customers" element={<Customers />} />
                 <Route path="/customer-ledgers" element={<CustomerLedgers />} />
@@ -443,7 +371,6 @@ function AppContent() {
 
               <Route element={<RoleRoute allowedRoles={['admin', 'manager', 'cashier', 'superAdmin']} />}>
                 <Route path="/account-settings" element={<AccountSettings />} />
-                <Route path="/settings" element={<Navigate to="/account-settings" replace />} />
               </Route>
             </Route>
           </Route>

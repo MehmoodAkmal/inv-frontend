@@ -7,7 +7,6 @@ import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
 import { cn, focusRing } from '../design-system/cn';
 import NavIcon from './navIcons';
-import { setUseNewDesign } from './designPreference';
 import { canSeeItem, NAV_SECTIONS, showSetupLink } from './navConfig';
 import { useSetupStatus } from '../pages/setup/useSetupStatus';
 
@@ -36,7 +35,7 @@ function SetupStatusPrefetch() {
   return null;
 }
 
-/** Avatar button with account links, "Finish setting up", "Use old design" and sign out. */
+/** Avatar button with account links, "Finish setting up" and sign out. */
 export default function UserMenu() {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -98,13 +97,6 @@ export default function UserMenu() {
               <Menu.Item className={itemClass} onSelect={() => navigate('/pos')}>
                 <NavIcon name="counter" className="h-4 w-4 text-muted" />
                 {t('shell.openCounter')}
-              </Menu.Item>
-            )}
-            {/* The Super Admin pages have no old design to go back to */}
-            {user?.role !== 'superAdmin' && (
-              <Menu.Item className={itemClass} onSelect={() => setUseNewDesign(false)}>
-                <NavIcon name="swap" className="h-4 w-4 text-muted" />
-                {t('shell.useOldDesign')}
               </Menu.Item>
             )}
           </Menu.Group>

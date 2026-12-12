@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next';
 import { EmptyState, buttonVariants } from '../../design-system';
 import { useAuth } from '../../context/AuthContext';
 import { useBranchSelection } from '../../navigation/branchSelection';
-import { useNewDesign } from '../../navigation/designPreference';
 import NavIcon from '../../navigation/navIcons';
 import TillCard from '../home/TillCard';
 import MonthLedger from '../home/MonthLedger';
@@ -111,12 +110,10 @@ function BranchView({ id }) {
 
 export default function BranchPage() {
   const { id } = useParams();
-  const newDesign = useNewDesign();
   const { user } = useAuth();
   const { ownBranch } = useBranchSelection();
   const isOwner = user?.role === 'admin';
 
-  if (!newDesign) return <Navigate to={isOwner ? '/branches' : '/dashboard'} replace />;
   // Managers may open their own branch only
   if (!isOwner && ownBranch?.id && ownBranch.id !== id) return <Navigate to={`/branches/${ownBranch.id}`} replace />;
   return <BranchView key={id} id={id} />;

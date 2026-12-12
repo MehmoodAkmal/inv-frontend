@@ -141,7 +141,7 @@ export const NAV_SECTIONS = [
         permission: ['stockCounts', 'view'],
       },
       {
-        // New-design Stock in (/purchase-entry redirects here in the new design)
+        // Stock in (the old /purchase-entry link redirects here)
         to: '/stock/in',
         labelKey: 'nav.items.stockIn',
         icon: 'stockIn',
@@ -190,7 +190,7 @@ export const NAV_SECTIONS = [
     id: 'reports',
     labelKey: 'nav.sections.reports',
     icon: 'summary',
-    // New report screens (Phase 4). The old design keeps its own menu and pages.
+    // Report screens (Phase 4).
     items: [
       {
         to: '/reports/business-summary',

@@ -224,7 +224,7 @@ describe('Super Admin shell', () => {
     expect(getBranchDirectory).not.toHaveBeenCalled();
   });
 
-  it('does not offer "Use old design" to the Super Admin', () => {
+  it('has no "Use old design" for the Super Admin', () => {
     renderShell();
     const menu = screen.getByTestId('user-menu');
     expect(menu).toHaveTextContent('Account settings');
@@ -246,7 +246,7 @@ describe('Super Admin shell', () => {
 });
 
 describe('Owner shell is unchanged', () => {
-  it('still shows the branch picker and "Use old design" to owners', () => {
+  it('still shows the branch picker to owners, and no "Use old design"', () => {
     mockUser = { id: 'u1', firstName: 'Akmal', role: 'admin', organizationId: 'o1' };
     render(
       <MemoryRouter initialEntries={['/dashboard']}>
@@ -257,7 +257,8 @@ describe('Owner shell is unchanged', () => {
     );
     expect(screen.getByRole('combobox', { name: 'Choose branch' })).toBeInTheDocument();
     expect(screen.queryByTestId('platform-label')).not.toBeInTheDocument();
-    expect(screen.getByTestId('user-menu')).toHaveTextContent('Use old design');
+    expect(screen.getByTestId('user-menu')).toHaveTextContent('Account settings');
+    expect(screen.getByTestId('user-menu')).not.toHaveTextContent('Use old design');
   });
 });
 

@@ -14,8 +14,8 @@ import Testimonials from './Testimonials';
 import './site.css';
 
 /**
- * Public website at / (and /landing). Always the new design system, for
- * visitors and signed-in people alike (the "old design" switch is app-only).
+ * Public website at / (and /landing), built with the design system, for
+ * visitors and signed-in people alike.
  */
 export default function LandingPage() {
   const { t } = useTranslation();
