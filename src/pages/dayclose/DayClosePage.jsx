@@ -8,6 +8,8 @@ import { useDayCloseAccess } from './useDayCloseAccess';
 import DayCloseSubnav from './DayCloseSubnav';
 import DayChooser from './DayChooser';
 import UnclosedDays from './UnclosedDays';
+import TodayStatusList from './TodayStatusList';
+import { useBranchCount } from '../../navigation/branchSelection';
 import CloseForm from './CloseForm';
 import CloseRecord from './CloseRecord';
 import SentBackBanner from './SentBackBanner';
@@ -20,6 +22,7 @@ import { findClose, findUnclosed, formatDay, isSentBack, monthOf, pendingList, s
 export default function DayClosePage() {
   const { t, i18n } = useTranslation();
   const access = useDayCloseAccess();
+  const { isMultiBranch } = useBranchCount();
   const [params, setParams] = useSearchParams();
   const [justClosedId, setJustClosedId] = useState(null);
   const localToday = toISODate(new Date());
@@ -144,7 +147,11 @@ export default function DayClosePage() {
         </div>
         <div className="min-w-0 lg:col-start-1 lg:row-span-2 lg:row-start-1">{main}</div>
         {branchId && (
-          <div className="lg:col-start-2 lg:row-start-2">
+          <div className="space-y-6 lg:col-start-2 lg:row-start-2">
+            {/* Owners of 2+ branches: today in every branch; a tap opens that branch's today */}
+            {access.isOwner && isMultiBranch && (
+              <TodayStatusList month={thisMonth} branchId={branchId} onBranch={(id) => write({ branch: id, date: null })} />
+            )}
             <UnclosedDays
               unclosed={unclosed}
               pending={pending}

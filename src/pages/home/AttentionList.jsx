@@ -1,9 +1,9 @@
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Card, Skeleton, cn, buttonVariants } from '../../design-system';
+import { Card, NUDGE_HOUR, Skeleton, cn, buttonVariants, karachiHour } from '../../design-system';
 import { useCurrency } from '../../utils/currency';
 import { monthLabel } from '../reports/reportUtils';
-import { bigDifferenceCloses, differenceOf, formatDay } from '../dayclose/dayCloseUtils';
+import { bigDifferenceCloses, differenceOf, formatDay, showTodayNudge, todayNotClosed } from '../dayclose/dayCloseUtils';
 import { useMoney } from '../dayclose/useMoney';
 import { useBranchCount } from '../../navigation/branchSelection';
 
@@ -76,6 +76,7 @@ export default function AttentionList({
   monthClose,
   salesToReview,
   unclosedDays,
+  todayStatus,
   pendingDayCloses,
   isOwner,
   loading,
@@ -83,7 +84,7 @@ export default function AttentionList({
   const { t, i18n } = useTranslation();
   const { fmtCurr } = useCurrency();
   const money = useMoney();
-  const { isSingleBranch } = useBranchCount();
+  const { isSingleBranch, isMultiBranch } = useBranchCount();
   const rows = [];
   const dayText = (date) => formatDay(date, i18n.language, { weekday: 'short', day: 'numeric', month: 'short' });
   const closeBranchId = (c) => String(c.branchId?._id ?? c.branchId ?? '');
@@ -140,6 +141,24 @@ export default function AttentionList({
   const review = reviewRow(salesToReview, t);
   if (review) {
     rows.push({ key: 'salesReview', tone: 'warning', ...review, actionLabel: t('home.attention.review'), to: '/sales/review' });
+  }
+
+  // Evening reminder (from 9pm Pakistan time, checked when Home draws):
+  // branches that sold today but have not closed the day, or were sent back.
+  // A close waiting for the owner's OK counts as closed.
+  if (showTodayNudge(todayStatus, karachiHour(), NUDGE_HOUR)) {
+    const open = todayNotClosed(todayStatus);
+    // "N branches …" with the names only for an owner of a shop with 2+
+    // branches (not while branches load); otherwise just "Today isn't closed".
+    const named = isOwner && isMultiBranch;
+    rows.push({
+      key: 'todayOpen',
+      tone: 'warning',
+      title: named ? t('home.attention.todayOpen', { count: open.length }) : t('home.attention.todayOpenOne'),
+      detail: named ? open.map((r) => r.branchName).filter(Boolean).join(', ') : t('home.attention.todayOpenDetail'),
+      actionLabel: t('home.attention.closeDay'),
+      to: open.length === 1 ? `/day-close?branch=${encodeURIComponent(String(open[0].branchId))}` : '/day-close',
+    });
   }
 
   // Days with sales in the last week whose cash drawer was never counted

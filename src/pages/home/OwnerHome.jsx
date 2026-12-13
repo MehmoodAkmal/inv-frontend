@@ -71,7 +71,8 @@ export default function OwnerHome() {
           pendingCounts={d.pendingCounts.data}
           monthClose={d.monthClose.data}
           salesToReview={d.salesReview?.data}
-          unclosedDays={d.unclosedDays?.data}
+          unclosedDays={d.recentDayCloses?.data?.unclosed}
+          todayStatus={d.recentDayCloses?.data?.todayStatus}
           pendingDayCloses={d.pendingDayCloses?.data}
           isOwner={d.isOwner}
           loading={d.summary.isLoading}

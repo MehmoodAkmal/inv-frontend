@@ -4,12 +4,14 @@ import { unwrap } from '../stock/stockShared';
 /**
  * The day-close month list of one branch ('all' = every branch, owner only).
  * Same cache key on the day-close screen, the history and Owner Home, so
- * closing a day refreshes all of them.
+ * closing a day refreshes all of them. staleTime is only passed by the
+ * "today in each branch" list (other branches close from other devices).
  */
-export const monthQuery = (branchId, month, { enabled = true } = {}) => ({
+export const monthQuery = (branchId, month, { enabled = true, staleTime } = {}) => ({
   queryKey: ['dayClose', 'month', branchId, month],
   queryFn: () => getDayCloses({ ...(branchId && branchId !== 'all' ? { branchId } : {}), month }).then(unwrap),
   enabled: Boolean(branchId) && enabled,
+  ...(staleTime !== undefined ? { staleTime } : {}),
 });
 
 /**

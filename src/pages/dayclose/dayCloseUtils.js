@@ -275,6 +275,25 @@ export function bigDifferenceCloses(pending = []) {
 }
 
 /**
+ * Branches whose day is not closed today although they sold something:
+ * no close yet ("open") or the owner sent it back ("rejected"). A close
+ * waiting for the owner's OK counts as closed; no sales, no reminder.
+ * todayStatus: GET /day-close `todayStatus` (missing on older servers → []).
+ */
+export function todayNotClosed(todayStatus) {
+  const list = Array.isArray(todayStatus) ? todayStatus : [];
+  return list.filter((r) => r && (r.status === 'open' || r.status === 'rejected') && Number(r.saleCount) > 0);
+}
+
+/**
+ * True when Home should remind about today: from NUDGE_HOUR (Pakistan time)
+ * and only with branches in todayNotClosed().
+ */
+export function showTodayNudge(todayStatus, hour, nudgeHour) {
+  return Number(hour) >= Number(nudgeHour) && todayNotClosed(todayStatus).length > 0;
+}
+
+/**
  * The note count as the server stores it: { counts: { "5000": n, … "10": n }, coins }.
  * counts / coins are the NoteCounter strings; empty entries are 0.
  */

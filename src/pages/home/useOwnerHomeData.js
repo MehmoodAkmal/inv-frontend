@@ -10,19 +10,31 @@ import { getStockCounts } from '../../services/stockCountService';
 import { useBranchCount, useBranchSelection } from '../../navigation/branchSelection';
 import { getDayCloses } from '../../services/dayCloseService';
 import { toISODate } from '../../design-system';
-import { addDaysISO, monthsCovering, unclosedList } from '../dayclose/dayCloseUtils';
+import { addDaysISO, monthOf, monthsCovering, unclosedList } from '../dayclose/dayCloseUtils';
 import { pendingQuery } from '../dayclose/dayCloseQueries';
 import { HOME_REVIEW_SAMPLE, reviewQueueSummary } from '../sales/review/reviewUtils';
 
 /**
- * Days with sales in the last `days` days (before today) that nobody closed,
- * newest first. Days sent back by the owner are included; days waiting for
- * the owner's OK are not.
+ * The day-close lists Owner Home needs, from the same month requests:
+ * - unclosed: days with sales in the last `days` days (before today) that
+ *   nobody closed, newest first. Days sent back by the owner are included;
+ *   days waiting for the owner's OK are not.
+ * - todayStatus: where each branch stands today (GET /day-close todayStatus),
+ *   taken from the response of the month that holds the SERVER's today.
+ *   [] when the server is older and does not send it.
+ * - today: the server's date in Pakistan ("YYYY-MM-DD"), or null.
  */
-export async function fetchRecentUnclosed({ today, branchParams = {}, days = 7, load = getDayCloses }) {
+export async function fetchRecentDayCloses({ today, branchParams = {}, days = 7, load = getDayCloses }) {
   const months = monthsCovering(today, days);
   const lists = await Promise.all(months.map((month) => load({ ...branchParams, month }).then(unwrap)));
-  return unclosedList(lists, { since: addDaysISO(today, -days) });
+  const serverToday = lists.find((res) => typeof res?.today === 'string')?.today ?? null;
+  const todayIndex = serverToday ? months.indexOf(monthOf(serverToday)) : -1;
+  const todayList = todayIndex >= 0 ? lists[todayIndex]?.todayStatus : null;
+  return {
+    unclosed: unclosedList(lists, { since: addDaysISO(today, -days) }),
+    todayStatus: Array.isArray(todayList) ? todayList : [],
+    today: serverToday,
+  };
 }
 
 /** Month-to-date range, and the same days of the previous month (for "vs last month"). */
@@ -118,11 +130,12 @@ export function useOwnerHomeData() {
           ),
         enabled: can('sales', 'review'),
       },
-      // Days with sales in the last week whose cash drawer was not counted.
+      // Days with sales in the last week whose cash drawer was not counted,
+      // and where each branch stands today (for the evening reminder).
       // Key starts with 'dayClose' so closing a day refreshes it.
       {
         queryKey: ['dayClose', 'recentUnclosed', branchId, r.today],
-        queryFn: () => fetchRecentUnclosed({ today: r.today, branchParams: b }),
+        queryFn: () => fetchRecentDayCloses({ today: r.today, branchParams: b }),
         enabled: can('dayClose', 'view'),
       },
       // Manager / cashier closes waiting for the owner's OK (every branch, oldest first)
@@ -145,7 +158,7 @@ export function useOwnerHomeData() {
     pendingCounts,
     monthClose,
     salesReview,
-    unclosedDays,
+    recentDayCloses,
     pendingDayCloses,
   ] = queries;
 
@@ -169,7 +182,7 @@ export function useOwnerHomeData() {
     pendingCounts,
     monthClose,
     salesReview,
-    unclosedDays,
+    recentDayCloses,
     pendingDayCloses,
   };
 }

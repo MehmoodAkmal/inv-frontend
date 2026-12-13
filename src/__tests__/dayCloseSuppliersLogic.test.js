@@ -39,7 +39,7 @@ import {
 } from '../pages/stock/stockin/stockInUtils';
 import { canSeeItem, filterNav, NAV_SECTIONS, sectionForPath } from '../navigation/navConfig';
 import { canOpenReport, REPORTS } from '../pages/reports/reportCatalog';
-import { fetchRecentUnclosed } from '../pages/home/useOwnerHomeData';
+import { fetchRecentDayCloses } from '../pages/home/useOwnerHomeData';
 import { makeCloseValidate } from '../pages/dayclose/closeFormRules';
 
 describe('day close: difference maths', () => {
@@ -190,7 +190,10 @@ describe('day close: days not closed', () => {
     const load = vi.fn(({ month }) =>
       Promise.resolve({ data: { data: month === '2026-12' ? dec : { unclosedDays: [...nov.unclosedDays, { date: '2026-11-10', branchId: 'b1', saleCount: 1 }] } } })
     );
-    const rows = await fetchRecentUnclosed({ today: '2026-12-05', branchParams: { branchId: 'b1' }, load });
+    const { unclosed: rows, todayStatus, today } = await fetchRecentDayCloses({ today: '2026-12-05', branchParams: { branchId: 'b1' }, load });
+    // An older server: no todayStatus and no today
+    expect(todayStatus).toEqual([]);
+    expect(today).toBeNull();
     expect(load).toHaveBeenCalledWith({ branchId: 'b1', month: '2026-12' });
     expect(load).toHaveBeenCalledWith({ branchId: 'b1', month: '2026-11' });
     expect(rows.map((d) => d.date)).toEqual(['2026-12-03', '2026-12-03', '2026-11-29']);

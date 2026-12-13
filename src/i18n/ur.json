@@ -182,7 +182,11 @@
       "bigShortNoBranch": "{{day}} کو {{amount}} کم",
       "bigExtraNoBranch": "{{day}} کو {{amount}} زیادہ",
       "bigDetail": "آپ کی منظوری کی منتظر · {{name}} نے بند کیا",
-      "bigDetailNoName": "آپ کی منظوری کی منتظر"
+      "bigDetailNoName": "آپ کی منظوری کی منتظر",
+      "todayOpen_one": "{{count}} برانچ نے آج کا دن بند نہیں کیا",
+      "todayOpen_other": "{{count}} برانچوں نے آج کا دن بند نہیں کیا",
+      "todayOpenOne": "آج کا دن ابھی بند نہیں ہوا",
+      "todayOpenDetail": "گھر جانے سے پہلے دراز کی نقدی گن لیں"
     },
     "branches": {
       "title": "آج برانچیں",
@@ -1515,6 +1519,14 @@
       "closeAgain": "دوبارہ بند کریں",
       "view": "دیکھیں",
       "viewDay": "{{day}} دیکھیں"
+    },
+    "today": {
+      "title": "ہر برانچ میں آج",
+      "hint": "دن بند کرنے کے لیے برانچ پر ٹیپ کریں۔",
+      "notClosed": "بند نہیں ہوا",
+      "sales_one": "{{count}} بکری",
+      "sales_other": "{{count}} بکریاں",
+      "noSales": "ابھی کوئی بکری نہیں"
     },
     "expected": {
       "title": "دراز میں کتنی نقدی ہونی چاہیے",

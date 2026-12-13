@@ -551,3 +551,116 @@ describe('OwnerHome: big difference on a day close', () => {
     expect(screen.queryByText(/short at/)).not.toBeInTheDocument();
   });
 });
+
+describe('OwnerHome: today not closed (after 9pm)', () => {
+  const STATUS = [
+    { branchId: 'b1', branchName: 'Lahore', saleCount: 4, status: 'open', closeId: null, difference: null, rejectReason: null },
+    { branchId: 'b2', branchName: 'Multan', saleCount: 2, status: 'rejected', closeId: 'c2', difference: -900, rejectReason: 'Recount' },
+  ];
+  let todayStatus;
+  // 21:30 or 20:30 in Pakistan (UTC+5)
+  const at = (utc) => vi.setSystemTime(new Date(`2026-12-13T${utc}:00Z`));
+
+  beforeEach(async () => {
+    vi.clearAllMocks();
+    vi.useFakeTimers({ toFake: ['Date'] });
+    at('16:30');
+    await act(() => setLanguage('en'));
+    mockUser = { id: 'u1', firstName: 'Ali', role: 'admin' };
+    mockPermissions = null;
+    mockPendingCloses = [];
+    todayStatus = STATUS;
+    dayCloseService.getDayCloses.mockImplementation(({ month }) =>
+      Promise.resolve({
+        data: {
+          data: {
+            month,
+            today: '2026-12-13',
+            closes: [],
+            // A past day, so the tests can tell the day-close data is in
+            unclosedDays: month === '2026-12' ? [{ branchId: 'b1', branchName: 'Lahore', date: '2026-12-12', saleCount: 1 }] : [],
+            ...(todayStatus === undefined ? {} : { todayStatus: month === '2026-12' ? todayStatus : [] }),
+          },
+        },
+      })
+    );
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const nudge = () => screen.queryByText(/closed today|Today isn't closed yet/);
+
+  it('says nothing before 9pm', async () => {
+    at('15:59');
+    renderHome('all');
+    expect(await screen.findByText('1 day with sales not closed')).toBeInTheDocument();
+    expect(nudge()).not.toBeInTheDocument();
+  });
+
+  it('after 9pm lists the branches that sold but did not close, sent back included', async () => {
+    renderHome('all');
+    expect(await screen.findByText("2 branches haven't closed today")).toBeInTheDocument();
+    expect(screen.getByText('Lahore, Multan')).toBeInTheDocument();
+    const row = screen.getByText("2 branches haven't closed today").closest('li');
+    expect(within(row).getByRole('link', { name: 'Close' })).toHaveAttribute('href', '/day-close');
+    // One request per month, as before
+    expect(dayCloseService.getDayCloses.mock.calls.every(([p]) => Object.keys(p).join() === 'month')).toBe(true);
+  });
+
+  it('links straight to the branch when only one is left', async () => {
+    todayStatus = [STATUS[0], { ...STATUS[1], status: 'approved' }];
+    renderHome('all');
+    expect(await screen.findByText("1 branch hasn't closed today")).toBeInTheDocument();
+    const row = screen.getByText("1 branch hasn't closed today").closest('li');
+    expect(within(row).getByText('Lahore')).toBeInTheDocument();
+    expect(within(row).getByRole('link', { name: 'Close' })).toHaveAttribute('href', '/day-close?branch=b1');
+  });
+
+  it('says "Today isn\'t closed yet" in a one-branch shop', async () => {
+    todayStatus = [STATUS[0]];
+    renderHome('all', { branches: [{ _id: 'b1', name: 'Lahore', isActive: true }] });
+    expect(await screen.findByText("Today isn't closed yet")).toBeInTheDocument();
+    expect(screen.getByText('Count the cash in the drawer before you go home')).toBeInTheDocument();
+    expect(screen.queryByText(/branch hasn't closed/)).not.toBeInTheDocument();
+  });
+
+  it('counts a close waiting for the OK as closed', async () => {
+    todayStatus = [{ ...STATUS[0], status: 'pending', closeId: 'c1' }];
+    renderHome('all');
+    expect(await screen.findByText('1 day with sales not closed')).toBeInTheDocument();
+    expect(nudge()).not.toBeInTheDocument();
+  });
+
+  it('does not nag a branch with no sales today', async () => {
+    todayStatus = [{ ...STATUS[0], saleCount: 0 }];
+    renderHome('all');
+    expect(await screen.findByText('1 day with sales not closed')).toBeInTheDocument();
+    expect(nudge()).not.toBeInTheDocument();
+  });
+
+  it('shows a manager their own branch', async () => {
+    mockUser = { id: 'u2', firstName: 'Bilal', role: 'manager', branchId: 'b1' };
+    mockPermissions = { reports: { dashboard: true, lowStock: true }, dayClose: { view: true, close: true } };
+    todayStatus = [STATUS[0]];
+    renderHome('all');
+    expect(await screen.findByText("Today isn't closed yet")).toBeInTheDocument();
+    expect(screen.queryByText(/branch(es)? haven't closed/)).not.toBeInTheDocument();
+    const row = screen.getByText("Today isn't closed yet").closest('li');
+    expect(within(row).getByRole('link', { name: 'Close' })).toHaveAttribute('href', '/day-close?branch=b1');
+  });
+
+  it('shows nothing with an older server that sends no todayStatus', async () => {
+    todayStatus = undefined;
+    renderHome('all');
+    expect(await screen.findByText('1 day with sales not closed')).toBeInTheDocument();
+    expect(nudge()).not.toBeInTheDocument();
+  });
+
+  it('reads in Urdu', async () => {
+    await act(() => setLanguage('ur'));
+    renderHome('all');
+    expect(await screen.findByText('2 برانچوں نے آج کا دن بند نہیں کیا')).toBeInTheDocument();
+    await act(() => setLanguage('en'));
+  });
+});

@@ -196,3 +196,23 @@ export function todayKarachi(now = new Date()) {
     return new Date(new Date(now).getTime() + 5 * 60 * 60 * 1000).toISOString().slice(0, 10);
   }
 }
+
+/** From this hour (Pakistan time, 24h) Home reminds about days with sales not closed yet. */
+export const NUDGE_HOUR = 21;
+
+/** The hour (0-23) in Pakistan right now, whatever the device's own timezone. */
+export function karachiHour(now = new Date()) {
+  try {
+    const parts = new Intl.DateTimeFormat('en-GB', {
+      hour: 'numeric',
+      hourCycle: 'h23',
+      timeZone: BUSINESS_TIMEZONE,
+    }).formatToParts(now);
+    const hour = Number(parts.find((p) => p.type === 'hour')?.value);
+    if (Number.isFinite(hour)) return hour % 24;
+  } catch {
+    // fall through
+  }
+  // Very old browsers without timezone data: UTC+5 by hand.
+  return (new Date(now).getUTCHours() + 5) % 24;
+}

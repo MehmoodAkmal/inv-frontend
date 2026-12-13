@@ -182,7 +182,11 @@
       "bigShortNoBranch": "{{amount}} short on {{day}}",
       "bigExtraNoBranch": "{{amount}} extra on {{day}}",
       "bigDetail": "Waiting for your OK · closed by {{name}}",
-      "bigDetailNoName": "Waiting for your OK"
+      "bigDetailNoName": "Waiting for your OK",
+      "todayOpen_one": "{{count}} branch hasn't closed today",
+      "todayOpen_other": "{{count}} branches haven't closed today",
+      "todayOpenOne": "Today isn't closed yet",
+      "todayOpenDetail": "Count the cash in the drawer before you go home"
     },
     "branches": {
       "title": "Branches today",
@@ -1515,6 +1519,14 @@
       "closeAgain": "Close again",
       "view": "View",
       "viewDay": "View {{day}}"
+    },
+    "today": {
+      "title": "Today in each branch",
+      "hint": "Tap a branch to close its day.",
+      "notClosed": "Not closed",
+      "sales_one": "{{count}} sale",
+      "sales_other": "{{count}} sales",
+      "noSales": "No sales yet"
     },
     "expected": {
       "title": "What the drawer should hold",
