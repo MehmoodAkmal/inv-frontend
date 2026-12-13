@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, within, act } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -9,6 +9,8 @@ import { percentChange } from '../pages/home/homeUtils';
 import { setLanguage } from '../i18n';
 import * as reportService from '../services/reportService';
 import * as dayCloseService from '../services/dayCloseService';
+import * as saleService from '../services/saleService';
+import { reviewQueueSummary } from '../pages/sales/review/reviewUtils';
 import { refreshAfterSale } from '../utils/salesChanged';
 
 let mockUser;
@@ -70,7 +72,11 @@ vi.mock('../services/branchService', () => ({
     ])
   ),
 }));
+let mockReview = { data: [], total: 0 };
 vi.mock('../services/saleService', () => ({
+  getSalesForReview: vi.fn(() =>
+    Promise.resolve({ data: { data: mockReview.data, pagination: { total: mockReview.total } } })
+  ),
   getSales: vi.fn(() =>
     ok([
       {
@@ -356,6 +362,71 @@ describe('OwnerHome: day closes waiting for the OK', () => {
     expect(await screen.findByText('3 items are running low')).toBeInTheDocument();
     // Only the really unclosed day is counted, not the one waiting for the OK
     expect(await screen.findByText('1 day with sales not closed')).toBeInTheDocument();
+  });
+});
+
+describe('OwnerHome: sales to review, worded by reason', () => {
+  beforeEach(async () => {
+    vi.clearAllMocks();
+    await act(() => setLanguage('en'));
+    mockUser = { id: 'u1', firstName: 'Ali', role: 'admin' };
+    mockPermissions = null;
+    mockPendingCloses = [];
+  });
+  afterEach(() => {
+    mockReview = { data: [], total: 0 };
+  });
+
+  const shortSale = { _id: 's1', offline: true, reviewReasons: ['short_stock'] };
+  const lateSale = { _id: 's2', offline: false, afterDayClose: true, reviewReasons: ['day_closed'] };
+
+  it('an online sale after the day was closed gets the late wording, not the stock one', async () => {
+    mockReview = { data: [lateSale], total: 1 };
+    renderHome('all');
+    expect(await screen.findByText('1 sale came in after the day was closed')).toBeInTheDocument();
+    expect(screen.getByText("Check them against that day's cash count, then accept")).toBeInTheDocument();
+    expect(screen.queryByText(/more than was in stock/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/offline/i)).not.toBeInTheDocument();
+    expect(saleService.getSalesForReview).toHaveBeenCalledWith({ status: 'pending', limit: 20 });
+  });
+
+  it('mixed reasons get the neutral line with both counts', async () => {
+    mockReview = { data: [shortSale, lateSale], total: 2 };
+    renderHome('all');
+    expect(await screen.findByText('2 sales need your review')).toBeInTheDocument();
+    expect(screen.getByText('1 more than in stock · 1 after the day was closed')).toBeInTheDocument();
+  });
+
+  it('old sales without reasons keep the offline short-stock wording', async () => {
+    mockReview = { data: [{ _id: 'old', items: [{ itemName: 'Seed', quantity: 2, shortQuantity: 1 }] }], total: 1 };
+    renderHome('all');
+    expect(await screen.findByText('1 offline sale sold more than was in stock')).toBeInTheDocument();
+    expect(screen.getByText('Check the shelf, then correct the stock or accept')).toBeInTheDocument();
+  });
+
+  it('says "offline" only when the short-stock sales were offline', async () => {
+    mockReview = { data: [{ ...shortSale, offline: false, reviewReasons: ['price_changed'] }], total: 1 };
+    renderHome('all');
+    expect(await screen.findByText('1 sale sold more than was in stock')).toBeInTheDocument();
+  });
+
+  it('uses the neutral line when only part of the list was loaded', async () => {
+    mockReview = { data: [shortSale], total: 30 };
+    renderHome('all');
+    expect(await screen.findByText('30 sales need your review')).toBeInTheDocument();
+    expect(screen.getByText('Check each one, then decide')).toBeInTheDocument();
+  });
+
+  it('summary helper counts each reason', () => {
+    expect(reviewQueueSummary([shortSale, lateSale, { reviewReasons: ['short_stock', 'day_closed'], offline: true }], 3)).toEqual({
+      total: 3,
+      exact: true,
+      stock: 2,
+      late: 2,
+      stockAllOffline: true,
+    });
+    expect(reviewQueueSummary([], 0)).toEqual({ total: 0, exact: true, stock: 0, late: 0, stockAllOffline: true });
+    expect(reviewQueueSummary([shortSale], 5).exact).toBe(false);
   });
 });
 

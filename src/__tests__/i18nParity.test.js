@@ -62,7 +62,10 @@ describe('English and Urdu translations', () => {
     const extra = [
       'dayClose.unclosed.closeAgain', 'dayClose.unclosed.view', 'dayClose.unclosed.viewDay', 'dayClose.history.sentBack',
       'dayClose.toast.closedPending', 'home.attention.dayClosePending_one', 'home.attention.dayClosePending_other',
-      'home.attention.dayClosePendingDetail', 'home.attention.check', 'salesReview.dayClosedLine', 'salesReview.dayClosedLineNoDay',
+      'home.attention.dayClosePendingDetail', 'home.attention.check',
+      'home.attention.salesReviewStock_one', 'home.attention.salesReviewStock_other', 'home.attention.salesReviewLate_one',
+      'home.attention.salesReviewLate_other', 'home.attention.salesReviewLateDetail', 'home.attention.salesReviewAny_one',
+      'home.attention.salesReviewAny_other', 'home.attention.salesReviewAnyDetail', 'home.attention.salesReviewMixed', 'salesReview.dayClosedLine', 'salesReview.dayClosedLineNoDay',
     ];
     const keys = [...[...enKeys.keys()].filter((k) => prefixes.some((p) => k.startsWith(p))), ...extra];
     expect(keys.length).toBeGreaterThan(30);

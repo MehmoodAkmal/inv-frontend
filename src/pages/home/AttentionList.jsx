@@ -11,6 +11,36 @@ const TONES = {
   info: 'bg-info',
 };
 
+/**
+ * Title and detail of the "sales to review" row. summary: reviewQueueSummary()
+ * (a plain number, from older code, reads as short-stock offline sales).
+ * - only stock reasons: "N offline sales sold more than was in stock"
+ *   ("offline" only when every one of them was offline)
+ * - only day closed:    "N sales came in after the day was closed"
+ * - both, or counts by reason unknown: "N sales need your review"
+ */
+function reviewRow(summary, t) {
+  const s = typeof summary === 'number' ? { total: summary, exact: true, stock: summary, late: 0, stockAllOffline: true } : summary;
+  const count = Number(s?.total) || 0;
+  if (count <= 0) return null;
+  if (s.exact && s.late === 0 && s.stock > 0) {
+    return {
+      title: t(s.stockAllOffline ? 'home.attention.salesReview' : 'home.attention.salesReviewStock', { count }),
+      detail: t('home.attention.salesReviewDetail'),
+    };
+  }
+  if (s.exact && s.stock === 0 && s.late > 0) {
+    return { title: t('home.attention.salesReviewLate', { count }), detail: t('home.attention.salesReviewLateDetail') };
+  }
+  return {
+    title: t('home.attention.salesReviewAny', { count }),
+    detail:
+      s.exact && s.stock > 0 && s.late > 0
+        ? t('home.attention.salesReviewMixed', { stock: s.stock, late: s.late })
+        : t('home.attention.salesReviewAnyDetail'),
+  };
+}
+
 function Row({ tone, title, detail, actionLabel, to }) {
   return (
     <li className="flex items-center gap-3 px-4 py-3">
@@ -68,16 +98,10 @@ export default function AttentionList({
     });
   }
 
-  // Offline Counter sales that sold more than the branch had
-  if (salesToReview > 0) {
-    rows.push({
-      key: 'salesReview',
-      tone: 'warning',
-      title: t('home.attention.salesReview', { count: salesToReview }),
-      detail: t('home.attention.salesReviewDetail'),
-      actionLabel: t('home.attention.review'),
-      to: '/sales/review',
-    });
+  // Sales waiting for review, worded by why they wait
+  const review = reviewRow(salesToReview, t);
+  if (review) {
+    rows.push({ key: 'salesReview', tone: 'warning', ...review, actionLabel: t('home.attention.review'), to: '/sales/review' });
   }
 
   // Days with sales in the last week whose cash drawer was never counted

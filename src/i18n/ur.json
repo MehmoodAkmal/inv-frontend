@@ -167,7 +167,16 @@
       "dayClosePending_one": "{{count}} دن بندی آپ کی منظوری کی منتظر ہے",
       "dayClosePending_other": "{{count}} دن بندیاں آپ کی منظوری کی منتظر ہیں",
       "dayClosePendingDetail": "سب سے پرانی: {{day}}",
-      "check": "دیکھیں"
+      "check": "دیکھیں",
+      "salesReviewStock_one": "{{count}} سیل میں اسٹاک سے زیادہ بکا",
+      "salesReviewStock_other": "{{count}} سیلز میں اسٹاک سے زیادہ بکا",
+      "salesReviewLate_one": "{{count}} سیل دن بند ہونے کے بعد آئی",
+      "salesReviewLate_other": "{{count}} سیلز دن بند ہونے کے بعد آئیں",
+      "salesReviewLateDetail": "انہیں اس دن کی نقدی کی گنتی سے ملا کر دیکھیں، پھر قبول کریں",
+      "salesReviewAny_one": "{{count}} سیل آپ کی جانچ کی منتظر ہے",
+      "salesReviewAny_other": "{{count}} سیلز آپ کی جانچ کی منتظر ہیں",
+      "salesReviewAnyDetail": "ہر ایک کو دیکھیں، پھر فیصلہ کریں",
+      "salesReviewMixed": "{{stock}} اسٹاک سے زیادہ · {{late}} دن بند ہونے کے بعد"
     },
     "branches": {
       "title": "آج برانچیں",

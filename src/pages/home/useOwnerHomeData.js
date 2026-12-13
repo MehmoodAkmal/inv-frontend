@@ -12,6 +12,7 @@ import { getDayCloses } from '../../services/dayCloseService';
 import { toISODate } from '../../design-system';
 import { addDaysISO, monthsCovering, unclosedList } from '../dayclose/dayCloseUtils';
 import { pendingQuery } from '../dayclose/dayCloseQueries';
+import { HOME_REVIEW_SAMPLE, reviewQueueSummary } from '../sales/review/reviewUtils';
 
 /**
  * Days with sales in the last `days` days (before today) that nobody closed,
@@ -106,10 +107,15 @@ export function useOwnerHomeData() {
       },
       // Same key as the Reports home banner, so closing a month there updates Home too
       { queryKey: ['monthClose', 'status'], queryFn: () => getMonthCloseStatus().then(unwrap), enabled: isOwner },
-      // Offline Counter sales that sold more than the branch had
+      // Sales waiting for review (sold more than in stock, a price not allowed,
+      // or after the day was closed). The first few are enough to word the
+      // row by reason; the count gives the total.
       {
         queryKey: ['home', 'salesReview', branchId],
-        queryFn: () => getSalesForReview({ status: 'pending', limit: 1, ...b }).then((res) => res?.data?.pagination?.total ?? 0),
+        queryFn: () =>
+          getSalesForReview({ status: 'pending', limit: HOME_REVIEW_SAMPLE, ...b }).then((res) =>
+            reviewQueueSummary(res?.data?.data ?? [], res?.data?.pagination?.total ?? 0)
+          ),
         enabled: can('sales', 'review'),
       },
       // Days with sales in the last week whose cash drawer was not counted.

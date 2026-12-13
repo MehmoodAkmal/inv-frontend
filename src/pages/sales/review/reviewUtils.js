@@ -50,3 +50,36 @@ export function saleDay(sale) {
   // en-CA formats as YYYY-MM-DD
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Karachi', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
 }
+
+/** How many waiting sales Owner Home asks for, to word its row by reason (the total comes from the count). */
+export const HOME_REVIEW_SAMPLE = 20;
+
+/**
+ * Owner Home's "sales to review" row, by reason, from the first page of the
+ * waiting list and the total count:
+ *   { total, exact, stock, late, stockAllOffline }
+ * - stock: sales that sold more than was in stock or at a price not allowed
+ *   (short_stock / price_changed). Older sales without reasons count here.
+ * - late:  sales that came in after their day was closed (day_closed).
+ * - exact: false when the list is only part of the total, so the counts by
+ *   reason are not known and the row should use the neutral wording.
+ * - stockAllOffline: every stock sale was made offline (older sales were).
+ * A sale with both kinds of reason counts in both.
+ */
+export function reviewQueueSummary(list = [], total = list.length) {
+  const rows = Array.isArray(list) ? list : [];
+  const count = Math.max(Number(total) || 0, rows.length);
+  let stock = 0;
+  let late = 0;
+  let stockAllOffline = true;
+  for (const sale of rows) {
+    const legacy = !Array.isArray(sale?.reviewReasons);
+    const reasons = legacy ? ['short_stock'] : sale.reviewReasons;
+    if (reasons.includes('short_stock') || reasons.includes('price_changed')) {
+      stock += 1;
+      if (!legacy && sale.offline !== true) stockAllOffline = false;
+    }
+    if (reasons.includes('day_closed') || sale?.afterDayClose === true) late += 1;
+  }
+  return { total: count, exact: rows.length >= count, stock, late, stockAllOffline };
+}

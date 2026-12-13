@@ -167,7 +167,16 @@
       "dayClosePending_one": "{{count}} day close waiting for your OK",
       "dayClosePending_other": "{{count}} day closes waiting for your OK",
       "dayClosePendingDetail": "Oldest: {{day}}",
-      "check": "Check"
+      "check": "Check",
+      "salesReviewStock_one": "{{count}} sale sold more than was in stock",
+      "salesReviewStock_other": "{{count}} sales sold more than was in stock",
+      "salesReviewLate_one": "{{count}} sale came in after the day was closed",
+      "salesReviewLate_other": "{{count}} sales came in after the day was closed",
+      "salesReviewLateDetail": "Check them against that day's cash count, then accept",
+      "salesReviewAny_one": "{{count}} sale needs your review",
+      "salesReviewAny_other": "{{count}} sales need your review",
+      "salesReviewAnyDetail": "Check each one, then decide",
+      "salesReviewMixed": "{{stock}} more than in stock · {{late}} after the day was closed"
     },
     "branches": {
       "title": "Branches today",
