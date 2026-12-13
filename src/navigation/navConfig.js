@@ -8,11 +8,17 @@
  *  - anyPermission: [[module, action], …] — at least one of them.
  *    Owners (admin) and superAdmin skip permission checks, like RoleRoute does.
  *  - multiBranchOnly: hidden unless the shop has 2+ active branches.
+ *
+ * The Counter (/pos) is not in the rail: it opens from the top bar's
+ * "New sale" button (ShellTopBar), which uses COUNTER_LINK below.
  */
 
 const ALL_STAFF = ['admin', 'manager', 'cashier'];
 const OWNER_AND_MANAGER = ['admin', 'manager'];
 const OWNER = ['admin'];
+
+/** Who may open the Counter: checked with canSeeItem() for the top-bar "New sale" button. */
+export const COUNTER_LINK = { to: '/pos', roles: ALL_STAFF, permission: ['sales', 'create'] };
 
 export const NAV_SECTIONS = [
   {
@@ -35,13 +41,6 @@ export const NAV_SECTIONS = [
     labelKey: 'nav.sections.sell',
     icon: 'counter',
     items: [
-      {
-        to: '/pos',
-        labelKey: 'nav.items.pos',
-        icon: 'counter',
-        roles: ALL_STAFF,
-        permission: ['sales', 'create'],
-      },
       {
         to: '/sales',
         labelKey: 'nav.items.sales',

@@ -214,6 +214,8 @@ describe('Super Admin shell', () => {
       expect(within(nav).queryByRole('button', { name: shop })).not.toBeInTheDocument();
     }
     expect(within(nav).queryByRole('link', { name: 'Counter (POS)' })).not.toBeInTheDocument();
+    // The Super Admin does not sell: no top-bar "New sale"
+    expect(screen.queryByTestId('topbar-new-sale')).not.toBeInTheDocument();
   });
 
   it('has no branch picker, shows the team label and loads no branches', () => {

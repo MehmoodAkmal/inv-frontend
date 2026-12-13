@@ -22,7 +22,6 @@
     },
     "items": {
       "home": "Home",
-      "pos": "Counter (POS)",
       "sales": "Sales",
       "customers": "Customers",
       "receivePayment": "Receive payment",
@@ -76,7 +75,7 @@
     "lightMode": "Switch to light mode",
     "userMenu": "Your account",
     "accountSettings": "Account settings",
-    "openCounter": "Open counter (POS)",
+    "newSale": "New sale",
     "signOut": "Sign out",
     "signedOut": "Signed out",
     "finishSetup": "Finish setting up",

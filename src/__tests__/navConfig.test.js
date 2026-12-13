@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   canSeeItem,
+  COUNTER_LINK,
   filterNav,
   NAV_SECTIONS,
   navSectionsFor,
@@ -47,8 +48,9 @@ describe('navConfig filterNav', () => {
       expect(p).not.toContain(ownerOnly);
     }
     expect(p).toEqual(
-      expect.arrayContaining(['/dashboard', '/pos', '/stock/in', '/expenses', '/salary', '/reports/business-summary', '/reports'])
+      expect.arrayContaining(['/dashboard', '/stock/in', '/expenses', '/salary', '/reports/business-summary', '/reports'])
     );
+    expect(p).not.toContain('/pos');
     // FULL_STAFF_PERMS has no reports.profitLoss / lowStock
     expect(p).not.toContain('/reports/profit-loss');
     expect(p).not.toContain('/reports/stock');
@@ -64,7 +66,7 @@ describe('navConfig filterNav', () => {
     const nav = filterNav({ role: 'cashier' }, FULL_STAFF_PERMS);
     const p = paths(nav);
     expect(p).toEqual([
-      '/pos', '/sales', '/customers', '/payments', '/customer-ledgers', '/categories', '/items', '/stock',
+      '/sales', '/customers', '/payments', '/customer-ledgers', '/categories', '/items', '/stock',
       '/stock/transfers', '/stock/adjustments', '/stock/counts',
       '/reports/business-summary', '/reports/products', '/reports/customer-dues', '/reports',
     ]);
@@ -90,6 +92,36 @@ describe('navConfig filterNav', () => {
   it('shows nothing to superAdmin or signed-out users', () => {
     expect(filterNav({ role: 'superAdmin' }, null)).toEqual([]);
     expect(filterNav(null, null)).toEqual([]);
+  });
+});
+
+describe('Counter link (top-bar "New sale", not in the rail)', () => {
+  it('never lists the Counter in the rail', () => {
+    expect(paths(NAV_SECTIONS)).not.toContain('/pos');
+  });
+
+  it.each(['manager', 'cashier'])('gives a %s with only sales.create no Sell section', (role) => {
+    const nav = filterNav({ role }, { sales: { create: true } });
+    expect(ids(nav)).not.toContain('sell');
+    expect(paths(nav)).not.toContain('/pos');
+  });
+
+  it('lets the owner and staff with sales.create open the Counter', () => {
+    expect(COUNTER_LINK.to).toBe('/pos');
+    expect(canSeeItem(COUNTER_LINK, { role: 'admin' }, null)).toBe(true);
+    expect(canSeeItem(COUNTER_LINK, { role: 'admin' }, null, true)).toBe(true);
+    const sell = { sales: { create: true } };
+    expect(canSeeItem(COUNTER_LINK, { role: 'manager' }, sell)).toBe(true);
+    expect(canSeeItem(COUNTER_LINK, { role: 'cashier' }, sell)).toBe(true);
+  });
+
+  it('hides the Counter without sales.create, while loading, and from superAdmin', () => {
+    const viewOnly = { sales: { view: true } };
+    expect(canSeeItem(COUNTER_LINK, { role: 'manager' }, viewOnly)).toBe(false);
+    expect(canSeeItem(COUNTER_LINK, { role: 'cashier' }, {})).toBe(false);
+    expect(canSeeItem(COUNTER_LINK, { role: 'cashier' }, { sales: { create: true } }, true)).toBe(false);
+    expect(canSeeItem(COUNTER_LINK, { role: 'superAdmin' }, null)).toBe(false);
+    expect(canSeeItem(COUNTER_LINK, null, null)).toBe(false);
   });
 });
 

@@ -7,10 +7,8 @@ import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
 import { cn, focusRing } from '../design-system/cn';
 import NavIcon from './navIcons';
-import { canSeeItem, NAV_SECTIONS, showSetupLink } from './navConfig';
+import { showSetupLink } from './navConfig';
 import { useSetupStatus } from '../pages/setup/useSetupStatus';
-
-const POS_ITEM = NAV_SECTIONS.find((s) => s.id === 'sell').items.find((i) => i.to === '/pos');
 
 const itemClass =
   'flex min-h-touch cursor-pointer select-none items-center gap-3 rounded-md px-3 text-body-sm text-fg outline-none data-[highlighted]:bg-fg/5';
@@ -39,9 +37,8 @@ function SetupStatusPrefetch() {
 export default function UserMenu() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { user, permissions, permissionsLoading, logout } = useAuth();
+  const { user, logout } = useAuth();
   const name = [user?.firstName, user?.lastName].filter(Boolean).join(' ') || user?.email || '';
-  const showCounter = canSeeItem(POS_ITEM, user, permissions, permissionsLoading);
   // Pages rendered without a QueryClient (some older tests) simply skip the setup link
   const hasQueryClient = Boolean(useContext(QueryClientContext));
 
@@ -93,12 +90,6 @@ export default function UserMenu() {
               <NavIcon name="settings" className="h-4 w-4 text-muted" />
               {t('shell.accountSettings')}
             </Menu.Item>
-            {showCounter && (
-              <Menu.Item className={itemClass} onSelect={() => navigate('/pos')}>
-                <NavIcon name="counter" className="h-4 w-4 text-muted" />
-                {t('shell.openCounter')}
-              </Menu.Item>
-            )}
           </Menu.Group>
           <Menu.Separator className="my-1 h-px bg-border" />
           <Menu.Item className={cn(itemClass, 'text-danger')} onSelect={signOut}>

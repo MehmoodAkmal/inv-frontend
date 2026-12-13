@@ -67,9 +67,12 @@ describe('AppShell (new design)', () => {
     // Panel follows the current page (/sales -> Sell)
     expect(within(nav).getByRole('button', { name: 'Sell' })).toHaveAttribute('aria-expanded', 'true');
     expect(within(nav).getByRole('heading', { name: 'Sell' })).toBeInTheDocument();
-    for (const label of ['Counter (POS)', 'Customers', 'Receive payment', 'Customer dues']) {
+    for (const label of ['Customers', 'Receive payment', 'Customer dues']) {
       expect(within(nav).getByRole('link', { name: label })).toBeInTheDocument();
     }
+    // The Counter opens from the top-bar "New sale", not the rail
+    expect(within(nav).queryByRole('link', { name: 'Counter (POS)' })).not.toBeInTheDocument();
+    expect(screen.getByTestId('topbar-new-sale')).toHaveAttribute('href', '/pos');
     expect(within(nav).getByRole('link', { name: 'Sales' })).toHaveAttribute('aria-current', 'page');
 
     // Opening another section shows its pages without leaving the current one
@@ -102,8 +105,9 @@ describe('AppShell (new design)', () => {
     const names = within(nav)
       .getAllByRole('link')
       .map((a) => a.getAttribute('aria-label') || a.textContent);
-    // Stock has one allowed page, so the rail links straight to it
-    expect(names).toEqual(['Stock levels', 'Counter (POS)', 'Sales']);
+    // Sell and Stock each have one allowed page, so the rail links straight to them
+    expect(names).toEqual(['Sales', 'Stock levels']);
+    expect(screen.getByTestId('topbar-new-sale')).toHaveAttribute('href', '/pos');
     expect(within(nav).queryByRole('button', { name: 'Settings' })).not.toBeInTheDocument();
     expect(within(nav).queryByRole('button', { name: 'Money' })).not.toBeInTheDocument();
     expect(within(nav).queryByRole('link', { name: 'Home' })).not.toBeInTheDocument();
@@ -124,6 +128,38 @@ describe('AppShell (new design)', () => {
     expect(window.localStorage.getItem('language')).toBe('ur');
     expect(within(screen.getByRole('navigation', { name: 'مرکزی مینو' })).getByRole('link', { name: 'گاہکوں کا ادھار' })).toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: 'برانچ منتخب کریں' })).toHaveTextContent('تمام برانچیں');
+    expect(screen.getByRole('link', { name: 'نئی سیل' })).toHaveAttribute('href', '/pos');
+  });
+});
+
+describe('Top-bar "New sale" button', () => {
+  beforeEach(async () => {
+    await act(() => setLanguage('en'));
+  });
+
+  it('opens the Counter for a manager with sales.create', () => {
+    mockUser = { id: 'u2', firstName: 'Bilal', role: 'manager', branchId: { _id: 'b1', name: 'Lahore' } };
+    mockPermissions = { sales: { create: true } };
+    renderShell();
+    expect(screen.getByTestId('topbar-new-sale')).toHaveAttribute('href', '/pos');
+  });
+
+  it('is hidden for a manager who can only view sales', () => {
+    mockUser = { id: 'u2', firstName: 'Bilal', role: 'manager', branchId: { _id: 'b1', name: 'Lahore' } };
+    mockPermissions = { sales: { view: true } };
+    renderShell();
+    expect(screen.queryByTestId('topbar-new-sale')).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'New sale' })).not.toBeInTheDocument();
+  });
+
+  it('is named "New sale" and shows only the icon on phones', () => {
+    mockUser = { id: 'u1', firstName: 'Akmal', role: 'admin' };
+    mockPermissions = null;
+    renderShell();
+    const link = screen.getByRole('link', { name: 'New sale' });
+    expect(link).toHaveAttribute('data-testid', 'topbar-new-sale');
+    const label = within(link).getByText('New sale');
+    expect(label).toHaveClass('sr-only', 'sm:not-sr-only');
   });
 });
 

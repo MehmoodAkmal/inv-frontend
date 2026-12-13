@@ -22,7 +22,6 @@
     },
     "items": {
       "home": "ہوم",
-      "pos": "کاؤنٹر (POS)",
       "sales": "بکری",
       "customers": "گاہک",
       "receivePayment": "رقم وصول کریں",
@@ -76,7 +75,7 @@
     "lightMode": "لائٹ موڈ",
     "userMenu": "آپ کا اکاؤنٹ",
     "accountSettings": "اکاؤنٹ کی ترتیبات",
-    "openCounter": "کاؤنٹر (POS) کھولیں",
+    "newSale": "نئی سیل",
     "signOut": "سائن آؤٹ",
     "signedOut": "آپ سائن آؤٹ ہو گئے",
     "finishSetup": "سیٹ اپ مکمل کریں",

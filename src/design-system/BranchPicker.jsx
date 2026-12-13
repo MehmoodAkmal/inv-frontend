@@ -46,7 +46,7 @@ export default function BranchPicker({
   const isMulti = multiBranch ?? activeBranches.length >= 2;
 
   if (role === 'admin' && loading) {
-    return <Skeleton data-testid="branch-picker-loading" className={cn('h-11 w-40', className)} />;
+    return <Skeleton data-testid="branch-picker-loading" className={cn('h-11 w-full max-w-40', className)} />;
   }
 
   if (role !== 'admin' || !isMulti) {

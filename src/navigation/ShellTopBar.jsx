@@ -1,6 +1,9 @@
+import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../context/AuthContext';
-import { Button, BranchPicker } from '../design-system';
+import { Button, BranchPicker, buttonVariants } from '../design-system';
+import { cn } from '../design-system/cn';
+import { canSeeItem, COUNTER_LINK } from './navConfig';
 import { useBranchCount, useBranchSelection } from './branchSelection';
 import LanguageSwitch from './LanguageSwitch';
 import ThemeSwitch from './ThemeSwitch';
@@ -14,7 +17,29 @@ import NavIcon from './navIcons';
  */
 const OWNER_BRANCH_PICKER_ENABLED = true;
 
-/** Top bar: menu button (mobile), branch, language, theme, account. */
+/**
+ * "New sale": opens the Counter for anyone allowed to sell (owner always,
+ * managers/cashiers with sales.create). Icon only on phones, icon + label from sm up.
+ */
+function NewSaleButton() {
+  const { t } = useTranslation();
+  const { user, permissions, permissionsLoading } = useAuth();
+  if (!canSeeItem(COUNTER_LINK, user, permissions, permissionsLoading)) return null;
+  const label = t('shell.newSale');
+  return (
+    <Link
+      to={COUNTER_LINK.to}
+      data-testid="topbar-new-sale"
+      title={label}
+      className={cn(buttonVariants({ variant: 'primary', size: 'md' }), 'w-11 px-0 sm:w-auto sm:px-4')}
+    >
+      <NavIcon name="counter" className="h-5 w-5" />
+      <span className="sr-only sm:not-sr-only">{label}</span>
+    </Link>
+  );
+}
+
+/** Top bar: menu button (mobile), branch, New sale, language, theme, account. */
 export default function ShellTopBar({ onMenuClick }) {
   const { t } = useTranslation();
   const { user } = useAuth();
@@ -62,6 +87,7 @@ export default function ShellTopBar({ onMenuClick }) {
         )}
       </div>
       <div className="flex shrink-0 items-center gap-1">
+        <NewSaleButton />
         <LanguageSwitch />
         <ThemeSwitch />
         <UserMenu />

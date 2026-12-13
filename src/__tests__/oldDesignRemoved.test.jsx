@@ -65,6 +65,18 @@ describe('No "Use old design" switch', () => {
     expect(screen.getByTestId('user-menu')).not.toHaveTextContent('پرانا ڈیزائن');
   });
 
+  it('has no "Open counter (POS)": the Counter opens from the top-bar "New sale"', async () => {
+    mockUser = { id: 'u-admin', firstName: 'Ali', role: 'admin', organizationId: 'o1', branchId: null };
+    render(
+      <MemoryRouter>
+        <UserMenu />
+      </MemoryRouter>
+    );
+    expect(screen.getByTestId('user-menu')).not.toHaveTextContent('Open counter');
+    await act(() => setLanguage('ur'));
+    expect(screen.getByTestId('user-menu')).not.toHaveTextContent('کاؤنٹر (POS) کھولیں');
+  });
+
   it('shows the new shell even when an old browser still has ui-design=old saved', () => {
     window.localStorage.setItem('ui-design', 'old');
     window.localStorage.setItem('sidebar-collapsed', 'true');
