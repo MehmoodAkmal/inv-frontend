@@ -12,6 +12,7 @@ import * as dayCloseService from '../services/dayCloseService';
 import * as saleService from '../services/saleService';
 import { reviewQueueSummary } from '../pages/sales/review/reviewUtils';
 import { refreshAfterSale } from '../utils/salesChanged';
+import { bigDifferenceCloses } from '../pages/dayclose/dayCloseUtils';
 
 let mockUser;
 let mockPermissions;
@@ -440,5 +441,113 @@ describe('home helpers', () => {
   it('percentChange returns null without a base to compare with', () => {
     expect(percentChange(120, 100)).toBe(20);
     expect(percentChange(50, 0)).toBeNull();
+  });
+});
+
+describe('bigDifferenceCloses', () => {
+  const c = (id, difference, date = '2026-12-03', status = 'pending') => ({ id, difference, date, status });
+
+  it('keeps only differences over Rs 500, either way (exactly 500 is not big)', () => {
+    const ids = bigDifferenceCloses([c('a', -500), c('b', 500), c('c', -501), c('d', 501), c('e', 0), c('f', -500.01)]).map(
+      (x) => x.id
+    );
+    expect(ids.sort()).toEqual(['c', 'd', 'f']);
+  });
+
+  it('puts the biggest difference first, then the oldest day', () => {
+    const ids = bigDifferenceCloses([
+      c('small', -600, '2026-12-01'),
+      c('newer', 2000, '2026-12-05'),
+      c('older', -2000, '2026-12-02'),
+    ]).map((x) => x.id);
+    expect(ids).toEqual(['older', 'newer', 'small']);
+  });
+
+  it('skips closes already decided, and copes with nothing', () => {
+    expect(bigDifferenceCloses([c('x', -900, '2026-12-01', 'approved')])).toEqual([]);
+    expect(bigDifferenceCloses(undefined)).toEqual([]);
+  });
+});
+
+describe('OwnerHome: big difference on a day close', () => {
+  beforeEach(async () => {
+    vi.clearAllMocks();
+    await act(() => setLanguage('en'));
+    mockUser = { id: 'u1', firstName: 'Ali', role: 'admin' };
+    mockPermissions = null;
+    dayCloseService.getDayCloses.mockImplementation(({ month }) =>
+      Promise.resolve({ data: { data: { month, closes: [], unclosedDays: [] } } })
+    );
+  });
+  afterEach(() => {
+    mockPendingCloses = [];
+  });
+
+  const close = (id, branchId, branchName, date, difference, closedBy = { name: 'Bilal' }) => ({
+    id,
+    branchId,
+    branchName,
+    date,
+    difference,
+    closedBy,
+    status: 'pending',
+  });
+
+  it('shows one danger row for the big one and counts only the rest as waiting', async () => {
+    mockPendingCloses = [
+      close('d1', 'b2', 'Multan', '2026-12-03', -1500),
+      close('d2', 'b1', 'Lahore', '2026-12-04', 100),
+    ];
+    renderHome('all');
+
+    expect(await screen.findByText('Rs. 1,500 short at Multan on Thu 3 Dec')).toBeInTheDocument();
+    expect(screen.getByText('Waiting for your OK · closed by Bilal')).toBeInTheDocument();
+    // The big one is not counted twice: the generic row has only the other close
+    expect(screen.getByText('1 day close waiting for your OK')).toBeInTheDocument();
+    expect(screen.getByText('Oldest: Lahore · Fri 4 Dec')).toBeInTheDocument();
+    const links = screen.getAllByRole('link', { name: 'Check' }).map((a) => a.getAttribute('href'));
+    expect(links).toEqual(['/day-close?branch=b2&date=2026-12-03', '/day-close?branch=b1&date=2026-12-04']);
+  });
+
+  it('drops the generic row when every waiting close is big, and keeps a 3rd big one in the count', async () => {
+    mockPendingCloses = [
+      close('d1', 'b2', 'Multan', '2026-12-03', -900),
+      close('d2', 'b1', 'Lahore', '2026-12-04', 3000, null),
+    ];
+    const { unmount } = renderHome('all');
+    expect(await screen.findByText('Rs. 3,000 extra at Lahore on Fri 4 Dec')).toBeInTheDocument();
+    expect(screen.getByText('Rs. 900 short at Multan on Thu 3 Dec')).toBeInTheDocument();
+    expect(screen.getByText('Waiting for your OK')).toBeInTheDocument();
+    expect(screen.queryByText(/day closes? waiting for your OK/)).not.toBeInTheDocument();
+    unmount();
+
+    mockPendingCloses = [...mockPendingCloses, close('d3', 'b1', 'Lahore', '2026-12-05', -600)];
+    renderHome('all');
+    expect(await screen.findByText('Rs. 3,000 extra at Lahore on Fri 4 Dec')).toBeInTheDocument();
+    expect(screen.queryByText(/Rs\. 600 short/)).not.toBeInTheDocument();
+    expect(screen.getByText('1 day close waiting for your OK')).toBeInTheDocument();
+  });
+
+  it('leaves out the branch name in a one-branch shop', async () => {
+    mockPendingCloses = [close('d1', 'b1', 'Lahore', '2026-12-03', -700)];
+    renderHome('all', { branches: [{ _id: 'b1', name: 'Lahore', isActive: true }] });
+    expect(await screen.findByText('Rs. 700 short on Thu 3 Dec')).toBeInTheDocument();
+  });
+
+  it('reads in Urdu', async () => {
+    await act(() => setLanguage('ur'));
+    mockPendingCloses = [close('d1', 'b2', 'Multan', '2026-12-03', -1500)];
+    renderHome('all');
+    expect(await screen.findByText(/Multan میں Rs\. 1,500 کم/)).toBeInTheDocument();
+    await act(() => setLanguage('en'));
+  });
+
+  it('is never shown to a manager', async () => {
+    mockUser = { id: 'u2', firstName: 'Bilal', role: 'manager', branchId: 'b1' };
+    mockPermissions = { reports: { dashboard: true, lowStock: true }, dayClose: { view: true, close: true } };
+    mockPendingCloses = [close('d1', 'b1', 'Lahore', '2026-12-03', -1500)];
+    renderHome();
+    expect(await screen.findByText('3 items are running low')).toBeInTheDocument();
+    expect(screen.queryByText(/short at/)).not.toBeInTheDocument();
   });
 });

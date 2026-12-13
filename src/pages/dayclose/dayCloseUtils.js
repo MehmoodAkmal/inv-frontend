@@ -259,6 +259,22 @@ export function needsReason(diff, limit = REASON_REQUIRED_ABOVE) {
 }
 
 /**
+ * Closes waiting for the owner's OK whose difference is big enough to need a
+ * reason (more than Rs 500 either way; exactly 500 is not big). Biggest
+ * difference first, then the oldest day. pending: GET /day-close/pending closes.
+ */
+export function bigDifferenceCloses(pending = []) {
+  const list = Array.isArray(pending) ? pending : [];
+  return list
+    // The list is already the pending one; skip anything decided meanwhile
+    .filter((c) => c && (closeStatus(c) ?? 'pending') === 'pending' && needsReason(Number(c.difference) || 0))
+    .sort(
+      (a, b) =>
+        Math.abs(cents(b.difference)) - Math.abs(cents(a.difference)) || String(a.date).localeCompare(String(b.date))
+    );
+}
+
+/**
  * The note count as the server stores it: { counts: { "5000": n, … "10": n }, coins }.
  * counts / coins are the NoteCounter strings; empty entries are 0.
  */

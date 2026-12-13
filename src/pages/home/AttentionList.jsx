@@ -3,7 +3,12 @@ import { useTranslation } from 'react-i18next';
 import { Card, Skeleton, cn, buttonVariants } from '../../design-system';
 import { useCurrency } from '../../utils/currency';
 import { monthLabel } from '../reports/reportUtils';
-import { formatDay } from '../dayclose/dayCloseUtils';
+import { bigDifferenceCloses, differenceOf, formatDay } from '../dayclose/dayCloseUtils';
+import { useMoney } from '../dayclose/useMoney';
+import { useBranchCount } from '../../navigation/branchSelection';
+
+/** Big-difference closes that get their own row; any more stay in the "waiting" count. */
+const BIG_ROWS_MAX = 2;
 
 const TONES = {
   danger: 'bg-danger',
@@ -77,7 +82,40 @@ export default function AttentionList({
 }) {
   const { t, i18n } = useTranslation();
   const { fmtCurr } = useCurrency();
+  const money = useMoney();
+  const { isSingleBranch } = useBranchCount();
   const rows = [];
+  const dayText = (date) => formatDay(date, i18n.language, { weekday: 'short', day: 'numeric', month: 'short' });
+  const closeBranchId = (c) => String(c.branchId?._id ?? c.branchId ?? '');
+  const closeBranchName = (c) => c.branchName ?? c.branchId?.name ?? '';
+
+  // Owner approvals: closes waiting for the OK. The ones with a big difference
+  // (over Rs 500 short or extra) come first, one danger row each; the rest
+  // share one "waiting for your OK" row further down.
+  const waitingCloses = isOwner && Array.isArray(pendingDayCloses) ? pendingDayCloses : [];
+  const bigCloses = bigDifferenceCloses(waitingCloses).slice(0, BIG_ROWS_MAX);
+  for (const c of bigCloses) {
+    const diff = differenceOf(c);
+    const branch = isSingleBranch ? '' : closeBranchName(c);
+    const short = diff.kind === 'short';
+    const titleKey = branch
+      ? short ? 'home.attention.bigShort' : 'home.attention.bigExtra'
+      : short ? 'home.attention.bigShortNoBranch' : 'home.attention.bigExtraNoBranch';
+    const by = typeof c.closedBy === 'object' && c.closedBy ? (c.closedBy.name ?? '') : '';
+    rows.push({
+      key: `dayCloseBig-${c.id ?? c._id ?? `${closeBranchId(c)}|${c.date}`}`,
+      tone: 'danger',
+      title: t(titleKey, {
+        amount: money(diff.amount),
+        branch,
+        day: dayText(c.date),
+      }),
+      detail: by ? t('home.attention.bigDetail', { name: by }) : t('home.attention.bigDetailNoName'),
+      actionLabel: t('home.attention.check'),
+      to: `/day-close?branch=${closeBranchId(c)}&date=${c.date}`,
+    });
+  }
+  const remainingCloses = waitingCloses.filter((c) => !bigCloses.includes(c));
 
   // Stock sent by another branch that still has to be booked in
   if (incoming?.count > 0) {
@@ -123,23 +161,18 @@ export default function AttentionList({
     });
   }
 
-  // Owner approvals: day closes by a manager / cashier, oldest first
-  const waitingCloses = isOwner && Array.isArray(pendingDayCloses) ? pendingDayCloses : [];
-  if (waitingCloses.length > 0) {
-    const oldest = [...waitingCloses].sort((a, b) => String(a.date).localeCompare(String(b.date)))[0];
-    const oldestBranch = String(oldest.branchId?._id ?? oldest.branchId ?? '');
-    const branchName = oldest.branchName ?? oldest.branchId?.name ?? '';
+  // Owner approvals: the other day closes by a manager / cashier, oldest first
+  if (remainingCloses.length > 0) {
+    const oldest = [...remainingCloses].sort((a, b) => String(a.date).localeCompare(String(b.date)))[0];
     rows.push({
       key: 'dayClosePending',
       tone: 'warning',
-      title: t('home.attention.dayClosePending', { count: waitingCloses.length }),
+      title: t('home.attention.dayClosePending', { count: remainingCloses.length }),
       detail: t('home.attention.dayClosePendingDetail', {
-        day: [branchName, formatDay(oldest.date, i18n.language, { weekday: 'short', day: 'numeric', month: 'short' })]
-          .filter(Boolean)
-          .join(' · '),
+        day: [closeBranchName(oldest), dayText(oldest.date)].filter(Boolean).join(' · '),
       }),
       actionLabel: t('home.attention.check'),
-      to: `/day-close?branch=${oldestBranch}&date=${oldest.date}`,
+      to: `/day-close?branch=${closeBranchId(oldest)}&date=${oldest.date}`,
     });
   }
   if (isOwner && pendingAdjustments > 0) {

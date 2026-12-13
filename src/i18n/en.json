@@ -176,7 +176,13 @@
       "salesReviewAny_one": "{{count}} sale needs your review",
       "salesReviewAny_other": "{{count}} sales need your review",
       "salesReviewAnyDetail": "Check each one, then decide",
-      "salesReviewMixed": "{{stock}} more than in stock · {{late}} after the day was closed"
+      "salesReviewMixed": "{{stock}} more than in stock · {{late}} after the day was closed",
+      "bigShort": "{{amount}} short at {{branch}} on {{day}}",
+      "bigExtra": "{{amount}} extra at {{branch}} on {{day}}",
+      "bigShortNoBranch": "{{amount}} short on {{day}}",
+      "bigExtraNoBranch": "{{amount}} extra on {{day}}",
+      "bigDetail": "Waiting for your OK · closed by {{name}}",
+      "bigDetailNoName": "Waiting for your OK"
     },
     "branches": {
       "title": "Branches today",

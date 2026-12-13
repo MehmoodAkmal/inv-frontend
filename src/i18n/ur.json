@@ -176,7 +176,13 @@
       "salesReviewAny_one": "{{count}} سیل آپ کی جانچ کی منتظر ہے",
       "salesReviewAny_other": "{{count}} سیلز آپ کی جانچ کی منتظر ہیں",
       "salesReviewAnyDetail": "ہر ایک کو دیکھیں، پھر فیصلہ کریں",
-      "salesReviewMixed": "{{stock}} اسٹاک سے زیادہ · {{late}} دن بند ہونے کے بعد"
+      "salesReviewMixed": "{{stock}} اسٹاک سے زیادہ · {{late}} دن بند ہونے کے بعد",
+      "bigShort": "{{day}} کو {{branch}} میں {{amount}} کم",
+      "bigExtra": "{{day}} کو {{branch}} میں {{amount}} زیادہ",
+      "bigShortNoBranch": "{{day}} کو {{amount}} کم",
+      "bigExtraNoBranch": "{{day}} کو {{amount}} زیادہ",
+      "bigDetail": "آپ کی منظوری کی منتظر · {{name}} نے بند کیا",
+      "bigDetailNoName": "آپ کی منظوری کی منتظر"
     },
     "branches": {
       "title": "آج برانچیں",
