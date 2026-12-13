@@ -1,3 +1,19 @@
+import { compose, maxLen, minLen, required } from '../../forms/rules';
+
+/**
+ * Add / edit branch form rules (Branches drawer and the setup wizard). Same
+ * limits as the server (backend/src/validation/branch.js). The name is sent
+ * trimmed, so it is checked trimmed.
+ */
+export const branchSchema = {
+  name: compose(
+    required('branches.form.nameRequired'),
+    minLen(2, 'branches.form.nameRequired'),
+    maxLen(100)
+  ),
+  address: maxLen(300),
+};
+
 const idOf = (ref) => String(ref?._id ?? ref?.id ?? ref ?? '');
 
 /** "2 of 3 branches used". full = no more can be added. */

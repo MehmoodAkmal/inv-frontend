@@ -1,23 +1,11 @@
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { Button, Drawer, DrawerContent, FormError, Input } from '../../design-system';
-import { compose, maxLen, minLen, required, useForm } from '../../forms';
+import { useForm } from '../../forms';
 import { createBranch, updateBranch } from '../../services/branchService';
 import { assertOk } from '../customers/customerFormRules';
 import { unwrap } from '../stock/stockShared';
-
-/**
- * Same limits as the server (backend/src/validation/branch.js). The name is
- * sent trimmed, so it is checked trimmed.
- */
-const branchSchema = {
-  name: compose(
-    required('branches.form.nameRequired'),
-    minLen(2, 'branches.form.nameRequired'),
-    maxLen(100)
-  ),
-  address: maxLen(300),
-};
+import { branchSchema } from './branchUtils';
 
 /**
  * Problems show under the field (server errors.name / errors.address) or in

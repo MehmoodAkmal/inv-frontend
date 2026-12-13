@@ -1,9 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Button, FormError, Input } from '../../design-system';
-import { maxLen, minLen, required, useForm } from '../../forms';
-
-// Same limits as the server (backend/src/validation/category.js).
-const SCHEMA = { name: [required(), minLen(2), maxLen(100)] };
+import { useForm } from '../../forms';
+import { categorySchema } from './categoryFormRules';
 
 /**
  * Add / edit a category: one name field. Problems show under the name (a name
@@ -16,7 +14,7 @@ export default function CategoryForm({ initialName = '', isEdit = false, onSave,
   const { t } = useTranslation();
   const { field, handleSubmit, formError, formErrorRef, submitting } = useForm({
     initialValues: { name: initialName },
-    validate: SCHEMA,
+    validate: categorySchema,
     onSubmit: async ({ name }) => {
       const res = await onSave(name.trim());
       if (res?.data && res.data.success === false) {
