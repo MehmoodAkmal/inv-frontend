@@ -1,86 +1,87 @@
-import { useState } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
-import { Button, Input, MoneyInput, Select } from '../../../design-system';
+import { Button, FormError, Input, MoneyInput, Select } from '../../../design-system';
+import { compose, maxLen, minLen, money, priceNotBelowCost, required, useForm, validateWith } from '../../../forms';
 import { createItem } from '../../../services/itemService';
-import { errorMessage, unwrap } from '../../stock/stockShared';
+import { unwrap } from '../../stock/stockShared';
+import { assertOk } from '../../customers/customerFormRules';
+import { UNITS } from '../../stock/products/productFormUtils';
+import { selectField } from '../parts/selectField';
 
-const UNITS = ['piece', 'kg', 'bag', 'litre', 'box'];
+const nameMessage = 'setup.products.nameRequired';
+// Same limits as the server (POST /items). Selling below cost is refused.
+const validateProduct = validateWith(
+  {
+    name: compose(required(nameMessage), minLen(2, nameMessage), maxLen(150)),
+    categoryId: required('setup.products.chooseCategory'),
+    unit: required(),
+    cost: [required('setup.products.costRequired'), money()],
+    price: [required('setup.products.priceRequired'), money()],
+  },
+  priceNotBelowCost('cost', 'price')
+);
+// Server keys → form fields.
+const FIELD_MAP = { costPrice: 'cost', sellingPrice: 'price' };
 
-/** Quick "add a product": name, category, unit, cost, price. The SKU is made by the server. */
+/**
+ * Quick "add a product": name, category, unit, cost, price. The SKU is made by
+ * the server. Problems show under the field (the price rule, a name or code
+ * already used…) or above the button.
+ */
 export default function QuickProductForm({ categories }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
-  const [form, setForm] = useState({ name: '', categoryId: categories[0]?._id ?? '', unit: 'piece', cost: '', price: '' });
-  const [tried, setTried] = useState(false);
-  const set = (k) => (v) => setForm((f) => ({ ...f, [k]: v }));
-  const categoryId = categories.some((c) => c._id === form.categoryId) ? form.categoryId : (categories[0]?._id ?? '');
+  // A category that is no longer in the list falls back to the first one.
+  const pickCategory = (id) => (categories.some((c) => c._id === id) ? id : (categories[0]?._id ?? ''));
 
-  const errors = {
-    name: form.name.trim().length < 2 ? t('setup.products.nameRequired') : null,
-    categoryId: !categoryId ? t('setup.products.chooseCategory') : null,
-    cost: form.cost === '' ? t('setup.products.costRequired') : null,
-    price: form.price === '' ? t('setup.products.priceRequired') : null,
-  };
-  const hasErrors = Object.values(errors).some(Boolean);
-
-  const add = useMutation({
-    mutationFn: () =>
-      createItem({
-        name: form.name.trim(),
-        categoryId,
-        unit: form.unit,
-        costPrice: Number(form.cost),
-        sellingPrice: Number(form.price),
-      }).then(unwrap),
-    onSuccess: (item) => {
-      toast.success(t('setup.products.added', { name: item?.name ?? form.name.trim(), sku: item?.sku ?? '' }));
-      setForm((f) => ({ ...f, name: '', cost: '', price: '' }));
-      setTried(false);
+  const { values, field, handleSubmit, formError, formErrorRef, submitting } = useForm({
+    initialValues: { name: '', categoryId: categories[0]?._id ?? '', unit: 'piece', cost: '', price: '' },
+    validate: (v) => validateProduct({ ...v, categoryId: pickCategory(v.categoryId) }),
+    fieldMap: FIELD_MAP,
+    onSubmit: async (v, { reset }) => {
+      const categoryId = pickCategory(v.categoryId);
+      const item = unwrap(
+        assertOk(
+          await createItem({
+            name: v.name.trim(),
+            categoryId,
+            unit: v.unit,
+            costPrice: Number(v.cost),
+            sellingPrice: Number(v.price),
+          })
+        )
+      );
+      toast.success(t('setup.products.added', { name: item?.name ?? v.name.trim(), sku: item?.sku ?? '' }));
+      // Keep the category and unit for the next product
+      reset({ name: '', categoryId, unit: v.unit, cost: '', price: '' });
       qc.invalidateQueries({ queryKey: ['setup'] });
       qc.invalidateQueries({ queryKey: ['items'] });
     },
-    onError: (err) => toast.error(errorMessage(err, t('setup.saveFailed'))),
   });
-
-  const submit = (e) => {
-    e.preventDefault();
-    setTried(true);
-    if (!hasErrors) add.mutate();
-  };
-  const err = (k) => (tried && errors[k] ? errors[k] : undefined);
+  const category = field('categoryId');
 
   return (
-    <form onSubmit={submit} noValidate className="grid gap-4 sm:grid-cols-2">
-      <Input
-        label={t('setup.products.name')}
-        required
-        value={form.name}
-        onChange={(e) => set('name')(e.target.value)}
-        maxLength={150}
-        error={err('name')}
-        className="sm:col-span-2"
-      />
+    <form onSubmit={handleSubmit} noValidate className="grid gap-4 sm:grid-cols-2">
+      <Input label={t('setup.products.name')} required maxLength={150} className="sm:col-span-2" {...field('name')} />
       <Select
         label={t('setup.products.category')}
         required
-        value={categoryId}
-        onValueChange={set('categoryId')}
         options={categories.map((c) => ({ value: c._id, label: c.name }))}
-        error={err('categoryId')}
+        {...selectField(category)}
+        value={pickCategory(values.categoryId)}
       />
       <Select
         label={t('setup.products.unit')}
-        value={form.unit}
-        onValueChange={set('unit')}
         options={UNITS.map((u) => ({ value: u, label: t(`setup.units.${u}`) }))}
+        {...selectField(field('unit'))}
       />
-      <MoneyInput label={t('setup.products.cost')} hint={t('setup.products.costHint')} required value={form.cost} onChange={set('cost')} error={err('cost')} />
-      <MoneyInput label={t('setup.products.price')} hint={t('setup.products.priceHint')} required value={form.price} onChange={set('price')} error={err('price')} />
+      <MoneyInput label={t('setup.products.cost')} hint={t('setup.products.costHint')} required {...field('cost')} />
+      <MoneyInput label={t('setup.products.price')} hint={t('setup.products.priceHint')} required {...field('price')} />
+      <FormError ref={formErrorRef} message={formError} className="sm:col-span-2" />
       <div className="flex flex-col gap-2 sm:col-span-2 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-caption text-muted">{t('setup.products.skuAuto')}</p>
-        <Button type="submit" loading={add.isPending}>
+        <Button type="submit" loading={submitting}>
           {t('setup.products.add')}
         </Button>
       </div>

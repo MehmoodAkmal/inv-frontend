@@ -1,10 +1,10 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import toast from 'react-hot-toast';
-import { Card, CardBody, buttonVariants, cn } from '../../../design-system';
+import { Card, CardBody, FormError, buttonVariants, cn } from '../../../design-system';
+import { messageText, parseServerError, useFocusOnError } from '../../../forms';
 import { skipSetupStep } from '../../../services/setupService';
-import { errorMessage } from '../../stock/stockShared';
 import StepHeading from '../parts/StepHeading';
 import StepFooter from '../parts/StepFooter';
 import Notice from '../parts/Notice';
@@ -13,13 +13,20 @@ import Notice from '../parts/Notice';
 export default function FirstSaleStep({ step, onContinue, onBack }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
+  // A failed "Skip for now" shows its reason above the buttons, not in a toast.
+  const [skipError, setSkipError] = useState(null);
+  const { formErrorRef, focusError } = useFocusOnError();
   const skip = useMutation({
     mutationFn: () => skipSetupStep('firstSale'),
+    onMutate: () => setSkipError(null),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['setup'] });
       onContinue();
     },
-    onError: (err) => toast.error(errorMessage(err, t('setup.saveFailed'))),
+    onError: (err) => {
+      setSkipError(parseServerError(err).formError);
+      focusError();
+    },
   });
 
   return (
@@ -44,11 +51,12 @@ export default function FirstSaleStep({ step, onContinue, onBack }) {
           </CardBody>
         </Card>
       )}
+      <FormError ref={formErrorRef} message={messageText(t, skipError)} className="mt-6" />
       <StepFooter
         onBack={onBack}
         onContinue={step?.done ? onContinue : undefined}
         continueLabel={t('setup.finish')}
-        onSkip={step?.done ? undefined : () => skip.mutate()}
+        onSkip={step?.done ? undefined : () => !skip.isPending && skip.mutate()}
         skipping={skip.isPending}
       />
     </div>

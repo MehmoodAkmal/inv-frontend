@@ -1,54 +1,51 @@
-import { useState } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
-import { Button, Input } from '../../../design-system';
+import { Button, FormError, Input } from '../../../design-system';
+import { useForm } from '../../../forms';
 import { createCategory } from '../../../services/categoryService';
-import { errorMessage, unwrap } from '../../stock/stockShared';
+import { unwrap } from '../../stock/stockShared';
+import { assertOk } from '../../customers/customerFormRules';
+import { categoryNameRule } from '../../categories/categoryFormRules';
 
-/** Name box + "Add category". Calls onAdded(category). */
+const SCHEMA = { name: categoryNameRule('setup.products.categoryRequired') };
+
+/**
+ * Name box + "Add category". Calls onAdded(category). A name already used
+ * (409 DUPLICATE, errors.name) shows under the box; other problems below it.
+ */
 export default function CategoryQuickAdd({ onAdded }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
-  const [name, setName] = useState('');
-  const [tried, setTried] = useState(false);
-  const error = name.trim().length < 2 ? t('setup.products.categoryRequired') : null;
-
-  const add = useMutation({
-    mutationFn: () => createCategory({ name: name.trim() }).then(unwrap),
-    onSuccess: (cat) => {
+  const { field, handleSubmit, formError, formErrorRef, submitting } = useForm({
+    initialValues: { name: '' },
+    validate: SCHEMA,
+    onSubmit: async ({ name }, { reset }) => {
+      const cat = unwrap(assertOk(await createCategory({ name: name.trim() })));
       toast.success(t('setup.products.categoryAdded', { name: cat?.name ?? name.trim() }));
-      setName('');
-      setTried(false);
+      reset({ name: '' });
       qc.invalidateQueries({ queryKey: ['setup'] });
       qc.invalidateQueries({ queryKey: ['categories'] });
       onAdded?.(cat);
     },
-    onError: (err) => toast.error(errorMessage(err, t('setup.saveFailed'))),
   });
 
   return (
-    <form
-      noValidate
-      onSubmit={(e) => {
-        e.preventDefault();
-        setTried(true);
-        if (!error) add.mutate();
-      }}
-      className="flex flex-col gap-2 sm:flex-row sm:items-start"
-    >
-      <Input
-        label={t('setup.products.categoryName')}
-        hint={t('setup.products.categoryHint')}
-        value={name}
-        onChange={(e) => setName(e.target.value)}
-        maxLength={60}
-        error={tried && error ? error : undefined}
-        className="flex-1"
-      />
-      <Button type="submit" variant="secondary" loading={add.isPending} className="sm:mt-7">
-        {t('setup.products.addCategory')}
-      </Button>
+    <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-2">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
+        <Input
+          label={t('setup.products.categoryName')}
+          hint={t('setup.products.categoryHint')}
+          maxLength={100}
+          autoComplete="off"
+          className="flex-1"
+          {...field('name')}
+        />
+        <Button type="submit" variant="secondary" loading={submitting} className="sm:mt-7">
+          {t('setup.products.addCategory')}
+        </Button>
+      </div>
+      <FormError ref={formErrorRef} message={formError} />
     </form>
   );
 }

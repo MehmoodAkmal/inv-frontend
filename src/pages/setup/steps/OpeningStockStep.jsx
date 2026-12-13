@@ -1,8 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
-import { BranchDot, Button, Card, CardBody, SearchInput, branchColorClass, cn, focusRing } from '../../../design-system';
+import { BranchDot, Button, Card, CardBody, FormError, SearchInput, branchColorClass, cn, focusRing } from '../../../design-system';
+import { messageText, parseServerError, useFocusOnError } from '../../../forms';
 import { getBranches } from '../../../services/branchService';
 import { getItems } from '../../../services/itemService';
 import { addStock, getStock } from '../../../services/stockService';
@@ -13,9 +14,8 @@ import StepHeading from '../parts/StepHeading';
 import StepFooter from '../parts/StepFooter';
 import ProgressBar from '../parts/ProgressBar';
 import Notice from '../parts/Notice';
+import LoadError from '../parts/LoadError';
 import StockGrid from './StockGrid';
-
-const serverMessage = (err) => err?.response?.data?.message || err?.message || '';
 
 /**
  * Step 4: what is on the shelves today, per branch. Rows left at 0 are skipped;
@@ -32,7 +32,11 @@ export default function OpeningStockStep({ onContinue, onBack }) {
   const [picked, setPicked] = useState(null);
   const [search, setSearch] = useState('');
   const [saving, setSaving] = useState(null); // { done, total }
-  const [failures, setFailures] = useState([]);
+  const [failures, setFailures] = useState([]); // [{ branchId, itemId, message }] (message: parseServerError form)
+  // "Nothing to save" or "N rows couldn't be saved": shown above the Save button, not in a toast.
+  const [saveError, setSaveError] = useState(null);
+  const savingRef = useRef(false);
+  const { formErrorRef, focusError } = useFocusOnError();
 
   const branchList = branches.data ?? [];
   const itemList = items.data ?? [];
@@ -62,11 +66,15 @@ export default function OpeningStockStep({ onContinue, onBack }) {
   };
 
   const save = async () => {
+    if (savingRef.current) return; // a second tap while saving does nothing
     const rows = rowsToSave(grid, branchIds, itemList);
     if (rows.length === 0) {
-      toast.error(t('setup.stock.nothingToSave'));
+      setSaveError({ key: 'setup.stock.nothingToSave' });
+      focusError();
       return;
     }
+    savingRef.current = true;
+    setSaveError(null);
     setFailures([]);
     setSaving({ done: 0, total: rows.length });
     const failed = [];
@@ -77,22 +85,30 @@ export default function OpeningStockStep({ onContinue, onBack }) {
         await addStock(r);
         next = setCell(next, r.branchId, r.itemId, { qty: '' });
       } catch (err) {
-        failed.push({ ...r, message: serverMessage(err) });
+        failed.push({ ...r, message: parseServerError(err).formError });
       }
       setSaving({ done: i + 1, total: rows.length });
     }
     setGrid(next);
     setSaving(null);
+    savingRef.current = false;
     setFailures(failed);
     qc.invalidateQueries({ queryKey: ['setup'] });
     qc.invalidateQueries({ queryKey: ['stock'] });
     qc.invalidateQueries({ queryKey: ['home'] });
     const ok = rows.length - failed.length;
     if (ok > 0) toast.success(t('setup.stock.saved', { count: ok }));
-    if (failed.length) toast.error(t('setup.stock.someFailed', { count: failed.length }));
+    if (failed.length) {
+      setSaveError({ key: 'setup.stock.someFailed', values: { count: failed.length } });
+      focusError();
+    }
   };
 
   const loading = branches.isLoading || items.isLoading || stock.isLoading;
+  const loadFailed = branches.isError || items.isError || stock.isError;
+  const retryLoad = () => {
+    for (const q of [branches, items, stock]) if (q.isError) q.refetch();
+  };
 
   return (
     <div>
@@ -100,6 +116,8 @@ export default function OpeningStockStep({ onContinue, onBack }) {
 
       {loading ? (
         <ListSkeleton rows={4} />
+      ) : loadFailed ? (
+        <LoadError onRetry={retryLoad} />
       ) : itemList.length === 0 || branchList.length === 0 ? (
         <Notice tone="warning">{t('setup.stock.needProducts')}</Notice>
       ) : (
@@ -151,7 +169,10 @@ export default function OpeningStockStep({ onContinue, onBack }) {
               branchId={activeId}
               inStock={inStockByBranch.get(activeId) ?? new Map()}
               disabled={Boolean(saving)}
-              onChange={(itemId, patch) => setGrid((g) => setCell(g, activeId, itemId, patch))}
+              onChange={(itemId, patch) => {
+                setGrid((g) => setCell(g, activeId, itemId, patch));
+                setSaveError((e) => (e?.key === 'setup.stock.nothingToSave' ? null : e));
+              }}
             />
 
             {saving && (
@@ -166,12 +187,14 @@ export default function OpeningStockStep({ onContinue, onBack }) {
                 <ul className="list-disc ps-5">
                   {failures.map((f) => (
                     <li key={`${f.branchId}-${f.itemId}`}>
-                      {nameOfBranch(f.branchId)} · {nameOfItem(f.itemId)}: {f.message}
+                      {nameOfBranch(f.branchId)} · {nameOfItem(f.itemId)}: {messageText(t, f.message)}
                     </li>
                   ))}
                 </ul>
               </Notice>
             )}
+
+            <FormError ref={formErrorRef} message={messageText(t, saveError)} />
 
             <div className="flex justify-end">
               <Button onClick={save} loading={Boolean(saving)}>
@@ -182,7 +205,7 @@ export default function OpeningStockStep({ onContinue, onBack }) {
         </Card>
       )}
 
-      {!loading && emptyBranches.length > 0 && branchList.length > 0 && itemList.length > 0 && (
+      {!loading && !loadFailed && emptyBranches.length > 0 && branchList.length > 0 && itemList.length > 0 && (
         <p className="mt-4 text-body-sm text-muted">
           {t('setup.stock.stillEmpty', { names: emptyBranches.map((b) => b.name).join(', ') })}
         </p>

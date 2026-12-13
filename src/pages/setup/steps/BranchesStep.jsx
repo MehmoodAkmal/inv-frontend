@@ -1,55 +1,46 @@
-import { useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
-import { BranchDot, Button, Card, CardBody, CardHeader, Input, branchColorClass } from '../../../design-system';
+import { BranchDot, Button, Card, CardBody, CardHeader, FormError, Input, branchColorClass } from '../../../design-system';
+import { useForm } from '../../../forms';
 import { createBranch, getBranches } from '../../../services/branchService';
-import { errorMessage, unwrap } from '../../stock/stockShared';
+import { unwrap } from '../../stock/stockShared';
+import { assertOk } from '../../customers/customerFormRules';
+import { branchSchema } from '../../branches/branchUtils';
 import ListSkeleton from '../../stock/parts/ListSkeleton';
 import StepHeading from '../parts/StepHeading';
 import StepFooter from '../parts/StepFooter';
 import Notice from '../parts/Notice';
+import LoadError from '../parts/LoadError';
 
-/** Step 2: the shops / godowns. Adding one past the plan limit shows the server's reason. */
+const EMPTY = { name: '', address: '' };
+
+/**
+ * Step 2: the shops / godowns. Problems show under the field, or above the
+ * button (e.g. the plan's branch limit, a plain server message).
+ */
 export default function BranchesStep({ status, onContinue, onBack }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
-  const [name, setName] = useState('');
-  const [address, setAddress] = useState('');
-  const [tried, setTried] = useState(false);
-  const [refusal, setRefusal] = useState('');
 
   const branches = useQuery({ queryKey: ['setup', 'branches'], queryFn: () => getBranches().then(unwrap) });
   const list = branches.data ?? [];
   const max = status?.business?.maxBranches ?? 1;
   const full = list.length >= max;
-  const nameError = name.trim().length < 2 ? t('setup.branches.nameRequired') : null;
 
-  const add = useMutation({
-    mutationFn: () => createBranch({ name: name.trim(), ...(address.trim() ? { address: address.trim() } : {}) }).then(unwrap),
-    onSuccess: (b) => {
-      toast.success(t('setup.branches.added', { name: b?.name ?? name.trim() }));
-      setName('');
-      setAddress('');
-      setTried(false);
-      setRefusal('');
+  const { field, handleSubmit, formError, formErrorRef, submitting } = useForm({
+    initialValues: EMPTY,
+    validate: branchSchema,
+    onSubmit: async (values, { reset }) => {
+      const body = { name: values.name.trim(), ...(values.address.trim() ? { address: values.address.trim() } : {}) };
+      const b = unwrap(assertOk(await createBranch(body)));
+      toast.success(t('setup.branches.added', { name: b?.name ?? body.name }));
+      reset(EMPTY);
       qc.invalidateQueries({ queryKey: ['setup'] });
       qc.invalidateQueries({ queryKey: ['branches'] });
       qc.invalidateQueries({ queryKey: ['home'] });
     },
-    onError: (err) => {
-      const msg = errorMessage(err, t('setup.saveFailed'));
-      setRefusal(msg);
-      toast.error(msg);
-    },
   });
-
-  const submit = (e) => {
-    e.preventDefault();
-    setTried(true);
-    if (nameError) return;
-    add.mutate();
-  };
 
   return (
     <div>
@@ -64,6 +55,8 @@ export default function BranchesStep({ status, onContinue, onBack }) {
           <CardBody>
             {branches.isLoading ? (
               <ListSkeleton rows={2} />
+            ) : branches.isError ? (
+              <LoadError onRetry={() => branches.refetch()} />
             ) : list.length === 0 ? (
               <p className="text-body-sm text-muted">{t('setup.branches.none')}</p>
             ) : (
@@ -85,30 +78,27 @@ export default function BranchesStep({ status, onContinue, onBack }) {
         <Card>
           <CardHeader title={t('setup.branches.addTitle')} />
           <CardBody>
-            {full && !branches.isLoading ? (
+            {full && branches.isSuccess ? (
               <Notice tone="info" title={t('setup.branches.fullTitle')}>
                 {t('setup.branches.fullBody', { max })}
               </Notice>
             ) : (
-              <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+              <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
                 <Input
                   label={t('setup.branches.name')}
                   hint={t('setup.branches.nameHint')}
                   required
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
                   maxLength={100}
-                  error={tried && nameError ? nameError : undefined}
+                  {...field('name')}
                 />
                 <Input
                   label={t('setup.branches.address')}
                   hint={t('setup.branches.addressHint')}
-                  value={address}
-                  onChange={(e) => setAddress(e.target.value)}
                   maxLength={300}
+                  {...field('address')}
                 />
-                {refusal && <Notice tone="danger">{refusal}</Notice>}
-                <Button type="submit" loading={add.isPending} className="self-start">
+                <FormError ref={formErrorRef} message={formError} />
+                <Button type="submit" loading={submitting} className="self-start">
                   {t('setup.branches.add')}
                 </Button>
               </form>

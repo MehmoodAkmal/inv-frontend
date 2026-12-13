@@ -12,6 +12,7 @@ import StepFooter from '../parts/StepFooter';
 import CategoryQuickAdd from './CategoryQuickAdd';
 import QuickProductForm from './QuickProductForm';
 import ImportDrawer from './ImportDrawer';
+import LoadError from '../parts/LoadError';
 
 const SHOWN = 8;
 
@@ -25,6 +26,10 @@ export default function ProductsStep({ onContinue, onBack }) {
   const cats = categories.data ?? [];
   const list = items.data ?? [];
   const loading = categories.isLoading || items.isLoading;
+  const loadFailed = categories.isError || items.isError;
+  const retryLoad = () => {
+    for (const q of [categories, items]) if (q.isError) q.refetch();
+  };
 
   return (
     <div>
@@ -32,6 +37,8 @@ export default function ProductsStep({ onContinue, onBack }) {
 
       {loading ? (
         <ListSkeleton rows={3} className="h-24" />
+      ) : loadFailed ? (
+        <LoadError onRetry={retryLoad} />
       ) : (
         <div className="grid gap-6 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
           <div className="flex flex-col gap-6">

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
-import { Button, Drawer, DrawerContent, cn, controlClasses, focusRing } from '../../../design-system';
+import { Button, Drawer, DrawerContent, FormError, Textarea, cn, focusRing } from '../../../design-system';
 import { createCategory } from '../../../services/categoryService';
 import { createItem } from '../../../services/itemService';
 import { EXAMPLE_CSV, categoriesToCreate, readImport } from '../csvImport';
@@ -28,6 +28,7 @@ function ImportFlow({ categories, items, onClose }) {
   const qc = useQueryClient();
   const [text, setText] = useState('');
   const [fileName, setFileName] = useState('');
+  const [fileError, setFileError] = useState(false);
   const [stage, setStage] = useState('input'); // input | preview | running | summary
   const [check, setCheck] = useState(null);
   const [progress, setProgress] = useState({ done: 0, total: 0 });
@@ -41,12 +42,17 @@ function ImportFlow({ categories, items, onClose }) {
   const readFile = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    setFileError(false);
     const reader = new FileReader();
     reader.onload = () => {
       setText(String(reader.result ?? ''));
       setFileName(file.name);
     };
-    reader.onerror = () => toast.error(t('setup.import.fileError'));
+    // Shown under the file button, not in a toast
+    reader.onerror = () => {
+      setFileName('');
+      setFileError(true);
+    };
     reader.readAsText(file);
   };
 
@@ -98,21 +104,17 @@ function ImportFlow({ categories, items, onClose }) {
             {t('setup.import.chooseFile')}
           </label>
           {fileName && <p className="mt-1 text-caption text-muted">{t('setup.import.fileLoaded', { name: fileName })}</p>}
+          {fileError && <FormError message={t('setup.import.fileError')} className="mt-2" />}
         </div>
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor="import-paste" className="text-body-sm font-medium text-fg">
-            {t('setup.import.pasteLabel')}
-          </label>
-          <textarea
-            id="import-paste"
-            dir="ltr"
-            rows={8}
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            placeholder={EXAMPLE_CSV}
-            className={cn(controlClasses, 'h-auto py-2 font-mono text-caption')}
-          />
-        </div>
+        <Textarea
+          label={t('setup.import.pasteLabel')}
+          dir="ltr"
+          rows={8}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          placeholder={EXAMPLE_CSV}
+          textareaClassName="font-mono text-caption"
+        />
         <div className="sticky bottom-0 -mx-4 flex gap-2 border-t border-border bg-surface-raised px-4 py-3">
           <Button onClick={runCheck} disabled={!text.trim()} className="flex-1">
             {t('setup.import.checkList')}
