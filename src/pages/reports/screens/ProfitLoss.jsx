@@ -75,6 +75,8 @@ export default function ProfitLoss() {
       response={res}
       loading={q.isLoading}
       fetching={q.isFetching}
+      error={q.error}
+      onRetry={() => q.refetch()}
       getExport={d ? getExport : null}
     >
       {q.isLoading || !d ? (

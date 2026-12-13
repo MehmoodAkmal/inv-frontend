@@ -165,6 +165,8 @@ export default function BranchResults() {
       response={res}
       loading={q.isLoading || !isMultiBranch}
       fetching={q.isFetching}
+      error={q.error}
+      onRetry={() => q.refetch()}
       getExport={d ? getExport : null}
       showBranch={false}
     >

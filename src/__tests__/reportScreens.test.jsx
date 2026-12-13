@@ -149,6 +149,29 @@ describe('Report frame and the URL', () => {
     renderAt('/reports/business-summary?period=month&date=2026-11-01&compare=previous&branch=all', <BusinessSummary />);
     expect(await screen.findByText('Closed month — figures are final')).toBeInTheDocument();
   });
+
+  it('shows a failed load inside the report with "Try again", not in a toast', async () => {
+    const user = userEvent.setup();
+    mockUser = { id: 'u1', role: 'admin' };
+    reportService.getPeriodReport.mockImplementationOnce(() =>
+      Promise.reject({ response: { status: 500, data: { message: 'Report server is busy' } } })
+    );
+    renderAt('/reports/business-summary?period=month&date=2026-11-01&compare=previous&branch=all', <BusinessSummary />);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Report server is busy');
+    expect(toast.error).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(reportService.getPeriodReport).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
+  });
+
+  it('a failed load without a server message uses the general line', async () => {
+    mockUser = { id: 'u1', role: 'admin' };
+    reportService.getPeriodReport.mockImplementationOnce(() => Promise.reject({ isAxiosError: true, request: {} }));
+    renderAt('/reports/business-summary?period=month&date=2026-11-01&compare=previous&branch=all', <BusinessSummary />);
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+  });
 });
 
 describe('Change colouring', () => {
@@ -252,8 +275,18 @@ describe('Month close', () => {
     );
     renderAt('/reports', <ReportsHome />);
     await user.click(await screen.findByRole('button', { name: 'Close November 2026' }));
-    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Close the month' }));
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Close October 2026 first'));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Close the month' }));
+    // Inside the dialog, above its buttons, not in a toast; the dialog stays open
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('Close October 2026 first');
+    expect(toast.error).not.toHaveBeenCalled();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+    // Going back and opening again starts clean
+    await user.click(within(dialog).getByRole('button', { name: 'Go back' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await user.click(screen.getByRole('button', { name: 'Close November 2026' }));
+    expect(within(await screen.findByRole('dialog')).queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('shows no banner when no month can be closed', async () => {

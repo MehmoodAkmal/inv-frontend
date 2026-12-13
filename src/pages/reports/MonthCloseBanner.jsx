@@ -40,7 +40,7 @@ export default function MonthCloseBanner() {
       queryClient.invalidateQueries({ queryKey: ['reports'] });
       queryClient.invalidateQueries({ queryKey: ['home'] });
     },
-    onError: (err) => toast.error(errorMessage(err, t('reports.close.failed'))),
+    // Shown inside the confirm dialog, above its buttons
   });
 
   if (!next?.canClose) return null;
@@ -59,12 +59,16 @@ export default function MonthCloseBanner() {
       </Button>
       <ConfirmDialog
         open={open}
-        onOpenChange={setOpen}
+        onOpenChange={(o) => {
+          if (!o) mutation.reset();
+          setOpen(o);
+        }}
         title={t('reports.close.confirmTitle', { month })}
         description={t('reports.close.confirmText', { month })}
         confirmLabel={t('reports.close.confirm')}
         variant="primary"
         loading={mutation.isPending}
+        error={mutation.isError ? errorMessage(mutation.error, t('reports.close.failed')) : null}
         onConfirm={() => mutation.mutate()}
       />
     </Card>

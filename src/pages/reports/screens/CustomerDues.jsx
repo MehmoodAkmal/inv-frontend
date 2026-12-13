@@ -157,6 +157,8 @@ export default function CustomerDues() {
       response={res}
       loading={q.isLoading}
       fetching={q.isFetching}
+      error={q.error}
+      onRetry={() => q.refetch()}
       showPeriod={false}
       showCompare={false}
       getExport={d ? getExport : null}

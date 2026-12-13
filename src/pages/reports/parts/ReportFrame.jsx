@@ -1,9 +1,9 @@
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Badge, BranchPicker, PeriodPicker, Select, Spinner, cn, focusRing } from '../../../design-system';
+import { Badge, BranchPicker, FormError, PeriodPicker, Select, Spinner, cn, focusRing } from '../../../design-system';
 import { useBranchCount } from '../../../navigation/branchSelection';
 import { COMPARE_OPTIONS } from '../reportState';
-import { periodText } from '../reportUtils';
+import { errorMessage, periodText } from '../reportUtils';
 import ExportButtons from './ExportButtons';
 
 export function SourceBadge({ source }) {
@@ -17,6 +17,7 @@ export function SourceBadge({ source }) {
  * Shared top of every report: title and question, the period / branch /
  * compare choice (kept in the URL by useReportFrame), what is shown, whether
  * the figures are final, and the PDF / Excel downloads.
+ * `error` (the load error) shows above the report with "Try again" (`onRetry`).
  */
 export default function ReportFrame({
   reportId,
@@ -31,6 +32,8 @@ export default function ReportFrame({
   showBranch = true,
   getExport,
   note,
+  error,
+  onRetry,
   children,
 }) {
   const { t, i18n } = useTranslation();
@@ -112,6 +115,8 @@ export default function ReportFrame({
           {fetching && !loading && <Spinner className="h-4 w-4" />}
         </div>
       </div>
+
+      {error ? <FormError message={errorMessage(error, t('reports.errors.load'))} onRetry={onRetry} /> : null}
 
       {children}
     </div>

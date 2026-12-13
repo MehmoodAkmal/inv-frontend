@@ -46,7 +46,7 @@ export default function SupplierPage() {
       refreshSuppliers(qc);
       setDeactivating(false);
     },
-    onError: (err) => toast.error(errorMessage(err, t('suppliers.toast.deactivateFailed'))),
+    // Shown inside the confirm dialog, above its buttons
   });
 
   if (q.isLoading) {
@@ -129,11 +129,15 @@ export default function SupplierPage() {
       {access.canEdit && <SupplierFormDrawer open={editing} onOpenChange={setEditing} supplier={s} />}
       <ConfirmDialog
         open={deactivating}
-        onOpenChange={setDeactivating}
+        onOpenChange={(o) => {
+          if (!o) deactivate.reset();
+          setDeactivating(o);
+        }}
         title={t('suppliers.deactivate.title', { name: s.name })}
         description={t('suppliers.deactivate.description')}
         confirmLabel={t('suppliers.actions.deactivate')}
         loading={deactivate.isPending}
+        error={deactivate.isError ? errorMessage(deactivate.error, t('suppliers.toast.deactivateFailed')) : null}
         onConfirm={() => deactivate.mutate()}
       />
     </div>

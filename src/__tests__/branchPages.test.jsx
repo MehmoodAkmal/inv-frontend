@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, within, act } from '@testing-library/react';
+import { render, screen, within, act, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import BranchPage from '../pages/branches/BranchPage';
@@ -7,6 +7,7 @@ import BranchesPage from '../pages/branches/BranchesPage';
 import { BranchSelectionContext } from '../navigation/branchSelection';
 import { setLanguage } from '../i18n';
 import { planUsage, splitTransfers, stockValue } from '../pages/branches/branchUtils';
+import { deactivateBranch } from '../services/branchService';
 
 let mockUser;
 let mockPermissions;
@@ -199,6 +200,24 @@ describe('Branches list', () => {
     expect(within(lahore).getByText('1 person')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Closed branches' })).toBeInTheDocument();
     expect(screen.getByText('Old Godown').closest('li')).toHaveTextContent('Closed');
+  });
+
+  it('shows a failed close inside the confirm dialog, and a fresh dialog starts clean', async () => {
+    mockUser = { id: 'o1', role: 'admin' };
+    deactivateBranch.mockImplementationOnce(() =>
+      Promise.reject({ response: { status: 400, data: { message: 'Lahore still has stock' } } })
+    );
+    renderAt('/branches');
+    const lahore = (await screen.findByRole('link', { name: 'Lahore' })).closest('li');
+    fireEvent.click(within(lahore).getByRole('button', { name: 'Close branch' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Close Lahore?' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Close branch' }));
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('Lahore still has stock');
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Go back' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    fireEvent.click(within(lahore).getByRole('button', { name: 'Close branch' }));
+    expect(within(await screen.findByRole('dialog')).queryByRole('alert')).not.toBeInTheDocument();
   });
 });
 

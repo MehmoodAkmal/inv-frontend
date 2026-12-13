@@ -97,6 +97,8 @@ export default function SupplierDues() {
       response={res}
       loading={q.isLoading}
       fetching={q.isFetching}
+      error={q.error}
+      onRetry={() => q.refetch()}
       showPeriod={false}
       showCompare={false}
       showBranch={false}

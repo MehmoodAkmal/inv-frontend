@@ -34,9 +34,7 @@ export default function ClientDetailHost({ client, onClose, onLoginDetails }) {
       setConfirm((c) => ({ ...c, open: false }));
       refreshPlatform(qc);
     },
-    onError: (err) => {
-      toast.error(err?.response?.data?.message || t('platform.clients.toggleFailed'));
-    },
+    // Shown inside the confirm dialog, above its buttons
   });
 
   const name = confirm.name ?? '';
@@ -66,7 +64,11 @@ export default function ClientDetailHost({ client, onClose, onLoginDetails }) {
       />
       <ConfirmDialog
         open={confirm.open}
-        onOpenChange={(open) => !open && setConfirm((c) => ({ ...c, open: false }))}
+        onOpenChange={(open) => {
+          if (open) return;
+          toggle.reset();
+          setConfirm((c) => ({ ...c, open: false }));
+        }}
         title={t(
           confirm.isActive ? 'platform.clients.confirm.suspendTitle' : 'platform.clients.confirm.reactivateTitle',
           { name }
@@ -79,6 +81,7 @@ export default function ClientDetailHost({ client, onClose, onLoginDetails }) {
         )}
         variant={confirm.isActive ? 'danger' : 'primary'}
         loading={toggle.isPending}
+        error={toggle.isError ? toggle.error?.response?.data?.message || t('platform.clients.toggleFailed') : null}
         onConfirm={() => toggle.mutate(confirm)}
       />
     </>

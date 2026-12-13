@@ -424,6 +424,19 @@ describe('Clients', () => {
     await waitFor(() => expect(orgService.getAdminOrganizations.mock.calls.length).toBeGreaterThan(1));
   });
 
+  it('shows a failed suspend inside the confirm dialog', async () => {
+    orgService.toggleOrganizationStatus.mockImplementationOnce(() =>
+      Promise.reject({ response: { status: 400, data: { message: 'Could not change this client' } } })
+    );
+    renderClients();
+    fireEvent.click((await screen.findAllByRole('button', { name: 'Open Apex Retailers' }))[0]);
+    const detail = await screen.findByRole('dialog', { name: 'Apex Retailers' });
+    fireEvent.click(within(detail).getByRole('button', { name: 'Suspend' }));
+    const confirm = await screen.findByRole('dialog', { name: 'Suspend Apex Retailers?' });
+    fireEvent.click(within(confirm).getByRole('button', { name: 'Suspend' }));
+    expect(await within(confirm).findByRole('alert')).toHaveTextContent('Could not change this client');
+  });
+
   it('keeps the show-once password open while the list refreshes', async () => {
     orgService.createClient.mockResolvedValueOnce({
       data: {

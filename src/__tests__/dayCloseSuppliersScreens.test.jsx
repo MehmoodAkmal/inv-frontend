@@ -8,6 +8,8 @@ import DayClosePage from '../pages/dayclose/DayClosePage';
 import PaySupplierDialog from '../pages/suppliers/PaySupplierDialog';
 import AttentionList from '../pages/home/AttentionList';
 import StockInPage from '../pages/stock/stockin/StockInPage';
+import SupplierPage from '../pages/suppliers/SupplierPage';
+import { Route, Routes } from 'react-router-dom';
 import * as stockService from '../services/stockService';
 import * as dayCloseService from '../services/dayCloseService';
 import * as supplierService from '../services/supplierService';
@@ -48,6 +50,8 @@ vi.mock('../services/supplierService', () => ({
     Promise.resolve({ data: { data: [{ _id: 's1', name: 'Punjab Seeds', currentBalance: 1000, isActive: true }] } })
   ),
   getSupplier: vi.fn(),
+  getSupplierLedger: vi.fn(() => Promise.resolve({ data: { data: [], pagination: { page: 1, pages: 1, total: 0 } } })),
+  deactivateSupplier: vi.fn(),
 }));
 vi.mock('../services/stockService', () => ({
   addStock: vi.fn((body) => Promise.resolve({ data: { data: { body } } })),
@@ -523,6 +527,30 @@ describe('Stock in with a supplier', () => {
     expect(line).toHaveTextContent('Cotton Seed');
     expect(within(line).getByText('"costPrice" must be greater than or equal to 0')).toBeInTheDocument();
     expect(stockService.addStock).toHaveBeenCalledTimes(2);
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+});
+
+describe('Supplier page: deactivate', () => {
+  it('shows a failed deactivate inside the confirm dialog, not in a toast', async () => {
+    mockUser = { id: 'o1', role: 'admin' };
+    mockPermissions = null;
+    supplierService.getSupplier.mockImplementation(() =>
+      ok({ _id: 's1', name: 'Punjab Seeds', phone: '', address: '', currentBalance: 1000, isActive: true })
+    );
+    supplierService.deactivateSupplier.mockImplementationOnce(() =>
+      Promise.reject({ response: { status: 400, data: { message: 'Pay what you owe first' } } })
+    );
+    renderWith(
+      <Routes>
+        <Route path="/suppliers/:id" element={<SupplierPage />} />
+      </Routes>,
+      { path: '/suppliers/s1' }
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Deactivate' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Deactivate Punjab Seeds?' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Deactivate' }));
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('Pay what you owe first');
     expect(toast.error).not.toHaveBeenCalled();
   });
 });

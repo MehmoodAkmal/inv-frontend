@@ -52,7 +52,7 @@ export default function BranchesPage() {
       setClosing(null);
       refresh();
     },
-    onError: (err) => toast.error(errorMessage(err, t('branches.toast.closeFailed'))),
+    // Shown inside the confirm dialog, above its buttons
   });
 
   const addButton = (
@@ -129,11 +129,16 @@ export default function BranchesPage() {
 
       <ConfirmDialog
         open={Boolean(closing)}
-        onOpenChange={(o) => !o && setClosing(null)}
+        onOpenChange={(o) => {
+          if (o) return;
+          close.reset();
+          setClosing(null);
+        }}
         title={t('branches.confirmClose.title', { name: closing?.name ?? '' })}
         description={t('branches.confirmClose.body')}
         confirmLabel={t('branches.confirmClose.confirm')}
         loading={close.isPending}
+        error={close.isError ? errorMessage(close.error, t('branches.toast.closeFailed')) : null}
         onConfirm={() => close.mutate(closing)}
       />
     </div>

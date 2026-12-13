@@ -121,6 +121,8 @@ export default function BusinessSummary() {
       response={res}
       loading={loading}
       fetching={q.isFetching}
+      error={q.error}
+      onRetry={() => q.refetch()}
       getExport={d ? getExport : null}
     >
       <div className={cn('grid grid-cols-1 gap-4 sm:grid-cols-2', profit ? 'xl:grid-cols-3' : 'lg:grid-cols-3')}>
