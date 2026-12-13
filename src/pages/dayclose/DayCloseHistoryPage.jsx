@@ -112,6 +112,11 @@ export default function DayCloseHistoryPage() {
                       <span className="block text-body-sm text-fg">
                         {t('dayClose.history.closedLine', { expected: money(c.expectedCash), counted: money(c.countedCash) })}
                       </span>
+                      {c.handedOver != null && (
+                        <span className="block text-caption font-medium text-fg" data-testid="history-handover">
+                          {t('dayClose.history.handedOverLine', { amount: money(c.handedOver), left: money(c.leftInDrawer) })}
+                        </span>
+                      )}
                       {c.note && <span className="block truncate text-caption text-muted">{c.note}</span>}
                     </span>
                     <DifferenceText diff={differenceOf(c)} className="text-body-sm" />

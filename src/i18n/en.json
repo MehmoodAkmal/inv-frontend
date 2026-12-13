@@ -1516,7 +1516,8 @@
       "salaryPaymentsDetail_one": "{{count}} salary payment",
       "salaryPaymentsDetail_other": "{{count}} salary payments",
       "negative": "More was paid out than came in. Check the payments above before you count.",
-      "expensesNote": "Expenses paid from the drawer are not included yet. If you paid any, the count will look short by that much — write it in the note."
+      "expensesNote": "Expenses paid from the drawer are not included yet. If you paid any, the count will look short by that much — write it in the note.",
+      "netTitle": "Cash from today's business"
     },
     "counted": {
       "label": "Cash in the drawer",
@@ -1540,7 +1541,10 @@
     "note": {
       "label": "Note (optional)",
       "hint": "Anything worth remembering about this day's cash.",
-      "hintDiff": "Why is it different? For example: paid the electrician 500 from the drawer."
+      "hintDiff": "Why is it different? For example: paid the electrician 500 from the drawer.",
+      "labelRequired": "Reason for the difference",
+      "hintRequired": "The difference is more than {{limit}}, so write the reason.",
+      "required": "The difference is big. Write the reason."
     },
     "actions": {
       "close": "Close the day"
@@ -1552,7 +1556,9 @@
       "extra": "That is {{amount}} extra.",
       "exact": "That is exactly right.",
       "final": "Once saved, it can't be changed.",
-      "yes": "Yes, close the day"
+      "yes": "Yes, close the day",
+      "opening": "Cash at start of day: {{opening}}.",
+      "handover": "Hand over / bank {{handover}} and leave {{left}} in the drawer."
     },
     "toast": {
       "closed": "{{day}} closed for {{branch}}",
@@ -1579,7 +1585,12 @@
       "note": "Note",
       "closedByAt": "Closed by {{name}}, {{time}}",
       "closedAt": "Closed {{time}}",
-      "howWorkedOut": "How the expected cash was worked out"
+      "howWorkedOut": "How the expected cash was worked out",
+      "opening": "Cash at start of day",
+      "leftInDrawer": "Left in drawer",
+      "handedOver": "Handed over / bank",
+      "noteCol": "Note",
+      "countCol": "How many"
     },
     "next": {
       "counter": "Back to the counter",
@@ -1598,7 +1609,27 @@
       "notClosed_one": "Not closed — {{count}} sale",
       "notClosed_other": "Not closed — {{count}} sales",
       "emptyTitle": "Nothing this month",
-      "empty": "No day was closed and there were no sales to close in this month."
+      "empty": "No day was closed and there were no sales to close in this month.",
+      "handedOverLine": "Handed over {{amount}} · left {{left}}"
+    },
+    "opening": {
+      "label": "Cash at start of day",
+      "hint": "The cash that was in the drawer before the first sale. Enter 0 if it was empty.",
+      "fromClose": "From close of {{date}}",
+      "same": "Same as yesterday ({{amount}})",
+      "required": "Enter the cash that was in the drawer at the start of the day.",
+      "confirmNeeded": "Tick \"Same as yesterday\" or change the amount."
+    },
+    "shouldHold": {
+      "needOpening": "Enter the cash at start of day first.",
+      "sum": "{{opening}} at start + {{net}} from today"
+    },
+    "left": {
+      "label": "Leave in drawer for tomorrow",
+      "hint": "Change you keep in the drawer for the next day. Enter 0 to take it all.",
+      "handover": "Hand over / bank: {{amount}}",
+      "required": "Enter how much you leave in the drawer. Enter 0 to take it all.",
+      "tooMuch": "You can’t leave more than you counted."
     }
   },
   "suppliers": {

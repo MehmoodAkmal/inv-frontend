@@ -84,6 +84,10 @@ function renderWith(ui, { selectedBranchId = 'all', ownBranch = null, path = '/'
   );
 }
 
+const openingBox = () => screen.getByRole('textbox', { name: /Cash at start of day/ });
+const leftBox = () => screen.getByRole('textbox', { name: /Leave in drawer for tomorrow/ });
+const typeIn = (el, value) => fireEvent.change(el, { target: { value } });
+
 beforeEach(async () => {
   vi.clearAllMocks();
   window.localStorage.clear();
@@ -117,6 +121,10 @@ describe('Close the day', () => {
     expect(screen.queryByRole('link', { name: 'Day close history' })).not.toBeInTheDocument();
     expect(dayCloseService.getExpectedCash).toHaveBeenCalledWith({ branchId: 'b1', date: TODAY });
 
+    // First close: no suggestion, the opening starts empty
+    expect(openingBox()).toHaveValue('');
+    typeIn(openingBox(), '0');
+    expect(screen.getByTestId('should-hold')).toHaveTextContent('Rs. 12,500');
     const cash = screen.getByRole('textbox', { name: 'Cash in the drawer' });
     fireEvent.change(cash, { target: { value: '12300' } });
     expect(screen.getByTestId('cash-difference')).toHaveTextContent('Rs. 200 short');
@@ -134,6 +142,7 @@ describe('Close the day', () => {
     mockPermissions = { dayClose: { view: true, close: true } };
     renderWith(<DayClosePage />, { ownBranch: { id: 'b1', name: 'Lahore' } });
     await screen.findByTestId('expected-cash');
+    typeIn(openingBox(), '0');
 
     fireEvent.click(screen.getByRole('button', { name: 'Count by note' }));
     fireEvent.change(screen.getByRole('textbox', { name: 'How many Rs. 5,000 notes' }), { target: { value: '2' } });
@@ -174,7 +183,9 @@ describe('Close the day', () => {
     renderWith(<DayClosePage />, { ownBranch: { id: 'b1', name: 'Lahore' } });
     await screen.findByTestId('expected-cash');
 
+    typeIn(openingBox(), '0');
     fireEvent.change(screen.getByRole('textbox', { name: 'Cash in the drawer' }), { target: { value: '12300' } });
+    typeIn(leftBox(), '0');
     fireEvent.change(screen.getByRole('textbox', { name: 'Note (optional)' }), { target: { value: 'Paid tea' } });
     fireEvent.click(screen.getByRole('button', { name: 'Close the day' }));
     const dialog = await screen.findByRole('dialog');
@@ -182,7 +193,14 @@ describe('Close the day', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Yes, close the day' }));
 
     await waitFor(() =>
-      expect(dayCloseService.closeDay).toHaveBeenCalledWith({ branchId: 'b1', date: TODAY, countedCash: 12300, note: 'Paid tea' })
+      expect(dayCloseService.closeDay).toHaveBeenCalledWith({
+        branchId: 'b1',
+        date: TODAY,
+        countedCash: 12300,
+        openingCash: 0,
+        leftInDrawer: 0,
+        note: 'Paid tea',
+      })
     );
     expect(await screen.findByTestId('close-record')).toHaveTextContent('Saved — the day is closed');
   });
@@ -206,7 +224,9 @@ describe('Close the day', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
     const cash = screen.getByRole('textbox', { name: 'Cash in the drawer' });
+    typeIn(openingBox(), '0');
     fireEvent.change(cash, { target: { value: '12300' } });
+    typeIn(leftBox(), '0');
     fireEvent.click(screen.getByRole('button', { name: 'Close the day' }));
     fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Yes, close the day' }));
 
@@ -223,7 +243,9 @@ describe('Close the day', () => {
     );
     renderWith(<DayClosePage />, { ownBranch: { id: 'b1', name: 'Lahore' } });
     await screen.findByTestId('expected-cash');
+    typeIn(openingBox(), '0');
     fireEvent.change(screen.getByRole('textbox', { name: 'Cash in the drawer' }), { target: { value: '12300' } });
+    typeIn(leftBox(), '0');
     fireEvent.click(screen.getByRole('button', { name: 'Close the day' }));
     fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Yes, close the day' }));
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Branch not found'));
@@ -301,7 +323,8 @@ describe('Close the day: money paid out', () => {
     expect(screen.queryByTestId('expenses-note')).not.toBeInTheDocument();
     expect(screen.queryByTestId('expected-negative')).not.toBeInTheDocument();
 
-    // The difference is worked out from the net figure
+    // The difference is worked out from the net figure (+ opening)
+    typeIn(openingBox(), '0');
     fireEvent.change(screen.getByRole('textbox', { name: 'Cash in the drawer' }), { target: { value: '7500' } });
     expect(screen.getByTestId('cash-difference')).toHaveTextContent('Exactly right');
   });

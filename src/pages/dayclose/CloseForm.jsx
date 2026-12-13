@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
-import { Button, Card, EmptyState, FormError, Textarea } from '../../design-system';
-import { maxLen, useForm } from '../../forms';
+import { Button, Card, Checkbox, EmptyState, FormError, MoneyInput, Skeleton, Textarea } from '../../design-system';
+import { useForm } from '../../forms';
 import { closeDay, getExpectedCash } from '../../services/dayCloseService';
 import { errorMessage, unwrap } from '../stock/stockShared';
 import ConfirmDialog from '../stock/parts/ConfirmDialog';
@@ -12,59 +12,141 @@ import ExpectedCard from './ExpectedCard';
 import CashInput from './CashInput';
 import NoteCounter from './NoteCounter';
 import DifferenceText from './DifferenceText';
-import { cashDifference, monthOf, parseAmount } from './dayCloseUtils';
+import {
+  REASON_REQUIRED_ABOVE,
+  cashDifference,
+  denominationsBody,
+  expectedWithOpening,
+  formatDay,
+  handedOver,
+  monthOf,
+  needsReason,
+  noteTotal,
+  parseAmount,
+} from './dayCloseUtils';
+import { makeCloseValidate } from './closeFormRules';
 import { useMoney } from './useMoney';
 
 // The server calls the count countedCash.
 const FIELD_MAP = { countedCash: 'counted' };
 
-// The server needs a number of 0 or more, and a note of at most 500 characters.
-const validate = (values) => {
-  const errors = {};
-  if (parseAmount(values.counted) === null) errors.counted = 'dayClose.counted.required';
-  const noteError = maxLen(500)(values.note);
-  if (noteError) errors.note = noteError;
-  return errors;
-};
+const hasNumber = (v) => v !== null && v !== undefined && Number.isFinite(Number(v));
 
 /**
- * Count the drawer of one branch for one day and save it. The expected cash
- * comes from the server; the difference updates as the count is typed.
+ * Count the drawer of one branch for one day and save it. The day's net cash
+ * comes from the server; with the cash at the start of the day it gives what
+ * the drawer should hold, and the difference updates as the count is typed.
  * A refusal from the server shows under the field or above the button.
  */
 export default function CloseForm({ branchId, branchName, date, dayLabel, isToday, canClose, onClosed }) {
   const { t } = useTranslation();
-  const qc = useQueryClient();
-  const money = useMoney();
   const { waitingCount } = useSaleSync();
-  const [notesOpen, setNotesOpen] = useState(false);
-  const [notes, setNotes] = useState({ counts: {}, coins: '' });
-  const [confirming, setConfirming] = useState(false);
 
   const expected = useQuery({
     queryKey: ['dayClose', 'expected', branchId, date],
     queryFn: () => getExpectedCash({ branchId, date }).then(unwrap),
     // Today's number keeps moving while the shop is open
-    refetchInterval: isToday ? 60_000 : false,
+    refetchInterval: isToday ? 120_000 : false,
   });
 
-  const { values, field, setValue, handleSubmit, formError, formErrorRef, setServerError } = useForm({
-    initialValues: { counted: '', note: '' },
-    validate,
+  if (expected.isError) {
+    return (
+      <EmptyState
+        title={t('dayClose.errors.loadTitle')}
+        message={errorMessage(expected.error, t('dayClose.errors.load'))}
+        action={{ label: t('dayClose.errors.retry'), onClick: () => expected.refetch() }}
+      />
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      {isToday && waitingCount > 0 && (
+        <p className="rounded-md bg-warning/10 p-3 text-body-sm text-warning" role="status">
+          {t('dayClose.waitingSales', { count: waitingCount })}
+        </p>
+      )}
+
+      <ExpectedCard
+        data={expected.data}
+        loading={expected.isLoading}
+        title={t('dayClose.expected.netTitle')}
+        description={t('dayClose.expected.for', { day: dayLabel, branch: branchName })}
+      />
+
+      {!canClose ? (
+        <p className="rounded-md bg-fg/5 p-3 text-body-sm text-muted">{t('dayClose.noCloseRight')}</p>
+      ) : expected.data ? (
+        <CountForm
+          data={expected.data}
+          branchId={branchId}
+          branchName={branchName}
+          date={date}
+          dayLabel={dayLabel}
+          onClosed={onClosed}
+        />
+      ) : (
+        <Card className="flex flex-col gap-4 p-4">
+          <Skeleton className="h-16 w-full" />
+          <Skeleton className="h-16 w-full" />
+        </Card>
+      )}
+    </div>
+  );
+}
+
+/** The count itself. Mounted once the expected cash is in, so the opening suggestion can prefill it. */
+function CountForm({ data, branchId, branchName, date, dayLabel, onClosed }) {
+  const { t, i18n } = useTranslation();
+  const qc = useQueryClient();
+  const money = useMoney();
+  const [notesOpen, setNotesOpen] = useState(false);
+  const [notes, setNotes] = useState({ counts: {}, coins: '' });
+  const [notesUsed, setNotesUsed] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+
+  const net = Number(data.expectedCash) || 0;
+  const suggested = hasNumber(data.openingSuggested) ? Number(data.openingSuggested) : null;
+  const limit = hasNumber(data.reasonRequiredAbove) ? Number(data.reasonRequiredAbove) : REASON_REQUIRED_ABOVE;
+
+  const { values, field, setValue, setValues, handleSubmit, formError, formErrorRef, setServerError } = useForm({
+    initialValues: {
+      openingCash: suggested === null ? '' : String(suggested),
+      openingSame: false,
+      openingEdited: false,
+      counted: '',
+      leftInDrawer: '',
+      note: '',
+    },
+    validate: makeCloseValidate({ net, suggested, limit }),
     fieldMap: FIELD_MAP,
     // Saving waits for "Yes, close the day" in the confirm step
-    onSubmit: () => {
-      if (expected.data) setConfirming(true);
-    },
+    onSubmit: () => setConfirming(true),
   });
-  const { counted, note } = values;
+  const { openingCash, openingSame, counted, leftInDrawer, note } = values;
 
+  const opening = parseAmount(openingCash);
   const amount = parseAmount(counted);
-  const diff = expected.data ? cashDifference(expected.data.expectedCash, amount) : null;
+  const left = parseAmount(leftInDrawer);
+  const shouldHold = expectedWithOpening(opening, net);
+  const diff = shouldHold === null ? null : cashDifference(shouldHold, amount);
+  const handover = handedOver(amount, left);
+  const reasonNeeded = needsReason(diff, limit);
+  // The note count goes with the close only while it still matches the count
+  const sendNotes = notesUsed && amount !== null && noteTotal(notes.counts, notes.coins) === amount;
 
+  const openingField = field('openingCash');
   const save = useMutation({
     mutationFn: () =>
-      closeDay({ branchId, date, countedCash: amount, ...(note.trim() ? { note: note.trim() } : {}) }).then(unwrap),
+      closeDay({
+        branchId,
+        date,
+        countedCash: amount,
+        openingCash: opening,
+        leftInDrawer: left,
+        ...(sendNotes ? { denominations: denominationsBody(notes.counts, notes.coins) } : {}),
+        ...(note.trim() ? { note: note.trim() } : {}),
+      }).then(unwrap),
     onSuccess: (record) => {
       toast.success(t('dayClose.toast.closed', { day: dayLabel, branch: branchName }));
       // Show the saved record straight away, then refresh from the server
@@ -90,95 +172,119 @@ export default function CloseForm({ branchId, branchName, date, dayLabel, isToda
     },
   });
 
-  if (expected.isError) {
-    return (
-      <EmptyState
-        title={t('dayClose.errors.loadTitle')}
-        message={errorMessage(expected.error, t('dayClose.errors.load'))}
-        action={{ label: t('dayClose.errors.retry'), onClick: () => expected.refetch() }}
-      />
-    );
-  }
+  let noteHint = t('dayClose.note.hint');
+  if (reasonNeeded) noteHint = t('dayClose.note.hintRequired', { limit: money(limit) });
+  else if (diff && diff.kind !== 'exact') noteHint = t('dayClose.note.hintDiff');
 
   return (
-    <div className="flex flex-col gap-4">
-      {isToday && waitingCount > 0 && (
-        <p className="rounded-md bg-warning/10 p-3 text-body-sm text-warning" role="status">
-          {t('dayClose.waitingSales', { count: waitingCount })}
-        </p>
-      )}
-
-      <ExpectedCard
-        data={expected.data}
-        loading={expected.isLoading}
-        description={t('dayClose.expected.for', { day: dayLabel, branch: branchName })}
-      />
-
-      {canClose ? (
-        <Card as="form" onSubmit={handleSubmit} noValidate className="flex flex-col gap-4 p-4">
-          <CashInput
-            label={t('dayClose.counted.label')}
-            hint={notesOpen ? t('dayClose.counted.fromNotes') : t('dayClose.counted.hint')}
-            {...field('counted')}
+    <>
+      <Card as="form" onSubmit={handleSubmit} noValidate className="flex flex-col gap-4 p-4">
+        <div className="flex flex-col gap-1">
+          <MoneyInput
+            label={t('dayClose.opening.label')}
+            required
+            hint={
+              suggested !== null
+                ? t('dayClose.opening.fromClose', { date: formatDay(data.openingFrom, i18n.language) })
+                : t('dayClose.opening.hint')
+            }
+            {...openingField}
+            onChange={(v) => {
+              openingField.onChange(v);
+              setValues({ openingEdited: true, openingSame: false });
+            }}
           />
-
-          <div>
-            <Button variant="secondary" size="sm" aria-expanded={notesOpen} onClick={() => setNotesOpen((o) => !o)}>
-              {notesOpen ? t('dayClose.notes.hide') : t('dayClose.notes.show')}
-            </Button>
-          </div>
-          {notesOpen && (
-            <NoteCounter
-              counts={notes.counts}
-              coins={notes.coins}
-              onChange={({ counts, coins, total }) => {
-                setNotes({ counts, coins });
-                setValue('counted', String(total));
+          {suggested !== null && (
+            <Checkbox
+              label={t('dayClose.opening.same', { amount: money(suggested) })}
+              checked={openingSame}
+              onChange={(checked) => {
+                setValue('openingSame', checked);
+                if (checked) setValues({ openingCash: String(suggested), openingEdited: false });
               }}
             />
           )}
+        </div>
 
-          <div aria-live="polite">
-            <DifferenceText diff={diff} boxed />
-          </div>
+        <div className="rounded-md bg-fg/5 p-3" data-testid="should-hold" aria-live="polite">
+          <p className="text-body-sm text-muted">{t('dayClose.expected.title')}</p>
+          <p className="money text-title-sm font-bold text-fg">
+            <span dir="ltr">{shouldHold === null ? '–' : money(shouldHold)}</span>
+          </p>
+          <p className="text-caption text-muted">
+            {opening === null
+              ? t('dayClose.shouldHold.needOpening')
+              : t('dayClose.shouldHold.sum', { opening: money(opening), net: money(net) })}
+          </p>
+        </div>
 
-          <Textarea
-            label={t('dayClose.note.label')}
-            hint={diff && diff.kind !== 'exact' ? t('dayClose.note.hintDiff') : t('dayClose.note.hint')}
-            maxLength={500}
-            {...field('note')}
-          />
+        <CashInput
+          label={t('dayClose.counted.label')}
+          hint={notesOpen ? t('dayClose.counted.fromNotes') : t('dayClose.counted.hint')}
+          {...field('counted')}
+        />
 
-          <FormError ref={formErrorRef} message={formError} />
-
-          <Button type="submit" size="lg" disabled={!expected.data} className="w-full sm:w-auto sm:self-end">
-            {t('dayClose.actions.close')}
+        <div>
+          <Button variant="secondary" size="sm" aria-expanded={notesOpen} onClick={() => setNotesOpen((o) => !o)}>
+            {notesOpen ? t('dayClose.notes.hide') : t('dayClose.notes.show')}
           </Button>
-        </Card>
-      ) : (
-        <p className="rounded-md bg-fg/5 p-3 text-body-sm text-muted">{t('dayClose.noCloseRight')}</p>
-      )}
+        </div>
+        {notesOpen && (
+          <NoteCounter
+            counts={notes.counts}
+            coins={notes.coins}
+            onChange={({ counts, coins, total }) => {
+              setNotes({ counts, coins });
+              setNotesUsed(true);
+              setValue('counted', String(total));
+            }}
+          />
+        )}
+
+        <div aria-live="polite">
+          <DifferenceText diff={diff} boxed />
+        </div>
+
+        <div className="flex flex-col gap-1">
+          <MoneyInput label={t('dayClose.left.label')} required hint={t('dayClose.left.hint')} {...field('leftInDrawer')} />
+          <p className="text-body-sm font-semibold text-fg" data-testid="handover" aria-live="polite">
+            {t('dayClose.left.handover', { amount: handover === null || handover < 0 ? '–' : money(handover) })}
+          </p>
+        </div>
+
+        <Textarea
+          label={reasonNeeded ? t('dayClose.note.labelRequired') : t('dayClose.note.label')}
+          required={reasonNeeded}
+          hint={noteHint}
+          maxLength={500}
+          {...field('note')}
+        />
+
+        <FormError ref={formErrorRef} message={formError} />
+
+        <Button type="submit" size="lg" className="w-full sm:w-auto sm:self-end">
+          {t('dayClose.actions.close')}
+        </Button>
+      </Card>
 
       <ConfirmDialog
         open={confirming}
         onOpenChange={setConfirming}
         variant="primary"
         title={t('dayClose.confirm.title', { day: dayLabel, branch: branchName })}
-        description={
-          expected.data
-            ? [
-                t('dayClose.confirm.numbers', { expected: money(expected.data.expectedCash), counted: money(amount) }),
-                diff ? t(`dayClose.confirm.${diff.kind}`, { amount: money(diff.amount) }) : '',
-                t('dayClose.confirm.final'),
-              ]
-                .filter(Boolean)
-                .join(' ')
-            : ''
-        }
+        description={[
+          t('dayClose.confirm.opening', { opening: money(opening) }),
+          t('dayClose.confirm.numbers', { expected: money(shouldHold), counted: money(amount) }),
+          diff ? t(`dayClose.confirm.${diff.kind}`, { amount: money(diff.amount) }) : '',
+          t('dayClose.confirm.handover', { handover: money(handover), left: money(left) }),
+          t('dayClose.confirm.final'),
+        ]
+          .filter(Boolean)
+          .join(' ')}
         confirmLabel={t('dayClose.confirm.yes')}
         loading={save.isPending}
         onConfirm={() => save.mutate()}
       />
-    </div>
+    </>
   );
 }

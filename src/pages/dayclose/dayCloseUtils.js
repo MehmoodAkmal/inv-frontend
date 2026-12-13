@@ -158,3 +158,57 @@ export const MONEY_OUT = [
  */
 export const includesMoneyOut = (data) =>
   data?.expensesIncluded === true || MONEY_OUT.some((m) => data?.breakdown?.[m.key] != null);
+
+/** Above this difference (Rs, either way) the close needs a reason, unless the server says otherwise. */
+export const REASON_REQUIRED_ABOVE = 500;
+
+/**
+ * What the drawer should hold: cash at the start of the day + the day's net
+ * (sales − refunds + payments in − money paid out). null until the opening
+ * cash is known.
+ */
+export function expectedWithOpening(opening, net) {
+  if (opening === null || opening === undefined || opening === '') return null;
+  return fromCents(cents(opening) + cents(net));
+}
+
+/** Counted − left in the drawer: the cash handed over or taken to the bank. null until both are known. */
+export function handedOver(counted, left) {
+  if (counted === null || counted === undefined || counted === '') return null;
+  if (left === null || left === undefined || left === '') return null;
+  return fromCents(cents(counted) - cents(left));
+}
+
+/**
+ * True when a difference is big enough to need a reason: strictly more than
+ * `limit` either way (exactly the limit is fine). diff: a cashDifference()
+ * result or a signed number; null (nothing counted yet) is false.
+ */
+export function needsReason(diff, limit = REASON_REQUIRED_ABOVE) {
+  if (diff === null || diff === undefined) return false;
+  const amount = typeof diff === 'object' ? diff.amount : diff;
+  const max = Number.isFinite(Number(limit)) && limit !== null ? Number(limit) : REASON_REQUIRED_ABOVE;
+  return Math.abs(cents(amount)) > cents(max);
+}
+
+/**
+ * The note count as the server stores it: { counts: { "5000": n, … "10": n }, coins }.
+ * counts / coins are the NoteCounter strings; empty entries are 0.
+ */
+export function denominationsBody(counts = {}, coins = '') {
+  const out = {};
+  for (const note of NOTES) {
+    const n = Number(counts[note]);
+    out[String(note)] = Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
+  }
+  return { counts: out, coins: fromCents(Math.max(0, cents(coins))) };
+}
+
+/** Rows of a saved note count with at least one note: [{ note, count, total }], largest first. */
+export function denominationRows(denominations) {
+  const counts = denominations?.counts ?? {};
+  return NOTES.map((note) => {
+    const count = Math.floor(Number(counts[note] ?? counts[String(note)]) || 0);
+    return { note, count, total: fromCents(count * note * 100) };
+  }).filter((r) => r.count > 0);
+}

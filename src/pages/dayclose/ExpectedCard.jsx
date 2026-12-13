@@ -22,6 +22,8 @@ function Line({ sign, label, detail, value }) {
 /**
  * What the drawer should hold, and where that number comes from, in plain
  * words. data: GET /day-close/expected (or a saved close: same fields).
+ * A saved close with openingCash (newer servers) adds it as the first line,
+ * since its expectedCash includes the cash at the start of the day.
  */
 export default function ExpectedCard({ data, loading, title, description }) {
   const { t } = useTranslation();
@@ -54,6 +56,9 @@ export default function ExpectedCard({ data, loading, title, description }) {
               </p>
             )}
             <dl className="mt-3 divide-y divide-border border-y border-border">
+              {data?.openingCash != null && (
+                <Line sign="+" label={t('dayClose.opening.label')} value={data.openingCash} />
+              )}
               <Line
                 sign="+"
                 label={t('dayClose.expected.cashSales')}

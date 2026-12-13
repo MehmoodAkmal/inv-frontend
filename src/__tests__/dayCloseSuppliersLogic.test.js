@@ -3,7 +3,12 @@ import {
   NOTES,
   addDaysISO,
   cashDifference,
+  denominationRows,
+  denominationsBody,
   differenceOf,
+  expectedWithOpening,
+  handedOver,
+  needsReason,
   findClose,
   historyDays,
   monthTotals,
@@ -35,6 +40,7 @@ import {
 import { canSeeItem, filterNav, NAV_SECTIONS, sectionForPath } from '../navigation/navConfig';
 import { canOpenReport, REPORTS } from '../pages/reports/reportCatalog';
 import { fetchRecentUnclosed } from '../pages/home/useOwnerHomeData';
+import { makeCloseValidate } from '../pages/dayclose/closeFormRules';
 
 describe('day close: difference maths', () => {
   it('says short, extra or exactly right, to the paisa', () => {
@@ -58,6 +64,64 @@ describe('day close: difference maths', () => {
     expect(differenceOf({ expectedCash: 5000, difference: 75.5 })).toMatchObject({ kind: 'extra', amount: 75.5 });
     expect(differenceOf({ difference: 0 }).kind).toBe('exact');
     expect(differenceOf(null)).toBeNull();
+  });
+});
+
+describe('day close: opening cash, drawer and reason', () => {
+  it('adds the opening cash to the day net, to the paisa', () => {
+    expect(expectedWithOpening(2000, 12500)).toBe(14500);
+    expect(expectedWithOpening('0', -300)).toBe(-300);
+    expect(expectedWithOpening(0.1, 0.2)).toBe(0.3);
+    expect(expectedWithOpening(null, 12500)).toBeNull();
+    expect(expectedWithOpening('', 12500)).toBeNull();
+  });
+
+  it('works out the handover as counted minus what is left', () => {
+    expect(handedOver(14500, 1000)).toBe(13500);
+    expect(handedOver(100.3, 0.1)).toBe(100.2);
+    expect(handedOver(null, 0)).toBeNull();
+    expect(handedOver(500, '')).toBeNull();
+  });
+
+  it('needs a reason only above the limit (500 exactly is fine, 501 is not)', () => {
+    expect(needsReason(cashDifference(1000, 500))).toBe(false);
+    expect(needsReason(cashDifference(1000, 499))).toBe(true);
+    expect(needsReason(cashDifference(1000, 1500))).toBe(false);
+    expect(needsReason(cashDifference(1000, 1501))).toBe(true);
+    expect(needsReason(-500.01)).toBe(true);
+    expect(needsReason(200, 100)).toBe(true);
+    expect(needsReason(null)).toBe(false);
+  });
+
+  it('builds the note count body and reads a saved one back', () => {
+    expect(denominationsBody({ 5000: '2', 1000: '', 10: '3.7' }, '15')).toEqual({
+      counts: { 5000: 2, 1000: 0, 500: 0, 100: 0, 50: 0, 20: 0, 10: 3 },
+      coins: 15,
+    });
+    expect(denominationRows({ counts: { 5000: 2, 1000: 0, 100: 4 }, coins: 5 })).toEqual([
+      { note: 5000, count: 2, total: 10000 },
+      { note: 100, count: 4, total: 400 },
+    ]);
+    expect(denominationRows(null)).toEqual([]);
+  });
+
+  it('form rules: opening required and confirmed, left not above counted, reason above the limit', () => {
+    const base = { openingCash: '0', openingSame: false, openingEdited: true, counted: '1000', leftInDrawer: '0', note: '' };
+    const first = makeCloseValidate({ net: 1000, suggested: null, limit: 500 });
+    expect(first(base)).toEqual({});
+    expect(first({ ...base, openingCash: '' }).openingCash).toBe('dayClose.opening.required');
+    expect(first({ ...base, leftInDrawer: '' }).leftInDrawer).toBe('dayClose.left.required');
+    expect(first({ ...base, leftInDrawer: '1000.01' }).leftInDrawer).toBe('dayClose.left.tooMuch');
+    expect(first({ ...base, leftInDrawer: '1000' }).leftInDrawer).toBeUndefined();
+    expect(first({ ...base, counted: '500' }).note).toBeUndefined();
+    expect(first({ ...base, counted: '499' }).note).toBe('dayClose.note.required');
+    expect(first({ ...base, counted: '499', note: 'Paid the plumber' }).note).toBeUndefined();
+
+    const withSuggestion = makeCloseValidate({ net: 1000, suggested: 2000, limit: 500 });
+    const prefilled = { ...base, openingCash: '2000', openingEdited: false, counted: '3000' };
+    expect(withSuggestion(prefilled).openingCash).toBe('dayClose.opening.confirmNeeded');
+    expect(withSuggestion({ ...prefilled, openingSame: true }).openingCash).toBeUndefined();
+    expect(withSuggestion({ ...prefilled, openingEdited: true, openingCash: '1800' }).openingCash).toBeUndefined();
   });
 });
 
