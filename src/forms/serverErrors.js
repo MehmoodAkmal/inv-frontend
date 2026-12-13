@@ -115,3 +115,32 @@ export function messageText(t, message) {
   if (message.key) return t(message.key, { ...message.values, defaultValue: message.text });
   return message.text;
 }
+
+/**
+ * A "day already closed" refusal (409 code DAY_CLOSED), or null for any other error.
+ *
+ * Server contract:
+ *   { success: false, code: 'DAY_CLOSED', message, errors?: { date },
+ *     day: { date: 'YYYY-MM-DD', status: 'pending' | 'approved', closeId }, canOverride }
+ *
+ * Returns { date, status, closeId, canOverride, onDate, text }:
+ *   canOverride: true only for the owner, who may resend with `closedDayReason`.
+ *   onDate:      the request's own date is the closed one (show it under Date);
+ *                otherwise (e.g. editing an expense out of a closed day) show it in FormError.
+ *   text:        the server's message, as the fallback.
+ * parseServerError keeps working the same for these (errors.date under Date).
+ */
+export function dayClosedInfo(err) {
+  const data = err?.response?.data;
+  if (!data || data.code !== 'DAY_CLOSED') return null;
+  const day = data.day && typeof data.day === 'object' ? data.day : {};
+  const errors = data.errors && typeof data.errors === 'object' ? data.errors : {};
+  return {
+    date: typeof day.date === 'string' ? day.date : null,
+    status: day.status ?? null,
+    closeId: day.closeId ?? null,
+    canOverride: data.canOverride === true,
+    onDate: Boolean(errors.date),
+    text: typeof data.message === 'string' && data.message.trim() ? data.message : null,
+  };
+}

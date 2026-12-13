@@ -1728,6 +1728,33 @@
         "sentBackBy": "Sent back by {{name}}, {{time}}",
         "reason": "Reason"
       }
+    },
+    "lateChanges": {
+      "title_one": "{{count}} change after close, cash effect {{amount}}",
+      "title_other": "{{count}} changes after close, cash effect {{amount}}",
+      "hint": "Made after the day was closed. Check them before you approve.",
+      "item": "{{kind}} {{action}}",
+      "kinds": {
+        "expense": "Expense",
+        "customer_payment": "Customer payment",
+        "supplier_payment": "Supplier payment",
+        "stock_in_payment": "Stock-in payment",
+        "salary": "Salary",
+        "return": "Return",
+        "other": "Entry"
+      },
+      "actions": {
+        "create": "added",
+        "edit": "changed",
+        "delete": "deleted"
+      },
+      "byAt": "{{name}}, {{time}}",
+      "reason": "Reason: {{reason}}",
+      "moved": "Date {{from}} → {{to}}",
+      "more_one": "and {{count}} more",
+      "more_other": "and {{count}} more",
+      "marker_one": "Changed after close ({{count}})",
+      "marker_other": "Changed after close ({{count}})"
     }
   },
   "suppliers": {
@@ -2703,5 +2730,14 @@
     "outOfStock": "Out of stock",
     "loadCustomersFailed": "Could not load your customers. Check your internet and try again.",
     "loadStockFailed": "Could not load the branch stock. Check your internet and try again."
+  },
+  "dayLock": {
+    "closedStaff": "{{date}} is already closed for this branch. Only the owner can change it. Ask the owner to send the close back.",
+    "closedOwner": "{{date}} is already closed for this branch. To change it, tick “Change a closed day” and write why.",
+    "overrideLabel": "Change a closed day",
+    "reasonLabel": "Why are you changing it?",
+    "reasonHint": "Shown on the day close, its print and WhatsApp message.",
+    "reasonRequired": "Write why (at least 3 letters)",
+    "afterClose": "After close"
   }
 }

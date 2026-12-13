@@ -20,7 +20,17 @@ import { monthQuery } from './dayCloseQueries';
 import DayCloseSubnav from './DayCloseSubnav';
 import DifferenceText from './DifferenceText';
 import CloseStatusBadge from './CloseStatusBadge';
-import { closeStatus, differenceOf, formatDay, formatMonth, historyDays, monthOf, monthTotals, shiftMonth } from './dayCloseUtils';
+import {
+  closeStatus,
+  differenceOf,
+  formatDay,
+  formatMonth,
+  historyDays,
+  lateChangesOf,
+  monthOf,
+  monthTotals,
+  shiftMonth,
+} from './dayCloseUtils';
 import { useMoney } from './useMoney';
 
 function Total({ label, value, tone }) {
@@ -35,6 +45,7 @@ function Total({ label, value, tone }) {
 /**
  * Day close history (owner / manager): one month, day by day. Closed days
  * show their difference; days with sales that were never closed stand out.
+ * A close changed after it was saved (lateChanges) gets a marker.
  */
 export default function DayCloseHistoryPage() {
   const { t, i18n } = useTranslation();
@@ -123,6 +134,14 @@ export default function DayCloseHistoryPage() {
                     <span className="flex flex-col items-end gap-1">
                       <DifferenceText diff={differenceOf(c)} className="text-body-sm" />
                       {closeStatus(c) === 'pending' && <CloseStatusBadge close={c} />}
+                      {lateChangesOf(c) && (
+                        <span
+                          className="inline-flex items-center rounded-full border border-warning/40 bg-warning/10 px-2 py-0.5 text-caption font-medium text-warning"
+                          data-testid="history-late-changes"
+                        >
+                          {t('dayClose.lateChanges.marker', { count: lateChangesOf(c).count })}
+                        </span>
+                      )}
                     </span>
                   </li>
                 ))}

@@ -1,13 +1,85 @@
-import { Button, DateInput, FormError, Input, MoneyInput, NativeSelect } from '../../design-system';
-import { useForm } from '../../forms';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import {
+  Button,
+  Checkbox,
+  DateInput,
+  FormError,
+  Input,
+  MoneyInput,
+  NativeSelect,
+  Textarea,
+} from '../../design-system';
+import { dayClosedInfo, useForm } from '../../forms';
 import { assertOk } from '../customers/customerFormRules';
-import { expenseBody, expenseCreateSchema, expenseEditSchema, todayLocal } from './expenseFormRules';
+import {
+  REASON_MAX,
+  closedDayExtra,
+  dayClosedMessage,
+  expenseBody,
+  expenseCreateSchema,
+  expenseDay,
+  expenseEditSchema,
+  todayLocal,
+  withClosedDayReason,
+} from './expenseFormRules';
 
 /**
  * Record / edit an expense. Problems show under the field (server errors.amount,
  * errors.date…) or in FormError above the buttons; only success is a toast
  * (done by onSaved). onSave(body) does the request and returns the axios response.
+ *
+ * A closed day (409 DAY_CLOSED): staff are told only the owner can change it;
+ * the owner gets "Change a closed day" and a reason, and the form resends
+ * with closedDayReason.
  */
+
+const SHOWN = Symbol('day closed, shown');
+
+/**
+ * Runs the save; a closed-day refusal is shown (under Date when it is the
+ * date's day, else in FormError) and opens the owner's override. Other
+ * errors go on to useForm as before. Returns SHOWN when it handled a refusal.
+ */
+function useClosedDay() {
+  const { i18n } = useTranslation();
+  const [canOverride, setCanOverride] = useState(false);
+  const guard = async (save, { setFieldError, setFormError }) => {
+    try {
+      return await save();
+    } catch (err) {
+      const info = dayClosedInfo(err);
+      if (!info) throw err;
+      if (info.canOverride) setCanOverride(true);
+      const message = dayClosedMessage(info, i18n.language);
+      if (info.onDate) setFieldError('date', message);
+      else setFormError(message);
+      return SHOWN;
+    }
+  };
+  return { canOverride, guard };
+}
+
+/** Owner only, after a closed-day refusal: tick, write why, save again. */
+function ClosedDayOverride({ field, values }) {
+  const { t } = useTranslation();
+  const { value: _value, ...tick } = field('overrideClosedDay');
+  return (
+    <div className="space-y-2 rounded-md border border-warning/40 bg-warning/10 p-3" data-testid="closed-day-override">
+      <Checkbox label={t('dayLock.overrideLabel')} {...tick} checked={Boolean(values.overrideClosedDay)} />
+      {values.overrideClosedDay && (
+        <Textarea
+          label={t('dayLock.reasonLabel')}
+          required
+          maxLength={REASON_MAX}
+          showCount
+          hint={t('dayLock.reasonHint')}
+          {...field('closedDayReason')}
+        />
+      )}
+    </div>
+  );
+}
 
 function LockedBranch({ name }) {
   return <Input label="Branch" value={name} disabled readOnly />;
@@ -54,23 +126,29 @@ export function ExpenseCreateForm({
   onCancel,
 }) {
   const max = todayLocal();
-  const { field, handleSubmit, formError, formErrorRef, submitting } = useForm({
+  const { canOverride, guard } = useClosedDay();
+  const { values: current, field, handleSubmit, formError, formErrorRef, submitting } = useForm({
     initialValues: {
       branchId: isAdmin ? '' : (userBranchId ?? ''),
       category: 'misc',
       amount: '',
       description: '',
       date: max,
+      overrideClosedDay: false,
+      closedDayReason: '',
     },
-    validate: expenseCreateSchema(isAdmin, max),
-    onSubmit: async (values, { setFormError }) => {
+    validate: withClosedDayReason(expenseCreateSchema(isAdmin, max)),
+    onSubmit: async (values, { setFieldError, setFormError }) => {
       // Staff always record for their own branch
       const branchId = isAdmin ? values.branchId : userBranchId;
       if (!branchId) {
         setFormError('expenseForms.noBranch');
         return;
       }
-      assertOk(await onSave({ branchId, ...expenseBody(values) }));
+      const body = { branchId, ...expenseBody(values), ...closedDayExtra(values) };
+      const res = await guard(() => onSave(body), { setFieldError, setFormError });
+      if (res === SHOWN) return;
+      assertOk(res);
       await onSaved?.();
     },
   });
@@ -91,6 +169,7 @@ export function ExpenseCreateForm({
         <LockedBranch name={userBranchName} />
       )}
       <CommonFields field={field} categories={categories} max={max} />
+      {canOverride && <ClosedDayOverride field={field} values={current} />}
       <FormError ref={formErrorRef} message={formError} />
       <Actions submitting={submitting} onCancel={onCancel} label="Record Expense" />
     </form>
@@ -99,16 +178,23 @@ export function ExpenseCreateForm({
 
 export function ExpenseEditForm({ expense, categories, onSave, onSaved, onCancel }) {
   const max = todayLocal();
-  const { field, handleSubmit, formError, formErrorRef, submitting } = useForm({
+  const { canOverride, guard } = useClosedDay();
+  const { values: current, field, handleSubmit, formError, formErrorRef, submitting } = useForm({
     initialValues: {
       category: expense?.category || 'misc',
       amount: expense?.amount ? String(expense.amount) : '',
       description: expense?.description || '',
-      date: expense?.date ? new Date(expense.date).toISOString().slice(0, 10) : max,
+      // The Pakistan day it was saved for (not UTC)
+      date: expenseDay(expense?.date) || max,
+      overrideClosedDay: false,
+      closedDayReason: '',
     },
-    validate: expenseEditSchema(max),
-    onSubmit: async (values) => {
-      assertOk(await onSave(expenseBody(values)));
+    validate: withClosedDayReason(expenseEditSchema(max)),
+    onSubmit: async (values, { setFieldError, setFormError }) => {
+      const body = { ...expenseBody(values), ...closedDayExtra(values) };
+      const res = await guard(() => onSave(body), { setFieldError, setFormError });
+      if (res === SHOWN) return;
+      assertOk(res);
       await onSaved?.();
     },
   });
@@ -116,6 +202,7 @@ export function ExpenseEditForm({ expense, categories, onSave, onSaved, onCancel
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-4">
       <CommonFields field={field} categories={categories} max={max} />
+      {canOverride && <ClosedDayOverride field={field} values={current} />}
       <FormError ref={formErrorRef} message={formError} />
       <Actions submitting={submitting} onCancel={onCancel} label="Save Changes" />
     </form>

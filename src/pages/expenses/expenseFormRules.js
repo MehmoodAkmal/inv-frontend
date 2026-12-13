@@ -1,5 +1,6 @@
-import { date, maxLen, money, required } from '../../forms';
+import { compose, date, maxLen, minLen, money, required } from '../../forms';
 import { todayKarachi } from '../../design-system/period';
+import { formatDay } from '../dayclose/dayCloseUtils';
 
 /**
  * Rules for the expense forms. Same limits as the server
@@ -12,6 +13,45 @@ import { todayKarachi } from '../../design-system/period';
  * it accepts. Not UTC: between 00:00 and 05:00 Karachi, UTC is still yesterday.
  */
 export const todayLocal = () => todayKarachi();
+
+/**
+ * The calendar day of a saved expense, as "YYYY-MM-DD" in Pakistan time.
+ * A picked date is stored at UTC midnight (05:00 in Karachi, same day); an
+ * expense saved without a date keeps the moment it was made, e.g. 03:00 in
+ * Karachi is still the day before in UTC. Reading it in Karachi time gives
+ * the right day for both; toISOString().slice(0, 10) does not.
+ */
+export const expenseDay = (value) => {
+  if (!value) return '';
+  const d = new Date(value);
+  return Number.isNaN(d.getTime()) ? '' : todayKarachi(d);
+};
+
+/** The owner's reason for changing a closed day (server: trimmed, 3 to 300). */
+export const REASON_MIN = 3;
+export const REASON_MAX = 300;
+const reasonRule = [
+  required('dayLock.reasonRequired'),
+  minLen(REASON_MIN, 'dayLock.reasonRequired'),
+  maxLen(REASON_MAX),
+];
+
+/** Problem with a closed-day reason (i18n key or { key, values }), or undefined. */
+export const closedDayReasonError = (value) => compose(...reasonRule)(value);
+
+/**
+ * Adds the closed-day reason to a schema: only checked while the owner has
+ * ticked "Change a closed day".
+ */
+export const withClosedDayReason = (schema) => ({
+  ...schema,
+  closedDayReason: (value, values) =>
+    values?.overrideClosedDay ? closedDayReasonError(value) : undefined,
+});
+
+/** The reason to send, or nothing when the owner did not tick the box. */
+export const closedDayExtra = (values) =>
+  values?.overrideClosedDay ? { closedDayReason: String(values.closedDayReason ?? '').trim() } : {};
 
 const amountRule = [required(), money({ min: 0.01, allowZero: false })];
 const descriptionRule = [maxLen(300)];
@@ -40,3 +80,13 @@ export const expenseBody = (values) => ({
   description: String(values.description ?? '').trim() || null,
   date: values.date,
 });
+
+/** The 409 message for a closed day, as an i18n message for useForm. */
+export function dayClosedMessage(info, lang) {
+  const date = info.date ? formatDay(info.date, lang, { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+  return {
+    key: info.canOverride ? 'dayLock.closedOwner' : 'dayLock.closedStaff',
+    values: { date },
+    text: info.text ?? undefined,
+  };
+}

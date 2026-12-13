@@ -76,4 +76,22 @@ describe('English and Urdu translations', () => {
       expect(placeholders(urKeys.get(key)), key).toEqual(placeholders(enKeys.get(key)));
     }
   });
+
+  it('have the closed-day lock and late change texts in both languages, translated, with the same {{placeholders}}', () => {
+    const lock = ['closedStaff', 'closedOwner', 'overrideLabel', 'reasonLabel', 'reasonHint', 'reasonRequired', 'afterClose'].map(
+      (k) => `dayLock.${k}`
+    );
+    const late = [
+      'title_one', 'title_other', 'hint', 'byAt', 'reason', 'moved', 'more_one', 'more_other', 'marker_one', 'marker_other',
+      'kinds.expense', 'kinds.customer_payment', 'kinds.supplier_payment', 'kinds.stock_in_payment', 'kinds.salary',
+      'kinds.return', 'kinds.other', 'actions.create', 'actions.edit', 'actions.delete',
+    ].map((k) => `dayClose.lateChanges.${k}`);
+    for (const key of [...lock, ...late]) {
+      expect(enKeys.get(key), `en ${key}`).toBeTruthy();
+      expect(urKeys.get(key), `ur ${key}`).toBeTruthy();
+      expect(/[؀-ۿ]/.test(urKeys.get(key)), `ur ${key} translated`).toBe(true);
+      expect(placeholders(urKeys.get(key)), key).toEqual(placeholders(enKeys.get(key)));
+    }
+    expect(placeholders(urKeys.get('dayClose.lateChanges.item'))).toEqual(placeholders(enKeys.get('dayClose.lateChanges.item')));
+  });
 });

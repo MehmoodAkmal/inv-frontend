@@ -1,4 +1,5 @@
 /** Pure helpers for closing the day (cash drawer count). */
+import { todayKarachi } from '../../design-system/period';
 
 /** Paper notes counted by the note helper, largest first. Coins are entered as one amount. */
 export const NOTES = [5000, 1000, 500, 100, 50, 20, 10];
@@ -313,4 +314,69 @@ export function denominationRows(denominations) {
     const count = Math.floor(Number(counts[note] ?? counts[String(note)]) || 0);
     return { note, count, total: fromCents(count * note * 100) };
   }).filter((r) => r.count > 0);
+}
+
+/** What can change after a day is closed (newer servers only). */
+export const LATE_CHANGE_KINDS = ['expense', 'customer_payment', 'supplier_payment', 'stock_in_payment', 'salary', 'return'];
+export const LATE_CHANGE_ACTIONS = ['create', 'edit', 'delete'];
+/** The server sends at most this many changes; the count can be higher. */
+export const LATE_CHANGE_LIMIT = 20;
+
+/**
+ * Changes made after the close (expenses added, changed or deleted, payments
+ * taken…): { count, cashEffect, items, more } or null when there are none
+ * (or the server is older and does not send them). more = changes not listed.
+ */
+export function lateChangesOf(close) {
+  const lc = close?.lateChanges;
+  const count = Number(lc?.count) || 0;
+  if (!lc || count <= 0) return null;
+  const items = (Array.isArray(lc.items) ? lc.items : []).slice(0, LATE_CHANGE_LIMIT);
+  return { count, cashEffect: Number(lc.cashEffect) || 0, items, more: Math.max(0, count - items.length) };
+}
+
+/** "+Rs. 500" / "−Rs. 500" / "Rs. 0": a cash effect with its sign. */
+export function signedMoney(value, money) {
+  const n = Math.round((Number(value) || 0) * 100) / 100;
+  if (n === 0) return money(0);
+  return `${n > 0 ? '+' : '−'}${money(Math.abs(n))}`;
+}
+
+/** "Expense deleted", "Customer payment added"… for one change. */
+export function lateChangeLabel(t, item) {
+  const kind = LATE_CHANGE_KINDS.includes(item?.kind) ? item.kind : 'other';
+  const action = LATE_CHANGE_ACTIONS.includes(item?.action) ? item.action : 'edit';
+  return t('dayClose.lateChanges.item', {
+    kind: t(`dayClose.lateChanges.kinds.${kind}`),
+    action: t(`dayClose.lateChanges.actions.${action}`),
+  });
+}
+
+/**
+ * The amount of one change: "Rs. 500", or "Rs. 500 → Rs. 700" for an edit
+ * that changed the amount. fmt formats one amount.
+ */
+export function lateChangeAmount(item, fmt) {
+  const before = item?.before?.amount;
+  const after = item?.after?.amount;
+  if (item?.action === 'edit' && before != null && after != null && Number(before) !== Number(after)) {
+    return `${fmt(before)} → ${fmt(after)}`;
+  }
+  return fmt(item?.amount ?? after ?? before ?? 0);
+}
+
+/** "YYYY-MM-DD" in Pakistan time for a day or a moment; '' when missing. */
+const karachiDay = (value) => {
+  if (!value) return '';
+  if (/^\d{4}-\d{2}-\d{2}$/.test(String(value))) return String(value);
+  const d = new Date(value);
+  return Number.isNaN(d.getTime()) ? '' : todayKarachi(d);
+};
+
+/** An edit that moved the day: { from, to } as "YYYY-MM-DD", else null. */
+export function lateChangeMove(item) {
+  if (item?.action !== 'edit') return null;
+  const from = karachiDay(item?.before?.date);
+  const to = karachiDay(item?.after?.date);
+  return from && to && from !== to ? { from, to } : null;
 }

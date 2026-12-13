@@ -23,7 +23,9 @@ import {
   deleteExpense,
 } from '../services/expenseService';
 import { getBranches } from '../services/branchService';
-import { FormError, NativeSelect } from '../design-system';
+import { FormError, NativeSelect, Textarea } from '../design-system';
+import { dayClosedInfo, messageText, parseServerError } from '../forms';
+import { REASON_MAX, closedDayReasonError, dayClosedMessage } from './expenses/expenseFormRules';
 import { BranchFilter, DateRangeFilter } from './filters/FilterParts';
 import { rangeIsValid } from './filters/filterRules';
 import { ExpenseCreateForm, ExpenseEditForm } from './expenses/ExpenseForms';
@@ -135,7 +137,7 @@ function ChartTooltip({ active, payload, currencySymbol }) {
 }
 
 export default function Expenses() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { user } = useAuth();
   const { currencySymbol, fmtCurr } = useCurrency();
   const isAdmin = user?.role === 'admin';
@@ -178,6 +180,10 @@ export default function Expenses() {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
+  // Owner deleting from a closed day: the refusal, then a required reason
+  const [deleteLock, setDeleteLock] = useState(null);
+  const [deleteReason, setDeleteReason] = useState('');
+  const [deleteReasonError, setDeleteReasonError] = useState(null);
 
   // Fetch branches for admin & lookup
   useEffect(() => {
@@ -356,24 +362,54 @@ export default function Expenses() {
   const openDeleteDialog = (exp, e) => {
     e?.stopPropagation();
     setDeleteTarget(exp);
+    setDeleteLock(null);
+    setDeleteReason('');
+    setDeleteReasonError(null);
     setConfirmOpen(true);
   };
 
   const handleDeleteSubmit = async () => {
     if (!deleteTarget) return;
+    // The day is closed and the owner may change it: a reason is needed first
+    let body;
+    if (deleteLock?.canOverride) {
+      const problem = closedDayReasonError(deleteReason);
+      if (problem) {
+        setDeleteReasonError(problem);
+        return;
+      }
+      body = { closedDayReason: deleteReason.trim() };
+    }
     setDeleting(true);
     try {
-      const res = await deleteExpense(deleteTarget._id);
+      const res = await deleteExpense(deleteTarget._id, body);
       if (!res.data?.success) throw Object.assign(new Error('Delete refused'), { response: res });
       toast.success('Expense deleted');
       setConfirmOpen(false);
       setDeleteTarget(null);
+      setDeleteLock(null);
       fetchExpensesList();
       fetchMoMData();
     } catch (err) {
+      const lock = dayClosedInfo(err);
+      if (lock?.canOverride) {
+        // Keep the dialog open and ask the owner why
+        setDeleteLock(lock);
+        setDeleteReasonError(null);
+        return;
+      }
+      const reasonProblem = parseServerError(err, { fieldNames: ['closedDayReason'] }).fieldErrors.closedDayReason;
+      if (deleteLock && reasonProblem) {
+        setDeleteReasonError(reasonProblem);
+        return;
+      }
       // Row action (yes/no confirm, no fields): a toast is enough here.
       console.error('deleteExpense error:', err);
-      toast.error(err.response?.data?.message || 'Failed to delete expense');
+      toast.error(
+        lock
+          ? messageText(t, dayClosedMessage(lock, i18n.language))
+          : err.response?.data?.message || 'Failed to delete expense'
+      );
     } finally {
       setDeleting(false);
     }
@@ -395,9 +431,20 @@ export default function Expenses() {
       key: 'date',
       label: 'Date',
       sortable: true,
-      render: (val) => (
-        <span className="text-xs font-medium text-neutral-800 dark:text-neutral-200">
-          {fmtd(val)}
+      render: (val, row) => (
+        <span className="flex flex-col items-start gap-0.5">
+          <span className="text-xs font-medium text-neutral-800 dark:text-neutral-200">
+            {fmtd(val)}
+          </span>
+          {row.afterDayClose && (
+            <span
+              className="inline-flex items-center rounded-full border border-warning/40 bg-warning/10 px-2 py-0.5 text-[11px] font-medium text-warning"
+              title={row.closedDayReason || undefined}
+              data-testid="after-close-chip"
+            >
+              {t('dayLock.afterClose')}
+            </span>
+          )}
         </span>
       ),
     },
@@ -878,7 +925,28 @@ export default function Expenses() {
           loading={deleting}
           title="Delete Expense"
           message={`Are you sure you want to permanently delete this ${deleteTarget?.category || ''} expense of ${fmtCurr(deleteTarget?.amount)}? This action cannot be undone.`}
-        />
+        >
+          {deleteLock?.canOverride ? (
+            <div className="space-y-2" data-testid="delete-closed-day">
+              <p role="alert" className="text-sm font-medium text-warning">
+                {messageText(t, dayClosedMessage(deleteLock, i18n.language))}
+              </p>
+              <Textarea
+                label={t('dayLock.reasonLabel')}
+                required
+                maxLength={REASON_MAX}
+                showCount
+                hint={t('dayLock.reasonHint')}
+                value={deleteReason}
+                onChange={(e) => {
+                  setDeleteReason(e.target.value);
+                  setDeleteReasonError(null);
+                }}
+                error={messageText(t, deleteReasonError)}
+              />
+            </div>
+          ) : null}
+        </ConfirmDialog>
       </div>
     </DashboardLayout>
   );

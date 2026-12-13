@@ -2,7 +2,18 @@
  * A saved day close as short lines to print on a slip or send on WhatsApp.
  * Pure functions: the caller passes t, money and the labels.
  */
-import { MONEY_OUT, closeStatus, differenceOf, includesMoneyOut } from './dayCloseUtils';
+import {
+  MONEY_OUT,
+  closeStatus,
+  differenceOf,
+  formatDay,
+  includesMoneyOut,
+  lateChangeAmount,
+  lateChangeLabel,
+  lateChangeMove,
+  lateChangesOf,
+  signedMoney,
+} from './dayCloseUtils';
 
 /** Left-to-right isolate: keeps "Rs. 1,500" in one piece inside Urdu text. */
 const LRI = '⁦';
@@ -38,7 +49,8 @@ const STATUS_KEY = {
  * Business, branch, day, status; the cash lines (opening only on newer
  * closes, money paid out only when the close has it); expected, counted,
  * difference, left in drawer, handed over; note, who closed it and when
- * (Pakistan time), the owner's decision and late sales. Fields an old close
+ * (Pakistan time), the owner's decision, late sales and the changes made
+ * after the close (with the owner's reason). Fields an old close
  * does not have are left out. In Urdu every amount is wrapped in a
  * left-to-right isolate so the numbers read the right way round.
  */
@@ -119,6 +131,32 @@ export function closeSummaryRows(close, { t, money, dayLabel = '', branchName = 
   }
   const late = Number(close.lateSales?.count) || 0;
   if (late > 0) add('lateSales', 'text', '', t('dayClose.late.title', { count: late, amount: m(close.lateSales.cash) }));
+
+  // Changes after the close: a title with the cash effect, then one line each
+  const changes = lateChangesOf(close);
+  if (changes) {
+    const signed = signedMoney(changes.cashEffect, money);
+    add(
+      'lateChanges',
+      'text',
+      '',
+      t('dayClose.lateChanges.title', { count: changes.count, amount: lang === 'ur' ? isolate(signed) : signed })
+    );
+    changes.items.forEach((item, i) => {
+      const by = personOf(item.by);
+      const time = karachiTime(item.at, lang);
+      const amount = lateChangeAmount(item, m);
+      const move = lateChangeMove(item);
+      const parts = [amount];
+      if (move) {
+        parts.push(t('dayClose.lateChanges.moved', { from: formatDay(move.from, lang), to: formatDay(move.to, lang) }));
+      }
+      if (by || time) parts.push(by ? t('dayClose.lateChanges.byAt', { name: by, time }) : time);
+      add(`lateChange${i}`, 'line', lateChangeLabel(t, item), parts.join(' · '));
+      if (item.reason) add(`lateChangeReason${i}`, 'text', '', t('dayClose.lateChanges.reason', { reason: item.reason }));
+    });
+    if (changes.more > 0) add('lateChangesMore', 'text', '', t('dayClose.lateChanges.more', { count: changes.more }));
+  }
 
   // No divider at the end, or two in a row
   return rows.filter((r, i, all) => r.kind !== 'divider' || (i < all.length - 1 && all[i + 1].kind !== 'divider'));

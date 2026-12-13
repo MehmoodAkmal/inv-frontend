@@ -8,7 +8,8 @@ import DifferenceText from './DifferenceText';
 import OwnerDecision from './OwnerDecision';
 import CloseStatusBadge from './CloseStatusBadge';
 import CloseShareBar from './CloseShareBar';
-import { closeStatus, denominationRows, differenceOf, formatDay, noteTotal } from './dayCloseUtils';
+import LateChanges from './LateChanges';
+import { closeStatus, denominationRows, differenceOf, formatDay, lateChangesOf, noteTotal } from './dayCloseUtils';
 import { useMoney } from './useMoney';
 
 const personOf = (p) => (typeof p === 'object' && p ? (p.name ?? '') : '');
@@ -98,8 +99,9 @@ function EarlierAttempts({ attempts }) {
  *
  * Approvals: a manager / cashier close waits for the owner ("Waiting for
  * owner"); the owner sees Approve and Send back on it, everyone else only the
- * status. Sales that landed after the close and earlier sent-back counts show
- * too. Old closes (no status) look as before.
+ * status. Sales that landed after the close, other changes made after it
+ * (LateChanges, above the figures so the owner sees them before approving)
+ * and earlier sent-back counts show too. Old closes (no status) look as before.
  */
 export default function CloseRecord({ close, dayLabel, branchName, justClosed, nextLinks = [], isOwner = false, canReview = false }) {
   const { t, i18n } = useTranslation();
@@ -124,7 +126,17 @@ export default function CloseRecord({ close, dayLabel, branchName, justClosed, n
         />
         <div className="p-4">
           <LateSales lateSales={close.lateSales} canReview={canReview} />
-          <dl className={cn('grid grid-cols-1 gap-4 sm:grid-cols-3', close.lateSales?.count > 0 && 'mt-4')}>
+          {lateChangesOf(close) && (
+            <div className={cn(close.lateSales?.count > 0 && 'mt-3')}>
+              <LateChanges close={close} />
+            </div>
+          )}
+          <dl
+            className={cn(
+              'grid grid-cols-1 gap-4 sm:grid-cols-3',
+              (close.lateSales?.count > 0 || lateChangesOf(close)) && 'mt-4'
+            )}
+          >
             <div>
               <dt className="text-body-sm text-muted">{t('dayClose.record.expected')}</dt>
               <dd className="money mt-0.5 text-title-sm font-bold text-fg">

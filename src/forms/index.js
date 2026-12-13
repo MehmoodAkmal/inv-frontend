@@ -1,5 +1,5 @@
 // Forms: one hook, small rules, and server error mapping. Import from here.
 export { default as useForm } from './useForm';
 export * from './rules';
-export { messageText, parseServerError } from './serverErrors';
+export { dayClosedInfo, messageText, parseServerError } from './serverErrors';
 export { default as useFocusOnError } from './useFocusOnError';
