@@ -72,6 +72,7 @@ export default function OwnerHome() {
           monthClose={d.monthClose.data}
           salesToReview={d.salesReview?.data}
           unclosedDays={d.unclosedDays?.data}
+          pendingDayCloses={d.pendingDayCloses?.data}
           isOwner={d.isOwner}
           loading={d.summary.isLoading}
         />

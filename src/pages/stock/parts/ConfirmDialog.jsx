@@ -41,6 +41,7 @@ export default function ConfirmDialog({
     >
       <DialogContent title={title} description={description}>
         <form
+          noValidate
           onSubmit={(e) => {
             e.preventDefault();
             setTried(true);

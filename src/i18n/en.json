@@ -163,7 +163,11 @@
       "dayClose_one": "{{count}} day with sales not closed",
       "dayClose_other": "{{count}} days with sales not closed",
       "dayCloseMore": "{{days}} and {{count}} more",
-      "closeDay": "Close"
+      "closeDay": "Close",
+      "dayClosePending_one": "{{count}} day close waiting for your OK",
+      "dayClosePending_other": "{{count}} day closes waiting for your OK",
+      "dayClosePendingDetail": "Oldest: {{day}}",
+      "check": "Check"
     },
     "branches": {
       "title": "Branches today",
@@ -1430,7 +1434,7 @@
   },
   "salesReview": {
     "title": "Sales to review",
-    "description": "Sales made offline that sold more than the branch had in stock, or at a price the seller may not set. Check, then decide.",
+    "description": "Sales made offline that sold more than the branch had in stock, at a price the seller may not set, or after the day was closed. Check, then decide.",
     "tabs": {
       "pending": "Waiting",
       "reviewed": "Done"
@@ -1469,9 +1473,11 @@
     },
     "loadFailed": "Could not load the sales",
     "emptyPending": "Nothing to review",
-    "emptyPendingHelp": "Offline sales that sold more than was in stock show up here.",
+    "emptyPendingHelp": "Offline sales that sold more than was in stock, or came in after the day was closed, show up here.",
     "emptyReviewed": "No reviewed sales yet",
-    "priceLine": "Charged {{charged}} but the price is {{price}} (price changed or set without the right)"
+    "priceLine": "Charged {{charged}} but the price is {{price}} (price changed or set without the right)",
+    "dayClosedLine": "Sold after {{day}} was closed",
+    "dayClosedLineNoDay": "Sold after the day was closed"
   },
   "dayClose": {
     "title": "Close the day",
@@ -1490,7 +1496,10 @@
       "sales_one": "{{count}} sale",
       "sales_other": "{{count}} sales",
       "close": "Close",
-      "closeDay": "Close {{day}}"
+      "closeDay": "Close {{day}}",
+      "closeAgain": "Close again",
+      "view": "View",
+      "viewDay": "View {{day}}"
     },
     "expected": {
       "title": "What the drawer should hold",
@@ -1562,7 +1571,8 @@
     },
     "toast": {
       "closed": "{{day}} closed for {{branch}}",
-      "failed": "Could not close the day. Please try again."
+      "failed": "Could not close the day. Please try again.",
+      "closedPending": "{{day}} closed for {{branch}}. Waiting for the owner's OK."
     },
     "errors": {
       "loadTitle": "Couldn't load the cash for this day",
@@ -1610,7 +1620,8 @@
       "notClosed_other": "Not closed — {{count}} sales",
       "emptyTitle": "Nothing this month",
       "empty": "No day was closed and there were no sales to close in this month.",
-      "handedOverLine": "Handed over {{amount}} · left {{left}}"
+      "handedOverLine": "Handed over {{amount}} · left {{left}}",
+      "sentBack": "Sent back — close again"
     },
     "opening": {
       "label": "Cash at start of day",
@@ -1630,6 +1641,50 @@
       "handover": "Hand over / bank: {{amount}}",
       "required": "Enter how much you leave in the drawer. Enter 0 to take it all.",
       "tooMuch": "You can’t leave more than you counted."
+    },
+    "status": {
+      "pending": "Waiting for owner",
+      "approved": "Approved",
+      "approvedBy": "Approved by {{name}}",
+      "approvedByAt": "Approved by {{name}}, {{time}}",
+      "sentBack": "Sent back",
+      "ownerNote": "Owner's note",
+      "pendingHint": "The owner will check this count and approve it or send it back."
+    },
+    "approval": {
+      "ask": "This count needs your OK.",
+      "askBy": "{{name}} counted the cash. It needs your OK.",
+      "approve": "Approve",
+      "sendBack": "Send back",
+      "approveTitle": "Approve the close of {{day}} ({{branch}})?",
+      "approveText": "The count is saved as final. You can add a note.",
+      "noteLabel": "Note (optional)",
+      "sendBackTitle": "Send back {{day}} ({{branch}})?",
+      "sendBackText": "The day opens again so the cash can be counted and closed again. Say what to check.",
+      "reasonLabel": "What should be checked?",
+      "approved": "{{day}} approved",
+      "sentBackDone": "{{day}} sent back",
+      "conflict": "Someone already decided this close. The latest is shown."
+    },
+    "late": {
+      "title_one": "Changed after close: {{count}} sale, {{amount}}",
+      "title_other": "Changed after close: {{count}} sales, {{amount}}",
+      "hint": "These sales came in after the day was closed. They are waiting in Sales to review.",
+      "check": "Check sales"
+    },
+    "attempts": {
+      "title_one": "Earlier attempts ({{count}})",
+      "title_other": "Earlier attempts ({{count}})",
+      "line": "Should hold {{expected}} · counted {{counted}}",
+      "note": "Note: {{note}}",
+      "sentBack": "Sent back: {{reason}}",
+      "sentBackBy": "Sent back by {{name}}: {{reason}}"
+    },
+    "sentBack": {
+      "title": "Sent back by owner: {{reason}}",
+      "titleNoReason": "Sent back by owner",
+      "previous": "Last count: should hold {{expected}}, counted {{counted}}",
+      "help": "Count the drawer again and close the day."
     }
   },
   "suppliers": {

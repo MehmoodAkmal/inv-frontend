@@ -10,7 +10,8 @@ import DayChooser from './DayChooser';
 import UnclosedDays from './UnclosedDays';
 import CloseForm from './CloseForm';
 import CloseRecord from './CloseRecord';
-import { findClose, formatDay, monthOf, shiftMonth, unclosedList } from './dayCloseUtils';
+import SentBackBanner from './SentBackBanner';
+import { findClose, findUnclosed, formatDay, isSentBack, monthOf, pendingList, shiftMonth, unclosedList } from './dayCloseUtils';
 
 /**
  * Close the day: count the cash drawer of a branch and save it. Branch and
@@ -51,7 +52,16 @@ export default function DayClosePage() {
   const dayMonth = results[0];
   const today = dayMonth.data?.today ?? localToday;
   const unclosed = unclosedList(results.map((r) => r.data), { branchId });
-  const close = findClose(dayMonth.data, branchId, date);
+  const pending = pendingList(results.map((r) => r.data), { branchId });
+  const saved = findClose(dayMonth.data, branchId, date);
+  // Sent back by the owner: count and close the day again
+  const sentBackClose = isSentBack(saved) ? saved : null;
+  const sentBackDay = findUnclosed(dayMonth.data, branchId, date);
+  const sentBack =
+    sentBackClose || sentBackDay?.rejected
+      ? { reason: sentBackClose?.decisionNote || sentBackDay?.rejectReason || '', previous: sentBackClose }
+      : null;
+  const close = sentBackClose ? null : saved;
   const branchName = access.branchName(branchId) || access.ownBranch?.name || '';
   const dayLabel = formatDay(date, i18n.language, { weekday: 'long', day: 'numeric', month: 'long' });
 
@@ -87,17 +97,21 @@ export default function DayClosePage() {
   } else if (close) {
     main = (
       <CloseRecord
+        key={close.id ?? `${branchId}|${date}`}
         close={close}
         dayLabel={dayLabel}
         branchName={branchName}
         justClosed={justClosedId === close.id}
         nextLinks={justClosedId === close.id ? nextLinks : []}
+        isOwner={access.isOwner}
+        canReview={access.can('sales', 'review')}
       />
     );
   } else {
     main = (
       <CloseForm
-        key={`${branchId}|${date}`}
+        key={`${branchId}|${date}|${sentBackClose?.id ?? ''}`}
+        banner={sentBack ? <SentBackBanner reason={sentBack.reason} previous={sentBack.previous} /> : null}
         branchId={branchId}
         branchName={branchName}
         date={date}
@@ -133,6 +147,7 @@ export default function DayClosePage() {
           <div className="lg:col-start-2 lg:row-start-2">
             <UnclosedDays
               unclosed={unclosed}
+              pending={pending}
               loading={results.some((r) => r.isLoading)}
               branchId={branchId}
               date={date}

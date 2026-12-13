@@ -11,8 +11,13 @@ import { useBranchCount, useBranchSelection } from '../../navigation/branchSelec
 import { getDayCloses } from '../../services/dayCloseService';
 import { toISODate } from '../../design-system';
 import { addDaysISO, monthsCovering, unclosedList } from '../dayclose/dayCloseUtils';
+import { pendingQuery } from '../dayclose/dayCloseQueries';
 
-/** Days with sales in the last `days` days (before today) that nobody closed, newest first. */
+/**
+ * Days with sales in the last `days` days (before today) that nobody closed,
+ * newest first. Days sent back by the owner are included; days waiting for
+ * the owner's OK are not.
+ */
 export async function fetchRecentUnclosed({ today, branchParams = {}, days = 7, load = getDayCloses }) {
   const months = monthsCovering(today, days);
   const lists = await Promise.all(months.map((month) => load({ ...branchParams, month }).then(unwrap)));
@@ -114,6 +119,8 @@ export function useOwnerHomeData() {
         queryFn: () => fetchRecentUnclosed({ today: r.today, branchParams: b }),
         enabled: can('dayClose', 'view'),
       },
+      // Manager / cashier closes waiting for the owner's OK (every branch, oldest first)
+      pendingQuery({ enabled: isOwner }),
     ],
   });
 
@@ -133,6 +140,7 @@ export function useOwnerHomeData() {
     monthClose,
     salesReview,
     unclosedDays,
+    pendingDayCloses,
   ] = queries;
 
   return {
@@ -156,5 +164,6 @@ export function useOwnerHomeData() {
     monthClose,
     salesReview,
     unclosedDays,
+    pendingDayCloses,
   };
 }

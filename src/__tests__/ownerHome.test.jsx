@@ -8,6 +8,7 @@ import { BranchSelectionContext } from '../navigation/branchSelection';
 import { percentChange } from '../pages/home/homeUtils';
 import { setLanguage } from '../i18n';
 import * as reportService from '../services/reportService';
+import * as dayCloseService from '../services/dayCloseService';
 import { refreshAfterSale } from '../utils/salesChanged';
 
 let mockUser;
@@ -96,6 +97,11 @@ vi.mock('../services/adjustmentService', () => ({
 }));
 vi.mock('../services/setupService', () => ({
   getSetupStatus: vi.fn(() => ok({ complete: true, steps: [] })),
+}));
+let mockPendingCloses = [];
+vi.mock('../services/dayCloseService', () => ({
+  getDayCloses: vi.fn(({ month }) => Promise.resolve({ data: { data: { month, closes: [], unclosedDays: [] } } })),
+  getPendingCloses: vi.fn(() => Promise.resolve({ data: { data: { closes: mockPendingCloses } } })),
 }));
 vi.mock('../services/stockCountService', () => ({
   getStockCounts: vi.fn(() => Promise.resolve({ data: { data: [], pagination: { total: 1 } } })),
@@ -286,6 +292,70 @@ describe('OwnerHome after a sale', () => {
     const till = await screen.findByRole('region', { name: "Today's till" });
     expect(await within(till).findByText(/12,000/)).toBeInTheDocument();
     expect(reportService.getDashboardSummary).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('OwnerHome: day closes waiting for the OK', () => {
+  beforeEach(async () => {
+    vi.clearAllMocks();
+    await act(() => setLanguage('en'));
+    mockPendingCloses = [
+      { id: 'd1', branchId: 'b2', branchName: 'Multan', date: '2026-12-03', status: 'pending' },
+      { id: 'd2', branchId: 'b1', branchName: 'Lahore', date: '2026-12-04', status: 'pending' },
+    ];
+  });
+
+  it('shows the owner how many are waiting and links to the oldest', async () => {
+    mockUser = { id: 'u1', firstName: 'Ali', role: 'admin' };
+    mockPermissions = null;
+    renderHome('b1');
+
+    expect(await screen.findByText('2 day closes waiting for your OK')).toBeInTheDocument();
+    expect(screen.getByText('Oldest: Multan · Thu 3 Dec')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Check' })).toHaveAttribute('href', '/day-close?branch=b2&date=2026-12-03');
+    // Every branch, whatever the top-bar choice
+    expect(dayCloseService.getPendingCloses).toHaveBeenCalledWith();
+  });
+
+  it('never asks for them, or shows the row, for a manager', async () => {
+    mockUser = { id: 'u2', firstName: 'Bilal', role: 'manager', branchId: 'b1' };
+    mockPermissions = { reports: { dashboard: true, lowStock: true }, dayClose: { view: true, close: true } };
+    renderHome();
+
+    expect(await screen.findByText('3 items are running low')).toBeInTheDocument();
+    expect(dayCloseService.getPendingCloses).not.toHaveBeenCalled();
+    expect(screen.queryByText(/waiting for your OK/)).not.toBeInTheDocument();
+  });
+
+  it('does not list a pending day as "not closed"', async () => {
+    mockUser = { id: 'u1', firstName: 'Ali', role: 'admin' };
+    mockPermissions = null;
+    mockPendingCloses = [];
+    const d = new Date();
+    const pad = (n) => String(n).padStart(2, '0');
+    const yesterday = new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1);
+    const y = `${yesterday.getFullYear()}-${pad(yesterday.getMonth() + 1)}-${pad(yesterday.getDate())}`;
+    const before = new Date(d.getFullYear(), d.getMonth(), d.getDate() - 2);
+    const b = `${before.getFullYear()}-${pad(before.getMonth() + 1)}-${pad(before.getDate())}`;
+    dayCloseService.getDayCloses.mockImplementation(({ month }) =>
+      Promise.resolve({
+        data: {
+          data: {
+            month,
+            closes: [{ id: 'p', branchId: 'b1', date: y, status: 'pending' }],
+            unclosedDays: [
+              { branchId: 'b1', date: y, saleCount: 2, status: 'pending' },
+              { branchId: 'b1', date: b, saleCount: 1 },
+            ],
+          },
+        },
+      })
+    );
+    renderHome('all');
+
+    expect(await screen.findByText('3 items are running low')).toBeInTheDocument();
+    // Only the really unclosed day is counted, not the one waiting for the OK
+    expect(await screen.findByText('1 day with sales not closed')).toBeInTheDocument();
   });
 });
 

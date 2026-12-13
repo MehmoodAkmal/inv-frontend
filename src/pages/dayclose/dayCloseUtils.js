@@ -72,50 +72,117 @@ export function monthsCovering(today, days) {
   return first === last ? [last] : [last, first];
 }
 
+/** Id of a branch reference (plain id or populated { _id, name }). */
+const branchKey = (ref) => String(ref?._id ?? ref?.id ?? ref ?? '');
+
+/**
+ * Where a saved close stands with the owner:
+ *   'pending'  — closed by a manager / cashier, waiting for the owner's OK
+ *   'approved' — OK'd (or closed by the owner)
+ *   'rejected' — sent back: the day has to be counted and closed again
+ *   null       — an old close from before approvals (shown as before, no badge)
+ */
+export function closeStatus(close) {
+  const s = close?.status;
+  return s === 'pending' || s === 'approved' || s === 'rejected' ? s : null;
+}
+
+/** True when the owner sent this close back. */
+export const isSentBack = (close) => closeStatus(close) === 'rejected';
+
+/** A sent-back close as a "not closed" row: { branchId, branchName, date, saleCount, rejected, rejectReason }. */
+const sentBackRow = (c) => ({
+  branchId: branchKey(c.branchId),
+  branchName: c.branchName ?? c.branchId?.name,
+  date: c.date,
+  saleCount: c.saleCount,
+  rejected: true,
+  rejectReason: c.decisionNote ?? '',
+});
+
 /**
  * Past days with sales that are not closed yet, newest first, from one or
  * more GET /day-close responses. Optional filters: branchId, since (date ≥).
+ * Days sent back by the owner count as not closed (rejected: true, with the
+ * reason); days waiting for the owner's OK do not.
  */
 export function unclosedList(responses = [], { branchId, since } = {}) {
   const seen = new Set();
   const rows = [];
+  const add = (d) => {
+    const key = `${d.branchId}|${d.date}`;
+    if (seen.has(key)) return;
+    if (branchId && branchId !== 'all' && String(d.branchId) !== String(branchId)) return;
+    if (since && d.date < since) return;
+    seen.add(key);
+    rows.push(d);
+  };
   for (const res of responses) {
     for (const d of res?.unclosedDays ?? []) {
-      const key = `${d.branchId}|${d.date}`;
-      if (seen.has(key)) continue;
-      if (branchId && branchId !== 'all' && String(d.branchId) !== String(branchId)) continue;
-      if (since && d.date < since) continue;
-      seen.add(key);
-      rows.push(d);
+      if (d.pending === true || d.status === 'pending') continue;
+      add(d);
     }
+  }
+  // A sent-back close the server listed only among the closes
+  for (const res of responses) {
+    for (const c of res?.closes ?? []) if (isSentBack(c)) add(sentBackRow(c));
   }
   return rows.sort((a, b) => b.date.localeCompare(a.date) || String(a.branchName ?? '').localeCompare(String(b.branchName ?? '')));
 }
 
-/** The saved close of one branch on one day, from a GET /day-close response. */
-export const findClose = (res, branchId, date) =>
-  (res?.closes ?? []).find((c) => String(c.branchId) === String(branchId) && c.date === date) ?? null;
+/** Closes waiting for the owner's OK, oldest first, from one or more GET /day-close responses. */
+export function pendingList(responses = [], { branchId } = {}) {
+  const seen = new Set();
+  const rows = [];
+  for (const res of responses) {
+    for (const c of res?.closes ?? []) {
+      if (closeStatus(c) !== 'pending') continue;
+      const bid = branchKey(c.branchId);
+      if (branchId && branchId !== 'all' && bid !== String(branchId)) continue;
+      const key = `${bid}|${c.date}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      rows.push({ ...c, branchId: bid });
+    }
+  }
+  return rows.sort((a, b) => a.date.localeCompare(b.date));
+}
 
-/** Totals for a month: days closed, money short and extra (both ≥ 0), days not closed. */
+/** The saved close of one branch on one day, from a GET /day-close response (sent-back ones included). */
+export const findClose = (res, branchId, date) =>
+  (res?.closes ?? []).find((c) => branchKey(c.branchId) === String(branchId) && c.date === date) ?? null;
+
+/** The "not closed" entry of one branch on one day, from a GET /day-close response. */
+export const findUnclosed = (res, branchId, date) =>
+  (res?.unclosedDays ?? []).find((d) => String(d.branchId) === String(branchId) && d.date === date) ?? null;
+
+/**
+ * Totals for a month: days closed, money short and extra (both ≥ 0), days not
+ * closed. A sent-back close is not counted as closed (its day is not closed).
+ */
 export function monthTotals(res) {
   let short = 0;
   let extra = 0;
+  let closedCount = 0;
   for (const c of res?.closes ?? []) {
+    if (isSentBack(c)) continue;
+    closedCount += 1;
     const diff = cents(c.difference);
     if (diff < 0) short += -diff;
     else extra += diff;
   }
   return {
-    closedCount: res?.closes?.length ?? 0,
+    closedCount,
     short: fromCents(short),
     extra: fromCents(extra),
-    unclosedCount: res?.unclosedDays?.length ?? 0,
+    unclosedCount: unclosedList([res]).length,
   };
 }
 
 /**
  * One month as a list of days, newest first, for the history screen. Only
- * days with something to show: a close, or sales that were not closed.
+ * days with something to show: a close, or sales that were not closed (a
+ * sent-back close shows with the days to close again).
  *   [{ date, closes: [...], unclosed: [...] }]
  */
 export function historyDays(res) {
@@ -124,8 +191,8 @@ export function historyDays(res) {
     if (!byDate.has(date)) byDate.set(date, { date, closes: [], unclosed: [] });
     return byDate.get(date);
   };
-  for (const c of res?.closes ?? []) day(c.date).closes.push(c);
-  for (const u of res?.unclosedDays ?? []) day(u.date).unclosed.push(u);
+  for (const c of res?.closes ?? []) if (!isSentBack(c)) day(c.date).closes.push(c);
+  for (const u of unclosedList([res])) day(u.date).unclosed.push(u);
   return [...byDate.values()].sort((a, b) => b.date.localeCompare(a.date));
 }
 

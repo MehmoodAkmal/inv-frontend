@@ -19,7 +19,8 @@ import { useDayCloseAccess } from './useDayCloseAccess';
 import { monthQuery } from './dayCloseQueries';
 import DayCloseSubnav from './DayCloseSubnav';
 import DifferenceText from './DifferenceText';
-import { differenceOf, formatDay, formatMonth, historyDays, monthOf, monthTotals, shiftMonth } from './dayCloseUtils';
+import CloseStatusBadge from './CloseStatusBadge';
+import { closeStatus, differenceOf, formatDay, formatMonth, historyDays, monthOf, monthTotals, shiftMonth } from './dayCloseUtils';
 import { useMoney } from './useMoney';
 
 function Total({ label, value, tone }) {
@@ -98,7 +99,7 @@ export default function DayCloseHistoryPage() {
       <ol className="flex flex-col gap-2" data-testid="history-days">
         {days.map((day) => (
           <li key={day.date}>
-            <Card className={cn('overflow-hidden', day.unclosed.length > 0 && 'border-warning/60')}>
+            <Card className={cn('overflow-hidden', day.unclosed.length > 0 && (day.unclosed.some((u) => u.rejected) ? 'border-danger/60' : 'border-warning/60'))}>
               <div className="flex items-center gap-3 border-b border-border bg-fg/[0.02] px-4 py-2">
                 <span className="text-body-sm font-semibold text-fg">
                   {formatDay(day.date, lang, { weekday: 'short', day: 'numeric', month: 'short' })}
@@ -119,22 +120,37 @@ export default function DayCloseHistoryPage() {
                       )}
                       {c.note && <span className="block truncate text-caption text-muted">{c.note}</span>}
                     </span>
-                    <DifferenceText diff={differenceOf(c)} className="text-body-sm" />
+                    <span className="flex flex-col items-end gap-1">
+                      <DifferenceText diff={differenceOf(c)} className="text-body-sm" />
+                      {closeStatus(c) === 'pending' && <CloseStatusBadge close={c} />}
+                    </span>
                   </li>
                 ))}
                 {day.unclosed.map((u) => (
-                  <li key={u.branchId} className="flex flex-wrap items-center gap-3 bg-warning/10 px-4 py-3">
+                  <li
+                    key={u.branchId}
+                    className={cn('flex flex-wrap items-center gap-3 px-4 py-3', u.rejected ? 'bg-danger/10' : 'bg-warning/10')}
+                  >
                     <span className="min-w-0 flex-1">
                       {allBranches && <span className="block">{branchLabel(u.branchId, u.branchName)}</span>}
-                      <span className="block text-body-sm font-semibold text-warning">
-                        {t('dayClose.history.notClosed', { count: u.saleCount ?? 0 })}
-                      </span>
+                      {u.rejected ? (
+                        <>
+                          <span className="block text-body-sm font-semibold text-danger" data-testid="history-sent-back">
+                            {t('dayClose.history.sentBack')}
+                          </span>
+                          {u.rejectReason && <span className="block truncate text-caption text-muted">{u.rejectReason}</span>}
+                        </>
+                      ) : (
+                        <span className="block text-body-sm font-semibold text-warning">
+                          {t('dayClose.history.notClosed', { count: u.saleCount ?? 0 })}
+                        </span>
+                      )}
                     </span>
                     <Link
                       to={`/day-close?branch=${u.branchId}&date=${u.date}`}
                       className={buttonVariants({ variant: 'secondary', size: 'sm' })}
                     >
-                      {t('dayClose.unclosed.close')}
+                      {u.rejected ? t('dayClose.unclosed.closeAgain') : t('dayClose.unclosed.close')}
                     </Link>
                   </li>
                 ))}

@@ -2,14 +2,23 @@ import { useTranslation } from 'react-i18next';
 import { Badge, Button, Card } from '../../../design-system';
 import { useCurrency } from '../../../utils/currency';
 import { formatDateTime } from '../../stock/stockShared';
-import { personName, priceLines, resolutionKey, shortLines, soldTime } from './reviewUtils';
+import { formatDay } from '../../dayclose/dayCloseUtils';
+import { canCorrectStock, personName, priceLines, resolutionKey, saleDay, shortLines, soldAfterDayClose, soldTime } from './reviewUtils';
 
-/** One flagged offline sale: where, when, who, what was short, and the decision. */
+/**
+ * One flagged sale: where, when, who, what was wrong (short stock, a price
+ * change, sold after the day was closed) and the decision. "Stock corrected"
+ * only shows when something was short.
+ */
 export default function ReviewCard({ sale, onDecide }) {
   const { t, i18n } = useTranslation();
   const { fmtCurr } = useCurrency();
   const pending = sale.reviewStatus === 'pending';
   const seller = personName(sale.createdBy);
+  const shorts = shortLines(sale);
+  const prices = priceLines(sale);
+  const afterClose = soldAfterDayClose(sale);
+  const day = saleDay(sale);
 
   return (
     <Card as="li" className="flex flex-col gap-3 p-4" data-testid="review-card">
@@ -29,14 +38,21 @@ export default function ReviewCard({ sale, onDecide }) {
       </div>
 
       <ul className="flex flex-col gap-1 rounded-md bg-warning/10 p-3">
-        {shortLines(sale).map((l, i) => (
+        {afterClose && (
+          <li className="text-body-sm font-semibold text-fg" data-testid="review-day-closed">
+            {day
+              ? t('salesReview.dayClosedLine', { day: formatDay(day, i18n.language, { weekday: 'short', day: 'numeric', month: 'short' }) })
+              : t('salesReview.dayClosedLineNoDay')}
+          </li>
+        )}
+        {shorts.map((l, i) => (
           <li key={`${l.itemName}-${i}`} className="text-body-sm text-fg">
             <span className="font-semibold">{l.itemName}</span>
             {': '}
             {t('salesReview.shortLine', { sold: l.quantity, had: l.had, short: l.shortQuantity })}
           </li>
         ))}
-        {priceLines(sale).map((l, i) => (
+        {prices.map((l, i) => (
           <li key={`price-${l.itemName}-${i}`} className="text-body-sm text-fg">
             <span className="font-semibold">{l.itemName}</span>
             {': '}
@@ -51,8 +67,10 @@ export default function ReviewCard({ sale, onDecide }) {
 
       {pending ? (
         <div className="flex flex-wrap gap-2">
-          <Button onClick={() => onDecide(sale, 'stock_corrected')}>{t('salesReview.actions.stock_corrected')}</Button>
-          <Button variant="secondary" onClick={() => onDecide(sale, 'accepted')}>
+          {canCorrectStock(sale) && (
+            <Button onClick={() => onDecide(sale, 'stock_corrected')}>{t('salesReview.actions.stock_corrected')}</Button>
+          )}
+          <Button variant={canCorrectStock(sale) ? 'secondary' : 'primary'} onClick={() => onDecide(sale, 'accepted')}>
             {t('salesReview.actions.accepted')}
           </Button>
         </div>

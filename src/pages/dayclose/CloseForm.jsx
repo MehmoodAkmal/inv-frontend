@@ -38,7 +38,7 @@ const hasNumber = (v) => v !== null && v !== undefined && Number.isFinite(Number
  * the drawer should hold, and the difference updates as the count is typed.
  * A refusal from the server shows under the field or above the button.
  */
-export default function CloseForm({ branchId, branchName, date, dayLabel, isToday, canClose, onClosed }) {
+export default function CloseForm({ branchId, branchName, date, dayLabel, isToday, canClose, onClosed, banner = null }) {
   const { t } = useTranslation();
   const { waitingCount } = useSaleSync();
 
@@ -51,16 +51,20 @@ export default function CloseForm({ branchId, branchName, date, dayLabel, isToda
 
   if (expected.isError) {
     return (
-      <EmptyState
-        title={t('dayClose.errors.loadTitle')}
-        message={errorMessage(expected.error, t('dayClose.errors.load'))}
-        action={{ label: t('dayClose.errors.retry'), onClick: () => expected.refetch() }}
-      />
+      <div className="flex flex-col gap-4">
+        {banner}
+        <EmptyState
+          title={t('dayClose.errors.loadTitle')}
+          message={errorMessage(expected.error, t('dayClose.errors.load'))}
+          action={{ label: t('dayClose.errors.retry'), onClick: () => expected.refetch() }}
+        />
+      </div>
     );
   }
 
   return (
     <div className="flex flex-col gap-4">
+      {banner}
       {isToday && waitingCount > 0 && (
         <p className="rounded-md bg-warning/10 p-3 text-body-sm text-warning" role="status">
           {t('dayClose.waitingSales', { count: waitingCount })}
@@ -148,13 +152,16 @@ function CountForm({ data, branchId, branchName, date, dayLabel, onClosed }) {
         ...(note.trim() ? { note: note.trim() } : {}),
       }).then(unwrap),
     onSuccess: (record) => {
-      toast.success(t('dayClose.toast.closed', { day: dayLabel, branch: branchName }));
-      // Show the saved record straight away, then refresh from the server
+      toast.success(
+        t(record?.status === 'pending' ? 'dayClose.toast.closedPending' : 'dayClose.toast.closed', { day: dayLabel, branch: branchName })
+      );
+      const sameDay = (c) => c.date === date && String(c.branchId?._id ?? c.branchId) === String(branchId);
+      // Show the saved record straight away (in place of a sent-back one), then refresh from the server
       qc.setQueryData(['dayClose', 'month', branchId, monthOf(date)], (old) =>
         old
           ? {
               ...old,
-              closes: [...(old.closes ?? []), record],
+              closes: [...(old.closes ?? []).filter((c) => !sameDay(c)), ...(record ? [record] : [])],
               unclosedDays: (old.unclosedDays ?? []).filter((d) => !(d.date === date && String(d.branchId) === String(branchId))),
             }
           : old

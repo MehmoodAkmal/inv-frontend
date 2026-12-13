@@ -41,6 +41,7 @@ export default function AttentionList({
   monthClose,
   salesToReview,
   unclosedDays,
+  pendingDayCloses,
   isOwner,
   loading,
 }) {
@@ -98,7 +99,25 @@ export default function AttentionList({
     });
   }
 
-  // Owner approvals
+  // Owner approvals: day closes by a manager / cashier, oldest first
+  const waitingCloses = isOwner && Array.isArray(pendingDayCloses) ? pendingDayCloses : [];
+  if (waitingCloses.length > 0) {
+    const oldest = [...waitingCloses].sort((a, b) => String(a.date).localeCompare(String(b.date)))[0];
+    const oldestBranch = String(oldest.branchId?._id ?? oldest.branchId ?? '');
+    const branchName = oldest.branchName ?? oldest.branchId?.name ?? '';
+    rows.push({
+      key: 'dayClosePending',
+      tone: 'warning',
+      title: t('home.attention.dayClosePending', { count: waitingCloses.length }),
+      detail: t('home.attention.dayClosePendingDetail', {
+        day: [branchName, formatDay(oldest.date, i18n.language, { weekday: 'short', day: 'numeric', month: 'short' })]
+          .filter(Boolean)
+          .join(' · '),
+      }),
+      actionLabel: t('home.attention.check'),
+      to: `/day-close?branch=${oldestBranch}&date=${oldest.date}`,
+    });
+  }
   if (isOwner && pendingAdjustments > 0) {
     rows.push({
       key: 'adjustments',

@@ -1,11 +1,88 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Badge, Card, CardHeader, buttonVariants } from '../../design-system';
+import { Card, CardHeader, FormError, buttonVariants, cn } from '../../design-system';
 import { formatDateTime } from '../stock/stockShared';
 import ExpectedCard from './ExpectedCard';
 import DifferenceText from './DifferenceText';
-import { denominationRows, differenceOf, formatDay, noteTotal } from './dayCloseUtils';
+import OwnerDecision from './OwnerDecision';
+import CloseStatusBadge from './CloseStatusBadge';
+import { closeStatus, denominationRows, differenceOf, formatDay, noteTotal } from './dayCloseUtils';
 import { useMoney } from './useMoney';
+
+const personOf = (p) => (typeof p === 'object' && p ? (p.name ?? '') : '');
+
+/** "Changed after close: 2 sales, Rs. 1,500" — sales that came in after the day was closed. */
+function LateSales({ lateSales, canReview }) {
+  const { t } = useTranslation();
+  const money = useMoney();
+  const count = Number(lateSales?.count) || 0;
+  if (count <= 0) return null;
+  return (
+    <div
+      className="flex flex-wrap items-center gap-3 rounded-md border border-warning/40 bg-warning/10 p-3"
+      role="status"
+      data-testid="late-sales"
+    >
+      <div className="min-w-0 flex-1">
+        <p className="text-body-sm font-semibold text-warning">
+          {t('dayClose.late.title', { count, amount: money(lateSales.cash) })}
+        </p>
+        <p className="text-caption text-muted">{t('dayClose.late.hint')}</p>
+      </div>
+      {canReview && (
+        <Link to="/sales/review" className={buttonVariants({ variant: 'secondary', size: 'sm' })}>
+          {t('dayClose.late.check')}
+        </Link>
+      )}
+    </div>
+  );
+}
+
+/** Earlier counts of this day that the owner sent back, newest first, folded away. */
+function EarlierAttempts({ attempts }) {
+  const { t, i18n } = useTranslation();
+  const money = useMoney();
+  const list = Array.isArray(attempts) ? attempts : [];
+  if (list.length === 0) return null;
+  const sorted = [...list].sort((a, b) => String(b.closedAt ?? '').localeCompare(String(a.closedAt ?? '')));
+  return (
+    <details className="group rounded-md border border-border" data-testid="earlier-attempts">
+      <summary className="flex min-h-touch cursor-pointer items-center justify-between gap-2 px-3 text-body-sm font-semibold text-fg">
+        {t('dayClose.attempts.title', { count: list.length })}
+        <span aria-hidden="true" className="text-muted transition-transform group-open:rotate-180">
+          ▾
+        </span>
+      </summary>
+      <ol className="divide-y divide-border border-t border-border">
+        {sorted.map((a, i) => {
+          const by = personOf(a.closedBy);
+          const decider = personOf(a.decidedBy);
+          const time = formatDateTime(a.closedAt, i18n.language);
+          return (
+            <li key={a.closedAt ?? i} className="flex flex-col gap-0.5 px-3 py-2">
+              <span className="text-body-sm text-fg">
+                {t('dayClose.attempts.line', { expected: money(a.expectedCash), counted: money(a.countedCash) })}
+              </span>
+              <DifferenceText diff={differenceOf(a)} className="text-caption" />
+              <span className="text-caption text-muted">
+                {by ? t('dayClose.record.closedByAt', { name: by, time }) : t('dayClose.record.closedAt', { time })}
+              </span>
+              {a.note && <span className="text-caption text-muted">{t('dayClose.attempts.note', { note: a.note })}</span>}
+              {a.decisionNote && (
+                <span className="text-caption font-medium text-danger">
+                  {decider
+                    ? t('dayClose.attempts.sentBackBy', { name: decider, reason: a.decisionNote })
+                    : t('dayClose.attempts.sentBack', { reason: a.decisionNote })}
+                </span>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    </details>
+  );
+}
 
 /**
  * A closed day, read only: what the drawer should have held, what was
@@ -14,12 +91,21 @@ import { useMoney } from './useMoney';
  * salary) show when the saved close has them; old closes look as before.
  * Newer closes add the cash at the start of the day, what was left in the
  * drawer, what was handed over, and the note count when one was made.
+ *
+ * Approvals: a manager / cashier close waits for the owner ("Waiting for
+ * owner"); the owner sees Approve and Send back on it, everyone else only the
+ * status. Sales that landed after the close and earlier sent-back counts show
+ * too. Old closes (no status) look as before.
  */
-export default function CloseRecord({ close, dayLabel, branchName, justClosed, nextLinks = [] }) {
+export default function CloseRecord({ close, dayLabel, branchName, justClosed, nextLinks = [], isOwner = false, canReview = false }) {
   const { t, i18n } = useTranslation();
   const money = useMoney();
   const diff = differenceOf(close);
-  const by = typeof close.closedBy === 'object' ? close.closedBy?.name : '';
+  const by = personOf(close.closedBy);
+  const status = closeStatus(close);
+  const decider = personOf(close.decidedBy);
+  // Someone decided first (409): the record reloaded; say so until the screen changes
+  const [conflict, setConflict] = useState(false);
   // Newer closes only; old ones look as before
   const hasDrawer = close.openingCash != null || close.leftInDrawer != null;
   const notes = close.denominations ? denominationRows(close.denominations) : [];
@@ -30,10 +116,11 @@ export default function CloseRecord({ close, dayLabel, branchName, justClosed, n
         <CardHeader
           title={justClosed ? t('dayClose.record.savedTitle') : t('dayClose.record.title')}
           description={t('dayClose.expected.for', { day: dayLabel, branch: branchName || close.branchName || '' })}
-          action={<Badge variant="success">{t('dayClose.record.closed')}</Badge>}
+          action={<CloseStatusBadge close={close} />}
         />
         <div className="p-4">
-          <dl className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <LateSales lateSales={close.lateSales} canReview={canReview} />
+          <dl className={cn('grid grid-cols-1 gap-4 sm:grid-cols-3', close.lateSales?.count > 0 && 'mt-4')}>
             <div>
               <dt className="text-body-sm text-muted">{t('dayClose.record.expected')}</dt>
               <dd className="money mt-0.5 text-title-sm font-bold text-fg">
@@ -118,6 +205,31 @@ export default function CloseRecord({ close, dayLabel, branchName, justClosed, n
               ? t('dayClose.record.closedByAt', { name: by, time: formatDateTime(close.closedAt, i18n.language) })
               : t('dayClose.record.closedAt', { time: formatDateTime(close.closedAt, i18n.language) })}
           </p>
+          {status === 'approved' && close.decidedAt && decider && (
+            <p className="text-caption text-muted">
+              {t('dayClose.status.approvedByAt', { name: decider, time: formatDateTime(close.decidedAt, i18n.language) })}
+            </p>
+          )}
+          {close.decisionNote && status === 'approved' && (
+            <p className="mt-2 rounded-md bg-success/10 p-3 text-body-sm text-fg">
+              <span className="font-semibold">{t('dayClose.status.ownerNote')}: </span>
+              {close.decisionNote}
+            </p>
+          )}
+          {status === 'pending' && !isOwner && (
+            <p className="mt-3 rounded-md bg-warning/10 p-3 text-body-sm text-warning" data-testid="waiting-owner">
+              {t('dayClose.status.pendingHint')}
+            </p>
+          )}
+          {status === 'pending' && isOwner && (
+            <OwnerDecision close={close} dayLabel={dayLabel} branchName={branchName} onConflict={() => setConflict(true)} />
+          )}
+          {conflict && <FormError className="mt-3" message={t('dayClose.approval.conflict')} />}
+          {Array.isArray(close.attempts) && close.attempts.length > 0 && (
+            <div className="mt-4">
+              <EarlierAttempts attempts={close.attempts} />
+            </div>
+          )}
           {nextLinks.length > 0 && (
             <div className="mt-4 flex flex-wrap gap-2">
               {nextLinks.map((l, i) => (

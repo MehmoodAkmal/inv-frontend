@@ -56,4 +56,21 @@ describe('English and Urdu translations', () => {
       expect(placeholders(urKeys.get(key)), key).toEqual(placeholders(enKeys.get(key)));
     }
   });
+
+  it('have the day close approval texts in both languages, translated, with the same {{placeholders}}', () => {
+    const prefixes = ['dayClose.status.', 'dayClose.approval.', 'dayClose.late.', 'dayClose.attempts.', 'dayClose.sentBack.'];
+    const extra = [
+      'dayClose.unclosed.closeAgain', 'dayClose.unclosed.view', 'dayClose.unclosed.viewDay', 'dayClose.history.sentBack',
+      'dayClose.toast.closedPending', 'home.attention.dayClosePending_one', 'home.attention.dayClosePending_other',
+      'home.attention.dayClosePendingDetail', 'home.attention.check', 'salesReview.dayClosedLine', 'salesReview.dayClosedLineNoDay',
+    ];
+    const keys = [...[...enKeys.keys()].filter((k) => prefixes.some((p) => k.startsWith(p))), ...extra];
+    expect(keys.length).toBeGreaterThan(30);
+    for (const key of keys) {
+      expect(enKeys.get(key), `en ${key}`).toBeTruthy();
+      expect(urKeys.get(key), `ur ${key}`).toBeTruthy();
+      expect(/[؀-ۿ]/.test(urKeys.get(key)), `ur ${key} translated`).toBe(true);
+      expect(placeholders(urKeys.get(key)), key).toEqual(placeholders(enKeys.get(key)));
+    }
+  });
 });
