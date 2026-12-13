@@ -9,6 +9,7 @@ import { createSaleReturn } from '../../services/saleService';
 import { newIdempotencyKey, toWholeNumber, unwrap } from '../stock/stockShared';
 import NumberInput from '../stock/parts/NumberInput';
 import { refundFor, returnableItems, settlementFor } from './returnUtils';
+import { refreshAfterSale } from '../../utils/salesChanged';
 
 // Stored on the return in English (a record), shown translated.
 const REASONS = { damaged: 'Damaged', wrongItem: 'Wrong item', notNeeded: 'Not needed', expired: 'Expired', other: 'Other' };
@@ -43,9 +44,7 @@ function ReturnForm({ sale, onDone, onCancel }) {
       keyRef.current = null;
       toast.success(t('returns.toast.done', { amount: fmtCurr(ret?.totalRefund ?? money.refund, 0) }));
       qc.invalidateQueries({ queryKey: ['sale', sale._id] });
-      qc.invalidateQueries({ queryKey: ['sales'] });
-      qc.invalidateQueries({ queryKey: ['stock'] });
-      qc.invalidateQueries({ queryKey: ['home'] });
+      refreshAfterSale(qc);
       onDone(ret);
     },
     // Shown in the form, under the field it is about or above the buttons

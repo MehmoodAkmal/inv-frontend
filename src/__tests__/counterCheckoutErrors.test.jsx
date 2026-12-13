@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, renderHook, screen, act, fireEvent, waitFor, within } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { setLanguage } from '../i18n';
+import { SALES_CHANGED_KEYS } from '../utils/salesChanged';
 import { useCheckout } from '../pages/counter/useCheckout';
 import { cartReducer, emptyCart } from '../pages/counter/useCart';
 import { cartTotals } from '../pages/counter/cartMath';
@@ -48,7 +50,7 @@ const refused = (message, errors) => ({
   response: { status: 400, data: { success: false, message, code: 'BUSINESS_RULE', ...(errors ? { errors } : {}) } },
 });
 
-function setup({ cart = fullCart(), enqueue = vi.fn(() => Promise.resolve()) } = {}) {
+function setup({ cart = fullCart(), enqueue = vi.fn(() => Promise.resolve()), qc } = {}) {
   const deps = {
     user: { id: 'u1', organizationId: 'o1' },
     branchId: 'b1',
@@ -61,6 +63,7 @@ function setup({ cart = fullCart(), enqueue = vi.fn(() => Promise.resolve()) } =
   };
   const hook = renderHook(({ c }) => useCheckout({ ...deps, cart: c, totals: cartTotals(c.lines, c.discount) }), {
     initialProps: { c: cart },
+    ...(qc ? { wrapper: ({ children }) => <QueryClientProvider client={qc}>{children}</QueryClientProvider> } : {}),
   });
   return { ...hook, deps, cart };
 }
@@ -178,6 +181,60 @@ describe('Counter checkout errors', () => {
     const { result } = setup({ enqueue: vi.fn(() => Promise.reject(new Error('x'))) });
     await act(() => result.current.takePayment());
     expect(result.current.checkoutError).toBe('سیل اس ڈیوائس پر محفوظ نہیں ہو سکی۔ دوبارہ کوشش کریں۔');
+  });
+});
+
+describe('Counter checkout refreshes Home after a sale', () => {
+  const withClient = () => {
+    const qc = new QueryClient();
+    return { qc, spy: vi.spyOn(qc, 'invalidateQueries') };
+  };
+
+  it('an online sale saved on the server refreshes Home, stock and reports', async () => {
+    createSale.mockResolvedValueOnce({ data: { data: { _id: 'sale1', createdAt: '2026-12-12T10:00:00.000Z' } } });
+    const { qc, spy } = withClient();
+    const { result, deps } = setup({ qc });
+    await act(() => result.current.takePayment());
+    expect(result.current.done.queued).toBe(false);
+    expect(spy.mock.calls.map(([arg]) => arg.queryKey)).toEqual(SALES_CHANGED_KEYS);
+    expect(deps.enqueue).not.toHaveBeenCalled();
+  });
+
+  it('a queued sale refreshes nothing yet (the sync does it once sent)', async () => {
+    mockOnline = false;
+    const { qc, spy } = withClient();
+    const { result } = setup({ qc });
+    await act(() => result.current.takePayment());
+    expect(result.current.done.queued).toBe(true);
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  it('a sale with no answer from the server is queued and refreshes nothing', async () => {
+    createSale.mockRejectedValueOnce({ isAxiosError: true, code: 'ERR_NETWORK', request: {} });
+    const { qc, spy } = withClient();
+    const { result } = setup({ qc });
+    await act(() => result.current.takePayment());
+    expect(result.current.done.queued).toBe(true);
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  it('a refused sale refreshes nothing', async () => {
+    createSale.mockRejectedValueOnce(refused('Not enough stock'));
+    const { qc, spy } = withClient();
+    const { result } = setup({ qc });
+    await act(() => result.current.takePayment());
+    expect(result.current.checkoutError).toBe('Not enough stock');
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  it('works without a query client', async () => {
+    createSale.mockResolvedValueOnce({ data: { data: { _id: 'sale1' } } });
+    const { result } = setup();
+    let res;
+    await act(async () => {
+      res = await result.current.takePayment();
+    });
+    expect(res).toEqual({ ok: true });
   });
 });
 

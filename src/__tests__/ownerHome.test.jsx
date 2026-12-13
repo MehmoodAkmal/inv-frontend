@@ -8,6 +8,7 @@ import { BranchSelectionContext } from '../navigation/branchSelection';
 import { percentChange } from '../pages/home/homeUtils';
 import { setLanguage } from '../i18n';
 import * as reportService from '../services/reportService';
+import { refreshAfterSale } from '../utils/salesChanged';
 
 let mockUser;
 let mockPermissions;
@@ -105,9 +106,12 @@ const TWO_BRANCHES = [
   { _id: 'b2', name: 'Multan', isActive: true },
 ];
 
-const renderHome = (selectedBranchId = 'all', { branches = TWO_BRANCHES, branchesStatus = 'ready' } = {}) =>
+const renderHome = (
+  selectedBranchId = 'all',
+  { branches = TWO_BRANCHES, branchesStatus = 'ready', client = new QueryClient({ defaultOptions: { queries: { retry: false } } }) } = {}
+) =>
   render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <QueryClientProvider client={client}>
       <BranchSelectionContext.Provider
         value={{ branches, branchesStatus, selectedBranchId, setSelectedBranchId: () => {}, ownBranch: null }}
       >
@@ -243,6 +247,45 @@ describe('OwnerHome and the top-bar branch choice', () => {
     ];
     expect(incomingTransfers(list, 'b2').count).toBe(2);
     expect(incomingTransfers(list, 'all').count).toBe(3);
+  });
+});
+
+describe('OwnerHome after a sale', () => {
+  beforeEach(async () => {
+    vi.clearAllMocks();
+    await act(() => setLanguage('en'));
+    mockUser = { id: 'u1', firstName: 'Ali', role: 'admin' };
+    mockPermissions = null;
+  });
+
+  // Same 5-minute default as App.jsx, with today's numbers already cached.
+  const cachedClient = () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 5 * 60 * 1000 } } });
+    client.setQueryData(['home', 'summary', 'all'], {
+      today: { totalAmount: 500, cashSales: 500, creditSales: 0, saleCount: 1 },
+      yesterday: { totalAmount: 0 },
+      thisMonth: { totalAmount: 500, saleCount: 1 },
+      trend7Days: [],
+      lowStockItemCount: 0,
+      outstandingCreditTotal: 0,
+    });
+    return client;
+  };
+
+  it('uses fresh cached numbers when nothing was sold', async () => {
+    renderHome('all', { client: cachedClient() });
+    const till = await screen.findByRole('region', { name: "Today's till" });
+    expect((await within(till).findAllByText(/Rs\. 500/)).length).toBeGreaterThan(0);
+    expect(reportService.getDashboardSummary).not.toHaveBeenCalled();
+  });
+
+  it('fetches today again after a sale, instead of showing the cached numbers', async () => {
+    const client = cachedClient();
+    refreshAfterSale(client);
+    renderHome('all', { client });
+    const till = await screen.findByRole('region', { name: "Today's till" });
+    expect(await within(till).findByText(/12,000/)).toBeInTheDocument();
+    expect(reportService.getDashboardSummary).toHaveBeenCalledTimes(1);
   });
 });
 

@@ -7,6 +7,7 @@ import { isSimulatedOffline, markReachable, mayBeOnline, useOnline } from './con
 import { enqueueSale, listQueue, removeQueued, subscribeQueue, updateQueued } from './saleQueue';
 import { SaleSyncContext } from './saleSyncContext';
 import { retryDelay, syncQueue } from './syncWorker';
+import { refreshAfterSale } from '../../../utils/salesChanged';
 
 const SEND_TIMEOUT_MS = 20_000;
 
@@ -62,8 +63,7 @@ export default function SaleSyncProvider({ children }) {
         if (result.sent.length) {
           setSyncVersion((v) => v + 1);
           setLastSyncedAt(Date.now());
-          qc?.invalidateQueries({ queryKey: ['sales'] });
-          qc?.invalidateQueries({ queryKey: ['home'] });
+          refreshAfterSale(qc);
         }
         return result;
       } catch {

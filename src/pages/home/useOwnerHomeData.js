@@ -33,6 +33,11 @@ export function monthToDateRanges(now = new Date()) {
   };
 }
 
+// Today's numbers and recent sales: sales made on another device show within
+// a minute of coming back to Home (no polling). Sales on this device refresh
+// them straight away (utils/salesChanged).
+const HOME_FRESH_MS = 60_000;
+
 function unwrap(res) {
   return res?.data?.data;
 }
@@ -67,15 +72,15 @@ export function useOwnerHomeData() {
 
   const queries = useQueries({
     queries: [
-      { queryKey: ['home', 'summary', branchId], queryFn: () => getDashboardSummary(b).then(unwrap), enabled: can('reports', 'dashboard') },
+      { queryKey: ['home', 'summary', branchId], queryFn: () => getDashboardSummary(b).then(unwrap), enabled: can('reports', 'dashboard'), staleTime: HOME_FRESH_MS },
       { queryKey: ['home', 'pnl', r.month, branchId], queryFn: () => getProfitLoss({ ...r.month, ...b }).then(unwrap), enabled: can('reports', 'profitLoss') },
       { queryKey: ['home', 'pnl', r.prevMonth, branchId], queryFn: () => getProfitLoss({ ...r.prevMonth, ...b }).then(unwrap), enabled: can('reports', 'profitLoss') },
       { queryKey: ['home', 'lowStock', branchId], queryFn: () => getLowStock(b).then(unwrap), enabled: can('reports', 'lowStock') },
       { queryKey: ['home', 'dues'], queryFn: () => getOutstandingBalance({ limit: 5 }).then(unwrap), enabled: can('payments', 'viewLedger') },
       { queryKey: ['home', 'branches'], queryFn: () => getBranches().then(unwrap), enabled: isOwner },
-      { queryKey: ['home', 'branchesToday', r.today], queryFn: () => getBranchComparison({ startDate: r.today, endDate: r.today }).then(unwrap), enabled: isOwner && isMultiBranch },
+      { queryKey: ['home', 'branchesToday', r.today], queryFn: () => getBranchComparison({ startDate: r.today, endDate: r.today }).then(unwrap), enabled: isOwner && isMultiBranch, staleTime: HOME_FRESH_MS },
       { queryKey: ['home', 'branchesMonth', r.month], queryFn: () => getBranchComparison(r.month).then(unwrap), enabled: isOwner && isMultiBranch },
-      { queryKey: ['home', 'recentSales', branchId], queryFn: () => getSales({ limit: 6, ...b }).then(unwrap), enabled: can('sales', 'view') },
+      { queryKey: ['home', 'recentSales', branchId], queryFn: () => getSales({ limit: 6, ...b }).then(unwrap), enabled: can('sales', 'view'), staleTime: HOME_FRESH_MS },
       {
         queryKey: ['home', 'incoming', receivingBranch],
         queryFn: () =>

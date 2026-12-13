@@ -1,10 +1,12 @@
-import { useRef, useState } from 'react';
+import { useContext, useRef, useState } from 'react';
+import { QueryClientContext } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { createSale } from '../../services/saleService';
 import { buildSalePayload, cashChange, checkoutProblem, creditSplit } from './cartMath';
 import { isNoResponse, isOnline, markReachable } from './offline/connectivity';
 import { newSaleKey } from './offline/saleQueue';
 import { receiptFromCart } from './receipt';
+import { refreshAfterSale } from '../../utils/salesChanged';
 
 const ONLINE_TIMEOUT_MS = 12_000;
 // The server could not be reached through the proxy: same as no answer.
@@ -23,6 +25,8 @@ const GATEWAY = [502, 503, 504];
  */
 export function useCheckout({ user, branchId, branchName, cart, dispatch, totals, customers, applySale, enqueue, refresh }) {
   const { t } = useTranslation();
+  // Null without a provider (some tests): then there is no cache to refresh.
+  const qc = useContext(QueryClientContext);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(null);
   const attemptRef = useRef(null); // { cart, key }: the same cart retried keeps its key
@@ -82,6 +86,9 @@ export function useCheckout({ user, branchId, branchName, cart, dispatch, totals
         customerId: payload.customerId ?? null,
         owed: payment.type === 'credit' ? credit.owed : 0,
       });
+      // Saved on the server: Home, stock and reports are out of date now.
+      // A queued sale refreshes them when it is sent (SaleSyncProvider).
+      if (sale) refreshAfterSale(qc);
       setDone({
         queued: !sale,
         receipt: sale ? { ...receipt, _id: sale._id, createdAt: sale.createdAt ?? soldAt } : receipt,

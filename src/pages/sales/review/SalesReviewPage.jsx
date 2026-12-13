@@ -9,6 +9,7 @@ import ListSkeleton from '../../stock/parts/ListSkeleton';
 import { branchParam, errorMessage, useStockAccess } from '../../stock/stockShared';
 import ReviewCard from './ReviewCard';
 import ReviewDialog from './ReviewDialog';
+import { refreshAfterSale } from '../../../utils/salesChanged';
 
 /**
  * Sales to review (owner, and managers with sales.review): sales made offline
@@ -40,8 +41,7 @@ export default function SalesReviewPage() {
     onSuccess: (_res, vars) => {
       toast.success(t(`salesReview.toast.${vars.resolution}`));
       decide(null);
-      qc.invalidateQueries({ queryKey: ['sales', 'review'] });
-      qc.invalidateQueries({ queryKey: ['home'] });
+      refreshAfterSale(qc);
     },
     onError: (err) => {
       const parsed = parseServerError(err, { fieldNames: ['note'] });
