@@ -8,6 +8,7 @@ import {
   historyDays,
   monthTotals,
   monthsCovering,
+  includesMoneyOut,
   noteTotal,
   shiftMonth,
   unclosedList,
@@ -57,6 +58,17 @@ describe('day close: difference maths', () => {
     expect(differenceOf({ expectedCash: 5000, difference: 75.5 })).toMatchObject({ kind: 'extra', amount: 75.5 });
     expect(differenceOf({ difference: 0 }).kind).toBe('exact');
     expect(differenceOf(null)).toBeNull();
+  });
+});
+
+describe('day close: money paid out', () => {
+  it('shows the money-out lines only for figures that include them', () => {
+    expect(includesMoneyOut({ expensesIncluded: true, breakdown: {} })).toBe(true);
+    expect(includesMoneyOut({ breakdown: { expensesPaid: 0 } })).toBe(true);
+    // Old responses and old saved closes
+    expect(includesMoneyOut({ expensesIncluded: false, breakdown: { cashSales: 10 } })).toBe(false);
+    expect(includesMoneyOut({ breakdown: { cashSales: 10 } })).toBe(false);
+    expect(includesMoneyOut(undefined)).toBe(false);
   });
 });
 

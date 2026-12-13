@@ -140,3 +140,21 @@ export function formatDay(date, lang, opts = { day: 'numeric', month: 'short' })
 
 /** "December 2026" for a "YYYY-MM". */
 export const formatMonth = (month, lang) => formatDay(`${month}-01`, lang, { month: 'long', year: 'numeric' });
+
+/**
+ * Money paid out of the drawer, one line each (newer servers only):
+ * breakdown key, detail count key and the dayClose.expected label keys.
+ */
+export const MONEY_OUT = [
+  { key: 'expensesPaid', count: 'expenseCount', label: 'expensesPaid', detail: 'expensesPaidDetail' },
+  { key: 'supplierPayments', count: 'supplierPaymentCount', label: 'supplierPayments', detail: 'supplierPaymentsDetail' },
+  { key: 'salaryPayments', count: 'salaryPaymentCount', label: 'salaryPayments', detail: 'salaryPaymentsDetail' },
+];
+
+/**
+ * True when the figures already take off the money paid out (expenses,
+ * supplier payments, salary). Old responses and old saved closes have
+ * neither the flag nor the lines, and keep the "expenses not included" note.
+ */
+export const includesMoneyOut = (data) =>
+  data?.expensesIncluded === true || MONEY_OUT.some((m) => data?.breakdown?.[m.key] != null);

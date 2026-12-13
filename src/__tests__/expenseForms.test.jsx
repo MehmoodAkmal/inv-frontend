@@ -1,10 +1,10 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, act, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { setLanguage } from '../i18n';
 import Expenses from '../pages/Expenses';
-import { expenseCreateSchema } from '../pages/expenses/expenseFormRules';
+import { expenseCreateSchema, expenseEditSchema, todayLocal } from '../pages/expenses/expenseFormRules';
 import { validateWith } from '../forms';
 import {
   createExpense,
@@ -236,5 +236,28 @@ describe('expense rules', () => {
     expect(check({ ...base, description: 'x'.repeat(300) })).toEqual({});
     expect(check({ ...base, description: 'x'.repeat(301) })).toHaveProperty('description');
     expect(check({ ...base, date: '2026-12-14' })).toHaveProperty('date');
+  });
+
+  describe('today is Pakistan today, not UTC', () => {
+    // 01:00 on 14 Dec in Karachi is still 13 Dec (20:00) in UTC
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date('2026-12-13T20:00:00Z'));
+    });
+    afterEach(() => vi.useRealTimers());
+
+    it('uses the Karachi date at 01:00 Karachi', () => {
+      expect(todayLocal()).toBe('2026-12-14');
+    });
+
+    it('accepts an expense for Karachi today and refuses tomorrow', () => {
+      const create = validateWith(expenseCreateSchema(true));
+      expect(create({ ...base, date: '2026-12-14' })).toEqual({});
+      expect(create({ ...base, date: '2026-12-15' })).toHaveProperty('date');
+      const edit = validateWith(expenseEditSchema());
+      const { branchId: _b, ...editBase } = base;
+      expect(edit({ ...editBase, date: '2026-12-14' })).toEqual({});
+      expect(edit({ ...editBase, date: '2026-12-15' })).toHaveProperty('date');
+    });
   });
 });

@@ -1506,6 +1506,16 @@
       "customerPayments": "گاہکوں سے وصولی",
       "customerPaymentsDetail_one": "{{count}} ادائیگی وصول",
       "customerPaymentsDetail_other": "{{count}} ادائیگیاں وصول",
+      "expensesPaid": "ادا کیے گئے اخراجات",
+      "expensesPaidDetail_one": "{{count}} خرچ",
+      "expensesPaidDetail_other": "{{count}} اخراجات",
+      "supplierPayments": "سپلائرز کو ادائیگی",
+      "supplierPaymentsDetail_one": "{{count}} ادائیگی، مال آمد پر ابھی دی گئی رقم سمیت",
+      "supplierPaymentsDetail_other": "{{count}} ادائیگیاں، مال آمد پر ابھی دی گئی رقم سمیت",
+      "salaryPayments": "ادا کی گئی تنخواہ",
+      "salaryPaymentsDetail_one": "{{count}} تنخواہ کی ادائیگی",
+      "salaryPaymentsDetail_other": "{{count}} تنخواہ کی ادائیگیاں",
+      "negative": "جتنی رقم آئی اس سے زیادہ ادا کی گئی۔ گننے سے پہلے اوپر کی ادائیگیاں چیک کر لیں۔",
       "expensesNote": "دراز سے دیے گئے اخراجات ابھی شامل نہیں۔ اگر کوئی خرچ دیا ہے تو گنتی اتنی کم آئے گی — نوٹ میں لکھ دیں۔"
     },
     "counted": {

@@ -253,6 +253,133 @@ describe('Close the day', () => {
   });
 });
 
+describe('Close the day: money paid out', () => {
+  const NEW_EXPECTED = {
+    expectedCash: 7500,
+    breakdown: {
+      cashSales: 13000,
+      cashRefunds: 1000,
+      customerPaymentsCash: 500,
+      expensesPaid: 1200,
+      supplierPayments: 3000,
+      salaryPayments: 800,
+    },
+    detail: {
+      cashSaleCount: 7,
+      creditSalesUpfront: 0,
+      refundCount: 1,
+      customerPaymentCount: 1,
+      expenseCount: 2,
+      supplierPaymentCount: 1,
+      salaryPaymentCount: 1,
+    },
+    expensesIncluded: true,
+  };
+
+  const asCashier = () => {
+    mockUser = { id: 'c1', role: 'cashier', branchId: 'b1' };
+    mockPermissions = { dayClose: { view: true, close: true } };
+  };
+
+  it('takes off expenses, supplier and salary payments, each on its own line with a count', async () => {
+    asCashier();
+    dayCloseService.getExpectedCash.mockImplementationOnce(() => ok(NEW_EXPECTED));
+    renderWith(<DayClosePage />, { ownBranch: { id: 'b1', name: 'Lahore' } });
+
+    expect(await screen.findByTestId('expected-cash')).toHaveTextContent('7,500');
+    const lines = screen.getByTestId('expected-cash').parentElement;
+    expect(within(lines).getByText('Expenses paid')).toBeInTheDocument();
+    expect(within(lines).getByText('2 expenses')).toBeInTheDocument();
+    expect(within(lines).getByText('Paid to suppliers')).toBeInTheDocument();
+    expect(within(lines).getByText('1 payment, including stock-in paid now')).toBeInTheDocument();
+    expect(within(lines).getByText('Salary paid')).toBeInTheDocument();
+    expect(within(lines).getByText('1 salary payment')).toBeInTheDocument();
+    expect(lines).toHaveTextContent('1,200');
+    expect(lines).toHaveTextContent('3,000');
+    expect(lines).toHaveTextContent('800');
+    // The figures include expenses now, so the old warning is gone
+    expect(screen.queryByTestId('expenses-note')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('expected-negative')).not.toBeInTheDocument();
+
+    // The difference is worked out from the net figure
+    fireEvent.change(screen.getByRole('textbox', { name: 'Cash in the drawer' }), { target: { value: '7500' } });
+    expect(screen.getByTestId('cash-difference')).toHaveTextContent('Exactly right');
+  });
+
+  it('says so plainly when more was paid out than came in', async () => {
+    asCashier();
+    dayCloseService.getExpectedCash.mockImplementationOnce(() =>
+      ok({ ...NEW_EXPECTED, expectedCash: -2000, breakdown: { ...NEW_EXPECTED.breakdown, supplierPayments: 12500 } })
+    );
+    renderWith(<DayClosePage />, { ownBranch: { id: 'b1', name: 'Lahore' } });
+
+    expect(await screen.findByTestId('expected-cash')).toHaveTextContent('2,000');
+    expect(screen.getByTestId('expected-cash')).toHaveClass('text-danger');
+    expect(screen.getByTestId('expected-negative')).toHaveTextContent('More was paid out than came in');
+  });
+
+  it('shows the Urdu money-out lines and message', async () => {
+    asCashier();
+    await act(() => setLanguage('ur'));
+    dayCloseService.getExpectedCash.mockImplementationOnce(() => ok({ ...NEW_EXPECTED, expectedCash: -10 }));
+    renderWith(<DayClosePage />, { ownBranch: { id: 'b1', name: 'Lahore' } });
+
+    await screen.findByTestId('expected-cash');
+    expect(screen.getByText('ادا کیے گئے اخراجات')).toBeInTheDocument();
+    expect(screen.getByText('سپلائرز کو ادائیگی')).toBeInTheDocument();
+    expect(screen.getByText('ادا کی گئی تنخواہ')).toBeInTheDocument();
+    expect(screen.getByTestId('expected-negative')).toHaveTextContent('جتنی رقم آئی اس سے زیادہ ادا کی گئی');
+  });
+
+  const closedWith = (close) =>
+    dayCloseService.getDayCloses.mockImplementation(({ month }) =>
+      ok({ month, today: TODAY, closes: [close], unclosedDays: [] })
+    );
+  const baseClose = {
+    id: 'c9',
+    branchId: 'b2',
+    date: TODAY,
+    countedCash: 950,
+    closedBy: { name: 'Ali Khan' },
+    closedAt: new Date().toISOString(),
+  };
+
+  it('shows an old saved close as before: no money-out lines, with the expenses note', async () => {
+    mockUser = { id: 'o1', role: 'admin' };
+    mockPermissions = null;
+    closedWith({
+      ...baseClose,
+      expectedCash: 900,
+      difference: 50,
+      breakdown: { cashSales: 900, cashRefunds: 0, customerPaymentsCash: 0 },
+      detail: { cashSaleCount: 3, refundCount: 0, customerPaymentCount: 0 },
+    });
+    renderWith(<DayClosePage />, { selectedBranchId: 'b2' });
+
+    const record = await screen.findByTestId('close-record');
+    expect(record).toHaveTextContent('Cash sales');
+    expect(within(record).queryByText('Expenses paid')).not.toBeInTheDocument();
+    expect(within(record).queryByText('Paid to suppliers')).not.toBeInTheDocument();
+    expect(within(record).queryByText('Salary paid')).not.toBeInTheDocument();
+    expect(within(record).getByTestId('expenses-note')).toBeInTheDocument();
+  });
+
+  it('shows the money-out lines on a saved close that has them', async () => {
+    mockUser = { id: 'o1', role: 'admin' };
+    mockPermissions = null;
+    closedWith({ ...baseClose, ...NEW_EXPECTED, countedCash: 7400, difference: -100 });
+    renderWith(<DayClosePage />, { selectedBranchId: 'b2' });
+
+    const record = await screen.findByTestId('close-record');
+    expect(within(record).getByText('Expenses paid')).toBeInTheDocument();
+    expect(within(record).getByText('2 expenses')).toBeInTheDocument();
+    expect(within(record).getByText('Paid to suppliers')).toBeInTheDocument();
+    expect(within(record).getByText('Salary paid')).toBeInTheDocument();
+    expect(record).toHaveTextContent('Rs. 100 short');
+    expect(within(record).queryByTestId('expenses-note')).not.toBeInTheDocument();
+  });
+});
+
 describe('Pay supplier', () => {
   const supplier = { _id: 's1', name: 'Punjab Seeds', currentBalance: 5000, isActive: true };
 

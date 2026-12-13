@@ -10,7 +10,8 @@ import { useMoney } from './useMoney';
 /**
  * A closed day, read only: what the drawer should have held, what was
  * counted, the difference, the note and who closed it. justClosed adds a
- * "saved" heading and the next steps.
+ * "saved" heading and the next steps. Money-out lines (expenses, supplier,
+ * salary) show when the saved close has them; old closes look as before.
  */
 export default function CloseRecord({ close, dayLabel, branchName, justClosed, nextLinks = [] }) {
   const { t, i18n } = useTranslation();
@@ -30,7 +31,9 @@ export default function CloseRecord({ close, dayLabel, branchName, justClosed, n
           <dl className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div>
               <dt className="text-body-sm text-muted">{t('dayClose.record.expected')}</dt>
-              <dd className="money mt-0.5 text-title-sm font-bold text-fg">{money(close.expectedCash)}</dd>
+              <dd className="money mt-0.5 text-title-sm font-bold text-fg">
+                <span dir="ltr">{money(close.expectedCash)}</span>
+              </dd>
             </div>
             <div>
               <dt className="text-body-sm text-muted">{t('dayClose.record.counted')}</dt>

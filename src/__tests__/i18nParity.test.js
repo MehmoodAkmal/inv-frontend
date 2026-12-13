@@ -42,4 +42,18 @@ describe('English and Urdu translations', () => {
       expect(/[؀-ۿ]/.test(value), key).toBe(true);
     }
   });
+
+  it('have the day close money-out lines in both languages, with the same {{placeholders}}', () => {
+    const keys = [
+      'expensesPaid', 'expensesPaidDetail_one', 'expensesPaidDetail_other',
+      'supplierPayments', 'supplierPaymentsDetail_one', 'supplierPaymentsDetail_other',
+      'salaryPayments', 'salaryPaymentsDetail_one', 'salaryPaymentsDetail_other', 'negative',
+    ].map((k) => `dayClose.expected.${k}`);
+    for (const key of keys) {
+      expect(enKeys.get(key), `en ${key}`).toBeTruthy();
+      expect(urKeys.get(key), `ur ${key}`).toBeTruthy();
+      expect(urKeys.get(key), `ur ${key} translated`).not.toEqual(enKeys.get(key));
+      expect(placeholders(urKeys.get(key)), key).toEqual(placeholders(enKeys.get(key)));
+    }
+  });
 });

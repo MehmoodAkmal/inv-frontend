@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Card, CardHeader, Skeleton, cn } from '../../design-system';
 import { useMoney } from './useMoney';
+import { MONEY_OUT, includesMoneyOut } from './dayCloseUtils';
 
 function Line({ sign, label, detail, value }) {
   const money = useMoney();
@@ -27,6 +28,8 @@ export default function ExpectedCard({ data, loading, title, description }) {
   const money = useMoney();
   const b = data?.breakdown ?? {};
   const d = data?.detail ?? {};
+  const moneyOut = includesMoneyOut(data);
+  const negative = Number(data?.expectedCash) < 0;
 
   return (
     <Card>
@@ -39,9 +42,17 @@ export default function ExpectedCard({ data, loading, title, description }) {
           </>
         ) : (
           <>
-            <p className="money text-display font-bold text-fg" data-testid="expected-cash">
-              {money(data?.expectedCash)}
+            <p
+              className={cn('money text-display font-bold', negative ? 'text-danger' : 'text-fg')}
+              data-testid="expected-cash"
+            >
+              <span dir="ltr">{money(data?.expectedCash)}</span>
             </p>
+            {negative && (
+              <p className="mt-2 rounded-md bg-danger/10 p-3 text-body-sm text-danger" data-testid="expected-negative">
+                {t('dayClose.expected.negative')}
+              </p>
+            )}
             <dl className="mt-3 divide-y divide-border border-y border-border">
               <Line
                 sign="+"
@@ -65,10 +76,22 @@ export default function ExpectedCard({ data, loading, title, description }) {
                 detail={t('dayClose.expected.customerPaymentsDetail', { count: d.customerPaymentCount ?? 0 })}
                 value={b.customerPaymentsCash}
               />
+              {moneyOut &&
+                MONEY_OUT.map((m) => (
+                  <Line
+                    key={m.key}
+                    sign="−"
+                    label={t(`dayClose.expected.${m.label}`)}
+                    detail={t(`dayClose.expected.${m.detail}`, { count: d[m.count] ?? 0 })}
+                    value={b[m.key] ?? 0}
+                  />
+                ))}
             </dl>
-            <p className="mt-3 rounded-md bg-info/10 p-3 text-body-sm text-info" data-testid="expenses-note">
-              {t('dayClose.expected.expensesNote')}
-            </p>
+            {!moneyOut && (
+              <p className="mt-3 rounded-md bg-info/10 p-3 text-body-sm text-info" data-testid="expenses-note">
+                {t('dayClose.expected.expensesNote')}
+              </p>
+            )}
           </>
         )}
       </div>

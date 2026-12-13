@@ -1,7 +1,7 @@
 import { Button, DateInput, FormError, Input, MoneyInput, NativeSelect } from '../../design-system';
 import { useForm } from '../../forms';
 import { assertOk } from '../customers/customerFormRules';
-import { expenseBody, expenseCreateSchema, expenseEditSchema, todayUtc } from './expenseFormRules';
+import { expenseBody, expenseCreateSchema, expenseEditSchema, todayLocal } from './expenseFormRules';
 
 /**
  * Record / edit an expense. Problems show under the field (server errors.amount,
@@ -53,7 +53,7 @@ export function ExpenseCreateForm({
   onSaved,
   onCancel,
 }) {
-  const max = todayUtc();
+  const max = todayLocal();
   const { field, handleSubmit, formError, formErrorRef, submitting } = useForm({
     initialValues: {
       branchId: isAdmin ? '' : (userBranchId ?? ''),
@@ -98,7 +98,7 @@ export function ExpenseCreateForm({
 }
 
 export function ExpenseEditForm({ expense, categories, onSave, onSaved, onCancel }) {
-  const max = todayUtc();
+  const max = todayLocal();
   const { field, handleSubmit, formError, formErrorRef, submitting } = useForm({
     initialValues: {
       category: expense?.category || 'misc',

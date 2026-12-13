@@ -1506,6 +1506,16 @@
       "customerPayments": "Customer payments",
       "customerPaymentsDetail_one": "{{count}} payment received",
       "customerPaymentsDetail_other": "{{count}} payments received",
+      "expensesPaid": "Expenses paid",
+      "expensesPaidDetail_one": "{{count}} expense",
+      "expensesPaidDetail_other": "{{count}} expenses",
+      "supplierPayments": "Paid to suppliers",
+      "supplierPaymentsDetail_one": "{{count}} payment, including stock-in paid now",
+      "supplierPaymentsDetail_other": "{{count}} payments, including stock-in paid now",
+      "salaryPayments": "Salary paid",
+      "salaryPaymentsDetail_one": "{{count}} salary payment",
+      "salaryPaymentsDetail_other": "{{count}} salary payments",
+      "negative": "More was paid out than came in. Check the payments above before you count.",
       "expensesNote": "Expenses paid from the drawer are not included yet. If you paid any, the count will look short by that much — write it in the note."
     },
     "counted": {

@@ -1,4 +1,5 @@
 import { date, maxLen, money, required } from '../../forms';
+import { todayKarachi } from '../../design-system/period';
 
 /**
  * Rules for the expense forms. Same limits as the server
@@ -6,15 +7,18 @@ import { date, maxLen, money, required } from '../../forms';
  * amount 0.01 or more, description up to 300, date not after today.
  */
 
-/** Today as the server sees it ("now", in UTC): the latest date it accepts. */
-export const todayUtc = () => new Date().toISOString().slice(0, 10);
+/**
+ * Today in Pakistan (Asia/Karachi), as the server checks it: the latest date
+ * it accepts. Not UTC: between 00:00 and 05:00 Karachi, UTC is still yesterday.
+ */
+export const todayLocal = () => todayKarachi();
 
 const amountRule = [required(), money({ min: 0.01, allowZero: false })];
 const descriptionRule = [maxLen(300)];
 const dateRule = (max) => [required(), date({ max })];
 
 /** Record expense. The branch is only picked by the owner (staff use their own). */
-export const expenseCreateSchema = (isAdmin, max = todayUtc()) => ({
+export const expenseCreateSchema = (isAdmin, max = todayLocal()) => ({
   ...(isAdmin ? { branchId: [required()] } : {}),
   category: [required()],
   amount: amountRule,
@@ -22,7 +26,7 @@ export const expenseCreateSchema = (isAdmin, max = todayUtc()) => ({
   description: descriptionRule,
 });
 
-export const expenseEditSchema = (max = todayUtc()) => ({
+export const expenseEditSchema = (max = todayLocal()) => ({
   category: [required()],
   amount: amountRule,
   date: dateRule(max),
