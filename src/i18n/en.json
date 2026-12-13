@@ -1700,6 +1700,22 @@
       "titleNoReason": "Sent back by owner",
       "previous": "Last count: should hold {{expected}}, counted {{counted}}",
       "help": "Count the drawer again and close the day."
+    },
+    "share": {
+      "heading": "Day close",
+      "print": "Print",
+      "copy": "Copy for WhatsApp",
+      "copied": "Copied",
+      "copiedNote": "Copied. Paste it in WhatsApp.",
+      "copyFailed": "Could not copy. Use Open WhatsApp instead.",
+      "openWhatsApp": "Open WhatsApp",
+      "lines": {
+        "branch": "Branch",
+        "day": "Day",
+        "status": "Status",
+        "sentBackBy": "Sent back by {{name}}, {{time}}",
+        "reason": "Reason"
+      }
     }
   },
   "suppliers": {

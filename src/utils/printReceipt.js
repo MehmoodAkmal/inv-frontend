@@ -3,7 +3,7 @@ import { formatCurrency } from './currency';
 /**
  * Escapes special HTML characters to prevent XSS in print popups.
  */
-function escapeHtml(str) {
+export function escapeHtml(str) {
   if (!str) return '';
   return String(str)
     .replace(/&/g, '&amp;')
@@ -218,6 +218,14 @@ export function printThermalReceipt({
 </body>
 </html>`;
 
+  openPrintWindow(html);
+}
+
+/**
+ * Opens a small window with the given HTML document, prints it and closes it.
+ * When pop-ups are blocked, prints the current page instead.
+ */
+export function openPrintWindow(html) {
   const printWin = window.open('', '_blank', 'width=420,height=650');
   if (!printWin) {
     window.print();

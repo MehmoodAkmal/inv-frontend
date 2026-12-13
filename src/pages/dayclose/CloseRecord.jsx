@@ -7,6 +7,7 @@ import ExpectedCard from './ExpectedCard';
 import DifferenceText from './DifferenceText';
 import OwnerDecision from './OwnerDecision';
 import CloseStatusBadge from './CloseStatusBadge';
+import CloseShareBar from './CloseShareBar';
 import { closeStatus, denominationRows, differenceOf, formatDay, noteTotal } from './dayCloseUtils';
 import { useMoney } from './useMoney';
 
@@ -91,6 +92,9 @@ function EarlierAttempts({ attempts }) {
  * salary) show when the saved close has them; old closes look as before.
  * Newer closes add the cash at the start of the day, what was left in the
  * drawer, what was handed over, and the note count when one was made.
+ *
+ * Print, Copy for WhatsApp and Open WhatsApp share the close (everyone who
+ * can see it).
  *
  * Approvals: a manager / cashier close waits for the owner ("Waiting for
  * owner"); the owner sees Approve and Send back on it, everyone else only the
@@ -230,6 +234,7 @@ export default function CloseRecord({ close, dayLabel, branchName, justClosed, n
               <EarlierAttempts attempts={close.attempts} />
             </div>
           )}
+          <CloseShareBar close={close} dayLabel={dayLabel} branchName={branchName} />
           {nextLinks.length > 0 && (
             <div className="mt-4 flex flex-wrap gap-2">
               {nextLinks.map((l, i) => (

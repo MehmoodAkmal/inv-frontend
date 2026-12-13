@@ -21,6 +21,9 @@ vi.mock('../context/AuthContext', () => ({
   useAuth: () => ({ user: mockUser, permissions: mockPermissions, permissionsLoading: false }),
 }));
 vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
+vi.mock('../services/accountService', () => ({
+  getAccountProfile: vi.fn(() => Promise.resolve({ data: { data: { organization: { name: 'Ali Traders' } } } })),
+}));
 vi.mock('../services/dayCloseService', () => ({
   getExpectedCash: vi.fn(),
   closeDay: vi.fn(),
