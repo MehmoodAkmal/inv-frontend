@@ -1,4 +1,3 @@
-import CustomSelect from '../components/ui/CustomSelect';
 import { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -15,7 +14,9 @@ import SkeletonRow from '../components/ui/SkeletonRow';
 import SaleReturns, { ReturnBadge } from './sales/SaleReturns';
 import ReturnDialog from './sales/ReturnDialog';
 import NewSaleForm from './sales/NewSaleForm';
-import { FormError } from '../design-system';
+import { FormError, NativeSelect } from '../design-system';
+import { BranchFilter, DateRangeFilter } from './filters/FilterParts';
+import { rangeIsValid } from './filters/filterRules';
 
 // ── Badges ────────────────────────────────────────────────────────────────
 function PaymentBadge({ type }) {
@@ -249,6 +250,8 @@ export default function Sales() {
 
   // ── Fetch sales list ────────────────────────────────────────────────────
   const fetchSales = useCallback(async () => {
+    // "To" before "from": the message shows under the date, nothing is asked.
+    if (!rangeIsValid(filterStart, filterEnd)) return;
     setLoading(true);
     setLoadFailed(false);
     try {
@@ -332,70 +335,47 @@ export default function Sales() {
       </div>
 
       {/* Filters */}
-      <div className="flex flex-wrap items-end gap-3 mb-5">
+      <div className="flex flex-wrap items-start gap-3 mb-5">
         {isAdmin && (
-          <div className="w-48">
-            <label className="label text-xs">Branch</label>
-            <CustomSelect
-              value={filterBranch}
-              onChange={(e) => {
-                setFilterBranch(e.target.value);
-                setPage(1);
-              }}
-              className="w-full text-sm"
-            >
-              <option value="">All branches</option>
-              {branches.map((b) => (
-                <option key={b._id} value={b._id}>
-                  {b.name}
-                </option>
-              ))}
-            </CustomSelect>
-          </div>
+          <BranchFilter
+            value={filterBranch}
+            onChange={(v) => {
+              setFilterBranch(v);
+              setPage(1);
+            }}
+            branches={branches}
+          />
         )}
-        <div className="w-36">
-          <label className="label text-xs">Type</label>
-          <CustomSelect
-            value={filterType}
-            onChange={(e) => {
-              setFilterType(e.target.value);
-              setPage(1);
-            }}
-            className="w-full text-sm"
-          >
-            <option value="">All types</option>
-            <option value="cash">Cash</option>
-            <option value="credit">Credit</option>
-          </CustomSelect>
-        </div>
-        <div className="w-40">
-          <label className="label text-xs">From</label>
-          <input
-            type="date"
-            value={filterStart}
-            onChange={(e) => {
-              setFilterStart(e.target.value);
-              setPage(1);
-            }}
-            className="input-field h-10 text-sm"
-          />
-        </div>
-        <div className="w-40">
-          <label className="label text-xs">To</label>
-          <input
-            type="date"
-            value={filterEnd}
-            onChange={(e) => {
-              setFilterEnd(e.target.value);
-              setPage(1);
-            }}
-            className="input-field h-10 text-sm"
-          />
-        </div>
+        <NativeSelect
+          label={t('filters.type')}
+          className="w-36"
+          value={filterType}
+          onChange={(v) => {
+            setFilterType(v);
+            setPage(1);
+          }}
+          options={[
+            { value: '', label: t('filters.allTypes') },
+            { value: 'cash', label: t('filters.cash') },
+            { value: 'credit', label: t('filters.credit') },
+          ]}
+        />
+        <DateRangeFilter
+          from={filterStart}
+          to={filterEnd}
+          onFromChange={(v) => {
+            setFilterStart(v);
+            setPage(1);
+          }}
+          onToChange={(v) => {
+            setFilterEnd(v);
+            setPage(1);
+          }}
+        />
         {(filterBranch || filterType || filterStart || filterEnd) && (
           <button
             type="button"
-            className="btn-secondary h-10 text-sm px-4"
+            className="btn-secondary mt-7 h-11 text-sm px-4"
             onClick={() => {
               setFilterBranch('');
               setFilterType('');
@@ -404,7 +384,7 @@ export default function Sales() {
               setPage(1);
             }}
           >
-            Clear
+            {t('filters.clear')}
           </button>
         )}
       </div>

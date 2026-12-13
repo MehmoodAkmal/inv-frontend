@@ -23,7 +23,9 @@ import {
   deleteExpense,
 } from '../services/expenseService';
 import { getBranches } from '../services/branchService';
-import { FormError } from '../design-system';
+import { FormError, NativeSelect } from '../design-system';
+import { BranchFilter, DateRangeFilter } from './filters/FilterParts';
+import { rangeIsValid } from './filters/filterRules';
 import { ExpenseCreateForm, ExpenseEditForm } from './expenses/ExpenseForms';
 
 import {
@@ -32,7 +34,6 @@ import {
   DashboardLayout,
   Modal,
   ConfirmDialog,
-  CustomSelect,
   Spinner,
 } from '../components/ui';
 
@@ -239,6 +240,8 @@ export default function Expenses() {
 
   // Fetch main expenses list
   const fetchExpensesList = useCallback(async () => {
+    // "To" before "from": the message shows under the date, nothing is asked.
+    if (!rangeIsValid(filterStartDate, filterEndDate)) return;
     setLoading(true);
     setLoadFailed(false);
     try {
@@ -619,46 +622,29 @@ export default function Expenses() {
 
         {/* ── Filter Bar ─────────────────────────────────────────────── */}
         <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-card px-4 py-3 shadow-card">
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-start gap-2">
 
             {/* Date Range inline */}
-            <div className="flex items-center gap-1 bg-neutral-50 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 rounded-lg px-2 py-1.5">
-              <input
-                type="date"
-                value={filterStartDate}
-                onChange={(e) => setFilterStartDate(e.target.value)}
-                title="From Date"
-                className="text-xs text-neutral-700 dark:text-neutral-200 bg-transparent border-none outline-none focus:ring-0 w-[118px] cursor-pointer"
-              />
-              <span className="text-neutral-300 dark:text-neutral-600 text-xs mx-0.5">→</span>
-              <input
-                type="date"
-                value={filterEndDate}
-                onChange={(e) => setFilterEndDate(e.target.value)}
-                title="To Date"
-                className="text-xs text-neutral-700 dark:text-neutral-200 bg-transparent border-none outline-none focus:ring-0 w-[118px] cursor-pointer"
-              />
-            </div>
+            <DateRangeFilter
+              from={filterStartDate}
+              to={filterEndDate}
+              onFromChange={setFilterStartDate}
+              onToChange={setFilterEndDate}
+              labelHidden
+            />
 
             {/* Divider */}
-            <span className="h-5 w-px bg-neutral-200 dark:bg-neutral-700 hidden sm:block" />
+            <span className="mt-3 h-5 w-px bg-neutral-200 dark:bg-neutral-700 hidden sm:block" />
 
             {/* Branch Filter */}
             {isAdmin ? (
-              <CustomSelect
+              <BranchFilter
                 value={filterBranch}
-                onChange={(e) => setFilterBranch(e.target.value)}
-                size="sm"
-              >
-                <option value="">All Branches</option>
-                {branches
-                  .filter((b) => b.isActive)
-                  .map((b) => (
-                    <option key={b._id} value={b._id}>
-                      {b.name}
-                    </option>
-                  ))}
-              </CustomSelect>
+                onChange={setFilterBranch}
+                branches={branches.filter((b) => b.isActive)}
+                labelHidden
+                className="w-44"
+              />
             ) : (
               <span className="text-xs text-neutral-600 dark:text-neutral-300 font-medium truncate max-w-[130px]" title={userBranchName}>
                 {userBranchName}
@@ -666,18 +652,17 @@ export default function Expenses() {
             )}
 
             {/* Category Filter */}
-            <CustomSelect
+            <NativeSelect
+              label={t('filters.category')}
+              labelHidden
+              className="w-44"
               value={filterCategory}
-              onChange={(e) => setFilterCategory(e.target.value)}
-              size="sm"
-            >
-              <option value="">All Categories</option>
-              {CATEGORIES.map((c) => (
-                <option key={c} value={c}>
-                  {CATEGORY_META[c]?.label || c}
-                </option>
-              ))}
-            </CustomSelect>
+              onChange={setFilterCategory}
+              options={[
+                { value: '', label: t('filters.allCategories') },
+                ...CATEGORIES.map((c) => ({ value: c, label: CATEGORY_META[c]?.label || c })),
+              ]}
+            />
 
             {/* Reset Filters */}
             {(filterStartDate || filterEndDate || filterBranch || filterCategory) && (
@@ -689,14 +674,14 @@ export default function Expenses() {
                   setFilterBranch('');
                   setFilterCategory('');
                 }}
-                className="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors border border-rose-200 dark:border-rose-800/50"
+                className="mt-2 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors border border-rose-200 dark:border-rose-800/50"
               >
-                Clear
+                {t('filters.clear')}
               </button>
             )}
 
             {/* Spacer + Results Count */}
-            <div className="ml-auto text-[11px] text-neutral-400 font-mono">
+            <div className="ml-auto mt-3 text-[11px] text-neutral-400 font-mono">
               {expenses.length} {expenses.length === 1 ? 'record' : 'records'}
             </div>
           </div>

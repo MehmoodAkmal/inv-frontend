@@ -10,7 +10,7 @@ import {
 import Modal from '../components/ui/Modal';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 import Spinner from '../components/ui/Spinner';
-import { FormError } from '../design-system';
+import { Checkbox, FormError } from '../design-system';
 import { useAuth } from '../context/AuthContext';
 import { formatCategoryName } from '../utils/formatters';
 import CategoryForm from './categories/CategoryForm';
@@ -108,15 +108,7 @@ export default function Categories() {
         </div>
         <div className="flex items-center gap-3">
           {(canEdit || canDeactivate) && (
-            <label className="flex items-center gap-2 text-sm text-gray-600 cursor-pointer select-none dark:text-muted">
-              <input
-                type="checkbox"
-                checked={includeInactive}
-                onChange={(e) => setIncludeInactive(e.target.checked)}
-                className="rounded border-gray-300 text-primary-600 focus:ring-primary-500"
-              />
-              Show inactive
-            </label>
+            <Checkbox label={t('filters.showInactive')} checked={includeInactive} onChange={setIncludeInactive} />
           )}
           {canCreate && (
             <button className="btn-primary" onClick={openCreate}>

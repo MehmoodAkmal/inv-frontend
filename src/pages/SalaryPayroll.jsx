@@ -12,7 +12,8 @@ import {
   deactivateEmployee,
 } from '../services/employeeService';
 import { getBranches } from '../services/branchService';
-import { FormError } from '../design-system';
+import { DateInput, FormError, NativeSelect } from '../design-system';
+import { BranchFilter, SearchFilter } from './filters/FilterParts';
 import { EmployeeForm, SalaryPaymentForm } from './salary/SalaryForms';
 
 import {
@@ -21,7 +22,6 @@ import {
   DashboardLayout,
   Modal,
   ConfirmDialog,
-  CustomSelect,
 } from '../components/ui';
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
@@ -858,41 +858,26 @@ export default function SalaryPayroll() {
               <div className="flex flex-wrap items-end gap-3 justify-between">
                 <div className="flex flex-wrap items-end gap-3 flex-1">
                   {/* Month Selector */}
-                  <div className="w-44">
-                    <label className="block text-[11px] font-semibold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider mb-1">
-                      Payroll Month
-                    </label>
-                    <input
-                      type="month"
-                      required
-                      value={selectedMonth}
-                      onChange={(e) => setSelectedMonth(e.target.value)}
-                      className="w-full text-xs py-1.5 px-2.5 rounded-md bg-neutral-50 dark:bg-neutral-800/80 border border-neutral-200 dark:border-neutral-700 text-neutral-800 dark:text-neutral-200 focus:outline-none focus:ring-1 focus:ring-brand-accent"
-                    />
-                  </div>
+                  <DateInput
+                    type="month"
+                    label={t('filters.payrollMonth')}
+                    className="w-44"
+                    required
+                    value={selectedMonth}
+                    onChange={setSelectedMonth}
+                  />
 
                   {/* Branch Filter (Selectable for admin, locked for manager) */}
-                  <div className="w-48">
-                    <label className="block text-[11px] font-semibold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider mb-1">
-                      Branch
-                    </label>
-                    {isAdmin ? (
-                      <CustomSelect
-                        value={selectedBranch}
-                        onChange={(e) => setSelectedBranch(e.target.value)}
-                        className="text-xs py-1.5 bg-neutral-50 dark:bg-neutral-800/80 border border-neutral-200 dark:border-neutral-700 rounded-md"
-                      >
-                        <option value="">All Branches</option>
-                        {branches
-                          .filter((b) => b.isActive)
-                          .map((b) => (
-                            <option key={b._id} value={b._id}>
-                              {b.name}
-                            </option>
-                          ))}
-                      </CustomSelect>
-                    ) : (
-                      <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-neutral-100 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 text-xs text-neutral-600 dark:text-neutral-300">
+                  {isAdmin ? (
+                    <BranchFilter
+                      value={selectedBranch}
+                      onChange={setSelectedBranch}
+                      branches={branches.filter((b) => b.isActive)}
+                    />
+                  ) : (
+                    <div className="w-48">
+                      <span className="mb-1.5 block text-body-sm font-medium text-fg">{t('filters.branch')}</span>
+                      <div className="flex h-11 items-center gap-1.5 px-2.5 rounded-md bg-neutral-100 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 text-xs text-neutral-600 dark:text-neutral-300">
                         <svg className="w-3.5 h-3.5 text-neutral-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                           <path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
                         </svg>
@@ -900,39 +885,31 @@ export default function SalaryPayroll() {
                           {userBranchName}
                         </span>
                       </div>
-                    )}
-                  </div>
+                    </div>
+                  )}
 
                   {/* Payment Status Filter */}
-                  <div className="w-40">
-                    <label className="block text-[11px] font-semibold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider mb-1">
-                      Status Filter
-                    </label>
-                    <CustomSelect
-                      value={statusFilter}
-                      onChange={(e) => setStatusFilter(e.target.value)}
-                      className="text-xs py-1.5 bg-neutral-50 dark:bg-neutral-800/80 border border-neutral-200 dark:border-neutral-700 rounded-md"
-                    >
-                      <option value="all">All Statuses</option>
-                      <option value="pending">Pending</option>
-                      <option value="partial">Partial</option>
-                      <option value="paid">Paid</option>
-                    </CustomSelect>
-                  </div>
+                  <NativeSelect
+                    label={t('filters.status')}
+                    className="w-40"
+                    value={statusFilter}
+                    onChange={setStatusFilter}
+                    options={[
+                      { value: 'all', label: t('filters.allStatuses') },
+                      { value: 'pending', label: t('filters.payStatus.pending') },
+                      { value: 'partial', label: t('filters.payStatus.partial') },
+                      { value: 'paid', label: t('filters.payStatus.paid') },
+                    ]}
+                  />
 
                   {/* Search by Name */}
-                  <div className="w-48">
-                    <label className="block text-[11px] font-semibold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider mb-1">
-                      Search Employee
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="Name, role, or branch…"
-                      value={searchEmployee}
-                      onChange={(e) => setSearchEmployee(e.target.value)}
-                      className="w-full text-xs py-1.5 px-2.5 rounded-md bg-neutral-50 dark:bg-neutral-800/80 border border-neutral-200 dark:border-neutral-700 text-neutral-800 dark:text-neutral-200 focus:outline-none focus:ring-1 focus:ring-brand-accent placeholder-neutral-400"
-                    />
-                  </div>
+                  <SearchFilter
+                    className="w-48"
+                    label={t('filters.searchEmployee')}
+                    placeholder={t('filters.employeePlaceholder')}
+                    value={searchEmployee}
+                    onChange={setSearchEmployee}
+                  />
 
                   {/* Reset Filters */}
                   {(selectedBranch || statusFilter !== 'all' || searchEmployee) && (
@@ -943,9 +920,9 @@ export default function SalaryPayroll() {
                         setStatusFilter('all');
                         setSearchEmployee('');
                       }}
-                      className="px-3 py-1.5 rounded-md text-xs font-medium text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
+                      className="h-11 px-3 rounded-md text-xs font-medium text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
                     >
-                      Reset
+                      {t('filters.reset')}
                     </button>
                   )}
                 </div>

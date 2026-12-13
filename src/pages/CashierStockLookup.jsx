@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import toast from 'react-hot-toast';
+import { useTranslation } from 'react-i18next';
+import { FormError, NativeSelect, SearchInput } from '../design-system';
 import { getStock } from '../services/stockService';
 import MinimalLayout from '../components/layout/MinimalLayout';
 import { StatCard, DataTable } from '../components/ui';
@@ -13,7 +14,9 @@ const fmt = (n) =>
 
 export default function CashierStockLookup() {
   const [stockList, setStockList] = useState([]);
+  const { t } = useTranslation();
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   // Filters
   const [searchQuery, setSearchQuery] = useState('');
@@ -22,6 +25,7 @@ export default function CashierStockLookup() {
 
   const fetchStock = useCallback(async () => {
     setLoading(true);
+    setLoadFailed(false);
     try {
       // Scoped automatically to cashier's branch by backend
       const res = await getStock();
@@ -30,7 +34,8 @@ export default function CashierStockLookup() {
       }
     } catch (err) {
       console.error('Failed to load stock inventory:', err);
-      toast.error('Failed to load branch stock');
+      // Shown in place of the table, with "Try again"
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
@@ -299,33 +304,30 @@ export default function CashierStockLookup() {
         {/* ── Search & Filters Bar ───────────────────────────────────────────── */}
         <div className="flex flex-col sm:flex-row items-center gap-3 bg-white dark:bg-neutral-900 p-3 rounded-2xl border border-neutral-200 dark:border-neutral-800 shadow-xs">
           {/* Large Search Bar */}
-          <div className="relative flex-1 w-full">
-            <svg className="w-4 h-4 text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-            </svg>
-            <input
-              type="text"
+          <div className="flex-1 w-full">
+            <SearchInput
+              label={t('filters.searchItems')}
+              placeholder={t('filters.itemsPlaceholder')}
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search product name, SKU code, or category..."
-              className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-neutral-50 dark:bg-neutral-800/80 border border-neutral-200 dark:border-neutral-700 rounded-xl text-neutral-900 dark:text-white placeholder-neutral-400 focus:outline-none focus:ring-1 focus:ring-brand-accent"
+              onChange={setSearchQuery}
               autoFocus
             />
           </div>
 
           {/* Status filter dropdown */}
-          <div className="w-full sm:w-44 shrink-0">
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="w-full py-2 px-3 text-xs bg-neutral-50 dark:bg-neutral-800/80 border border-neutral-200 dark:border-neutral-700 rounded-xl text-neutral-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-brand-accent"
-            >
-              <option value="">All Stock Levels</option>
-              <option value="in_stock">In Stock Only</option>
-              <option value="low_stock">Low Stock Alerts</option>
-              <option value="out_of_stock">Out of Stock</option>
-            </select>
-          </div>
+          <NativeSelect
+            label={t('filters.stockLevel')}
+            labelHidden
+            className="w-full sm:w-44 shrink-0"
+            value={statusFilter}
+            onChange={setStatusFilter}
+            options={[
+              { value: '', label: t('filters.allStockLevels') },
+              { value: 'in_stock', label: t('filters.inStockOnly') },
+              { value: 'low_stock', label: t('filters.lowStock') },
+              { value: 'out_of_stock', label: t('filters.outOfStock') },
+            ]}
+          />
         </div>
 
         {/* Category Filter Pills */}
@@ -360,6 +362,9 @@ export default function CashierStockLookup() {
         )}
 
         {/* ── DataTable ──────────────────────────────────────────────────────── */}
+        {loadFailed && !loading ? (
+          <FormError message={t('filters.loadStockFailed')} onRetry={fetchStock} />
+        ) : (
         <DataTable
           columns={columns}
           data={filteredStock}
@@ -371,6 +376,7 @@ export default function CashierStockLookup() {
               : 'No inventory documents have been created for this branch yet.'
           }
         />
+        )}
       </div>
     </MinimalLayout>
   );

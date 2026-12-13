@@ -1,5 +1,3 @@
-import CustomSelect from '../components/ui/CustomSelect';
-import Input from '../components/ui/Input';
 import { useState, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
@@ -7,10 +5,12 @@ import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import {
   Button,
+  Checkbox,
   FormError,
   Input as DsInput,
   MoneyInput,
 } from '../design-system';
+import { BranchFilter, SearchFilter } from './filters/FilterParts';
 import { useForm } from '../forms';
 import { CustomerCreateForm, CustomerEditForm } from './customers/CustomerForms';
 import {
@@ -582,41 +582,9 @@ export default function Customers() {
 
       {/* ── Filters ───────────────────────────────────────────────────── */}
       <div className="flex flex-wrap items-end gap-3">
-        <Input
-          label="Search"
-          type="text"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          wrapperClassName="w-52"
-          placeholder="Name…"
-          size="sm"
-        />
-        {isAdmin && (
-          <div>
-            <label className="label">Branch</label>
-            <CustomSelect
-              value={filterBranch}
-              onChange={(e) => setFilterBranch(e.target.value)}
-              className="input-field w-auto text-sm py-2"
-            >
-              <option value="">All branches</option>
-              {branches.map((b) => (
-                <option key={b._id} value={b._id}>
-                  {b.name}
-                </option>
-              ))}
-            </CustomSelect>
-          </div>
-        )}
-        <label className="flex items-center gap-2 text-sm text-brand-600 cursor-pointer select-none mb-0.5">
-          <input
-            type="checkbox"
-            checked={includeInactive}
-            onChange={(e) => setIncludeInactive(e.target.checked)}
-            className="rounded border-brand-300 text-primary-600 focus:ring-primary-400"
-          />
-          Show inactive
-        </label>
+        <SearchFilter placeholder={t('filters.namePlaceholder')} value={search} onChange={setSearch} />
+        {isAdmin && <BranchFilter value={filterBranch} onChange={setFilterBranch} branches={branches} />}
+        <Checkbox label={t('filters.showInactive')} checked={includeInactive} onChange={setIncludeInactive} />
       </div>
 
       {/* ── Table ─────────────────────────────────────────────────────── */}

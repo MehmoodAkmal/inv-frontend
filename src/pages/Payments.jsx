@@ -1,4 +1,3 @@
-import CustomSelect from '../components/ui/CustomSelect';
 import { useState, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
@@ -6,6 +5,8 @@ import toast from 'react-hot-toast';
 import { Button, FormError, Input as DsInput, MoneyInput, NativeSelect } from '../design-system';
 import { required, useForm, validateWith } from '../forms';
 import { noteRule, overpaymentMessage, paymentAmountRule } from './customers/customerFormRules';
+import { BranchFilter, DateRangeFilter, SearchFilter } from './filters/FilterParts';
+import { rangeIsValid } from './filters/filterRules';
 import { useAuth } from '../context/AuthContext';
 import { lowersBalance, ledgerTypeLabel, RETURN_ICON_PATH } from '../utils/ledgerTypes';
 import { useCurrency } from '../utils/currency';
@@ -167,6 +168,8 @@ function LedgerDrawer({ customerId, customers, onClose }) {
   const customerInfo = customers.find((c) => c._id === customerId);
 
   const fetchLedger = useCallback(async () => {
+    // "To" before "from": the message shows under the date, nothing is asked.
+    if (!rangeIsValid(startDate, endDate)) return;
     setLoading(true);
     setLoadFailed(false);
     try {
@@ -224,39 +227,30 @@ function LedgerDrawer({ customerId, customers, onClose }) {
         </div>
 
         {/* Date Filter Bar */}
-        <div className="flex flex-wrap items-center gap-2 px-6 py-2.5 bg-neutral-50 dark:bg-neutral-800/60 border-b border-neutral-200 dark:border-neutral-700 text-xs">
-          <span className="text-neutral-500 font-medium">Dates:</span>
-          <input
-            type="date"
-            value={startDate}
-            onChange={(e) => {
-              setStartDate(e.target.value);
+        <div className="flex flex-wrap items-end gap-3 px-6 py-2.5 bg-neutral-50 dark:bg-neutral-800/60 border-b border-neutral-200 dark:border-neutral-700">
+          <DateRangeFilter
+            from={startDate}
+            to={endDate}
+            onFromChange={(v) => {
+              setStartDate(v);
               setPage(1);
             }}
-            className="input-field text-xs py-1 px-2 w-32"
-          />
-          <span className="text-neutral-400">–</span>
-          <input
-            type="date"
-            value={endDate}
-            onChange={(e) => {
-              setEndDate(e.target.value);
+            onToChange={(v) => {
+              setEndDate(v);
               setPage(1);
             }}
-            className="input-field text-xs py-1 px-2 w-32"
           />
           {(startDate || endDate) && (
-            <button
-              type="button"
+            <Button
+              variant="ghost"
               onClick={() => {
                 setStartDate('');
                 setEndDate('');
                 setPage(1);
               }}
-              className="text-xs text-rose-500 hover:underline ml-auto font-medium"
             >
-              Clear
-            </button>
+              {t('filters.clear')}
+            </Button>
           )}
         </div>
 
@@ -516,51 +510,26 @@ export default function Payments() {
 
       {/* ── Filters Bar ─────────────────────────────────────────────── */}
       <div className="flex flex-wrap items-end gap-3">
-        {/* Search by Customer Name / Phone */}
-        <div className="w-64">
-          <label className="label text-xs">Search Customer</label>
-          <div className="relative">
-            <input
-              type="text"
-              placeholder="Search by customer or phone…"
-              value={searchCustomer}
-              onChange={(e) => {
-                setSearchCustomer(e.target.value);
-                setPage(1);
-              }}
-              className="input-field w-full text-sm py-2 pl-9"
-            />
-            <svg
-              className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              strokeWidth={2}
-            >
-              <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-            </svg>
-          </div>
-        </div>
+        <SearchFilter
+          className="w-64"
+          label={t('filters.searchCustomer')}
+          placeholder={t('filters.customerOrPhone')}
+          value={searchCustomer}
+          onChange={(v) => {
+            setSearchCustomer(v);
+            setPage(1);
+          }}
+        />
 
         {isAdmin && (
-          <div>
-            <label className="label text-xs">Branch</label>
-            <CustomSelect
-              value={filterBranch}
-              onChange={(e) => {
-                setFilterBranch(e.target.value);
-                setPage(1);
-              }}
-              className="input-field w-auto text-sm py-2"
-            >
-              <option value="">All branches</option>
-              {branches.map((b) => (
-                <option key={b._id} value={b._id}>
-                  {b.name}
-                </option>
-              ))}
-            </CustomSelect>
-          </div>
+          <BranchFilter
+            value={filterBranch}
+            onChange={(v) => {
+              setFilterBranch(v);
+              setPage(1);
+            }}
+            branches={branches}
+          />
         )}
       </div>
 

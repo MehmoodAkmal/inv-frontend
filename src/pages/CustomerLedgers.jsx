@@ -1,6 +1,8 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import toast from 'react-hot-toast';
+import { useTranslation } from 'react-i18next';
+import { FormError, SearchInput } from '../design-system';
+import { BranchFilter } from './filters/FilterParts';
 import { useAuth } from '../context/AuthContext';
 import { getCustomers } from '../services/customerService';
 import { getOutstandingBalance } from '../services/paymentService';
@@ -9,7 +11,6 @@ import { getBranches } from '../services/branchService';
 import {
   StatCard,
   DataTable,
-  CustomSelect,
   SkeletonCard,
 } from '../components/ui';
 import { useCurrency } from '../utils/currency';
@@ -32,6 +33,7 @@ const getDaysSince = (d) => {
 
 export default function CustomerLedgers() {
   const { user } = useAuth();
+  const { t } = useTranslation();
   const { formatCurrency: fmtCurr } = useCurrency();
   const navigate = useNavigate();
 
@@ -46,6 +48,7 @@ export default function CustomerLedgers() {
     totalCollectedThisMonth: 0,
   });
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   // Filters
   const [search, setSearch] = useState('');
@@ -67,6 +70,7 @@ export default function CustomerLedgers() {
   // Fetch customers and summary
   const fetchData = useCallback(async () => {
     setLoading(true);
+    setLoadFailed(false);
     try {
       const params = {};
       if (isAdmin && selectedBranch) {
@@ -82,6 +86,9 @@ export default function CustomerLedgers() {
       if (custRes.status === 'fulfilled' && custRes.value?.data?.success) {
         custList = custRes.value.data.data || [];
         setCustomers(custList);
+      } else {
+        // Without the customer list there is nothing to show: say so, with "Try again"
+        setLoadFailed(true);
       }
 
       if (outRes.status === 'fulfilled' && outRes.value?.data?.success) {
@@ -109,7 +116,7 @@ export default function CustomerLedgers() {
       }
     } catch (err) {
       console.error('CustomerLedgers fetch error:', err);
-      toast.error('Failed to load customer ledger data');
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
@@ -480,58 +487,22 @@ export default function CustomerLedgers() {
             {/* Left Controls: Search + Branch */}
             <div className="flex flex-wrap items-center gap-3 flex-1">
               {/* Search input */}
-              <div className="relative min-w-[240px] flex-1 sm:flex-initial">
-                <input
-                  type="text"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search customer or phone…"
-                  className="w-full pl-9 pr-3 py-2 text-xs rounded-md bg-neutral-50 dark:bg-neutral-800/80 border border-neutral-200 dark:border-neutral-700 text-neutral-800 dark:text-neutral-100 placeholder-neutral-400 focus:outline-none focus:ring-1 focus:ring-brand-accent focus:border-brand-accent transition-colors"
-                />
-                <svg
-                  className="w-4 h-4 text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  strokeWidth={2}
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-                  />
-                </svg>
-                {search && (
-                  <button
-                    onClick={() => setSearch('')}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-200 p-0.5"
-                    aria-label="Clear search"
-                  >
-                    <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                    </svg>
-                  </button>
-                )}
-              </div>
+              <SearchInput
+                className="min-w-[240px] flex-1 sm:flex-initial"
+                label={t('filters.searchCustomer')}
+                placeholder={t('filters.customerOrPhone')}
+                value={search}
+                onChange={setSearch}
+              />
 
               {/* Branch Dropdown: Selectable for Admin, Locked for Manager/Cashier */}
               {isAdmin ? (
-                <div className="w-48">
-                  <CustomSelect
-                    value={selectedBranch}
-                    onChange={(e) => setSelectedBranch(e.target.value)}
-                    className="text-xs py-2 bg-neutral-50 dark:bg-neutral-800/80 border border-neutral-200 dark:border-neutral-700 rounded-md"
-                  >
-                    <option value="">All Branches</option>
-                    {branches
-                      .filter((b) => b.isActive)
-                      .map((b) => (
-                        <option key={b._id} value={b._id}>
-                          {b.name}
-                        </option>
-                      ))}
-                  </CustomSelect>
-                </div>
+                <BranchFilter
+                  value={selectedBranch}
+                  onChange={setSelectedBranch}
+                  branches={branches.filter((b) => b.isActive)}
+                  labelHidden
+                />
               ) : isManagerOrCashier ? (
                 <div className="flex items-center gap-1.5 px-3 py-2 rounded-md bg-neutral-100 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 text-xs text-neutral-600 dark:text-neutral-300">
                   <svg
@@ -639,6 +610,9 @@ export default function CustomerLedgers() {
         </div>
 
         {/* ── Customers DataTable ─────────────────────────────────────── */}
+        {loadFailed && !loading ? (
+          <FormError message={t('filters.loadCustomersFailed')} onRetry={fetchData} />
+        ) : (
         <DataTable
           columns={columns}
           data={filteredCustomers}
@@ -647,6 +621,7 @@ export default function CustomerLedgers() {
           emptySubMessage="Try clearing your search query or switching your balance filter."
           onRowClick={(row) => navigate(`/customers/${row._id}/ledger`)}
         />
+        )}
       </div>
   );
 }

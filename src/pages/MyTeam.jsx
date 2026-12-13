@@ -12,7 +12,8 @@ import {
   deactivateEmployee,
 } from '../services/employeeService';
 import { getBranches } from '../services/branchService';
-import { FormError } from '../design-system';
+import { FormError, NativeSelect, SearchInput } from '../design-system';
+import { BranchFilter } from './filters/FilterParts';
 import { EmployeeForm } from './staff/StaffForms';
 
 import {
@@ -21,7 +22,6 @@ import {
   DataTable,
   Modal,
   ConfirmDialog,
-  Input,
   EmptyState,
 } from '../components/ui';
 
@@ -434,41 +434,34 @@ export default function MyTeam() {
         {/* Filters */}
         <div className="flex flex-col sm:flex-row items-center gap-3 bg-white dark:bg-neutral-900 p-3.5 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-xs">
           <div className="flex-1 w-full">
-            <Input
-              type="text"
-              placeholder="Search by employee name, phone, or designation..."
+            <SearchInput
+              label={t('filters.search')}
+              placeholder={t('filters.employeesPlaceholder')}
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="text-xs"
+              onChange={setSearchQuery}
             />
           </div>
 
-          <div className="w-full sm:w-48">
-            <select
-              value={branchFilter}
-              onChange={(e) => setBranchFilter(e.target.value)}
-              className="w-full px-3 py-2 text-xs rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-800 dark:text-neutral-200 focus:ring-2 focus:ring-brand-500 focus:outline-hidden"
-            >
-              <option value="">All Branches</option>
-              {branches.map((b) => (
-                <option key={b._id} value={b._id}>
-                  {b.name}
-                </option>
-              ))}
-            </select>
-          </div>
+          <BranchFilter
+            value={branchFilter}
+            onChange={setBranchFilter}
+            branches={branches}
+            labelHidden
+            className="w-full sm:w-48 shrink-0"
+          />
 
-          <div className="w-full sm:w-36">
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="w-full px-3 py-2 text-xs rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-800 dark:text-neutral-200 focus:ring-2 focus:ring-brand-500 focus:outline-hidden"
-            >
-              <option value="">All Statuses</option>
-              <option value="active">Active Only</option>
-              <option value="inactive">Inactive Only</option>
-            </select>
-          </div>
+          <NativeSelect
+            label={t('filters.status')}
+            labelHidden
+            className="w-full sm:w-36 shrink-0"
+            value={statusFilter}
+            onChange={setStatusFilter}
+            options={[
+              { value: '', label: t('filters.allStatuses') },
+              { value: 'active', label: t('filters.activeOnly') },
+              { value: 'inactive', label: t('filters.inactiveOnly') },
+            ]}
+          />
 
           {(searchQuery || branchFilter || statusFilter) && (
             <button
@@ -480,7 +473,7 @@ export default function MyTeam() {
               }}
               className="px-2.5 py-1.5 text-xs text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200 font-medium whitespace-nowrap"
             >
-              Reset
+              {t('filters.reset')}
             </button>
           )}
         </div>

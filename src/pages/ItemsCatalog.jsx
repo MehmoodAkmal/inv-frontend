@@ -13,12 +13,11 @@ import {
   DashboardLayout,
   Modal,
   ConfirmDialog,
-  Input,
   SkeletonRow,
   SkeletonCard,
   Pagination,
 } from '../components/ui';
-import { Button, FormError } from '../design-system';
+import { Button, FormError, SearchInput } from '../design-system';
 import ProductFormDialog from './stock/products/ProductFormDialog';
 import CategoryForm from './categories/CategoryForm';
 
@@ -554,17 +553,11 @@ export default function ItemsCatalog() {
         <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-card p-3 shadow-card flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           {/* Search Input */}
           <div className="flex-1 max-w-md">
-            <Input
-              type="text"
-              size="sm"
-              placeholder="Search items by name, SKU, or category…"
+            <SearchInput
+              label={t('filters.searchItems')}
+              placeholder={t('filters.itemsPlaceholder')}
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              icon={
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                </svg>
-              }
+              onChange={setSearchQuery}
             />
           </div>
 
