@@ -4,6 +4,8 @@
  * words before anything is saved. Pure functions, no network.
  */
 
+import { isBelowCost } from '../../forms/rules';
+
 export const IMPORT_FIELDS = ['name', 'category', 'unit', 'costPrice', 'sellingPrice', 'sku', 'barcode'];
 export const REQUIRED_FIELDS = ['name', 'category', 'costPrice', 'sellingPrice'];
 export const MAX_IMPORT_ROWS = 1000;
@@ -165,6 +167,10 @@ export function readImport(text, existing = {}) {
     for (const f of ['costPrice', 'sellingPrice']) {
       if (values[f] === null) add(`${f}Missing`);
       else if (!Number.isFinite(values[f]) || values[f] < 0) add(`${f}Invalid`, { value: get(f) });
+    }
+    const priceOk = (v) => Number.isFinite(v) && v >= 0;
+    if (priceOk(values.costPrice) && priceOk(values.sellingPrice) && isBelowCost(values.costPrice, values.sellingPrice)) {
+      add('sellingBelowCost');
     }
 
     for (const f of ['sku', 'barcode']) {

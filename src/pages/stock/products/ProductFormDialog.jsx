@@ -27,6 +27,7 @@ import {
   initialForm,
   filledRows,
   newStockRow,
+  pricesChanged,
   sellsBelowCost,
   stockValue,
   validateProduct,
@@ -177,6 +178,8 @@ function ProductForm({ item, categories: categoriesProp, defaultCategoryId, onCl
     const firstCategory = defaultCategoryId && defaultCategoryId !== 'all' ? defaultCategoryId : '';
     return initialForm({ item, categoryId: firstCategory, branchId: branch });
   });
+  // The saved product (edit): the below-cost rule only fires when a price changes.
+  const [initial] = useState(() => (item ? initialForm({ item }) : null));
   const [tried, setTried] = useState(false);
   const [skuEdited, setSkuEdited] = useState(isEdit);
   // One key per dialog: a double click or a retry cannot create the product twice.
@@ -215,10 +218,12 @@ function ProductForm({ item, categories: categoriesProp, defaultCategoryId, onCl
     return () => clearTimeout(timer);
   }, [form.name, categoryId, skuEdited]);
 
-  const errors = validateProduct(current, { withStock });
+  const errors = validateProduct(current, { withStock, initial });
   const hasErrors = Object.keys(errors).length > 0;
-  const err = (k) =>
-    tried && errors[k] ? t(`productForm.errors.${errors[k]}`) : say(serverError.fieldErrors[k]);
+  const errorText = (key) => t(key.includes('.') ? key : `productForm.errors.${key}`);
+  const err = (k) => (tried && errors[k] ? errorText(errors[k]) : say(serverError.fieldErrors[k]));
+  // An old product that already sells below cost, prices not touched: a passive notice only.
+  const legacyBelowCost = isEdit && sellsBelowCost(current) && !pricesChanged(current, initial);
   const serverRowErrors = Object.fromEntries(
     Object.entries(serverError.lineErrors.openingStock ?? {})
       .filter(([i]) => sentRowKeys[i])
@@ -352,7 +357,7 @@ function ProductForm({ item, categories: categoriesProp, defaultCategoryId, onCl
           error={err('sellingPrice')}
         />
       </div>
-      {sellsBelowCost(current) && (
+      {legacyBelowCost && (
         <p className="rounded-md bg-warning/10 p-3 text-body-sm text-warning" role="status">
           {t('productForm.belowCost')}
         </p>

@@ -7,11 +7,13 @@ import {
   dateRange,
   date,
   email,
+  isBelowCost,
   maxLen,
   minLen,
   money,
   parseServerError,
   phonePk,
+  priceNotBelowCost,
   required,
   useForm,
   validateWith,
@@ -222,6 +224,22 @@ describe('rules', () => {
     const v = validateWith({}, dateRange('from', 'to'));
     expect(v({ from: '2026-12-10', to: '2026-12-01' })).toEqual({ to: 'validation.dateRange' });
     expect(v({ from: '2026-12-01', to: '2026-12-10' })).toEqual({});
+  });
+
+  it("blocks a selling price below the cost price, allows equal and ignores empty values", () => {
+    const v = validateWith({}, priceNotBelowCost('cost', 'price'));
+    expect(v({ cost: '100', price: '99.50' })).toEqual({ price: 'validation.priceBelowCost' });
+    expect(v({ cost: '100', price: '100' })).toEqual({});
+    expect(v({ cost: '100', price: '120' })).toEqual({});
+    expect(v({ cost: '', price: '5' })).toEqual({});
+    expect(v({ cost: '100', price: '' })).toEqual({});
+    expect(v({ cost: 'abc', price: '5' })).toEqual({});
+    // a required error on the field wins over the cross-field one
+    const both = validateWith({ price: required() }, priceNotBelowCost('cost', 'price'));
+    expect(both({ cost: '10', price: '' })).toEqual({ price: 'validation.required' });
+    expect(isBelowCost(10, 9)).toBe(true);
+    expect(isBelowCost(10, 10)).toBe(false);
+    expect(isBelowCost(null, 9)).toBe(false);
   });
 });
 

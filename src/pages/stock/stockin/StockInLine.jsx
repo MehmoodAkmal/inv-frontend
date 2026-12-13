@@ -2,10 +2,19 @@ import { useTranslation } from 'react-i18next';
 import { Input, MoneyInput, cn, focusRing } from '../../../design-system';
 import NumberInput from '../parts/NumberInput';
 import { useMoney } from '../../dayclose/useMoney';
-import { lineValue } from './stockInUtils';
+import { lineSellsBelowCost, lineValue } from './stockInUtils';
 
 /** One product being received: quantity, cost price, optional new selling price and lot code. */
-export default function StockInLine({ line, item, errors, showErrors, serverErrors, onChange, onRemove, disabled }) {
+export default function StockInLine({
+  line,
+  item,
+  errors,
+  showErrors,
+  serverErrors,
+  onChange,
+  onRemove,
+  disabled,
+}) {
   const { t } = useTranslation();
   const money = useMoney();
   // The form's own check first; else what the server said about this line (already translated)
@@ -13,7 +22,10 @@ export default function StockInLine({ line, item, errors, showErrors, serverErro
   const set = (field) => (v) => onChange({ ...line, [field]: v });
 
   return (
-    <li className="rounded-lg border border-border bg-surface-raised p-3 shadow-sm" data-testid="stockin-line">
+    <li
+      className="rounded-lg border border-border bg-surface-raised p-3 shadow-sm"
+      data-testid="stockin-line"
+    >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 pt-2">
           <p className="truncate text-body-sm font-semibold text-fg">{item?.name ?? '…'}</p>
@@ -23,10 +35,20 @@ export default function StockInLine({ line, item, errors, showErrors, serverErro
           type="button"
           onClick={onRemove}
           disabled={disabled}
-          className={cn('flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-muted hover:bg-fg/5 hover:text-danger', focusRing)}
+          className={cn(
+            'flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-muted hover:bg-fg/5 hover:text-danger',
+            focusRing
+          )}
           aria-label={t('transfers.form.remove', { name: item?.name ?? '' })}
         >
-          <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
+          <svg
+            className="h-5 w-5"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            strokeWidth={2}
+            aria-hidden="true"
+          >
             <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
           </svg>
         </button>
@@ -48,14 +70,27 @@ export default function StockInLine({ line, item, errors, showErrors, serverErro
           error={err('costPrice')}
           disabled={disabled}
         />
-        <MoneyInput
-          label={t('stockIn.line.sellingPrice')}
-          hint={item ? t('stockIn.line.sellingNow', { price: money(item.sellingPrice) }) : undefined}
-          value={line.sellingPrice}
-          onChange={set('sellingPrice')}
-          error={err('sellingPrice')}
-          disabled={disabled}
-        />
+        <div className="flex flex-col gap-1.5">
+          <MoneyInput
+            label={t('stockIn.line.sellingPrice')}
+            hint={
+              item ? t('stockIn.line.sellingNow', { price: money(item.sellingPrice) }) : undefined
+            }
+            value={line.sellingPrice}
+            onChange={set('sellingPrice')}
+            error={err('sellingPrice')}
+            disabled={disabled}
+          />
+          {!err('sellingPrice') && lineSellsBelowCost(line, item) && (
+            <p
+              className="rounded-md bg-warning/10 p-2 text-caption text-warning"
+              role="status"
+              data-testid="below-cost-warning"
+            >
+              {t('stockIn.line.belowCostWarning')}
+            </p>
+          )}
+        </div>
         <Input
           label={t('stockIn.line.lotCode')}
           hint={t('stockIn.line.lotCodeHint')}

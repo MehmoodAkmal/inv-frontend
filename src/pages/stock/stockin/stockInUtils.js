@@ -1,4 +1,5 @@
 /** Pure helpers for Stock in (receiving stock, optionally from a supplier). */
+import { isBelowCost } from '../../../forms/rules';
 
 const cents = (v) => Math.round((Number(v) || 0) * 100);
 
@@ -63,6 +64,18 @@ export function validateStockIn({ branchId, lines = [], paid = '', withSupplier 
     else if (cents(p) > cents(stockInTotal(lines))) errors.paid = 'stockIn.errors.paidMoreThanTotal';
   }
   return errors;
+}
+
+/**
+ * True when this line would leave the product selling below its cost: the new
+ * selling price (or the product's current one when left empty) is lower than
+ * the cost price entered. Only a warning; saving is still allowed.
+ */
+export function lineSellsBelowCost(line, item) {
+  const typed = line?.sellingPrice;
+  const effectiveSell = typed !== '' && typed !== undefined && typed !== null ? typed : item?.sellingPrice;
+  const effectiveCost = line?.costPrice;
+  return isBelowCost(effectiveCost, effectiveSell);
 }
 
 export const hasErrors = (errors) =>

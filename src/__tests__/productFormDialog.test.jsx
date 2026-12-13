@@ -28,6 +28,9 @@ vi.mock('../services/categoryService', () => ({
 }));
 vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
 
+const fail = (status, data) =>
+  Object.assign(new Error('Request failed'), { isAxiosError: true, response: { status, data } });
+
 const BRANCHES = [
   { _id: 'b1', name: 'Lahore', isActive: true },
   { _id: 'b2', name: 'Multan', isActive: true },
@@ -183,18 +186,26 @@ describe('Product form dialog — add', () => {
     expect(createItem).not.toHaveBeenCalled();
   });
 
-  it('warns, but still saves, when the selling price is below cost', async () => {
+  it('blocks a selling price below cost with a message under Selling price, and saves equal prices', async () => {
     mockUser = { id: 'u1', role: 'admin' };
     mockPermissions = null;
     renderDialog({}, { selectedBranchId: 'b1' });
     await fillBasics();
-    expect(screen.queryByText(/lower than the cost price/)).not.toBeInTheDocument();
     type('Selling price', '3500');
-    expect(screen.getByText(/lower than the cost price/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Add product' }));
 
+    const price = screen.getByLabelText('Selling price', { exact: false });
+    await waitFor(() => expect(price).toHaveAttribute('aria-invalid', 'true'));
+    expect(screen.getByText("Selling price can't be lower than cost price")).toBeInTheDocument();
+    // No passive notice when adding: it is a hard error
+    expect(screen.queryByText(/sells below cost/)).not.toBeInTheDocument();
+    expect(createItem).not.toHaveBeenCalled();
+
+    type('Selling price', '4000');
+    expect(screen.queryByText("Selling price can't be lower than cost price")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Add product' }));
     await waitFor(() => expect(createItem).toHaveBeenCalledTimes(1));
-    expect(createItem.mock.calls[0][0].sellingPrice).toBe(3500);
+    expect(createItem.mock.calls[0][0].sellingPrice).toBe(4000);
   });
 
   it('suggests a SKU from the name; a SKU the owner types is sent as typed', async () => {
@@ -241,10 +252,56 @@ describe('Product form dialog — edit', () => {
     expect(createItem).not.toHaveBeenCalled();
     expect(generateSku).not.toHaveBeenCalled();
   });
+
+  const LEGACY = { ...ITEM, _id: 'i2', name: 'Old DAP', costPrice: 5000, sellingPrice: 4800 };
+
+  it('lets an old product that sells below cost be renamed, with a passive notice', async () => {
+    mockUser = { id: 'u1', role: 'admin' };
+    mockPermissions = null;
+    renderDialog({ item: LEGACY }, { selectedBranchId: 'b1' });
+
+    expect(screen.getByText('This product sells below cost. Change the prices to fix it.')).toBeInTheDocument();
+    type('Product name', 'Old DAP 50kg');
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(updateItem).toHaveBeenCalledTimes(1));
+    expect(updateItem.mock.calls[0][1]).toMatchObject({ name: 'Old DAP 50kg', costPrice: 5000, sellingPrice: 4800 });
+  });
+
+  it('blocks changing a price while it still sells below cost', async () => {
+    mockUser = { id: 'u1', role: 'admin' };
+    mockPermissions = null;
+    renderDialog({ item: LEGACY }, { selectedBranchId: 'b1' });
+
+    type('Selling price', '4900');
+    // The price was touched: a hard error instead of the notice
+    expect(screen.queryByText(/sells below cost/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    expect(await screen.findByText("Selling price can't be lower than cost price")).toBeInTheDocument();
+    expect(updateItem).not.toHaveBeenCalled();
+
+    type('Selling price', '5200');
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(updateItem).toHaveBeenCalledTimes(1));
+  });
+
+  it('shows the server price rule (400 BUSINESS_RULE) under Selling price', async () => {
+    mockUser = { id: 'u1', role: 'admin' };
+    mockPermissions = null;
+    const msg = "Selling price can't be lower than cost price";
+    updateItem.mockImplementationOnce(() =>
+      Promise.reject(fail(400, { success: false, code: 'BUSINESS_RULE', message: msg, errors: { sellingPrice: msg } }))
+    );
+    renderDialog({ item: ITEM }, { selectedBranchId: 'b1' });
+    type('Selling price', '4600');
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    const price = screen.getByLabelText('Selling price', { exact: false });
+    await waitFor(() => expect(price).toHaveAttribute('aria-invalid', 'true'));
+    expect(screen.getByText(msg)).toBeInTheDocument();
+    expect(toast.error).not.toHaveBeenCalled();
+  });
 });
 
-const fail = (status, data) =>
-  Object.assign(new Error('Request failed'), { isAxiosError: true, response: { status, data } });
 
 describe('Product form dialog — server errors inline', () => {
   it('shows a duplicate SKU (400 DUPLICATE) under the SKU field, not as a toast, and keeps the same Idempotency-Key', async () => {
@@ -332,5 +389,14 @@ describe('Product form helpers', () => {
     expect(validateProduct(form, { withStock: true }).rows).toEqual({ b: 'duplicate', c: 'quantity' });
     expect(validateProduct(form, { withStock: false }).rows).toBeUndefined();
     expect(buildPayload(form, { isEdit: true, withStock: true })).not.toHaveProperty('openingStock');
+  });
+
+  it('only checks the price rule on edit when a price changed', () => {
+    const initial = initialForm({ item: { name: 'Old', categoryId: 'c1', unit: 'bag', costPrice: 50, sellingPrice: 40 } });
+    expect(validateProduct({ ...initial, name: 'Old 2' }, { initial }).sellingPrice).toBeUndefined();
+    expect(validateProduct({ ...initial, costPrice: '50.00' }, { initial }).sellingPrice).toBeUndefined();
+    expect(validateProduct({ ...initial, sellingPrice: '45' }, { initial }).sellingPrice).toBe('validation.priceBelowCost');
+    expect(validateProduct({ ...initial, sellingPrice: '45' }).sellingPrice).toBe('validation.priceBelowCost');
+    expect(validateProduct({ ...initial, sellingPrice: '50' }, { initial }).sellingPrice).toBeUndefined();
   });
 });

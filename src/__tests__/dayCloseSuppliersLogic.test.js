@@ -25,6 +25,7 @@ import {
   addedToBalance,
   buildStockInRequests,
   hasErrors,
+  lineSellsBelowCost,
   lineValue,
   spreadPaid,
   stockInTotal,
@@ -190,6 +191,19 @@ describe('suppliers: payment validation', () => {
     expect(totalOwed(list)).toBe(9150);
     expect(validateSupplier({ name: '  ' }).name).toBe('suppliers.form.errors.name');
     expect(validateSupplier({ name: 'A', openingBalance: '-1' }).openingBalance).toBeTruthy();
+  });
+});
+
+describe('stock in: selling below cost warning', () => {
+  it('uses the typed selling price, else the product price, against the cost entered', () => {
+    const item = { sellingPrice: 100 };
+    expect(lineSellsBelowCost({ costPrice: '120', sellingPrice: '' }, item)).toBe(true);
+    expect(lineSellsBelowCost({ costPrice: '100', sellingPrice: '' }, item)).toBe(false);
+    expect(lineSellsBelowCost({ costPrice: '120', sellingPrice: '130' }, item)).toBe(false);
+    expect(lineSellsBelowCost({ costPrice: '90', sellingPrice: '80' }, item)).toBe(true);
+    expect(lineSellsBelowCost({ costPrice: '', sellingPrice: '' }, item)).toBe(false);
+    // validateStockIn is unchanged: a below-cost line is still valid
+    expect(hasErrors(validateStockIn({ branchId: 'b1', lines: [{ key: 'a', quantity: '1', costPrice: '120', sellingPrice: '' }] }))).toBe(false);
   });
 });
 

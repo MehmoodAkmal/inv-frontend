@@ -71,6 +71,14 @@ describe('readImport', () => {
     expect(errorKeys(r.rows[6])).toEqual(['nameExists']);
   });
 
+  it('skips a row that sells below cost, and lets equal prices through', () => {
+    const r = readImport('name,category,cost price,selling price\nUrea,Fertilizer,4200,4100\nDAP,Fertilizer,5000,5000\nSeed,Seeds,abc,10', {});
+    expect(errorKeys(r.rows[0])).toEqual(['sellingBelowCost']);
+    expect(errorKeys(r.rows[1])).toEqual([]);
+    // a price that is not a number is reported as such, not as below cost
+    expect(errorKeys(r.rows[2])).toEqual(['costPriceInvalid']);
+  });
+
   it('lists new categories once (any spelling) and builds the item body', () => {
     const r = readImport('name,category,cost price,selling price\nA1,Seeds,1,2\nA2,seeds,1,2\nA3,Fertilizer,1,2\nA4,Tools,x,2', {});
     expect(categoriesToCreate(r.rows, [{ name: 'fertilizer' }])).toEqual(['Seeds']);

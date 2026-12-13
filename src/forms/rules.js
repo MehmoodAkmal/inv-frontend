@@ -111,6 +111,30 @@ export const dateRange = (from, to, message) => (values) => {
   return { [to]: msg(message, 'validation.dateRange') };
 };
 
+const priceNumber = (value) => {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+  return toNumber(value);
+};
+
+/**
+ * True only when both prices are numbers (or number strings) and the selling
+ * price is lower than the cost price. Equal prices are fine.
+ */
+export const isBelowCost = (cost, sell) => {
+  const c = priceNumber(cost);
+  const s = priceNumber(sell);
+  return c !== null && s !== null && s < c;
+};
+
+/**
+ * Cross-field rule: the selling price can't be lower than the cost price.
+ * The error goes on the selling price field. Empty values are left to `required`.
+ */
+export const priceNotBelowCost = (costField, sellField, message) => (values) =>
+  isBelowCost(values?.[costField], values?.[sellField])
+    ? { [sellField]: msg(message, 'validation.priceBelowCost') }
+    : {};
+
 /** Run rules in order; the first message wins. */
 export const compose =
   (...rules) =>

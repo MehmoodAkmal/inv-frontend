@@ -823,7 +823,8 @@
         "skuTwice": "The code {{value}} is also on row {{line}}.",
         "barcodeTaken": "The barcode {{value}} is already used by another product.",
         "barcodeTwice": "The barcode {{value}} is also on row {{line}}.",
-        "categoryFailed": "The category \"{{category}}\" couldn't be created."
+        "categoryFailed": "The category \"{{category}}\" couldn't be created.",
+        "sellingBelowCost": "Selling price can't be lower than cost price."
       }
     },
     "stock": {
@@ -1711,6 +1712,7 @@
       "sellingNow": "Now {{price}}",
       "lotCode": "Lot code (optional)",
       "lotCodeHint": "Made for you if left empty.",
+      "belowCostWarning": "This selling price is lower than the cost price, so you lose money on each sale. You can still save.",
       "value": "Value"
     },
     "supplier": {
@@ -2252,7 +2254,7 @@
     "costHint": "What you pay for one.",
     "price": "Selling price",
     "priceHint": "What the customer pays for one.",
-    "belowCost": "The selling price is lower than the cost price, so you lose money on each sale. You can still save.",
+    "belowCost": "This product sells below cost. Change the prices to fix it.",
     "reorder": "Low-stock alert level",
     "reorderHint": "We warn you when stock falls to this number. Leave empty for no alert.",
     "editStockHint": "Quantities are not changed here. Use Stock in or Stock corrections.",
@@ -2466,7 +2468,8 @@
       "name": "This name is already used. Choose a different name.",
       "month": "A payment for this employee and month was just saved. Reload the page to see it, then add more if needed."
     },
-    "passwordMismatch": "The two passwords do not match"
+    "passwordMismatch": "The two passwords do not match",
+    "priceBelowCost": "Selling price can't be lower than cost price"
   },
   "categoryForm": {
     "name": "Category name",

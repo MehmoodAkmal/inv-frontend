@@ -1,3 +1,5 @@
+import { isBelowCost } from '../../../forms/rules';
+
 /**
  * Add / edit product form: plain helpers (no React), so they are easy to test.
  *
@@ -62,9 +64,23 @@ export function toAmount(raw) {
 
 /** True when both prices are filled in and the product would sell at a loss. */
 export function sellsBelowCost(form) {
-  const cost = toAmount(form.costPrice);
-  const price = toAmount(form.sellingPrice);
-  return cost !== null && price !== null && price < cost;
+  return isBelowCost(toAmount(form.costPrice), toAmount(form.sellingPrice));
+}
+
+const samePrice = (a, b) => {
+  const x = toAmount(a);
+  const y = toAmount(b);
+  return x === null || y === null ? String(a ?? '') === String(b ?? '') : x === y;
+};
+
+/**
+ * True when a price was changed from the saved product (edit), or always when
+ * adding. The below-cost rule only fires then, so an old product that already
+ * sells below cost can still be renamed.
+ */
+export function pricesChanged(form, initial) {
+  if (!initial) return true;
+  return !samePrice(form.costPrice, initial.costPrice) || !samePrice(form.sellingPrice, initial.sellingPrice);
 }
 
 /** Rows that carry stock: quantity above zero. */
@@ -77,10 +93,12 @@ export function stockValue(rows, costPrice) {
 }
 
 /**
- * Error keys (i18n, under productForm.errors) by field. Stock row errors are
- * under `rows[key]`. Empty object = OK to save.
+ * Error keys (i18n, under productForm.errors, or a full 'validation.*' key) by
+ * field. Stock row errors are under `rows[key]`. Empty object = OK to save.
+ * initial: the saved product's form (edit); the selling-below-cost check then
+ * only runs when a price was changed.
  */
-export function validateProduct(form, { withStock = false } = {}) {
+export function validateProduct(form, { withStock = false, initial = null } = {}) {
   const errors = {};
   if (form.name.trim().length < 2) errors.name = 'name';
   if (!form.categoryId) errors.categoryId = 'category';
@@ -89,6 +107,9 @@ export function validateProduct(form, { withStock = false } = {}) {
   else if (toAmount(form.costPrice) === null) errors.costPrice = 'amount';
   if (form.sellingPrice === '') errors.sellingPrice = 'priceRequired';
   else if (toAmount(form.sellingPrice) === null) errors.sellingPrice = 'amount';
+  else if (!errors.costPrice && sellsBelowCost(form) && pricesChanged(form, initial)) {
+    errors.sellingPrice = 'validation.priceBelowCost';
+  }
   if (form.reorderLevel !== '' && toAmount(form.reorderLevel) === null) errors.reorderLevel = 'amount';
 
   if (withStock) {

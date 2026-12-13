@@ -399,6 +399,33 @@ describe('Stock in with a supplier', () => {
     expect(stockService.addStock.mock.calls.map(([b]) => b.note)).toEqual(['Bill 778', 'Bill 778']);
   });
 
+  it('warns when the cost is above the selling price, but still saves', async () => {
+    mockUser = { id: 'm1', role: 'manager', branchId: 'b1' };
+    mockPermissions = { stock: { addPurchase: true }, suppliers: { view: false } };
+    renderWith(<StockInPage />, { ownBranch: { id: 'b1', name: 'Lahore' }, path: '/stock/in' });
+
+    const search = await screen.findByRole('searchbox', { name: 'Find a product to add' });
+    fireEvent.change(search, { target: { value: 'maize' } });
+    fireEvent.click(screen.getByRole('button', { name: /Maize Seed/ }));
+    fireEvent.change(screen.getByRole('textbox', { name: /Quantity/ }), { target: { value: '2' } });
+    expect(screen.queryByTestId('below-cost-warning')).not.toBeInTheDocument();
+
+    // The supplier raised the cost above today's selling price (1020)
+    fireEvent.change(screen.getByRole('textbox', { name: /Cost price/ }), { target: { value: '1100' } });
+    expect(screen.getByTestId('below-cost-warning')).toHaveTextContent('lower than the cost price');
+    // A new selling price above the cost clears it
+    fireEvent.change(screen.getByRole('textbox', { name: /New selling price/ }), { target: { value: '1200' } });
+    expect(screen.queryByTestId('below-cost-warning')).not.toBeInTheDocument();
+    fireEvent.change(screen.getByRole('textbox', { name: /New selling price/ }), { target: { value: '' } });
+    expect(screen.getByTestId('below-cost-warning')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save stock in' }));
+    await screen.findByTestId('stockin-done');
+    expect(stockService.addStock.mock.calls.map(([b]) => b)).toEqual([
+      { itemId: 'i1', branchId: 'b1', quantity: 2, costPrice: 1100 },
+    ]);
+  });
+
   it('stops at a failed line and keeps the rest with what is still to pay', async () => {
     mockUser = { id: 'm1', role: 'manager', branchId: 'b1' };
     mockPermissions = { stock: { addPurchase: true }, suppliers: { view: true } };
