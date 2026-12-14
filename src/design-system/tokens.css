@@ -114,6 +114,14 @@ html[lang='ur'] body {
   line-height: 1.9;
 }
 
+/* Product names (Counter tiles and cart lines) are often tight
+   (leading-snug + line-clamp), which cuts off Nastaliq. In Urdu give them the
+   same room as body text. Wins over leading-* (higher specificity). */
+.ds-name:lang(ur),
+[dir='rtl'] .ds-name {
+  line-height: 1.9;
+}
+
 /* Motion for overlays (disabled for people who prefer reduced motion) */
 @keyframes ds-fade-in {
   from {

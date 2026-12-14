@@ -43,7 +43,7 @@ export function ProductTile({ item, inCart, online, onAdd }) {
         focusRing
       )}
     >
-      <span className="line-clamp-2 pe-7 text-body-sm font-semibold leading-snug text-fg">{item.name}</span>
+      <span className="ds-name line-clamp-2 pe-7 text-body-sm font-semibold leading-snug text-fg">{item.name}</span>
       <span className="flex flex-wrap items-end justify-between gap-x-2 gap-y-0.5">
         <span className="money text-body font-bold text-fg">{fmtCurr(item.sellingPrice)}</span>
         <StockLabel stock={item.stock} online={online} />

@@ -16,14 +16,16 @@ function Row({ label, value, strong }) {
   return (
     <div className="flex items-center justify-between gap-2">
       <span className={strong ? 'text-body font-semibold text-fg' : 'text-body-sm text-muted'}>{label}</span>
-      <span className={strong ? 'money text-title font-bold text-fg' : 'money text-body-sm text-fg'}>{value}</span>
+      <span className={strong ? 'money text-title font-bold text-fg md:text-display' : 'money text-body-sm text-fg'} data-testid={strong ? 'cart-total' : undefined}>
+        {value}
+      </span>
     </div>
   );
 }
 
 /**
- * The cart and checkout: lines, discount, totals, Cash / On credit and the
- * "Take payment" button. Used on the right on tablets and in the bottom sheet
+ * The cart and checkout: lines, discount, Cash / On credit, then a footer
+ * with the totals and the "Take payment" button (always in view). Used on the right on tablets and in the bottom sheet
  * on phones. checkoutError (the server refused the sale, or it could not be
  * saved here) shows just above the button; the cart stays as it was.
  */
@@ -97,11 +99,6 @@ export default function CartPanel({
               amount={totals.discount}
               onChange={(patch) => dispatch({ type: 'discount', patch })}
             />
-            <div className="flex flex-col gap-1">
-              <Row label={t('counter.cart.subtotal')} value={fmtCurr(totals.subtotal)} />
-              {totals.discount > 0 && <Row label={t('counter.cart.discount')} value={`−${fmtCurr(totals.discount)}`} />}
-              <Row label={t('counter.cart.total')} value={fmtCurr(totals.total)} strong />
-            </div>
             <div className="flex items-center gap-2">
               <label htmlFor="counter-note" className="shrink-0 text-body-sm font-medium text-fg">
                 {t('counter.cart.note')}
@@ -141,7 +138,15 @@ export default function CartPanel({
         )}
       </div>
 
-      <footer className="shrink-0 border-t border-border p-3">
+      <footer className="shrink-0 border-t border-border p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        {/* Totals stay in the footer so they never scroll away from Take payment */}
+        {lines.length > 0 && (
+          <div className="mb-2 flex flex-col" data-testid="cart-totals">
+            <Row label={t('counter.cart.subtotal')} value={fmtCurr(totals.subtotal)} />
+            {totals.discount > 0 && <Row label={t('counter.cart.discount')} value={`−${fmtCurr(totals.discount)}`} />}
+            <Row label={t('counter.cart.total')} value={fmtCurr(totals.total)} strong />
+          </div>
+        )}
         {checkoutError ? (
           <div className="mb-2" data-testid="checkout-error">
             <FormError message={checkoutError} />

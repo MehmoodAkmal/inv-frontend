@@ -30,6 +30,7 @@ export default function CartLine({ line, selected, stockLeft, onSelect, onStep, 
   const { t } = useTranslation();
   const { fmtCurr } = useCurrency();
   const [draft, setDraft] = useState(null);
+  const last = line.qty <= 1;
   const over = stockLeft !== null && stockLeft !== undefined && line.qty > Math.max(0, stockLeft);
 
   return (
@@ -40,7 +41,7 @@ export default function CartLine({ line, selected, stockLeft, onSelect, onStep, 
       aria-current={selected || undefined}
     >
       <div className="flex items-start justify-between gap-2">
-        <p className="min-w-0 pt-1 text-body-sm font-semibold text-fg">{line.name}</p>
+        <p className="ds-name min-w-0 pt-1 text-body-sm font-semibold text-fg">{line.name}</p>
         <button
           type="button"
           onClick={(e) => {
@@ -56,8 +57,15 @@ export default function CartLine({ line, selected, stockLeft, onSelect, onStep, 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <LinePrice line={line} />
         <div className="flex items-center gap-1" dir="ltr">
-          <button type="button" className={stepClass} onClick={() => onStep(-1)} aria-label={t('counter.cart.less', { name: line.name })}>
-            <CounterIcon name="minus" />
+          {/* At 1, "one less" takes the line out of the cart: say so with a red bin */}
+          <button
+            type="button"
+            className={cn(stepClass, last && 'border-danger/40 text-danger hover:bg-danger/10 active:bg-danger/15')}
+            onClick={() => onStep(-1)}
+            aria-label={t(last ? 'counter.cart.remove' : 'counter.cart.less', { name: line.name })}
+            data-testid="line-less"
+          >
+            <CounterIcon name={last ? 'trash' : 'minus'} />
           </button>
           <input
             type="text"

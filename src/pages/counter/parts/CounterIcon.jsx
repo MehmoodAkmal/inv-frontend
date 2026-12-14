@@ -24,7 +24,7 @@ export default function CounterIcon({ name, className = 'h-5 w-5', strokeWidth =
   const d = PATHS[name];
   if (!d) return null;
   return (
-    <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={strokeWidth} aria-hidden="true">
+    <svg className={className} data-icon={name} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={strokeWidth} aria-hidden="true">
       <path strokeLinecap="round" strokeLinejoin="round" d={d} />
     </svg>
   );
