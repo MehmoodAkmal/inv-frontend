@@ -1,9 +1,9 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, EmptyState } from '../../design-system';
 import { useAuth } from '../../context/AuthContext';
 import { useCurrency } from '../../utils/currency';
-import { canEditPrice, cartTotals } from './cartMath';
+import { cartTotals } from './cartMath';
 import { useOnline } from './offline/connectivity';
 import { useSaleSync } from './offline/saleSyncContext';
 import { useCounterCatalog } from './offline/useCounterCatalog';
@@ -15,7 +15,7 @@ import SearchBar from './parts/SearchBar';
 import SuccessPanel from './parts/SuccessPanel';
 import { printCounterReceipt } from './receipt';
 import { filterItems } from './scanner';
-import { useCart } from './useCart';
+import { repricedLines, useCart } from './useCart';
 import { useCheckout } from './useCheckout';
 import { useCounterKeys } from './useCounterKeys';
 import { SIDE_CART_QUERY, useMediaQuery } from './useMediaQuery';
@@ -26,7 +26,7 @@ import { useScanSearch } from './useScanSearch';
 export default function CounterScreen({ branchId, branchName }) {
   const { t } = useTranslation();
   const { user, permissions } = useAuth();
-  const { symbol } = useCurrency();
+  const { symbol, fmtCurr } = useCurrency();
   const online = useOnline();
   const sync = useSaleSync();
   const catalog = useCounterCatalog({ organizationId: user?.organizationId, branchId, syncVersion: sync.syncVersion });
@@ -64,6 +64,21 @@ export default function CounterScreen({ branchId, branchName }) {
     onAdd: addItem,
     notFoundText: (code) => t('counter.msg.notFound', { code }),
   });
+
+  // Prices come only from the catalog. When it brings a new price (a refresh,
+  // a sync, or a cart saved before the price changed), the cart follows it and
+  // the cashier is told, so the customer isn't charged a price nobody expects.
+  const catalogItems = catalog.catalog?.items;
+  const cartLines = cart.lines;
+  useEffect(() => {
+    const moved = repricedLines(cartLines, catalogItems);
+    if (!moved.length) return;
+    dispatch({ type: 'reprice', items: catalogItems });
+    const first = moved[0];
+    search.show({ tone: 'warning', text: t('counter.msg.priceUpdated', { name: first.name, price: fmtCurr(first.price) }) });
+    // search.show, t and fmtCurr are new each render; only a catalog or cart change matters here
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [catalogItems, cartLines]);
 
   // Online, the cart can't hold more than the branch has (offline it can, with a warning).
   const cartDispatch = (action) => {
@@ -134,7 +149,6 @@ export default function CounterScreen({ branchId, branchName }) {
       problem={checkout.problem}
       checkoutError={checkout.checkoutError}
       stockOf={stockOf}
-      canEditPrice={canEditPrice(user, permissions)}
       online={online}
       customers={catalog.customers}
       canAddCustomer={canAddCustomer}

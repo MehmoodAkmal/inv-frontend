@@ -1322,8 +1322,6 @@
       "clear": "Clear cart",
       "clearTitle": "Clear this cart?",
       "each": "{{price}} each",
-      "priceFor": "Price of {{name}}",
-      "changePrice": "Change price of {{name}}",
       "remove": "Remove {{name}}",
       "less": "One less {{name}}",
       "more": "One more {{name}}",
@@ -1384,7 +1382,8 @@
       "outOfStock": "{{name}} is out of stock",
       "onlyLeft_one": "Only {{count}} {{name}} left",
       "onlyLeft_other": "Only {{count}} {{name}} left",
-      "offlineOverStock": "Added {{name}} — more than in stock, will be checked when sent"
+      "offlineOverStock": "Added {{name}} — more than in stock, will be checked when sent",
+      "priceUpdated": "Price of {{name}} is now {{price}}"
     },
     "updated": {
       "justNow": "Prices updated just now",

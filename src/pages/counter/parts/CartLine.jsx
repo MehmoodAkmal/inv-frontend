@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn, focusRing } from '../../../design-system';
-import { sanitizeMoney } from '../../../design-system/money';
 import { useCurrency } from '../../../utils/currency';
 import { lineTotal } from '../cartMath';
 import CounterIcon from './CounterIcon';
@@ -11,68 +10,23 @@ const stepClass = cn(
   focusRing
 );
 
-/** Price of one: plain text for cashiers, tap to change for owners and managers. */
-function LinePrice({ line, canEdit, onPrice }) {
+/** Price of one: plain text for everyone. Prices come from the catalog and can't be changed at the Counter. */
+function LinePrice({ line }) {
   const { t } = useTranslation();
   const { fmtCurr } = useCurrency();
-  const [draft, setDraft] = useState(null);
-  const changed = Number(line.price) !== Number(line.listPrice);
-
-  if (draft !== null) {
-    const commit = () => {
-      if (draft !== '' && Number.isFinite(Number(draft))) onPrice(Number(draft));
-      setDraft(null);
-    };
-    return (
-      <input
-        autoFocus
-        type="text"
-        inputMode="decimal"
-        dir="ltr"
-        aria-label={t('counter.cart.priceFor', { name: line.name })}
-        className="money h-12 w-28 rounded-md border border-ring bg-surface-raised px-2 text-end text-body-sm text-fg focus:outline-none focus:ring-2 focus:ring-ring/40"
-        value={draft}
-        onChange={(e) => setDraft(sanitizeMoney(e.target.value))}
-        onBlur={commit}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') {
-            e.preventDefault();
-            commit();
-          } else if (e.key === 'Escape') {
-            e.stopPropagation();
-            setDraft(null);
-          }
-        }}
-      />
-    );
-  }
-
-  const text = (
-    <span className="flex flex-col items-start leading-tight">
-      <span className="money text-body-sm font-medium text-fg">{t('counter.cart.each', { price: fmtCurr(line.price) })}</span>
-      {changed && <span className="money text-caption text-muted line-through">{fmtCurr(line.listPrice)}</span>}
-    </span>
-  );
-  if (!canEdit) return <span className="flex min-h-12 items-center">{text}</span>;
   return (
-    <button
-      type="button"
-      onClick={() => setDraft(String(line.price))}
-      className={cn('flex min-h-12 items-center gap-1.5 rounded-md px-1 text-start hover:bg-fg/5', focusRing)}
-      aria-label={t('counter.cart.changePrice', { name: line.name })}
-    >
-      {text}
-      <CounterIcon name="pencil" className="h-4 w-4 shrink-0 text-muted" />
-    </button>
+    <span className="flex min-h-12 items-center">
+      <span className="money text-body-sm font-medium text-fg">{t('counter.cart.each', { price: fmtCurr(line.price) })}</span>
+    </span>
   );
 }
 
 /**
- * One line in the cart: name, price (editable for owners/managers), − qty +,
+ * One line in the cart: name, price, − qty +,
  * line total and remove. `stockLeft` shows a warning when selling more than
  * the branch has (only possible offline).
  */
-export default function CartLine({ line, selected, canEditPrice, stockLeft, onSelect, onStep, onQty, onQtyDone, onRemove, onPrice }) {
+export default function CartLine({ line, selected, stockLeft, onSelect, onStep, onQty, onQtyDone, onRemove }) {
   const { t } = useTranslation();
   const { fmtCurr } = useCurrency();
   const [draft, setDraft] = useState(null);
@@ -100,7 +54,7 @@ export default function CartLine({ line, selected, canEditPrice, stockLeft, onSe
         </button>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <LinePrice line={line} canEdit={canEditPrice} onPrice={onPrice} />
+        <LinePrice line={line} />
         <div className="flex items-center gap-1" dir="ltr">
           <button type="button" className={stepClass} onClick={() => onStep(-1)} aria-label={t('counter.cart.less', { name: line.name })}>
             <CounterIcon name="minus" />

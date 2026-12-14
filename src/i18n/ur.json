@@ -1322,8 +1322,6 @@
       "clear": "ٹوکری خالی کریں",
       "clearTitle": "یہ ٹوکری خالی کریں؟",
       "each": "{{price}} فی عدد",
-      "priceFor": "{{name}} کی قیمت",
-      "changePrice": "{{name}} کی قیمت بدلیں",
       "remove": "{{name}} ہٹائیں",
       "less": "{{name}} ایک کم",
       "more": "{{name}} ایک زیادہ",
@@ -1384,7 +1382,8 @@
       "outOfStock": "{{name}} کا اسٹاک ختم ہے",
       "onlyLeft_one": "{{name}} صرف {{count}} باقی ہے",
       "onlyLeft_other": "{{name}} صرف {{count}} باقی ہیں",
-      "offlineOverStock": "{{name}} شامل — اسٹاک سے زیادہ، بھیجتے وقت جانچ ہو گی"
+      "offlineOverStock": "{{name}} شامل — اسٹاک سے زیادہ، بھیجتے وقت جانچ ہو گی",
+      "priceUpdated": "{{name}} کی قیمت اب {{price}} ہے"
     },
     "updated": {
       "justNow": "قیمتیں ابھی تازہ ہوئیں",

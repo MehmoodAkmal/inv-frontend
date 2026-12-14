@@ -20,7 +20,6 @@ function renderPanel(cart, dispatch = vi.fn()) {
       totals={{ count: 2, subtotal: 9800, discount: 0, total: 9800 }}
       problem={null}
       stockOf={() => null}
-      canEditPrice={false}
       online
       customers={[]}
       canAddCustomer={false}

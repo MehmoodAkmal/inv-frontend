@@ -8,7 +8,6 @@ import CartLine from '../pages/counter/parts/CartLine';
 import CartPanel from '../pages/counter/parts/CartPanel';
 import CashPayment from '../pages/counter/parts/CashPayment';
 import CreditPayment from '../pages/counter/parts/CreditPayment';
-import { canEditPrice } from '../pages/counter/cartMath';
 import SalesReviewPage from '../pages/sales/review/SalesReviewPage';
 import { getSalesForReview, reviewSale } from '../services/saleService';
 
@@ -67,32 +66,22 @@ function renderLine(user, handlers = {}) {
       <CartLine
         line={LINE}
         selected
-        canEditPrice={canEditPrice(user, { sales: { editPrice: user?.role === 'manager' } })}
         stockLeft={null}
         onSelect={() => {}}
         onStep={handlers.onStep ?? (() => {})}
         onQty={handlers.onQty ?? (() => {})}
         onRemove={() => {}}
-        onPrice={handlers.onPrice ?? (() => {})}
       />
     </ul>
   );
 }
 
 describe('Counter cart line', () => {
-  it('lets a manager change the price but not a cashier', () => {
-    const onPrice = vi.fn();
-    renderLine({ role: 'manager' }, { onPrice });
-    fireEvent.click(screen.getByRole('button', { name: 'Change price of Urea 50kg' }));
-    const box = screen.getByRole('textbox', { name: 'Price of Urea 50kg' });
-    fireEvent.change(box, { target: { value: '4500' } });
-    fireEvent.keyDown(box, { key: 'Enter' });
-    expect(onPrice).toHaveBeenCalledWith(4500);
-
-    renderLine({ role: 'cashier' });
-    expect(screen.getAllByText('Rs. 4,900.00 each').length).toBeGreaterThan(0);
-    // Only the manager's line (now closed) had the button; the cashier's has none
-    expect(screen.getAllByRole('button', { name: /Change price of/ })).toHaveLength(1);
+  it.each(['admin', 'manager', 'cashier'])('shows the price as plain text for %s, with no way to change it', (role) => {
+    renderLine({ role });
+    expect(screen.getByText('Rs. 4,900.00 each')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Change price/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: /Price of/ })).not.toBeInTheDocument();
   });
 
   it('changes the quantity with the steppers and by typing', () => {
@@ -119,7 +108,6 @@ describe('Counter cart quantity typing', () => {
         totals={{ count: 2, subtotal: 9800, discount: 0, total: 9800 }}
         problem={null}
         stockOf={() => null}
-        canEditPrice={false}
         online
         customers={[]}
         canAddCustomer={false}

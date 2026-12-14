@@ -18,6 +18,23 @@ export const emptyCart = () => ({
   note: '',
 });
 
+/**
+ * Cart lines whose price no longer matches the catalog: [{ itemId, name, price }]
+ * with the catalog's price. Items missing from the catalog are left alone.
+ */
+export function repricedLines(lines, items) {
+  if (!items) return [];
+  const moved = [];
+  for (const l of lines) {
+    const item = items[l.itemId];
+    if (!item) continue;
+    const price = Number(item.sellingPrice);
+    if (!Number.isFinite(price) || price < 0) continue;
+    if (Number(l.listPrice) !== price || Number(l.price) !== price) moved.push({ itemId: l.itemId, name: l.name, price });
+  }
+  return moved;
+}
+
 export function cartReducer(state, action) {
   switch (action.type) {
     case 'add': {
@@ -71,6 +88,17 @@ export function cartReducer(state, action) {
         lines: state.lines.map((l) => (l.itemId === action.itemId ? { ...l, price: round2(price) } : l)),
       };
     }
+    case 'reprice': {
+      // The catalog is the only source of prices at the Counter. Same object
+      // back when nothing moved, so the effect that dispatches this never loops.
+      const moved = repricedLines(state.lines, action.items);
+      if (!moved.length) return state;
+      const byId = new Map(moved.map((m) => [m.itemId, m.price]));
+      return {
+        ...state,
+        lines: state.lines.map((l) => (byId.has(l.itemId) ? { ...l, listPrice: byId.get(l.itemId), price: byId.get(l.itemId) } : l)),
+      };
+    }
     case 'select':
       return { ...state, selectedId: action.itemId };
     case 'discount':
@@ -92,7 +120,9 @@ function load(storageKey) {
     const raw = window.localStorage.getItem(storageKey);
     const saved = raw ? JSON.parse(raw) : null;
     if (!saved || !Array.isArray(saved.lines)) return emptyCart();
-    return { ...emptyCart(), ...saved, payment: { ...EMPTY_PAYMENT, ...saved.payment } };
+    // Prices can't be changed at the Counter: a cart saved with an edited price goes back to the list price
+    const lines = saved.lines.map((l) => ({ ...l, price: l.listPrice }));
+    return { ...emptyCart(), ...saved, lines, payment: { ...EMPTY_PAYMENT, ...saved.payment } };
   } catch {
     return emptyCart();
   }

@@ -248,7 +248,6 @@ describe('Cart panel checkout error', () => {
         totals={cartTotals(cart.lines, cart.discount)}
         problem={null}
         stockOf={() => 10}
-        canEditPrice
         online
         customers={[]}
         canAddCustomer={false}

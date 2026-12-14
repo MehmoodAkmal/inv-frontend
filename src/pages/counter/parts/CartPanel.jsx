@@ -34,7 +34,6 @@ export default function CartPanel({
   problem,
   checkoutError,
   stockOf,
-  canEditPrice,
   online,
   customers,
   canAddCustomer,
@@ -79,7 +78,6 @@ export default function CartPanel({
                 key={line.itemId}
                 line={line}
                 selected={cart.selectedId === line.itemId}
-                canEditPrice={canEditPrice}
                 stockLeft={online ? null : stockOf(line.itemId)}
                 onSelect={() => dispatch({ type: 'select', itemId: line.itemId })}
                 onStep={(delta) => act({ type: 'step', itemId: line.itemId, delta })}
@@ -87,7 +85,6 @@ export default function CartPanel({
                 onQty={(qty) => dispatch({ type: 'setQty', itemId: line.itemId, qty })}
                 onQtyDone={() => onLineAction?.()}
                 onRemove={() => act({ type: 'remove', itemId: line.itemId })}
-                onPrice={(price) => dispatch({ type: 'setPrice', itemId: line.itemId, price })}
               />
             ))}
           </ul>
