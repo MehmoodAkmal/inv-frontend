@@ -17,6 +17,7 @@ import {
   salaryPaymentBody,
   salaryPaymentSchema,
 } from './salaryFormRules';
+import { latestSalaryPayout, noticeIfSavedLate } from '../dayclose/afterCloseNotice';
 
 /**
  * Payroll forms: record a salary payment, add / edit an employee.
@@ -57,6 +58,8 @@ export function SalaryPaymentForm({ employees, initialValues, onSave, onSaved, o
     onSubmit: async (values) => {
       const res = assertOk(await onSave(salaryPaymentBody(values)));
       await onSaved?.(res);
+      // The payout just made is the last entry of payments[]
+      noticeIfSavedLate(latestSalaryPayout(res?.data?.data));
     },
   });
 

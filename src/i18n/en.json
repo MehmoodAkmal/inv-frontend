@@ -2738,6 +2738,7 @@
     "reasonLabel": "Why are you changing it?",
     "reasonHint": "Shown on the day close, its print and WhatsApp message.",
     "reasonRequired": "Write why (at least 3 letters)",
-    "afterClose": "After close"
+    "afterClose": "After close",
+    "savedLate": "Saved after today's close — the owner will see it on the close"
   }
 }

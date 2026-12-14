@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
+import { noticeIfSavedLate } from './dayclose/afterCloseNotice';
 import { Button, FormError, Input as DsInput, MoneyInput, NativeSelect } from '../design-system';
 import { required, useForm, validateWith } from '../forms';
 import { noteRule, overpaymentMessage, paymentAmountRule } from './customers/customerFormRules';
@@ -79,8 +80,9 @@ function RecordPaymentForm({
     },
     validate,
     onSubmit: async (v, { setFieldError }) => {
+      let res;
       try {
-        await recordPayment({
+        res = await recordPayment({
           branchId: v.branchId || allowedBranchId,
           customerId: v.customerId,
           amount: Number(v.amount),
@@ -95,7 +97,7 @@ function RecordPaymentForm({
         }
         throw err;
       }
-      onDone();
+      onDone(res?.data?.data);
     },
   });
 
@@ -418,8 +420,9 @@ export default function Payments() {
     fetchOutstanding();
   }, [fetchOutstanding]);
 
-  const afterPayment = () => {
+  const afterPayment = (entry) => {
     toast.success('Payment recorded');
+    noticeIfSavedLate(entry);
     setPayOpen(false);
     setPreselectedCustomer(null);
     fetchOutstanding();

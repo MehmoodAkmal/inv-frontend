@@ -17,7 +17,10 @@ let authUser = { id: 'u1', role: 'admin', branchId: null };
 vi.mock('../context/AuthContext', () => ({
   useAuth: () => ({ user: authUser, permissions: null }),
 }));
-vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
+// toast() itself is the info toast (saved after today's close)
+vi.mock('react-hot-toast', () => ({
+  default: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }),
+}));
 
 const ali = {
   _id: 'a'.repeat(24),
@@ -422,4 +425,69 @@ describe('Customer statement', () => {
     expect(await screen.findAllByText('Ali Khan')).not.toHaveLength(0);
     expect(toast.error).not.toHaveBeenCalled();
   });
+});
+
+describe("Payment saved after today's close", () => {
+  const LATE = "Saved after today's close — the owner will see it on the close";
+  const lateToastShown = () => toast.mock.calls.some(([msg]) => msg === LATE);
+
+  async function payOnPaymentsPage() {
+    renderAt(<Payments />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Pay' }));
+    const d = dialog();
+    await waitFor(() => expect(d.getByLabelText(/^Customer/)).toHaveValue(ali._id));
+    fireEvent.change(d.getByLabelText(/^Branch/), { target: { value: 'b'.repeat(24) } });
+    fireEvent.change(d.getByLabelText(/^Amount/), { target: { value: '100' } });
+    fireEvent.click(d.getByRole('button', { name: 'Record payment' }));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Payment recorded'));
+  }
+
+  async function payInDrawer() {
+    renderAt(<Customers />);
+    fireEvent.click(await screen.findByText('Ali Khan'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Record Payment' }));
+    fireEvent.change(screen.getByLabelText(/^Amount/), { target: { value: '100' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Record' }));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Payment recorded'));
+  }
+
+  async function payOnStatement() {
+    render(
+      <MemoryRouter initialEntries={[`/customers/${ali._id}/ledger`]}>
+        <Routes>
+          <Route path="/customers/:id/ledger" element={<CustomerStatement />} />
+        </Routes>
+      </MemoryRouter>
+    );
+    const open = await screen.findByRole('button', { name: 'Record Payment' });
+    await waitFor(() => expect(open).toBeEnabled());
+    fireEvent.click(open);
+    const d = dialog();
+    fireEvent.change(d.getByLabelText(/^Payment Amount/), { target: { value: '100' } });
+    fireEvent.click(d.getByRole('button', { name: 'Record Payment' }));
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith('Payment recorded successfully')
+    );
+  }
+
+  const forms = [
+    ['the Payments page', payOnPaymentsPage],
+    ['the customer drawer', payInDrawer],
+    ['the customer statement', payOnStatement],
+  ];
+
+  for (const [where, pay] of forms) {
+    it(`shows an info toast on ${where} when the entry has afterDayClose`, async () => {
+      recordPayment.mockImplementation(() => ok({ _id: 'le1', afterDayClose: true }));
+      await pay();
+      expect(lateToastShown()).toBe(true);
+      expect(toast.error).not.toHaveBeenCalled();
+    });
+
+    it(`shows nothing extra on ${where} when the flag is missing`, async () => {
+      recordPayment.mockImplementation(() => ok({ _id: 'le1' }));
+      await pay();
+      expect(lateToastShown()).toBe(false);
+    });
+  }
 });

@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
+import { noticeIfSavedLate } from './dayclose/afterCloseNotice';
 import {
   Button,
   Checkbox,
@@ -80,8 +81,9 @@ function QuickPaymentForm({ customerId, branchId, balance, onDone, onCancel }) {
     initialValues: { amount: '', note: '' },
     validate: { amount: paymentAmountRule(balance, fmtCurr), note: noteRule },
     onSubmit: async (values, { setFieldError }) => {
+      let res;
       try {
-        await recordPayment({
+        res = await recordPayment({
           customerId,
           amount: Number(values.amount),
           branchId,
@@ -95,7 +97,7 @@ function QuickPaymentForm({ customerId, branchId, balance, onDone, onCancel }) {
         }
         throw err;
       }
-      onDone();
+      onDone(res?.data?.data);
     },
   });
 
@@ -166,8 +168,9 @@ function CustomerDetailDrawer({
   const branchId =
     userRole === 'admin' ? (customer.branchId?._id ?? customer.branchId) : allowedBranchId;
 
-  const afterPayment = () => {
+  const afterPayment = (entry) => {
     toast.success('Payment recorded');
+    noticeIfSavedLate(entry);
     setShowPay(false);
     setPage(1);
     fetchLedger();

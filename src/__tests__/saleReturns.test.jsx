@@ -1,14 +1,19 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, act, fireEvent } from '@testing-library/react';
+import { render, screen, act, fireEvent, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { setLanguage } from '../i18n';
 import ReturnDialog from '../pages/sales/ReturnDialog';
 import { refundFor, returnableItems, settlementFor, fullyReturned } from '../pages/sales/returnUtils';
 import { lowersBalance, ledgerTypeLabel } from '../utils/ledgerTypes';
 import * as saleService from '../services/saleService';
+import toast from 'react-hot-toast';
 
 vi.mock('../context/AuthContext', () => ({
   useAuth: () => ({ user: { id: 'u1', role: 'admin' }, permissions: null, permissionsLoading: false }),
+}));
+// toast() itself is the info toast (saved after today's close)
+vi.mock('react-hot-toast', () => ({
+  default: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }),
 }));
 vi.mock('../services/saleService', () => ({
   createSaleReturn: vi.fn(() => Promise.resolve({ data: { data: { totalRefund: 900 } } })),
@@ -122,5 +127,30 @@ describe('ReturnDialog', () => {
     // Changing the form clears it
     fireEvent.change(screen.getByRole('textbox', { name: /Note/ }), { target: { value: 'Torn bag' } });
     expect(screen.queryByText('Note is too long')).not.toBeInTheDocument();
+  });
+});
+
+describe("Return saved after today's close", () => {
+  const LATE = "Saved after today's close — the owner will see it on the close";
+  const lateToastShown = () => toast.mock.calls.some(([msg]) => msg === LATE);
+
+  async function returnOne() {
+    renderDialog();
+    fireEvent.change(await screen.findByLabelText('Quantity to return (up to 2)'), { target: { value: '1' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Return items' }));
+    await waitFor(() => expect(toast.success).toHaveBeenCalled());
+  }
+
+  it('shows the info toast when the return has afterDayClose', async () => {
+    saleService.createSaleReturn.mockImplementationOnce(() =>
+      Promise.resolve({ data: { data: { totalRefund: 450, afterDayClose: true } } })
+    );
+    await returnOne();
+    expect(lateToastShown()).toBe(true);
+  });
+
+  it('shows nothing extra without the flag', async () => {
+    await returnOne();
+    expect(lateToastShown()).toBe(false);
   });
 });

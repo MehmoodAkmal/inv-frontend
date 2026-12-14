@@ -21,7 +21,10 @@ let mockPermissions;
 vi.mock('../context/AuthContext', () => ({
   useAuth: () => ({ user: mockUser, permissions: mockPermissions, permissionsLoading: false }),
 }));
-vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
+// toast() itself is the info toast (saved after today's close)
+vi.mock('react-hot-toast', () => ({
+  default: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }),
+}));
 vi.mock('../services/accountService', () => ({
   getAccountProfile: vi.fn(() => Promise.resolve({ data: { data: { organization: { name: 'Ali Traders' } } } })),
 }));
@@ -705,5 +708,61 @@ describe('Supplier page: deactivate', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Deactivate' }));
     expect(await within(dialog).findByRole('alert')).toHaveTextContent('Pay what you owe first');
     expect(toast.error).not.toHaveBeenCalled();
+  });
+});
+
+describe("Saved after today's close", () => {
+  const LATE = "Saved after today's close — the owner will see it on the close";
+  const lateToastShown = () => toast.mock.calls.some(([msg]) => msg === LATE);
+  const supplier = { _id: 's1', name: 'Punjab Seeds', currentBalance: 5000, isActive: true };
+
+  async function paySupplierNow() {
+    mockUser = { id: 'm1', role: 'manager', branchId: 'b1' };
+    mockPermissions = { suppliers: { view: true, pay: true } };
+    renderWith(<PaySupplierDialog supplier={supplier} open onOpenChange={() => {}} />, { ownBranch: { id: 'b1', name: 'Lahore' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save payment' }));
+    await waitFor(() => expect(toast.success).toHaveBeenCalled());
+  }
+
+  it('supplier payment: shows the info toast when the entry has afterDayClose', async () => {
+    supplierService.paySupplier.mockImplementationOnce(() =>
+      Promise.resolve({ data: { data: { entry: { _id: 'e1', afterDayClose: true }, currentBalance: 0 } } })
+    );
+    await paySupplierNow();
+    expect(lateToastShown()).toBe(true);
+  });
+
+  it('supplier payment: shows nothing extra without the flag', async () => {
+    await paySupplierNow();
+    expect(lateToastShown()).toBe(false);
+  });
+
+  async function stockInWithPaid() {
+    mockUser = { id: 'm1', role: 'manager', branchId: 'b1' };
+    mockPermissions = { stock: { addPurchase: true }, suppliers: { view: true, create: true } };
+    renderWith(<StockInPage />, { ownBranch: { id: 'b1', name: 'Lahore' }, path: '/stock/in?supplier=s1' });
+    expect(await screen.findByTestId('chosen-supplier')).toHaveTextContent('Punjab Seeds');
+    const search = await screen.findByRole('searchbox', { name: 'Find a product to add' });
+    fireEvent.change(search, { target: { value: 'maize' } });
+    fireEvent.click(screen.getByRole('button', { name: /Maize Seed/ }));
+    fireEvent.change(screen.getByRole('textbox', { name: /Quantity/ }), { target: { value: '2' } });
+    fireEvent.change(screen.getByRole('textbox', { name: /Paid now/ }), { target: { value: '1000' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save stock in' }));
+    expect(await screen.findByTestId('stockin-done')).toBeInTheDocument();
+  }
+
+  it('stock in: shows the info toast when the supplier part has afterDayClose', async () => {
+    stockService.addStock.mockImplementationOnce((body) =>
+      Promise.resolve({
+        data: { data: { body, supplier: { id: 's1', name: 'Punjab Seeds', currentBalance: 700, afterDayClose: true } } },
+      })
+    );
+    await stockInWithPaid();
+    expect(lateToastShown()).toBe(true);
+  });
+
+  it('stock in: shows nothing extra when the response has no flag (older server)', async () => {
+    await stockInWithPaid();
+    expect(lateToastShown()).toBe(false);
   });
 });

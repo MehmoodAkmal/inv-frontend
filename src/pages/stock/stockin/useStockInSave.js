@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { addStock } from '../../../services/stockService';
 import { unwrap } from '../stockShared';
+import { stockInAfterClose } from '../../dayclose/afterCloseNotice';
 
 /**
  * Saves stock-in lines one by one (POST /stock/add per line) and reports
@@ -26,12 +27,12 @@ export function useStockInSave() {
       } catch (error) {
         setProgress(null);
         if (saved.length) refresh();
-        return { savedCount: saved.length, failedIndex: i, error };
+        return { savedCount: saved.length, failedIndex: i, error, afterDayClose: saved.some(stockInAfterClose) };
       }
     }
     setProgress(null);
     refresh();
-    return { savedCount: saved.length, failedIndex: null, error: null };
+    return { savedCount: saved.length, failedIndex: null, error: null, afterDayClose: saved.some(stockInAfterClose) };
   };
 
   return { run, progress, saving: Boolean(progress) };

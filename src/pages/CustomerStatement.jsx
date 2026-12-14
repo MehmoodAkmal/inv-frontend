@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
+import { noticeIfSavedLate } from './dayclose/afterCloseNotice';
 import {
   ResponsiveContainer,
   LineChart,
@@ -131,8 +132,9 @@ function StatementPaymentForm({
         setFormError('customerForms.noBranch');
         return;
       }
+      let res;
       try {
-        assertOk(
+        res = assertOk(
           await recordPayment({
             customerId,
             branchId,
@@ -149,7 +151,7 @@ function StatementPaymentForm({
         }
         throw err;
       }
-      onDone();
+      onDone(res?.data?.data);
     },
   });
 
@@ -296,8 +298,9 @@ export default function CustomerStatement() {
     ? (customer?.branchId?._id ?? customer?.branchId ?? user?.branchId)
     : user?.branchId;
 
-  const afterPayment = () => {
+  const afterPayment = (entry) => {
     toast.success('Payment recorded successfully');
+    noticeIfSavedLate(entry);
     setPayModalOpen(false);
     // Refresh customer ledger and balance
     fetchLedger();

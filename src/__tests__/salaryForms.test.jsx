@@ -13,7 +13,10 @@ let authUser = { id: 'u1', role: 'admin', branchId: null };
 vi.mock('../context/AuthContext', () => ({
   useAuth: () => ({ user: authUser, permissions: null }),
 }));
-vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
+// toast() itself is the info toast (saved after today's close)
+vi.mock('react-hot-toast', () => ({
+  default: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }),
+}));
 vi.mock('../components/ui/DashboardLayout', () => ({ default: ({ children }) => <>{children}</> }));
 vi.mock('../utils/exportCsv', () => ({ exportToCsv: vi.fn() }));
 
@@ -268,5 +271,46 @@ describe('payroll rules', () => {
     expect(check({ ...base, name: 'S' })).toHaveProperty('name');
     expect(check({ ...base, phone: '1'.repeat(21) })).toHaveProperty('phone');
     expect(validateWith(employeeSchema('edit'))({ ...base, branchId: '' })).toEqual({});
+  });
+});
+
+describe("Salary saved after today's close", () => {
+  const LATE = "Saved after today's close — the owner will see it on the close";
+  const lateToastShown = () => toast.mock.calls.some(([msg]) => msg === LATE);
+
+  async function pay() {
+    const d = await openRecord();
+    fireEvent.change(d.getByLabelText(/^Employee/), { target: { value: bilal._id } });
+    fireEvent.click(d.getByRole('button', { name: 'Record Payment' }));
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith('Salary payment recorded successfully')
+    );
+  }
+
+  it('shows the info toast when the new (last) payout has afterDayClose', async () => {
+    recordSalaryPayment.mockImplementation(() =>
+      ok(
+        { payments: [{ amount: 10000 }, { amount: 20000, afterDayClose: true }] },
+        'Salary payment recorded successfully'
+      )
+    );
+    await pay();
+    expect(lateToastShown()).toBe(true);
+  });
+
+  it('reads only the last payout: an older flagged payout shows nothing', async () => {
+    recordSalaryPayment.mockImplementation(() =>
+      ok(
+        { payments: [{ amount: 10000, afterDayClose: true }, { amount: 20000 }] },
+        'Salary payment recorded successfully'
+      )
+    );
+    await pay();
+    expect(lateToastShown()).toBe(false);
+  });
+
+  it('shows nothing when the server sends no payouts (older server)', async () => {
+    await pay();
+    expect(lateToastShown()).toBe(false);
   });
 });

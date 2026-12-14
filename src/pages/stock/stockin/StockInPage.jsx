@@ -27,6 +27,7 @@ import StockInLine from './StockInLine';
 import SupplierPicker from './SupplierPicker';
 import StockInDone from './StockInDone';
 import { useStockInSave } from './useStockInSave';
+import { noticeIfSavedLate } from '../../dayclose/afterCloseNotice';
 import { NOTE_MAX, addedToBalance, buildStockInRequests, hasErrors, spreadPaid, stockInTotal, validateStockIn } from './stockInUtils';
 
 // POST /stock/add body keys (one request per line) → where the message shows.
@@ -107,6 +108,8 @@ export default function StockInPage() {
     const requests = buildStockInRequests({ branchId, supplierId: supplier?._id, lines, paid: paidNum, note });
     const parts = supplier ? spreadPaid(lines, paidNum) : [];
     const result = await run(requests);
+    // A paid part saved after today's close: an info toast (never blocks)
+    noticeIfSavedLate(Boolean(result.afterDayClose));
     if (result.failedIndex === null) {
       toast.success(t('stockIn.toast.saved', { count: lines.length }));
       setDone({
