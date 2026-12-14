@@ -1,10 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, act, fireEvent, waitFor, within } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { render, screen, act, fireEvent, waitFor, within, cleanup } from '@testing-library/react';
+import { Link, MemoryRouter, Route, Routes } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { setLanguage } from '../i18n';
 import AccountSettings from '../pages/AccountSettings';
 import Permissions from '../pages/Permissions';
+import permissionsSource from '../pages/Permissions.jsx?raw';
 import BranchFormDrawer from '../pages/branches/BranchFormDrawer';
 import SetPasswordPage from '../pages/auth/SetPasswordPage';
 import {
@@ -284,42 +285,229 @@ describe('Permissions page', () => {
         },
       },
     });
+  // The PUT answers with the cleaned copy it stored
+  const savedReply = (role, permissions) => ok({ data: { role, permissions } });
 
   beforeEach(() => {
     getRolePermissions.mockImplementation(rolePerms);
-    updateRolePermissions.mockImplementation(() => ok());
+    updateRolePermissions.mockImplementation(savedReply);
   });
 
-  it('uses design-system tick boxes and shows a save error inline, focused, no toast', async () => {
+  const renderPermissions = async () => {
+    render(
+      <MemoryRouter initialEntries={['/permissions']}>
+        <Link to="/home">Go home</Link>
+        <a href="/permissions#top">Same page</a>
+        <Routes>
+          <Route path="/permissions" element={<Permissions />} />
+          <Route path="/home" element={<p>Home page</p>} />
+        </Routes>
+      </MemoryRouter>
+    );
+    const sections = await screen.findAllByRole('button', { name: /Sales/ });
+    return sections;
+  };
+  // Open "Sales" in one role card and return its View / Create tick boxes
+  const openSales = (sections, index) => {
+    fireEvent.click(sections[index]);
+    const card = sections[index].closest('section');
+    return {
+      card,
+      view: within(card).getByRole('checkbox', { name: 'View' }),
+      create: within(card).getByRole('checkbox', { name: 'Create' }),
+    };
+  };
+  const bar = () => screen.queryByRole('region', { name: 'Unsaved changes' });
+
+  it('uses design-system tokens only (dark mode safe)', () => {
+    expect(permissionsSource).not.toMatch(
+      /gray-|neutral-|bg-white|to-white|primary-(50|100|700)\b|btn-primary|className="card/
+    );
+    expect(permissionsSource).not.toMatch(/text-left|text-right|\bml-|\bmr-/);
+  });
+
+  it('has no header save button and promises no per-user overrides', async () => {
+    await renderPermissions();
+    expect(screen.queryByRole('button', { name: /Save defaults/ })).toBeNull();
+    expect(screen.getByText('Set default access for managers and cashiers.')).toBeInTheDocument();
+    expect(screen.queryByText(/overrides/)).toBeNull();
+    expect(bar()).toBeNull();
+  });
+
+  it('counts unsaved changes up and down and marks the changed row', async () => {
+    const sections = await renderPermissions();
+    const manager = openSales(sections, 0);
+    expect(within(manager.card).queryByText('Changed')).toBeNull();
+
+    fireEvent.click(manager.view);
+    expect(within(bar()).getByText('1 unsaved change')).toBeInTheDocument();
+    expect(within(manager.card).getByText('1 unsaved')).toBeInTheDocument();
+    expect(within(manager.card).getByText('Changed')).toBeInTheDocument();
+
+    fireEvent.click(manager.create);
+    const cashier = openSales(sections, 1);
+    fireEvent.click(cashier.create);
+    expect(within(bar()).getByText('3 unsaved changes')).toBeInTheDocument();
+    expect(within(manager.card).getByText('2 unsaved')).toBeInTheDocument();
+
+    // Ticking back to the saved value is not a change
+    fireEvent.click(manager.view);
+    fireEvent.click(manager.create);
+    fireEvent.click(cashier.create);
+    expect(bar()).toBeNull();
+    expect(screen.queryByText('Changed')).toBeNull();
+  });
+
+  it('Discard puts the saved access back without a request', async () => {
+    const sections = await renderPermissions();
+    const manager = openSales(sections, 0);
+    fireEvent.click(manager.view);
+    expect(manager.view).not.toBeChecked();
+    fireEvent.click(within(bar()).getByRole('button', { name: 'Discard' }));
+    expect(manager.view).toBeChecked();
+    expect(bar()).toBeNull();
+    expect(updateRolePermissions).not.toHaveBeenCalled();
+  });
+
+  it('saves only the changed role, once for a double tap, then hides the bar', async () => {
+    const sections = await renderPermissions();
+    const cashier = openSales(sections, 1);
+    fireEvent.click(cashier.create);
+    const save = within(bar()).getByRole('button', { name: 'Save changes' });
+    fireEvent.click(save);
+    fireEvent.click(save);
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Access saved'));
+    expect(updateRolePermissions).toHaveBeenCalledTimes(1);
+    expect(updateRolePermissions).toHaveBeenCalledWith('cashier', {
+      sales: { view: true, create: true },
+    });
+    await waitFor(() => expect(bar()).toBeNull());
+    expect(within(cashier.card).getByText('Custom organization defaults')).toBeInTheDocument();
+    expect(cashier.create).toBeChecked();
+  });
+
+  it('shows a save error inline in the bar, focused, no toast', async () => {
     updateRolePermissions.mockImplementation(() =>
       fail(400, { message: 'Unknown permission: sales.fly' })
     );
-    render(<Permissions />);
-    fireEvent.click((await screen.findAllByRole('button', { name: /Sales/ }))[0]);
-    const view = screen.getByRole('checkbox', { name: 'View' });
-    expect(view).toBeChecked();
-    fireEvent.click(view);
-    expect(view).not.toBeChecked();
-
-    const save = screen.getByRole('button', { name: /Save defaults/ });
-    fireEvent.click(save);
-    fireEvent.click(save);
-    const alert = await screen.findByRole('alert');
+    const sections = await renderPermissions();
+    fireEvent.click(openSales(sections, 0).view);
+    fireEvent.click(within(bar()).getByRole('button', { name: 'Save changes' }));
+    const alert = await within(bar()).findByRole('alert');
     expect(alert).toHaveTextContent('Unknown permission: sales.fly');
     await waitFor(() => expect(alert).toHaveFocus());
-    // One save = one request per role, even for a double click
+    expect(within(bar()).getByText('1 unsaved change')).toBeInTheDocument();
+    expect(toast.error).not.toHaveBeenCalled();
+    expect(toast.success).not.toHaveBeenCalled();
+  });
+
+  it('a partial failure keeps only the failed role unsaved', async () => {
+    updateRolePermissions.mockImplementation((role, permissions) =>
+      role === 'manager' ? fail(500, {}) : savedReply(role, permissions)
+    );
+    const sections = await renderPermissions();
+    const manager = openSales(sections, 0);
+    const cashier = openSales(sections, 1);
+    fireEvent.click(manager.view);
+    fireEvent.click(cashier.view);
+    fireEvent.click(within(bar()).getByRole('button', { name: 'Save changes' }));
+    await within(bar()).findByRole('alert');
     expect(updateRolePermissions).toHaveBeenCalledTimes(2);
+    expect(within(bar()).getByText('1 unsaved change')).toBeInTheDocument();
+    expect(within(manager.card).getByText('1 unsaved')).toBeInTheDocument();
+    expect(within(cashier.card).queryByText(/unsaved/)).toBeNull();
+    expect(toast.success).not.toHaveBeenCalled();
     expect(toast.error).not.toHaveBeenCalled();
   });
 
-  it('a failed load shows inline with Try again and blocks saving', async () => {
+  it('a failed load shows inline with Try again and no save bar', async () => {
     getRolePermissions.mockImplementationOnce(() => fail(500, {}));
-    render(<Permissions />);
+    render(
+      <MemoryRouter>
+        <Permissions />
+      </MemoryRouter>
+    );
     expect(await screen.findByText('Could not load the role permissions.')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Save defaults/ })).toBeDisabled();
+    expect(bar()).toBeNull();
+    expect(screen.queryByRole('button', { name: /Save/ })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     await waitFor(() => expect(screen.queryByText('Could not load the role permissions.')).toBeNull());
     expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it('warns before closing the tab only while there are unsaved changes', async () => {
+    const sections = await renderPermissions();
+    const unload = () => {
+      const event = new Event('beforeunload', { cancelable: true });
+      window.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    expect(unload()).toBe(false);
+    const manager = openSales(sections, 0);
+    fireEvent.click(manager.view);
+    expect(unload()).toBe(true);
+    fireEvent.click(manager.view);
+    expect(unload()).toBe(false);
+  });
+
+  it('asks before following an in-app link: Stay keeps the changes, Leave goes', async () => {
+    const sections = await renderPermissions();
+    // No changes: links work as normal
+    fireEvent.click(openSales(sections, 0).view);
+    fireEvent.click(screen.getByRole('checkbox', { name: 'View' }));
+    expect(bar()).toBeNull();
+
+    fireEvent.click(screen.getByRole('checkbox', { name: 'View' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Go home' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Leave without saving?' });
+    expect(dialog).toHaveTextContent('You have 1 unsaved change.');
+    expect(screen.queryByText('Home page')).toBeNull();
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Stay on this page' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(within(bar()).getByText('1 unsaved change')).toBeInTheDocument();
+
+    // A ctrl-click (new tab) and a link to this same page are left alone.
+    // (The bubble-phase listener only stops jsdom from trying to load the page.)
+    const passed = [];
+    const noJsdomNavigation = (event) => {
+      passed.push(event.defaultPrevented);
+      event.preventDefault();
+    };
+    window.addEventListener('click', noJsdomNavigation);
+    fireEvent.click(screen.getByRole('link', { name: 'Go home' }), { ctrlKey: true });
+    fireEvent.click(screen.getByRole('link', { name: 'Same page' }));
+    window.removeEventListener('click', noJsdomNavigation);
+    expect(passed).toEqual([false, false]);
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    fireEvent.click(screen.getByRole('link', { name: 'Go home' }));
+    fireEvent.click(
+      within(await screen.findByRole('dialog')).getByRole('button', { name: 'Leave without saving' })
+    );
+    expect(await screen.findByText('Home page')).toBeInTheDocument();
+    expect(updateRolePermissions).not.toHaveBeenCalled();
+  });
+
+  it('stops guarding once the page is gone', async () => {
+    const sections = await renderPermissions();
+    fireEvent.click(openSales(sections, 0).view);
+    const removeSpy = vi.spyOn(document, 'removeEventListener');
+    cleanup();
+    expect(removeSpy).toHaveBeenCalledWith('click', expect.any(Function), true);
+    removeSpy.mockRestore();
+    const event = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(false);
+  });
+
+  it('shows the Urdu bar text', async () => {
+    await act(() => setLanguage('ur'));
+    const sections = await renderPermissions();
+    fireEvent.click(openSales(sections, 0).view);
+    const urduBar = screen.getByRole('region', { name: 'غیر محفوظ تبدیلیاں' });
+    expect(within(urduBar).getByText('1 تبدیلی محفوظ نہیں ہوئی')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'تبدیلیاں محفوظ کریں' })).toBeInTheDocument();
   });
 });
 

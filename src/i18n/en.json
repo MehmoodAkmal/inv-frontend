@@ -2739,5 +2739,22 @@
     "reasonRequired": "Write why (at least 3 letters)",
     "afterClose": "After close",
     "savedLate": "Saved after today's close — the owner will see it on the close"
+  },
+  "permissions": {
+    "subtitle": "Set default access for managers and cashiers.",
+    "unsaved_one": "{{count}} unsaved change",
+    "unsaved_other": "{{count}} unsaved changes",
+    "unsavedRole_one": "{{count}} unsaved",
+    "unsavedRole_other": "{{count}} unsaved",
+    "changed": "Changed",
+    "save": "Save changes",
+    "discard": "Discard",
+    "saved": "Access saved",
+    "leaveTitle": "Leave without saving?",
+    "leaveBody_one": "You have {{count}} unsaved change. If you leave now, it will be lost.",
+    "leaveBody_other": "You have {{count}} unsaved changes. If you leave now, they will be lost.",
+    "leave": "Leave without saving",
+    "stay": "Stay on this page",
+    "barLabel": "Unsaved changes"
   }
 }
