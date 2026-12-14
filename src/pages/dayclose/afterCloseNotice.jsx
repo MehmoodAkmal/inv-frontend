@@ -13,6 +13,13 @@ import InfoIcon from './InfoIcon';
 /** True when the saved record says it came after today's close. */
 export const isAfterDayClose = (record) => record?.afterDayClose === true;
 
+/**
+ * Payments (customer POST /payments, supplier POST /suppliers/:id/payments):
+ * response data is { entry, currentBalance }; the flag is on the entry.
+ * Falls back to the data itself if a server ever sends the entry alone.
+ */
+export const savedEntry = (data) => data?.entry ?? data ?? null;
+
 /** Salary: the payout just made is the last entry of payments[]. */
 export function latestSalaryPayout(salary) {
   const payments = salary?.payments;

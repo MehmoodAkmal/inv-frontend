@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
-import { noticeIfSavedLate } from './dayclose/afterCloseNotice';
+import { noticeIfSavedLate, savedEntry } from './dayclose/afterCloseNotice';
 import {
   ResponsiveContainer,
   LineChart,
@@ -151,7 +151,7 @@ function StatementPaymentForm({
         }
         throw err;
       }
-      onDone(res?.data?.data);
+      onDone(savedEntry(res?.data?.data)); // data: { entry, currentBalance }
     },
   });
 

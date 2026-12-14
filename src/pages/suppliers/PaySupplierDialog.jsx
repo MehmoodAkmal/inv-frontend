@@ -22,7 +22,7 @@ import { useMoney } from '../dayclose/useMoney';
 import { useSupplierAccess } from './useSupplierAccess';
 import { balanceAfterPayment, validatePayment } from './supplierUtils';
 import { refreshSuppliers } from './supplierQueries';
-import { noticeIfSavedLate } from '../dayclose/afterCloseNotice';
+import { noticeIfSavedLate, savedEntry } from '../dayclose/afterCloseNotice';
 
 const noteRule = maxLen(500);
 // The server calls the tick box allowAdvance.
@@ -99,7 +99,7 @@ function PayForm({ supplier, onDone, onCancel }) {
       toast.success(
         t('suppliers.toast.paid', { amount: money(Number(v.amount)), name: supplier.name })
       );
-      noticeIfSavedLate(saved?.entry); // data: { entry, currentBalance }
+      noticeIfSavedLate(savedEntry(saved)); // data: { entry, currentBalance }
       refreshSuppliers(qc);
       onDone();
     },

@@ -476,16 +476,27 @@ describe("Payment saved after today's close", () => {
     ['the customer statement', payOnStatement],
   ];
 
+  // The real POST /payments data: { entry, currentBalance }, flag on the entry
   for (const [where, pay] of forms) {
     it(`shows an info toast on ${where} when the entry has afterDayClose`, async () => {
-      recordPayment.mockImplementation(() => ok({ _id: 'le1', afterDayClose: true }));
+      recordPayment.mockImplementation(() =>
+        ok({ entry: { _id: 'le1', afterDayClose: true }, currentBalance: 0 })
+      );
       await pay();
       expect(lateToastShown()).toBe(true);
       expect(toast.error).not.toHaveBeenCalled();
     });
 
-    it(`shows nothing extra on ${where} when the flag is missing`, async () => {
-      recordPayment.mockImplementation(() => ok({ _id: 'le1' }));
+    it(`shows nothing extra on ${where} when the entry has no flag`, async () => {
+      recordPayment.mockImplementation(() => ok({ entry: { _id: 'le1' }, currentBalance: 0 }));
+      await pay();
+      expect(lateToastShown()).toBe(false);
+    });
+
+    it(`does not read the flag from outside the entry on ${where}`, async () => {
+      recordPayment.mockImplementation(() =>
+        ok({ entry: { _id: 'le1' }, currentBalance: 0, afterDayClose: true })
+      );
       await pay();
       expect(lateToastShown()).toBe(false);
     });

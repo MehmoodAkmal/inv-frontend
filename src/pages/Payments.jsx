@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
-import { noticeIfSavedLate } from './dayclose/afterCloseNotice';
+import { noticeIfSavedLate, savedEntry } from './dayclose/afterCloseNotice';
 import { Button, FormError, Input as DsInput, MoneyInput, NativeSelect } from '../design-system';
 import { required, useForm, validateWith } from '../forms';
 import { noteRule, overpaymentMessage, paymentAmountRule } from './customers/customerFormRules';
@@ -97,7 +97,7 @@ function RecordPaymentForm({
         }
         throw err;
       }
-      onDone(res?.data?.data);
+      onDone(savedEntry(res?.data?.data)); // data: { entry, currentBalance }
     },
   });
 

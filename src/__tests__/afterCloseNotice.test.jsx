@@ -6,6 +6,7 @@ import en from '../i18n/en.json';
 import ur from '../i18n/ur.json';
 import {
   isAfterDayClose,
+  savedEntry,
   latestSalaryPayout,
   noticeIfSavedLate,
   stockInAfterClose,
@@ -26,6 +27,14 @@ describe("saved after today's close notice", () => {
     expect(isAfterDayClose({ afterDayClose: false })).toBe(false);
     expect(isAfterDayClose({})).toBe(false);
     expect(isAfterDayClose(null)).toBe(false);
+  });
+
+  it('payments: takes the entry out of { entry, currentBalance }', () => {
+    const entry = { _id: 'e1', afterDayClose: true };
+    expect(savedEntry({ entry, currentBalance: 0 })).toBe(entry);
+    expect(isAfterDayClose(savedEntry({ entry: { _id: 'e1' }, currentBalance: 0 }))).toBe(false);
+    expect(savedEntry(entry)).toBe(entry); // entry alone: used as is
+    expect(savedEntry(undefined)).toBeNull();
   });
 
   it('salary: takes the last payout entry', () => {
