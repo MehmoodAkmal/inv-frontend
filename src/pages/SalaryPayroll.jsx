@@ -12,7 +12,7 @@ import {
   deactivateEmployee,
 } from '../services/employeeService';
 import { getBranches } from '../services/branchService';
-import { DateInput, FormError, NativeSelect } from '../design-system';
+import { DateInput, FormError, NativeSelect, RowActions } from '../design-system';
 import { BranchFilter, SearchFilter } from './filters/FilterParts';
 import { EmployeeForm, SalaryPaymentForm } from './salary/SalaryForms';
 
@@ -633,43 +633,43 @@ export default function SalaryPayroll() {
       key: 'actions',
       label: 'Actions',
       align: 'right',
-      render: (_, row) => {
-        if (!isAdmin) return <span className="text-xs text-neutral-400 italic">Admin only</span>;
-        return (
-          <div className="flex items-center justify-end gap-2" onClick={(e) => e.stopPropagation()}>
-            <button
-              type="button"
-              onClick={() => openEditEmployeeModal(row)}
-              className="p-1.5 rounded-md text-neutral-500 hover:text-brand-800 dark:hover:text-brand-accent hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
-              title="Edit employee"
-            >
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
-              </svg>
-            </button>
-            <button
-              type="button"
-              onClick={() => handleToggleActive(row)}
-              className={`p-1.5 rounded-md transition-colors ${
-                row.isActive
-                  ? 'text-neutral-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40'
-                  : 'text-neutral-400 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/40'
-              }`}
-              title={row.isActive ? 'Deactivate employee' : 'Reactivate employee'}
-            >
-              {row.isActive ? (
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
-                </svg>
-              ) : (
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-              )}
-            </button>
-          </div>
-        );
-      },
+      render: (_, row) => (
+        // Admin only: no ⋮ at all for everyone else
+        <div className="-my-2.5 flex justify-end">
+          <RowActions
+            name={row.name}
+            actions={[
+              {
+                id: 'edit',
+                label: t('rowActions.edit'),
+                icon: 'edit',
+                hidden: !isAdmin,
+                onSelect: () => openEditEmployeeModal(row),
+              },
+              {
+                // Reactivate stays one step
+                id: 'reactivate',
+                label: t('rowActions.reactivate'),
+                icon: 'reactivate',
+                hidden: !isAdmin || row.isActive,
+                onSelect: () => handleToggleActive(row),
+              },
+              {
+                // Deactivate asks first
+                id: 'deactivate',
+                label: t('rowActions.deactivate'),
+                icon: 'deactivate',
+                danger: true,
+                hidden: !isAdmin || !row.isActive,
+                onSelect: () => {
+                  setDeactivateTarget(row);
+                  setDeactivateOpen(true);
+                },
+              },
+            ]}
+          />
+        </div>
+      ),
     },
   ];
 

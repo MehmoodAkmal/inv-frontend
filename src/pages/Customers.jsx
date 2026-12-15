@@ -1,6 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
-import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { noticeIfSavedLate, savedEntry } from './dayclose/afterCloseNotice';
@@ -10,6 +9,7 @@ import {
   FormError,
   Input as DsInput,
   MoneyInput,
+  RowActions,
 } from '../design-system';
 import { BranchFilter, SearchFilter } from './filters/FilterParts';
 import { useForm } from '../forms';
@@ -503,7 +503,7 @@ export default function Customers() {
   };
 
   const openEdit = (c, e) => {
-    e.stopPropagation();
+    e?.stopPropagation();
     setEditTarget(c);
     setEditOpen(true);
   };
@@ -663,33 +663,36 @@ export default function Customers() {
                         {c.isActive ? 'Active' : 'Inactive'}
                       </span>
                     </td>
-                    <td className="table-td" onClick={(e) => e.stopPropagation()}>
-                      <div className="flex items-center gap-1.5">
-                        <Link
-                          to={`/customers/${c._id}/ledger`}
-                          className="btn-secondary py-1 px-2.5 text-xs text-brand-700 hover:text-brand-900 dark:hover:text-fg"
-                        >
-                          Ledger
-                        </Link>
-                        <button
-                          className="btn-secondary py-1 px-2.5 text-xs"
-                          onClick={(e) => openEdit(c, e)}
-                        >
-                          Edit
-                        </button>
-                        {c.isActive && canWrite && (
-                          <button
-                            className="btn-danger py-1 px-2.5 text-xs"
-                            onClick={(e) => {
-                              e.stopPropagation();
+                    <td className="table-td py-1 text-end">
+                      <RowActions
+                        name={c.name}
+                        actions={[
+                          {
+                            id: 'ledger',
+                            label: t('rowActions.ledger'),
+                            icon: 'ledger',
+                            href: `/customers/${c._id}/ledger`,
+                          },
+                          {
+                            id: 'edit',
+                            label: t('rowActions.edit'),
+                            icon: 'edit',
+                            hidden: !canWrite,
+                            onSelect: () => openEdit(c),
+                          },
+                          {
+                            id: 'deactivate',
+                            label: t('rowActions.deactivate'),
+                            icon: 'deactivate',
+                            danger: true,
+                            hidden: !(c.isActive && canWrite),
+                            onSelect: () => {
                               setDeactivateTarget(c);
                               setConfirmOpen(true);
-                            }}
-                          >
-                            Deactivate
-                          </button>
-                        )}
-                      </div>
+                            },
+                          },
+                        ]}
+                      />
                     </td>
                   </tr>
                 ))}

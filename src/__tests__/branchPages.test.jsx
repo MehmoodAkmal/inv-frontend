@@ -6,6 +6,7 @@ import BranchPage from '../pages/branches/BranchPage';
 import BranchesPage from '../pages/branches/BranchesPage';
 import { BranchSelectionContext } from '../navigation/branchSelection';
 import { setLanguage } from '../i18n';
+import { chooseRowAction } from '../test/rowActions';
 import { planUsage, splitTransfers, stockValue } from '../pages/branches/branchUtils';
 import { deactivateBranch } from '../services/branchService';
 
@@ -209,14 +210,16 @@ describe('Branches list', () => {
     );
     renderAt('/branches');
     const lahore = (await screen.findByRole('link', { name: 'Lahore' })).closest('li');
-    fireEvent.click(within(lahore).getByRole('button', { name: 'Close branch' }));
+    await chooseRowAction(within(lahore).getByRole('button', { name: 'More actions for Lahore' }), 'Close branch');
     const dialog = await screen.findByRole('dialog', { name: 'Close Lahore?' });
+    // Focus moves into the confirm dialog, not back to ⋮
+    await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true));
     fireEvent.click(within(dialog).getByRole('button', { name: 'Close branch' }));
     expect(await within(dialog).findByRole('alert')).toHaveTextContent('Lahore still has stock');
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Go back' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    fireEvent.click(within(lahore).getByRole('button', { name: 'Close branch' }));
+    await chooseRowAction(within(lahore).getByRole('button', { name: 'More actions for Lahore' }), 'Close branch');
     expect(within(await screen.findByRole('dialog')).queryByRole('alert')).not.toBeInTheDocument();
   });
 });

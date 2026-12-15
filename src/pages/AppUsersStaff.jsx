@@ -18,7 +18,7 @@ import {
   deactivateEmployee,
 } from '../services/employeeService';
 import { getBranches } from '../services/branchService';
-import { FormError, NativeSelect, SearchInput } from '../design-system';
+import { FormError, NativeSelect, RowActions, SearchInput } from '../design-system';
 import { BranchFilter } from './filters/FilterParts';
 import { EmployeeForm, StaffCreateForm, StaffEditForm } from './staff/StaffForms';
 
@@ -495,38 +495,29 @@ export default function AppUsersStaff() {
       label: 'Actions',
       align: 'right',
       render: (_, row) => (
-        <div className="flex items-center justify-end gap-1.5" onClick={(e) => e.stopPropagation()}>
-          <button
-            onClick={() => setEditStaffTarget(row)}
-            className="p-1.5 rounded-lg text-neutral-500 hover:text-brand-800 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
-            title="Edit Staff Member"
-          >
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-            </svg>
-          </button>
-
-          {row.isActive ? (
-            <button
-              onClick={() => handleTriggerDeactivate('staff', row)}
-              className="p-1.5 rounded-lg text-rose-500 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
-              title="Deactivate Staff Account"
-            >
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
-              </svg>
-            </button>
-          ) : (
-            <button
-              onClick={() => handleReactivateStaff(row)}
-              className="p-1.5 rounded-lg text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition-colors"
-              title="Reactivate Account"
-            >
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-              </svg>
-            </button>
-          )}
+        <div className="-my-2.5 flex justify-end">
+          <RowActions
+            name={`${row.firstName || ''} ${row.lastName || ''}`.trim() || row.email}
+            actions={[
+              { id: 'edit', label: t('rowActions.edit'), icon: 'edit', onSelect: () => setEditStaffTarget(row) },
+              {
+                // Reactivate runs at once (optimistic)
+                id: 'reactivate',
+                label: t('rowActions.reactivate'),
+                icon: 'reactivate',
+                hidden: row.isActive,
+                onSelect: () => handleReactivateStaff(row),
+              },
+              {
+                id: 'deactivate',
+                label: t('rowActions.deactivate'),
+                icon: 'deactivate',
+                danger: true,
+                hidden: !row.isActive,
+                onSelect: () => handleTriggerDeactivate('staff', row),
+              },
+            ]}
+          />
         </div>
       ),
     },
@@ -657,38 +648,28 @@ export default function AppUsersStaff() {
       label: 'Actions',
       align: 'right',
       render: (_, row) => (
-        <div className="flex items-center justify-end gap-1.5" onClick={(e) => e.stopPropagation()}>
-          <button
-            onClick={() => setEditEmployeeTarget(row)}
-            className="p-1.5 rounded-lg text-neutral-500 hover:text-brand-800 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
-            title="Edit Employee"
-          >
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-            </svg>
-          </button>
-
-          {row.isActive ? (
-            <button
-              onClick={() => handleTriggerDeactivate('employee', row)}
-              className="p-1.5 rounded-lg text-rose-500 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
-              title="Deactivate Employee"
-            >
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
-              </svg>
-            </button>
-          ) : (
-            <button
-              onClick={() => handleToggleEmployeeActive(row)}
-              className="p-1.5 rounded-lg text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition-colors"
-              title="Reactivate Employee"
-            >
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-              </svg>
-            </button>
-          )}
+        <div className="-my-2.5 flex justify-end">
+          <RowActions
+            name={row.name}
+            actions={[
+              { id: 'edit', label: t('rowActions.edit'), icon: 'edit', onSelect: () => setEditEmployeeTarget(row) },
+              {
+                id: 'reactivate',
+                label: t('rowActions.reactivate'),
+                icon: 'reactivate',
+                hidden: row.isActive,
+                onSelect: () => handleToggleEmployeeActive(row),
+              },
+              {
+                id: 'deactivate',
+                label: t('rowActions.deactivate'),
+                icon: 'deactivate',
+                danger: true,
+                hidden: !row.isActive,
+                onSelect: () => handleTriggerDeactivate('employee', row),
+              },
+            ]}
+          />
         </div>
       ),
     },

@@ -3,9 +3,10 @@ import { render, screen, act, fireEvent, waitFor, within } from '@testing-librar
 import { MemoryRouter } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { setLanguage } from '../i18n';
+import { chooseRowAction } from '../test/rowActions';
 import SalaryPayroll from '../pages/SalaryPayroll';
 import { recordSalaryPayment, getSalaryPayments } from '../services/salaryService';
-import { createEmployee, getEmployees, updateEmployee } from '../services/employeeService';
+import { createEmployee, deactivateEmployee, getEmployees, updateEmployee } from '../services/employeeService';
 import { employeeSchema, salaryPaymentSchema } from '../pages/salary/salaryFormRules';
 import { validateWith } from '../forms';
 
@@ -221,7 +222,7 @@ describe('Employee forms', () => {
       fail(400, { code: 'VALIDATION_ERROR', message: '"value" must have at least 1 key', errors: {} })
     );
     await openEmployees();
-    fireEvent.click(screen.getByTitle('Edit employee'));
+    await chooseRowAction(/more actions for bilal/i, 'Edit');
     const d = dialog();
     expect(d.getByLabelText(/^Full Name/)).toHaveValue('Bilal');
     fireEvent.click(d.getByRole('button', { name: 'Save Changes' }));
@@ -232,6 +233,37 @@ describe('Employee forms', () => {
       designation: 'Helper',
       monthlySalary: 30000,
     });
+  });
+});
+
+describe('Employees row ⋮ menu', () => {
+  it('Deactivate now asks first, and only deactivates after Confirm', async () => {
+    await openEmployees();
+    await chooseRowAction(/more actions for bilal/i, 'Deactivate');
+    const box = screen.getByRole('dialog');
+    expect(box).toHaveTextContent('Deactivate Employee');
+    await waitFor(() => expect(box.contains(document.activeElement)).toBe(true));
+    expect(deactivateEmployee).not.toHaveBeenCalled();
+    fireEvent.click(within(box).getByRole('button', { name: 'Confirm' }));
+    await waitFor(() => expect(deactivateEmployee).toHaveBeenCalledWith(bilal._id));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it('Reactivate stays one step', async () => {
+    getEmployees.mockImplementation(() => ok([{ ...bilal, isActive: false }]));
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: /Employees Management/ }));
+    await screen.findByRole('button', { name: /more actions for bilal/i });
+    await chooseRowAction(/more actions for bilal/i, 'Reactivate');
+    await waitFor(() => expect(updateEmployee).toHaveBeenCalledWith(bilal._id, { isActive: true }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('non-admins get no ⋮ and no "Admin only" text', async () => {
+    authUser = { id: 'u2', role: 'manager', branchId: BRANCH };
+    await openEmployees();
+    expect(screen.queryByRole('button', { name: /more actions/i })).not.toBeInTheDocument();
+    expect(screen.queryByText('Admin only')).not.toBeInTheDocument();
   });
 });
 

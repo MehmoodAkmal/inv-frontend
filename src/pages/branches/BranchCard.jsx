@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Badge, Button, cn, focusRing } from '../../design-system';
+import { Badge, Button, RowActions, cn, focusRing } from '../../design-system';
 import { useCurrency } from '../../utils/currency';
 
 function Stat({ label, value, tone }) {
@@ -52,16 +52,23 @@ export default function BranchCard({ branch, colorClass, today, month, lowStock,
       )}
 
       {open && (
-        <div className="mt-auto flex flex-wrap gap-2 border-t border-border px-4 py-3 ps-5">
+        <div className="mt-auto flex items-center justify-between gap-2 border-t border-border px-4 py-2 ps-5">
           <Button asChild size="sm" variant="primary">
             <Link to={`/branches/${branch._id}`}>{t('branches.card.open')}</Link>
           </Button>
-          <Button size="sm" variant="secondary" onClick={() => onEdit(branch)}>
-            {t('branches.card.edit')}
-          </Button>
-          <Button size="sm" variant="ghost" className="text-danger" onClick={() => onClose(branch)}>
-            {t('branches.card.close')}
-          </Button>
+          <RowActions
+            name={branch.name}
+            actions={[
+              { id: 'edit', label: t('branches.card.edit'), icon: 'edit', onSelect: () => onEdit(branch) },
+              {
+                id: 'close',
+                label: t('branches.card.close'),
+                icon: 'close',
+                danger: true,
+                onSelect: () => onClose(branch),
+              },
+            ]}
+          />
         </div>
       )}
     </li>

@@ -3,10 +3,11 @@ import { render, screen, act, fireEvent, waitFor, within } from '@testing-librar
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { setLanguage } from '../i18n';
+import { chooseRowAction, rowActionNames } from '../test/rowActions';
 import Customers from '../pages/Customers';
 import Payments from '../pages/Payments';
 import CustomerStatement from '../pages/CustomerStatement';
-import { createCustomer, getCustomers, updateCustomer } from '../services/customerService';
+import { createCustomer, deactivateCustomer, getCustomers, updateCustomer } from '../services/customerService';
 import {
   getCustomerLedger,
   getOutstandingBalance,
@@ -188,7 +189,7 @@ describe('Edit customer form', () => {
     updateCustomer.mockImplementationOnce(() => fail(404, { message: 'Customer not found' }));
     renderAt(<Customers />);
     await screen.findByText('Ali Khan');
-    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    await chooseRowAction(/more actions for ali khan/i, 'Edit');
     const d = dialog();
     expect(d.getByLabelText(/^Name/)).toHaveValue('Ali Khan');
     fireEvent.change(d.getByLabelText(/^Name/), { target: { value: 'Ali Raza' } });
@@ -206,12 +207,46 @@ describe('Edit customer form', () => {
   it('checks the name length before sending', async () => {
     renderAt(<Customers />);
     await screen.findByText('Ali Khan');
-    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    await chooseRowAction(/more actions for ali khan/i, 'Edit');
     const d = dialog();
     fireEvent.change(d.getByLabelText(/^Name/), { target: { value: 'A' } });
     fireEvent.click(d.getByRole('button', { name: 'Save changes' }));
     expect(await d.findByText('Use at least 2 letters')).toBeInTheDocument();
     expect(updateCustomer).not.toHaveBeenCalled();
+  });
+});
+
+describe('Customers row ⋮ menu', () => {
+  it('Deactivate opens the confirm dialog with focus inside, without opening the drawer', async () => {
+    renderAt(<Customers />);
+    await screen.findByText('Ali Khan');
+    await chooseRowAction(/more actions for ali khan/i, 'Deactivate');
+    const box = screen.getByRole('dialog');
+    expect(box).toHaveTextContent(/deactivate/i);
+    await waitFor(() => expect(box.contains(document.activeElement)).toBe(true));
+    expect(screen.queryByRole('button', { name: 'Record Payment' })).not.toBeInTheDocument();
+    expect(deactivateCustomer).not.toHaveBeenCalled();
+    fireEvent.click(within(box).getByRole('button', { name: 'Confirm' }));
+    await waitFor(() => expect(deactivateCustomer).toHaveBeenCalledWith(ali._id));
+  });
+
+  it('Ledger links to the customer ledger', async () => {
+    renderAt(
+      <Routes>
+        <Route path="/" element={<Customers />} />
+        <Route path="/customers/:id/ledger" element={<p>Ledger page</p>} />
+      </Routes>
+    );
+    await screen.findByText('Ali Khan');
+    await chooseRowAction(/more actions for ali khan/i, 'Ledger');
+    expect(await screen.findByText('Ledger page')).toBeInTheDocument();
+  });
+
+  it('a cashier sees Ledger only: no Edit, no Deactivate', async () => {
+    authUser = { id: 'u3', role: 'cashier', branchId: 'b'.repeat(24) };
+    renderAt(<Customers />);
+    await screen.findByText('Ali Khan');
+    expect(await rowActionNames(/more actions for ali khan/i)).toEqual(['Ledger']);
   });
 });
 

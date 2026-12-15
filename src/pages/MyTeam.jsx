@@ -12,7 +12,7 @@ import {
   deactivateEmployee,
 } from '../services/employeeService';
 import { getBranches } from '../services/branchService';
-import { FormError, NativeSelect, SearchInput } from '../design-system';
+import { FormError, NativeSelect, RowActions, SearchInput } from '../design-system';
 import { BranchFilter } from './filters/FilterParts';
 import { EmployeeForm } from './staff/StaffForms';
 
@@ -307,32 +307,24 @@ export default function MyTeam() {
       key: '_id',
       align: 'right',
       render: (_, emp) => (
-        <div className="flex items-center justify-end gap-2">
-          <button
-            type="button"
-            onClick={() => setEditTarget(emp)}
-            className="p-1.5 rounded-lg text-neutral-500 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
-            title="Edit details"
-          >
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-            </svg>
-          </button>
-          {emp.isActive && (
-            <button
-              type="button"
-              onClick={() => {
-                setDeactivateTarget(emp);
-                setDeactivateOpen(true);
-              }}
-              className="p-1.5 rounded-lg text-rose-500 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
-              title="Archive employee"
-            >
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
-              </svg>
-            </button>
-          )}
+        <div className="-my-2.5 flex justify-end">
+          <RowActions
+            name={emp.name}
+            actions={[
+              { id: 'edit', label: t('rowActions.edit'), icon: 'edit', onSelect: () => setEditTarget(emp) },
+              {
+                id: 'archive',
+                label: t('rowActions.archive'),
+                icon: 'archive',
+                danger: true,
+                hidden: !emp.isActive,
+                onSelect: () => {
+                  setDeactivateTarget(emp);
+                  setDeactivateOpen(true);
+                },
+              },
+            ]}
+          />
         </div>
       ),
     },

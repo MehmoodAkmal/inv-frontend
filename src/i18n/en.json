@@ -2767,7 +2767,6 @@
     "delete": "Delete",
     "deactivate": "Deactivate",
     "reactivate": "Reactivate",
-    "ledger": "Ledger",
-    "adminOnly": "Only the owner can do this"
+    "ledger": "Ledger"
   }
 }

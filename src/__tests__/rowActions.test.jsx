@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, act, fireEvent } from '@testing-library/react';
+import { render, screen, act, fireEvent, waitFor } from '@testing-library/react';
 import { setLanguage } from '../i18n';
 import DirectionProvider from '../i18n/DirectionProvider';
 import { RowActions } from '../design-system';
@@ -46,8 +46,9 @@ describe('RowActions (the ⋮ row menu)', () => {
         ]}
       />
     );
-    await open();
+    const menu = await open();
     expect(screen.getAllByRole('menuitem').map((el) => el.textContent)).toEqual(['Edit', 'View']);
+    await waitFor(() => expect(menu).toHaveAttribute('data-align', 'end'));
   });
 
   it('puts a danger item last, after a separator', async () => {
@@ -142,7 +143,9 @@ describe('RowActions (the ⋮ row menu)', () => {
       </DirectionProvider>
     );
     expect(screen.getByRole('button', { name: 'کرایہ کے لیے مزید کارروائیاں' })).toBeInTheDocument();
-    await open('کرایہ کے لیے مزید کارروائیاں');
+    const menu = await open('کرایہ کے لیے مزید کارروائیاں');
     expect(screen.getByRole('menuitem', { name: 'تبدیل کریں' })).toBeInTheDocument();
+    // Right-to-left: ⋮ sits on the left, so the menu opens towards the row (physical start)
+    await waitFor(() => expect(menu).toHaveAttribute('data-align', 'start'));
   });
 });

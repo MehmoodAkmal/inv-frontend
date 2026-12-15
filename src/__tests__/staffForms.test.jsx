@@ -3,11 +3,12 @@ import { render, screen, act, fireEvent, waitFor, within } from '@testing-librar
 import { MemoryRouter } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { setLanguage } from '../i18n';
+import { chooseRowAction } from '../test/rowActions';
 import AppUsersStaff from '../pages/AppUsersStaff';
 import AppUsers from '../pages/AppUsers';
 import MyTeam from '../pages/MyTeam';
-import { createStaff, getStaff, updateStaff } from '../services/staffService';
-import { createEmployee, getEmployees, updateEmployee } from '../services/employeeService';
+import { createStaff, deactivateStaff, getStaff, updateStaff } from '../services/staffService';
+import { createEmployee, deactivateEmployee, getEmployees, updateEmployee } from '../services/employeeService';
 import { getBranches } from '../services/branchService';
 import { staffCreateSchema, staffEditSchema } from '../pages/staff/staffFormRules';
 import { validateWith } from '../forms';
@@ -279,7 +280,7 @@ describe('Edit staff user form', () => {
       </MemoryRouter>
     );
     await screen.findAllByText('Ali Khan');
-    fireEvent.click(screen.getByTitle('Edit Staff Member'));
+    await chooseRowAction(/more actions for ali khan/i, 'Edit');
     const d = dialog();
     const first = d.getByLabelText(/^First Name/);
     expect(first).toHaveValue('Ali');
@@ -303,6 +304,61 @@ describe('Edit staff user form', () => {
     fireEvent.click(d.getByRole('button', { name: 'Save Changes' }));
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('App user updated successfully'));
     expect(toast.error).not.toHaveBeenCalled();
+  });
+});
+
+describe('Staff pages: row ⋮ menu', () => {
+  const page = (Page) =>
+    render(
+      <MemoryRouter>
+        <Page />
+      </MemoryRouter>
+    );
+  const confirmFirst = async (titleText, service, id) => {
+    const box = screen.getByRole('dialog');
+    expect(box).toHaveTextContent(titleText);
+    await waitFor(() => expect(box.contains(document.activeElement)).toBe(true));
+    expect(service).not.toHaveBeenCalled();
+    fireEvent.click(within(box).getByRole('button', { name: 'Confirm' }));
+    await waitFor(() => expect(service).toHaveBeenCalledWith(id));
+  };
+
+  it('/staff: Deactivate a login asks first', async () => {
+    page(AppUsersStaff);
+    await screen.findAllByText('Ali Khan');
+    await chooseRowAction(/more actions for ali khan/i, 'Deactivate');
+    await confirmFirst(/deactivate/i, deactivateStaff, ali._id);
+  });
+
+  it('/staff: Reactivate a login runs at once', async () => {
+    getStaff.mockImplementation(() => ok([{ ...ali, isActive: false }]));
+    page(AppUsersStaff);
+    await screen.findAllByText('Ali Khan');
+    await chooseRowAction(/more actions for ali khan/i, 'Reactivate');
+    await waitFor(() => expect(updateStaff).toHaveBeenCalledWith(ali._id, { isActive: true }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('/staff Employees tab: Deactivate asks first', async () => {
+    page(AppUsersStaff);
+    await screen.findAllByText('Ali Khan');
+    fireEvent.click(screen.getByText('Employees (Salaried)'));
+    await chooseRowAction(await screen.findByRole('button', { name: /more actions for bilal/i }), 'Deactivate');
+    await confirmFirst(/deactivate/i, deactivateEmployee, bilal._id);
+  });
+
+  it('/app-users: Deactivate asks first', async () => {
+    page(AppUsers);
+    await screen.findAllByText('Ali Khan');
+    await chooseRowAction(/more actions for ali khan/i, 'Deactivate');
+    await confirmFirst('Deactivate Portal Account', deactivateStaff, ali._id);
+  });
+
+  it('/my-team: Archive asks first', async () => {
+    page(MyTeam);
+    await screen.findAllByText('Bilal');
+    await chooseRowAction(/more actions for bilal/i, 'Archive');
+    await confirmFirst('Archive Employee Record', deactivateEmployee, bilal._id);
   });
 });
 
@@ -341,7 +397,7 @@ describe('Employee forms on the staff pages', () => {
       </MemoryRouter>
     );
     await screen.findAllByText('Bilal');
-    fireEvent.click(screen.getByTitle('Edit details'));
+    await chooseRowAction(/more actions for bilal/i, 'Edit');
     const d = dialog();
     fireEvent.click(d.getByLabelText(/Currently Employed/));
     fireEvent.click(d.getByRole('button', { name: 'Save Changes' }));
