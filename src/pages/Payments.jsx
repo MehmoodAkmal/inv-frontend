@@ -35,11 +35,11 @@ function EntryBadge({ type }) {
     );
   }
   return type === 'payment' ? (
-    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/50">
+    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-success/10 text-success ring-1 ring-success/25">
       Payment
     </span>
   ) : (
-    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-violet-50 text-violet-700 ring-1 ring-violet-200/50">
+    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-primary/10 text-primary ring-1 ring-primary/25">
       Sale
     </span>
   );
@@ -196,17 +196,17 @@ function LedgerDrawer({ customerId, customers, onClose }) {
   return createPortal(
     <div className="fixed inset-0 z-[100] flex">
       <div className="flex-1 bg-brand-900/50 backdrop-blur-sm" onClick={onClose} />
-      <div className="w-full max-w-lg bg-white h-full flex flex-col shadow-card-lg dark:bg-surface-raised">
+      <div className="w-full max-w-lg bg-surface-raised h-full flex flex-col shadow-card-lg">
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-brand-100 bg-brand-50/50 dark:border-border dark:bg-surface">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-border bg-surface">
           <div>
-            <h2 className="text-sm font-bold text-brand-900 dark:text-fg">
+            <h2 className="text-sm font-bold text-fg">
               {data?.customer?.name ?? customerInfo?.name ?? 'Customer'} — Ledger
             </h2>
-            <p className="text-xs text-brand-400 mt-0.5">
+            <p className="text-xs text-muted mt-0.5">
               Current balance:&nbsp;
               <span
-                className={`font-bold ${(data?.customer?.currentBalance ?? 0) > 0 ? 'text-amber-700' : 'text-emerald-600'}`}
+                className={`font-bold ${(data?.customer?.currentBalance ?? 0) > 0 ? 'text-warning' : 'text-success'}`}
               >
                 {fmtCurr(data?.customer?.currentBalance ?? 0)}
               </span>
@@ -214,7 +214,7 @@ function LedgerDrawer({ customerId, customers, onClose }) {
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg text-brand-400 hover:bg-brand-100 transition-colors dark:hover:bg-fg/5"
+            className="p-1.5 rounded-lg text-muted hover:bg-fg/5 transition-colors"
           >
             <svg
               className="w-4 h-4"
@@ -229,7 +229,7 @@ function LedgerDrawer({ customerId, customers, onClose }) {
         </div>
 
         {/* Date Filter Bar */}
-        <div className="flex flex-wrap items-end gap-3 px-6 py-2.5 bg-neutral-50 dark:bg-neutral-800/60 border-b border-neutral-200 dark:border-neutral-700">
+        <div className="flex flex-wrap items-end gap-3 px-6 py-2.5 bg-surface border-b border-border">
           <DateRangeFilter
             from={startDate}
             to={endDate}
@@ -260,7 +260,7 @@ function LedgerDrawer({ customerId, customers, onClose }) {
         <div className="flex-1 overflow-y-auto">
           {loading ? (
             <div className="flex justify-center py-10">
-              <Spinner size="lg" className="text-primary-500" />
+              <Spinner size="lg" className="text-primary" />
             </div>
           ) : loadFailed ? (
             <div className="px-6 py-4">
@@ -277,11 +277,11 @@ function LedgerDrawer({ customerId, customers, onClose }) {
                 <div
                   key={entry._id}
                   className={`flex items-start gap-3 p-3 rounded-xl border
-                    ${entry.type === 'payment' ? 'bg-emerald-50/60 border-emerald-100' : entry.type === 'return' ? 'bg-info/5 border-info/20' : 'bg-brand-50/60 border-brand-100'}`}
+                    ${entry.type === 'payment' ? 'bg-success/5 border-success/20' : entry.type === 'return' ? 'bg-info/5 border-info/20' : 'bg-fg/5 border-border'}`}
                 >
                   <div
                     className={`mt-0.5 w-7 h-7 rounded-full flex items-center justify-center shrink-0
-                    ${entry.type === 'payment' ? 'bg-emerald-100' : entry.type === 'return' ? 'bg-info/10' : 'bg-violet-100'}`}
+                    ${entry.type === 'payment' ? 'bg-success/10' : entry.type === 'return' ? 'bg-info/10' : 'bg-primary/10'}`}
                   >
                     {entry.type === 'return' ? (
                       <svg
@@ -296,7 +296,7 @@ function LedgerDrawer({ customerId, customers, onClose }) {
                       </svg>
                     ) : entry.type === 'payment' ? (
                       <svg
-                        className="w-3.5 h-3.5 text-emerald-600"
+                        className="w-3.5 h-3.5 text-success"
                         fill="none"
                         viewBox="0 0 24 24"
                         stroke="currentColor"
@@ -306,7 +306,7 @@ function LedgerDrawer({ customerId, customers, onClose }) {
                       </svg>
                     ) : (
                       <svg
-                        className="w-3.5 h-3.5 text-violet-600"
+                        className="w-3.5 h-3.5 text-primary"
                         fill="none"
                         viewBox="0 0 24 24"
                         stroke="currentColor"
@@ -323,24 +323,24 @@ function LedgerDrawer({ customerId, customers, onClose }) {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-2">
                       <EntryBadge type={entry.type} />
-                      <span className="text-[10px] text-brand-400">{fmtd(entry.createdAt)}</span>
+                      <span className="text-[10px] text-muted">{fmtd(entry.createdAt)}</span>
                     </div>
                     <div className="flex items-baseline justify-between mt-1">
                       <span
-                        className={`text-sm font-bold ${entry.type === 'payment' ? 'text-emerald-700' : entry.type === 'return' ? 'text-info' : 'text-brand-700'}`}
+                        className={`text-sm font-bold ${entry.type === 'payment' ? 'text-success' : entry.type === 'return' ? 'text-info' : 'text-fg'}`}
                       >
                         {lowersBalance(entry.type) ? '− ' : '+ '}
                         {fmtCurr(entry.amount)}
                       </span>
-                      <span className="text-xs text-brand-400">
+                      <span className="text-xs text-muted">
                         Bal:{' '}
-                        <span className="font-semibold text-brand-700">
+                        <span className="font-semibold text-fg">
                           {fmtCurr(entry.balanceAfter)}
                         </span>
                       </span>
                     </div>
                     {entry.note && (
-                      <p className="text-xs text-brand-400 mt-0.5 truncate">{entry.note}</p>
+                      <p className="text-xs text-muted mt-0.5 truncate">{entry.note}</p>
                     )}
                   </div>
                 </div>
@@ -475,9 +475,9 @@ export default function Payments() {
       {!outLoading && !outFailed && (outstanding.length > 0 || customerCount > 0) && (
         <div className="card p-4 flex flex-wrap items-center gap-6">
           <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-xl bg-amber-50">
+            <div className="p-2.5 rounded-xl bg-warning/10">
               <svg
-                className="w-5 h-5 text-amber-600"
+                className="w-5 h-5 text-warning"
                 fill="none"
                 viewBox="0 0 24 24"
                 stroke="currentColor"
@@ -491,20 +491,20 @@ export default function Payments() {
               </svg>
             </div>
             <div>
-              <p className="text-[10px] font-bold text-brand-500 uppercase tracking-wider">
+              <p className="text-[10px] font-bold text-muted uppercase tracking-wider">
                 Total Outstanding
               </p>
-              <p className="text-2xl font-extrabold text-amber-700 tracking-tight">
+              <p className="text-2xl font-extrabold text-warning tracking-tight">
                 {fmtCurr(totalOutstanding)}
               </p>
             </div>
           </div>
-          <div className="h-10 w-px bg-brand-100 hidden sm:block dark:bg-fg/10" />
+          <div className="h-10 w-px bg-fg/10 hidden sm:block" />
           <div>
-            <p className="text-[10px] font-bold text-brand-500 uppercase tracking-wider">
+            <p className="text-[10px] font-bold text-muted uppercase tracking-wider">
               Customers with Balance
             </p>
-            <p className="text-2xl font-extrabold text-brand-900 tracking-tight dark:text-fg">
+            <p className="text-2xl font-extrabold text-fg tracking-tight">
               {customerCount}
             </p>
           </div>
@@ -538,15 +538,15 @@ export default function Payments() {
 
       {/* ── Outstanding table ─────────────────────────────────────────── */}
       <div className="card overflow-hidden">
-        <div className="px-5 py-3.5 border-b border-brand-100 bg-brand-50/50 dark:border-border dark:bg-surface">
-          <h3 className="text-xs font-bold text-brand-700 uppercase tracking-wider">
+        <div className="px-5 py-3.5 border-b border-border bg-surface">
+          <h3 className="text-xs font-bold text-fg uppercase tracking-wider">
             Outstanding Balances
           </h3>
         </div>
 
         {outLoading ? (
           <div className="flex justify-center py-10">
-            <Spinner size="lg" className="text-primary-500" />
+            <Spinner size="lg" className="text-primary" />
           </div>
         ) : outFailed ? (
           <div className="p-5">
@@ -573,7 +573,7 @@ export default function Payments() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-brand-100 dark:divide-border">
+            <table className="min-w-full divide-y divide-border">
               <thead>
                 <tr>
                   {['Customer', 'Phone', 'Balance', '% of Total', 'Actions'].map((h) => (
@@ -583,7 +583,7 @@ export default function Payments() {
                   ))}
                 </tr>
               </thead>
-              <tbody className="bg-white divide-y divide-brand-50 dark:bg-surface-raised dark:divide-border">
+              <tbody className="bg-surface-raised divide-y divide-border">
                 {outstanding.map((c) => {
                   const pct =
                     totalOutstanding > 0 ? (c.currentBalance / totalOutstanding) * 100 : 0;
@@ -591,27 +591,27 @@ export default function Payments() {
                     <tr key={c._id} className="table-row">
                       <td className="table-td">
                         <div className="flex items-center gap-2.5">
-                          <div className="w-8 h-8 rounded-full bg-primary-600 flex items-center justify-center text-xs font-bold text-white shrink-0">
+                          <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-xs font-bold text-primary-foreground shrink-0">
                             {c.name[0].toUpperCase()}
                           </div>
-                          <span className="font-semibold text-brand-900 text-sm dark:text-fg">{c.name}</span>
+                          <span className="font-semibold text-fg text-sm">{c.name}</span>
                         </div>
                       </td>
                       <td className="table-td">{c.phone || '—'}</td>
                       <td className="table-td">
-                        <span className="text-amber-700 font-bold text-sm">
+                        <span className="text-warning font-bold text-sm">
                           {fmtCurr(c.currentBalance)}
                         </span>
                       </td>
                       <td className="table-td">
                         <div className="flex items-center gap-2">
-                          <div className="flex-1 h-1.5 bg-brand-100 rounded-full overflow-hidden w-20 dark:bg-fg/10">
+                          <div className="flex-1 h-1.5 bg-fg/10 rounded-full overflow-hidden w-20">
                             <div
-                              className="h-full bg-amber-400 rounded-full"
+                              className="h-full bg-warning rounded-full"
                               style={{ width: `${pct}%` }}
                             />
                           </div>
-                          <span className="text-xs text-brand-400">{pct.toFixed(0)}%</span>
+                          <span className="text-xs text-muted">{pct.toFixed(0)}%</span>
                         </div>
                       </td>
                       <td className="table-td">

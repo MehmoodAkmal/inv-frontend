@@ -62,11 +62,11 @@ function EntryBadge({ type }) {
     );
   }
   return type === 'payment' ? (
-    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/50">
+    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-success/10 text-success ring-1 ring-success/25">
       Payment
     </span>
   ) : (
-    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-violet-50 text-violet-700 ring-1 ring-violet-200/50">
+    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-primary/10 text-primary ring-1 ring-primary/25">
       Sale
     </span>
   );
@@ -105,9 +105,9 @@ function QuickPaymentForm({ customerId, branchId, balance, onDone, onCancel }) {
     <form
       onSubmit={handleSubmit}
       noValidate
-      className="px-6 py-4 bg-white border-b border-brand-100 space-y-3 dark:bg-surface-raised dark:border-border"
+      className="px-6 py-4 bg-surface-raised border-b border-border space-y-3"
     >
-      <p className="text-xs font-bold text-brand-700 uppercase tracking-wider">Quick Payment</p>
+      <p className="text-xs font-bold text-fg uppercase tracking-wider">Quick Payment</p>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <MoneyInput label="Amount" required autoFocus placeholder="0.00" {...field('amount')} />
         <DsInput label="Note" maxLength={500} placeholder="Optional" {...field('note')} />
@@ -185,22 +185,22 @@ function CustomerDetailDrawer({
       <div className="flex-1 bg-brand-900/50 backdrop-blur-sm" onClick={onClose} />
 
       {/* Drawer */}
-      <div className="w-full max-w-lg bg-white h-full flex flex-col shadow-card-lg overflow-hidden dark:bg-surface-raised">
+      <div className="w-full max-w-lg bg-surface-raised h-full flex flex-col shadow-card-lg overflow-hidden">
         {/* ── Header ──────────────────────────────────────────────── */}
-        <div className="flex items-start justify-between px-6 py-5 border-b border-brand-100 bg-brand-50/50 dark:border-border dark:bg-surface">
+        <div className="flex items-start justify-between px-6 py-5 border-b border-border bg-surface">
           <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-xl bg-primary-600 flex items-center justify-center text-lg font-bold text-white shrink-0">
+            <div className="w-11 h-11 rounded-xl bg-primary flex items-center justify-center text-lg font-bold text-primary-foreground shrink-0">
               {customer.name[0].toUpperCase()}
             </div>
             <div>
-              <h2 className="text-base font-bold text-brand-900 dark:text-fg">{customer.name}</h2>
-              <p className="text-xs text-brand-500 mt-0.5">{customer.phone || 'No phone'}</p>
-              {customer.address && <p className="text-xs text-brand-400">{customer.address}</p>}
+              <h2 className="text-base font-bold text-fg">{customer.name}</h2>
+              <p className="text-xs text-muted mt-0.5">{customer.phone || 'No phone'}</p>
+              {customer.address && <p className="text-xs text-muted">{customer.address}</p>}
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg text-brand-400 hover:bg-brand-100 transition-colors dark:hover:bg-fg/5"
+            className="p-1.5 rounded-lg text-muted hover:bg-fg/5 transition-colors"
           >
             <svg
               className="w-4 h-4"
@@ -216,18 +216,18 @@ function CustomerDetailDrawer({
 
         {/* ── Balance banner ───────────────────────────────────────── */}
         <div
-          className={`px-6 py-4 flex items-center justify-between ${balance > 0 ? 'bg-amber-50 border-b border-amber-100' : 'bg-emerald-50 border-b border-emerald-100'}`}
+          className={`px-6 py-4 flex items-center justify-between ${balance > 0 ? 'bg-warning/10 border-b border-warning/20' : 'bg-success/10 border-b border-success/20'}`}
         >
           <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-brand-500">
+            <p className="text-xs font-bold uppercase tracking-wider text-muted">
               Current Balance
             </p>
             <p
-              className={`text-3xl font-extrabold tracking-tight mt-0.5 ${balance > 0 ? 'text-amber-700' : 'text-emerald-700'}`}
+              className={`text-3xl font-extrabold tracking-tight mt-0.5 ${balance > 0 ? 'text-warning' : 'text-success'}`}
             >
               {fmtCurr(balance)}
             </p>
-            <p className="text-xs text-brand-400 mt-0.5">Opening: {fmtCurr(customer.openingBalance)}</p>
+            <p className="text-xs text-muted mt-0.5">Opening: {fmtCurr(customer.openingBalance)}</p>
           </div>
           <div className="flex flex-col gap-2 items-end">
             {balance > 0 && (
@@ -259,18 +259,18 @@ function CustomerDetailDrawer({
 
         {/* ── Ledger timeline ───────────────────────────────────────── */}
         <div className="flex-1 overflow-y-auto">
-          <div className="px-6 py-3 flex items-center justify-between sticky top-0 bg-white border-b border-brand-100 z-10 dark:bg-surface-raised dark:border-border">
-            <h3 className="text-xs font-bold text-brand-700 uppercase tracking-wider">
+          <div className="px-6 py-3 flex items-center justify-between sticky top-0 bg-surface-raised border-b border-border z-10">
+            <h3 className="text-xs font-bold text-fg uppercase tracking-wider">
               Ledger History
               {ledgerPag && (
-                <span className="ml-2 font-normal text-brand-400">({ledgerPag.total} entries)</span>
+                <span className="ml-2 font-normal text-muted">({ledgerPag.total} entries)</span>
               )}
             </h3>
           </div>
 
           {ledgerLoading ? (
             <div className="flex justify-center py-10">
-              <Spinner size="lg" className="text-primary-500" />
+              <Spinner size="lg" className="text-primary" />
             </div>
           ) : ledgerFailed ? (
             <div className="px-6 py-4">
@@ -301,13 +301,13 @@ function CustomerDetailDrawer({
                   key={entry._id}
                   className={`flex items-start gap-3 p-3 rounded-xl border transition-colors
                     ${
-                      entry.type === 'payment' ? 'bg-emerald-50/60 border-emerald-100' : entry.type === 'return' ? 'bg-info/5 border-info/20' : 'bg-brand-50/60 border-brand-100'
+                      entry.type === 'payment' ? 'bg-success/5 border-success/20' : entry.type === 'return' ? 'bg-info/5 border-info/20' : 'bg-fg/5 border-border'
                     }`}
                 >
                   {/* Icon */}
                   <div
                     className={`mt-0.5 w-7 h-7 rounded-full flex items-center justify-center shrink-0
-                    ${entry.type === 'payment' ? 'bg-emerald-100' : entry.type === 'return' ? 'bg-info/10' : 'bg-violet-100'}`}
+                    ${entry.type === 'payment' ? 'bg-success/10' : entry.type === 'return' ? 'bg-info/10' : 'bg-primary/10'}`}
                   >
                     {entry.type === 'return' ? (
                       <svg
@@ -322,7 +322,7 @@ function CustomerDetailDrawer({
                       </svg>
                     ) : entry.type === 'payment' ? (
                       <svg
-                        className="w-3.5 h-3.5 text-emerald-600"
+                        className="w-3.5 h-3.5 text-success"
                         fill="none"
                         viewBox="0 0 24 24"
                         stroke="currentColor"
@@ -332,7 +332,7 @@ function CustomerDetailDrawer({
                       </svg>
                     ) : (
                       <svg
-                        className="w-3.5 h-3.5 text-violet-600"
+                        className="w-3.5 h-3.5 text-primary"
                         fill="none"
                         viewBox="0 0 24 24"
                         stroke="currentColor"
@@ -351,27 +351,27 @@ function CustomerDetailDrawer({
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-2">
                       <EntryBadge type={entry.type} />
-                      <span className="text-[10px] text-brand-400">{fmtd(entry.createdAt)}</span>
+                      <span className="text-[10px] text-muted">{fmtd(entry.createdAt)}</span>
                     </div>
                     <div className="flex items-baseline justify-between mt-1">
                       <span
-                        className={`text-sm font-bold ${entry.type === 'payment' ? 'text-emerald-700' : entry.type === 'return' ? 'text-info' : 'text-brand-700'}`}
+                        className={`text-sm font-bold ${entry.type === 'payment' ? 'text-success' : entry.type === 'return' ? 'text-info' : 'text-fg'}`}
                       >
                         {lowersBalance(entry.type) ? '− ' : '+ '}
                         {fmtCurr(entry.amount)}
                       </span>
-                      <span className="text-xs text-brand-400">
+                      <span className="text-xs text-muted">
                         Balance:{' '}
-                        <span className="font-semibold text-brand-700">
+                        <span className="font-semibold text-fg">
                           {fmtCurr(entry.balanceAfter)}
                         </span>
                       </span>
                     </div>
                     {entry.note && (
-                      <p className="text-xs text-brand-400 mt-0.5 truncate">{entry.note}</p>
+                      <p className="text-xs text-muted mt-0.5 truncate">{entry.note}</p>
                     )}
                     {entry.createdBy && (
-                      <p className="text-[10px] text-brand-300 mt-0.5">
+                      <p className="text-[10px] text-muted mt-0.5">
                         by {entry.createdBy.firstName} {entry.createdBy.lastName}
                       </p>
                     )}
@@ -381,7 +381,7 @@ function CustomerDetailDrawer({
 
               {/* Pagination */}
               {ledgerPag && ledgerPag.totalPages > 1 && (
-                <div className="flex items-center justify-between pt-3 text-xs text-brand-500">
+                <div className="flex items-center justify-between pt-3 text-xs text-muted">
                   <span>
                     Page {page} of {ledgerPag.totalPages}
                   </span>
@@ -562,20 +562,20 @@ export default function Customers() {
       {!loading && !loadFailed && customers.length > 0 && (
         <div className="grid grid-cols-3 gap-3">
           {[
-            { label: 'Total Customers', value: customers.length, color: 'bg-primary-500' },
-            { label: 'With Balance', value: withBalance, color: 'bg-amber-400' },
+            { label: 'Total Customers', value: customers.length, color: 'bg-primary' },
+            { label: 'With Balance', value: withBalance, color: 'bg-warning' },
             {
               label: 'Outstanding',
               value: `${Number(totalOutstanding).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`,
-              color: 'bg-rose-400',
+              color: 'bg-danger',
             },
           ].map((s) => (
             <div key={s.label} className="card p-4 relative overflow-hidden">
               <div className={`absolute left-0 top-3 bottom-3 w-1 rounded-r-full ${s.color}`} />
-              <p className="text-[10px] font-bold text-brand-500 uppercase tracking-wider pl-3">
+              <p className="text-[10px] font-bold text-muted uppercase tracking-wider pl-3">
                 {s.label}
               </p>
-              <p className="text-2xl font-extrabold text-brand-900 tracking-tight pl-3 mt-0.5 dark:text-fg">
+              <p className="text-2xl font-extrabold text-fg tracking-tight pl-3 mt-0.5">
                 {s.value}
               </p>
             </div>
@@ -621,7 +621,7 @@ export default function Customers() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-brand-100 dark:divide-border">
+            <table className="min-w-full divide-y divide-border">
               <thead>
                 <tr>
                   {['Customer', 'Phone', 'Address', 'Opening', 'Balance', 'Status', ''].map((h) => (
@@ -631,7 +631,7 @@ export default function Customers() {
                   ))}
                 </tr>
               </thead>
-              <tbody className="bg-white divide-y divide-brand-50 dark:bg-surface-raised dark:divide-border">
+              <tbody className="bg-surface-raised divide-y divide-border">
                 {customers.map((c) => (
                   <tr
                     key={c._id}
@@ -640,20 +640,20 @@ export default function Customers() {
                   >
                     <td className="table-td">
                       <div className="flex items-center gap-2.5">
-                        <div className="w-8 h-8 rounded-full bg-primary-600 flex items-center justify-center text-xs font-bold text-white shrink-0">
+                        <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-xs font-bold text-primary-foreground shrink-0">
                           {c.name[0].toUpperCase()}
                         </div>
-                        <span className="font-semibold text-brand-900 text-sm dark:text-fg">{c.name}</span>
+                        <span className="font-semibold text-fg text-sm">{c.name}</span>
                       </div>
                     </td>
                     <td className="table-td">{c.phone || '—'}</td>
-                    <td className="table-td max-w-[140px] truncate text-brand-500">
+                    <td className="table-td max-w-[140px] truncate text-muted">
                       {c.address || '—'}
                     </td>
-                    <td className="table-td text-brand-500">{fmtCurr(c.openingBalance)}</td>
+                    <td className="table-td text-muted">{fmtCurr(c.openingBalance)}</td>
                     <td className="table-td">
                       <span
-                        className={`font-bold text-sm ${c.currentBalance > 0 ? 'text-amber-700' : 'text-emerald-600'}`}
+                        className={`font-bold text-sm ${c.currentBalance > 0 ? 'text-warning' : 'text-success'}`}
                       >
                         {fmtCurr(c.currentBalance)}
                       </span>

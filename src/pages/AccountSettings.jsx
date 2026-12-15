@@ -161,7 +161,7 @@ export default function AccountSettings() {
     (user?.lastName ? user.lastName[0]?.toUpperCase() : '');
 
   const roleMeta = ROLE_BADGE_STYLES[user?.role] || {
-    bg: 'bg-neutral-100 text-neutral-800 border-neutral-200',
+    bg: 'bg-fg/5 text-fg border-border',
     label: user?.role || 'User',
   };
 

@@ -222,15 +222,15 @@ export default function CustomerLedgers() {
       sortable: true,
       render: (val, row) => (
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-full bg-brand-800 dark:bg-brand-700 text-brand-accent flex items-center justify-center text-xs font-mono font-bold shrink-0 shadow-sm">
+          <div className="w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-xs font-mono font-bold shrink-0 shadow-sm">
             {(val?.[0] || 'C').toUpperCase()}
           </div>
           <div>
-            <span className="font-semibold text-neutral-900 dark:text-neutral-100 block">
+            <span className="font-semibold text-fg block">
               {val}
             </span>
             {row.address && (
-              <span className="text-[11px] text-neutral-400 dark:text-neutral-500 block truncate max-w-[200px]">
+              <span className="text-[11px] text-muted block truncate max-w-[200px]">
                 {row.address}
               </span>
             )}
@@ -242,7 +242,7 @@ export default function CustomerLedgers() {
       key: 'branchName',
       label: 'Branch',
       render: (val) => (
-        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300">
+        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-fg/5 text-muted">
           {val}
         </span>
       ),
@@ -251,7 +251,7 @@ export default function CustomerLedgers() {
       key: 'phone',
       label: 'Phone',
       render: (val) => (
-        <span className="font-mono text-xs text-neutral-600 dark:text-neutral-300">
+        <span className="font-mono text-xs text-muted">
           {val || '—'}
         </span>
       ),
@@ -271,16 +271,16 @@ export default function CustomerLedgers() {
             <span
               className={`font-mono text-sm font-bold tracking-tight ${
                 isOverdue
-                  ? 'text-rose-600 dark:text-rose-400'
+                  ? 'text-danger'
                   : balance > 0
-                    ? 'text-amber-600 dark:text-amber-400'
-                    : 'text-emerald-600 dark:text-emerald-400'
+                    ? 'text-warning'
+                    : 'text-success'
               }`}
             >
               {fmtCurr(balance)}
             </span>
             {isOverdue && (
-              <span className="inline-flex items-center px-1.5 py-0.2 text-[10px] font-semibold bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-900/60 rounded mt-0.5">
+              <span className="inline-flex items-center px-1.5 py-0.2 text-[10px] font-semibold bg-danger/10 text-danger border border-danger/25 rounded mt-0.5">
                 Overdue
               </span>
             )}
@@ -293,15 +293,15 @@ export default function CustomerLedgers() {
       label: 'Last Transaction Date',
       render: (val, row) => (
         <div>
-          <span className="text-xs text-neutral-700 dark:text-neutral-300 block">
+          <span className="text-xs text-fg block">
             {fmtd(val)}
           </span>
           {row.daysSince !== null && (
             <span
               className={`text-[11px] block font-mono ${
                 row.isOverdue
-                  ? 'text-rose-600 dark:text-rose-400 font-semibold'
-                  : 'text-neutral-400 dark:text-neutral-500'
+                  ? 'text-danger font-semibold'
+                  : 'text-muted'
               }`}
             >
               {row.daysSince === 0
@@ -321,7 +321,7 @@ export default function CustomerLedgers() {
       render: (_, row) => (
         <Link
           to={`/customers/${row._id}/ledger`}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold bg-brand-50 dark:bg-brand-900/40 text-brand-800 dark:text-brand-accent border border-brand-200/60 dark:border-brand-700/50 hover:bg-brand-100 dark:hover:bg-brand-900/70 transition-colors shadow-sm"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold bg-surface text-fg border border-border hover:bg-fg/5 transition-colors shadow-sm"
         >
           <span>View History</span>
           <svg
@@ -341,17 +341,17 @@ export default function CustomerLedgers() {
   return (
     <div className="space-y-6">
         {/* ── Page Header ────────────────────────────────────────────── */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-neutral-200/80 dark:border-neutral-800">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-border">
           <div>
             <div className="flex items-center gap-2.5">
-              <h1 className="text-2xl font-bold tracking-tight text-neutral-900 dark:text-white">
+              <h1 className="text-2xl font-bold tracking-tight text-fg">
                 Money Owed to Me
               </h1>
-              <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-brand-50 text-brand-800 dark:bg-brand-900/60 dark:text-brand-accent border border-brand-200/60 dark:border-brand-700/50">
+              <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-fg/5 text-fg border border-border">
                 Credit Tracking
               </span>
             </div>
-            <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-1">
+            <p className="text-xs text-muted mt-1">
               See how much each customer owes you and their full payment history.
             </p>
           </div>
@@ -360,7 +360,7 @@ export default function CustomerLedgers() {
             <button
               onClick={fetchData}
               disabled={loading}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 text-xs font-semibold text-neutral-700 dark:text-neutral-200 hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors shadow-sm"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-surface-raised border border-border text-xs font-semibold text-fg hover:bg-fg/5 transition-colors shadow-sm"
               title="Refresh ledger data"
             >
               <svg
@@ -392,7 +392,7 @@ export default function CustomerLedgers() {
             accentColor="warning"
             icon={
               <svg
-                className="w-5 h-5 text-amber-600 dark:text-amber-400"
+                className="w-5 h-5 text-warning"
                 fill="none"
                 viewBox="0 0 24 24"
                 stroke="currentColor"
@@ -423,7 +423,7 @@ export default function CustomerLedgers() {
             accentColor="danger"
             icon={
               <svg
-                className="w-5 h-5 text-rose-600 dark:text-rose-400"
+                className="w-5 h-5 text-danger"
                 fill="none"
                 viewBox="0 0 24 24"
                 stroke="currentColor"
@@ -454,7 +454,7 @@ export default function CustomerLedgers() {
             accentColor="success"
             icon={
               <svg
-                className="w-5 h-5 text-emerald-600 dark:text-emerald-400"
+                className="w-5 h-5 text-success"
                 fill="none"
                 viewBox="0 0 24 24"
                 stroke="currentColor"
@@ -482,7 +482,7 @@ export default function CustomerLedgers() {
         )}
 
         {/* ── Search & Filter Bar ─────────────────────────────────────── */}
-        <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-card p-4 shadow-card">
+        <div className="bg-surface-raised border border-border rounded-card p-4 shadow-card">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             {/* Left Controls: Search + Branch */}
             <div className="flex flex-wrap items-center gap-3 flex-1">
@@ -504,9 +504,9 @@ export default function CustomerLedgers() {
                   labelHidden
                 />
               ) : isManagerOrCashier ? (
-                <div className="flex items-center gap-1.5 px-3 py-2 rounded-md bg-neutral-100 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 text-xs text-neutral-600 dark:text-neutral-300">
+                <div className="flex items-center gap-1.5 px-3 py-2 rounded-md bg-fg/5 border border-border text-xs text-muted">
                   <svg
-                    className="w-3.5 h-3.5 text-neutral-400"
+                    className="w-3.5 h-3.5 text-muted"
                     fill="none"
                     viewBox="0 0 24 24"
                     stroke="currentColor"
@@ -525,14 +525,14 @@ export default function CustomerLedgers() {
               ) : null}
 
               {/* Balance Status Filter Pills */}
-              <div className="flex items-center bg-neutral-100 dark:bg-neutral-800 p-0.5 rounded-md text-xs">
+              <div className="flex items-center bg-fg/5 p-0.5 rounded-md text-xs">
                 <button
                   type="button"
                   onClick={() => setBalanceFilter('all')}
                   className={`px-2.5 py-1 rounded text-xs font-medium transition-colors ${
                     balanceFilter === 'all'
-                      ? 'bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 shadow-sm'
-                      : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-200'
+                      ? 'bg-surface-raised text-fg shadow-sm'
+                      : 'text-muted hover:text-fg'
                   }`}
                 >
                   All ({customers.length})
@@ -542,8 +542,8 @@ export default function CustomerLedgers() {
                   onClick={() => setBalanceFilter('balance')}
                   className={`px-2.5 py-1 rounded text-xs font-medium transition-colors ${
                     balanceFilter === 'balance'
-                      ? 'bg-white dark:bg-neutral-900 text-amber-600 dark:text-amber-400 shadow-sm'
-                      : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-200'
+                      ? 'bg-surface-raised text-warning shadow-sm'
+                      : 'text-muted hover:text-fg'
                   }`}
                 >
                   Has Balance
@@ -553,13 +553,13 @@ export default function CustomerLedgers() {
                   onClick={() => setBalanceFilter('overdue')}
                   className={`px-2.5 py-1 rounded text-xs font-medium transition-colors ${
                     balanceFilter === 'overdue'
-                      ? 'bg-white dark:bg-neutral-900 text-rose-600 dark:text-rose-400 shadow-sm'
-                      : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-200'
+                      ? 'bg-surface-raised text-danger shadow-sm'
+                      : 'text-muted hover:text-fg'
                   }`}
                 >
                   Overdue &gt;30d
                   {overdueCount > 0 && (
-                    <span className="ml-1 px-1 py-0.2 bg-rose-100 dark:bg-rose-900/60 text-rose-700 dark:text-rose-300 rounded text-[10px] font-bold">
+                    <span className="ml-1 px-1 py-0.2 bg-danger/10 text-danger rounded text-[10px] font-bold">
                       {overdueCount}
                     </span>
                   )}
@@ -569,8 +569,8 @@ export default function CustomerLedgers() {
                   onClick={() => setBalanceFilter('settled')}
                   className={`px-2.5 py-1 rounded text-xs font-medium transition-colors ${
                     balanceFilter === 'settled'
-                      ? 'bg-white dark:bg-neutral-900 text-emerald-600 dark:text-emerald-400 shadow-sm'
-                      : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-200'
+                      ? 'bg-surface-raised text-success shadow-sm'
+                      : 'text-muted hover:text-fg'
                   }`}
                 >
                   Settled
@@ -585,8 +585,8 @@ export default function CustomerLedgers() {
                 onClick={() => setHighestFirst((prev) => !prev)}
                 className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-md text-xs font-semibold border transition-all ${
                   highestFirst
-                    ? 'bg-brand-900 text-brand-accent border-brand-800 shadow-sm'
-                    : 'bg-white dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 border-neutral-200 dark:border-neutral-700 hover:bg-neutral-50 dark:hover:bg-neutral-700'
+                    ? 'bg-primary/10 text-primary border-primary/25 shadow-sm'
+                    : 'bg-surface-raised text-fg border-border hover:bg-fg/5'
                 }`}
                 title="Toggle sort order"
               >
