@@ -145,7 +145,7 @@ describe('RowActions (the ⋮ row menu)', () => {
     expect(screen.getByRole('button', { name: 'کرایہ کے لیے مزید کارروائیاں' })).toBeInTheDocument();
     const menu = await open('کرایہ کے لیے مزید کارروائیاں');
     expect(screen.getByRole('menuitem', { name: 'تبدیل کریں' })).toBeInTheDocument();
-    // Right-to-left: ⋮ sits on the left, so the menu opens towards the row (physical start)
-    await waitFor(() => expect(menu).toHaveAttribute('data-align', 'start'));
+    // align="end" is logical, so the same value mirrors in right-to-left
+    await waitFor(() => expect(menu).toHaveAttribute('data-align', 'end'));
   });
 });

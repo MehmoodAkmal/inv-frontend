@@ -54,18 +54,17 @@ const stop = (e) => e.stopPropagation();
  * - A `disabled` item shows its `reason` under the label and does nothing.
  * - The menu is not modal, and focus is not pulled back to ⋮ after an item was chosen,
  *   so a dialog opened by the item keeps focus.
+ * - `align="end"` is logical (Radix passes the page direction), so it mirrors in Urdu.
  * - Clicks and keys never reach the row (rows that open a drawer on click stay quiet).
  */
 export default function RowActions({ name, actions, className }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const chosen = useRef(false);
 
   const visible = (actions ?? []).filter((a) => a && !a.hidden);
   if (visible.length === 0) return null;
   const normal = visible.filter((a) => !a.danger);
   const danger = visible.filter((a) => a.danger);
-  // Popper alignment is physical: in right-to-left pages the ⋮ sits on the left, so open rightwards
-  const align = i18n.dir?.(i18n.language) === 'rtl' ? 'start' : 'end';
 
   const renderItem = (action) => {
     const content = (
@@ -130,7 +129,7 @@ export default function RowActions({ name, actions, className }) {
       </Menu.Trigger>
       <Menu.Portal>
         <Menu.Content
-          align={align}
+          align="end"
           side="bottom"
           sideOffset={4}
           collisionPadding={8}
