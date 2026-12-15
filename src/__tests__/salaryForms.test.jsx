@@ -222,7 +222,7 @@ describe('Employee forms', () => {
       fail(400, { code: 'VALIDATION_ERROR', message: '"value" must have at least 1 key', errors: {} })
     );
     await openEmployees();
-    await chooseRowAction(/more actions for bilal/i, 'Edit');
+    await chooseRowAction(/more actions for bilal/i, 'Edit employee');
     const d = dialog();
     expect(d.getByLabelText(/^Full Name/)).toHaveValue('Bilal');
     fireEvent.click(d.getByRole('button', { name: 'Save Changes' }));
@@ -239,7 +239,7 @@ describe('Employee forms', () => {
 describe('Employees row ⋮ menu', () => {
   it('Deactivate now asks first, and only deactivates after Confirm', async () => {
     await openEmployees();
-    await chooseRowAction(/more actions for bilal/i, 'Deactivate');
+    await chooseRowAction(/more actions for bilal/i, 'Deactivate employee');
     const box = screen.getByRole('dialog');
     expect(box).toHaveTextContent('Deactivate Employee');
     await waitFor(() => expect(box.contains(document.activeElement)).toBe(true));
@@ -254,7 +254,7 @@ describe('Employees row ⋮ menu', () => {
     renderPage();
     fireEvent.click(await screen.findByRole('button', { name: /Employees Management/ }));
     await screen.findByRole('button', { name: /more actions for bilal/i });
-    await chooseRowAction(/more actions for bilal/i, 'Reactivate');
+    await chooseRowAction(/more actions for bilal/i, 'Reactivate employee');
     await waitFor(() => expect(updateEmployee).toHaveBeenCalledWith(bilal._id, { isActive: true }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });

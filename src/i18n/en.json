@@ -956,9 +956,7 @@
       "lowStockValue_other": "{{count}} items",
       "staffValue_one": "{{count}} person",
       "staffValue_other": "{{count}} people",
-      "open": "Open",
-      "edit": "Edit",
-      "close": "Close branch"
+      "open": "Open"
     },
     "form": {
       "addTitle": "Add a branch",
@@ -2761,12 +2759,37 @@
     "barLabel": "Unsaved changes"
   },
   "rowActions": {
-    "edit": "Edit",
-    "view": "View",
-    "archive": "Archive",
-    "delete": "Delete",
-    "deactivate": "Deactivate",
-    "reactivate": "Reactivate",
-    "ledger": "Ledger"
+    "product": {
+      "edit": "Edit product",
+      "archive": "Archive product"
+    },
+    "expense": {
+      "edit": "Edit expense",
+      "delete": "Delete expense"
+    },
+    "category": {
+      "edit": "Edit category",
+      "deactivate": "Deactivate category"
+    },
+    "employee": {
+      "edit": "Edit employee",
+      "reactivate": "Reactivate employee",
+      "deactivate": "Deactivate employee",
+      "archive": "Archive employee"
+    },
+    "user": {
+      "edit": "Edit user",
+      "reactivate": "Reactivate user",
+      "deactivate": "Deactivate user"
+    },
+    "customer": {
+      "ledger": "View ledger",
+      "edit": "Edit customer",
+      "deactivate": "Deactivate customer"
+    },
+    "branch": {
+      "edit": "Edit branch",
+      "close": "Close branch"
+    }
   }
 }

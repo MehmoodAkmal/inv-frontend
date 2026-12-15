@@ -311,10 +311,10 @@ export default function MyTeam() {
           <RowActions
             name={emp.name}
             actions={[
-              { id: 'edit', label: t('rowActions.edit'), icon: 'edit', onSelect: () => setEditTarget(emp) },
+              { id: 'edit', label: t('rowActions.employee.edit'), icon: 'edit', onSelect: () => setEditTarget(emp) },
               {
                 id: 'archive',
-                label: t('rowActions.archive'),
+                label: t('rowActions.employee.archive'),
                 icon: 'archive',
                 danger: true,
                 hidden: !emp.isActive,

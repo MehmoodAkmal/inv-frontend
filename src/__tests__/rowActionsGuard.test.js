@@ -28,11 +28,20 @@ const ICON_ROW_BUTTON =
 // Old text buttons in rows: <button ...>Edit</button>, Deactivate, Ledger
 const TEXT_ROW_BUTTON = /<button\b(?:[^>]|=>)*>\s*(?:Edit|Deactivate|Delete|Archive)\s*<\/button>/;
 
+// Generic menu keys removed in favour of rowActions.<thing>.<action>
+const GENERIC_LABEL_KEY = /['"`](?:rowActions\.[a-z]+|branches\.card\.(?:edit|close))['"`]/;
+
 describe('Row actions live in the ⋮ menu (source guard)', () => {
   it.each(Object.entries(FILES))('%s has no icon-only or text row-action buttons', (_name, src) => {
     expect(src).not.toMatch(ICON_ROW_BUTTON);
     expect(src).not.toMatch(TEXT_ROW_BUTTON);
     expect(src).toMatch(/<RowActions\b/);
+  });
+
+  it.each(Object.entries(FILES))('%s uses explicit ⋮ labels, not the old generic keys', (_name, src) => {
+    // e.g. rowActions.category.edit, never rowActions.edit or branches.card.edit
+    expect(src).not.toMatch(GENERIC_LABEL_KEY);
+    expect(src).toMatch(/t\('rowActions\.[a-z]+\.[a-z]+'\)/);
   });
 
   it('SalaryPayroll no longer shows "Admin only" in place of actions', () => {
@@ -45,6 +54,9 @@ describe('Row actions live in the ⋮ menu (source guard)', () => {
   });
 
   it('the guard itself catches the old patterns', () => {
+    expect("label: t('rowActions.edit')").toMatch(GENERIC_LABEL_KEY);
+    expect("label: t('branches.card.close')").toMatch(GENERIC_LABEL_KEY);
+    expect("label: t('rowActions.category.edit')").not.toMatch(GENERIC_LABEL_KEY);
     expect(
       '<button\n type="button"\n onClick={(e) => openEditModal(row, e)}\n title="Edit expense"\n>'
     ).toMatch(ICON_ROW_BUTTON);

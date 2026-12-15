@@ -59,10 +59,10 @@ export default function BranchCard({ branch, colorClass, today, month, lowStock,
           <RowActions
             name={branch.name}
             actions={[
-              { id: 'edit', label: t('branches.card.edit'), icon: 'edit', onSelect: () => onEdit(branch) },
+              { id: 'edit', label: t('rowActions.branch.edit'), icon: 'edit', onSelect: () => onEdit(branch) },
               {
                 id: 'close',
-                label: t('branches.card.close'),
+                label: t('rowActions.branch.close'),
                 icon: 'close',
                 danger: true,
                 onSelect: () => onClose(branch),

@@ -52,7 +52,7 @@ describe('Products: row ⋮ menu', () => {
   it('card: Archive opens the confirm dialog with focus inside, then archives', async () => {
     renderPage();
     const trigger = await screen.findByRole('button', { name: 'More actions for Basmati rice' });
-    await chooseRowAction(trigger, 'Archive');
+    await chooseRowAction(trigger, 'Archive product');
     const dialog = await screen.findByRole('dialog');
     expect(dialog).toHaveTextContent('Archive Catalog Item');
     await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true));
@@ -65,7 +65,7 @@ describe('Products: row ⋮ menu', () => {
     renderPage();
     await screen.findByRole('button', { name: 'More actions for Basmati rice' });
     fireEvent.click(screen.getByRole('button', { name: 'Table' }));
-    await chooseRowAction(await screen.findByRole('button', { name: 'More actions for Basmati rice' }), 'Edit');
+    await chooseRowAction(await screen.findByRole('button', { name: 'More actions for Basmati rice' }), 'Edit product');
     expect(await screen.findByRole('dialog')).toHaveTextContent('Editing Basmati rice');
   });
 
@@ -75,7 +75,7 @@ describe('Products: row ⋮ menu', () => {
     const trigger = await screen.findByRole('button', { name: 'More actions for Basmati rice' });
     fireEvent.keyDown(trigger, { key: 'Enter' });
     await screen.findByRole('menu');
-    expect(screen.getAllByRole('menuitem').map((el) => el.textContent)).toEqual(['Edit']);
+    expect(screen.getAllByRole('menuitem').map((el) => el.textContent)).toEqual(['Edit product']);
     unmount();
 
     mockAuth = { user: { id: 'u3', role: 'cashier' }, permissions: {} };

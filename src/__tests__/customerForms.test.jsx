@@ -189,7 +189,7 @@ describe('Edit customer form', () => {
     updateCustomer.mockImplementationOnce(() => fail(404, { message: 'Customer not found' }));
     renderAt(<Customers />);
     await screen.findByText('Ali Khan');
-    await chooseRowAction(/more actions for ali khan/i, 'Edit');
+    await chooseRowAction(/more actions for ali khan/i, 'Edit customer');
     const d = dialog();
     expect(d.getByLabelText(/^Name/)).toHaveValue('Ali Khan');
     fireEvent.change(d.getByLabelText(/^Name/), { target: { value: 'Ali Raza' } });
@@ -207,7 +207,7 @@ describe('Edit customer form', () => {
   it('checks the name length before sending', async () => {
     renderAt(<Customers />);
     await screen.findByText('Ali Khan');
-    await chooseRowAction(/more actions for ali khan/i, 'Edit');
+    await chooseRowAction(/more actions for ali khan/i, 'Edit customer');
     const d = dialog();
     fireEvent.change(d.getByLabelText(/^Name/), { target: { value: 'A' } });
     fireEvent.click(d.getByRole('button', { name: 'Save changes' }));
@@ -220,7 +220,7 @@ describe('Customers row ⋮ menu', () => {
   it('Deactivate opens the confirm dialog with focus inside, without opening the drawer', async () => {
     renderAt(<Customers />);
     await screen.findByText('Ali Khan');
-    await chooseRowAction(/more actions for ali khan/i, 'Deactivate');
+    await chooseRowAction(/more actions for ali khan/i, 'Deactivate customer');
     const box = screen.getByRole('dialog');
     expect(box).toHaveTextContent(/deactivate/i);
     await waitFor(() => expect(box.contains(document.activeElement)).toBe(true));
@@ -238,7 +238,7 @@ describe('Customers row ⋮ menu', () => {
       </Routes>
     );
     await screen.findByText('Ali Khan');
-    await chooseRowAction(/more actions for ali khan/i, 'Ledger');
+    await chooseRowAction(/more actions for ali khan/i, 'View ledger');
     expect(await screen.findByText('Ledger page')).toBeInTheDocument();
   });
 
@@ -246,7 +246,7 @@ describe('Customers row ⋮ menu', () => {
     authUser = { id: 'u3', role: 'cashier', branchId: 'b'.repeat(24) };
     renderAt(<Customers />);
     await screen.findByText('Ali Khan');
-    expect(await rowActionNames(/more actions for ali khan/i)).toEqual(['Ledger']);
+    expect(await rowActionNames(/more actions for ali khan/i)).toEqual(['View ledger']);
   });
 });
 

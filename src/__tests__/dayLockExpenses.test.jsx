@@ -90,7 +90,7 @@ async function openAdd() {
 async function openEdit() {
   renderPage();
   await screen.findByText('Shop rent');
-  await chooseRowAction(/more actions for shop rent/i, 'Edit');
+  await chooseRowAction(/more actions for shop rent/i, 'Edit expense');
   return dialog();
 }
 
@@ -216,7 +216,7 @@ describe('Closed day: delete expense', () => {
   const openDelete = async () => {
     renderPage();
     await screen.findByText('Shop rent');
-    await chooseRowAction(/more actions for shop rent/i, 'Delete');
+    await chooseRowAction(/more actions for shop rent/i, 'Delete expense');
     return dialog();
   };
 

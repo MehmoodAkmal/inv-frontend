@@ -340,10 +340,10 @@ export default function AppUsers() {
           <RowActions
             name={`${s.firstName || ''} ${s.lastName || ''}`.trim() || s.email}
             actions={[
-              { id: 'edit', label: t('rowActions.edit'), icon: 'edit', onSelect: () => setEditTarget(s) },
+              { id: 'edit', label: t('rowActions.user.edit'), icon: 'edit', onSelect: () => setEditTarget(s) },
               {
                 id: 'deactivate',
-                label: t('rowActions.deactivate'),
+                label: t('rowActions.user.deactivate'),
                 icon: 'deactivate',
                 danger: true,
                 hidden: !s.isActive,

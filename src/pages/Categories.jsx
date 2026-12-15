@@ -194,14 +194,14 @@ export default function Categories() {
                           actions={[
                             {
                               id: 'edit',
-                              label: t('rowActions.edit'),
+                              label: t('rowActions.category.edit'),
                               icon: 'edit',
                               hidden: !canEdit,
                               onSelect: () => openEdit(cat),
                             },
                             {
                               id: 'deactivate',
-                              label: t('rowActions.deactivate'),
+                              label: t('rowActions.category.deactivate'),
                               icon: 'deactivate',
                               danger: true,
                               hidden: !(canDeactivate && cat.isActive),

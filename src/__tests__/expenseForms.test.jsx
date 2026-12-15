@@ -176,7 +176,7 @@ describe('Edit expense form', () => {
     updateExpense.mockImplementationOnce(() => fail(404, { message: 'Expense not found' }));
     renderPage();
     await screen.findByText('Shop rent');
-    await chooseRowAction(/more actions for shop rent/i, 'Edit');
+    await chooseRowAction(/more actions for shop rent/i, 'Edit expense');
     const d = dialog();
     expect(d.getByLabelText(/^Amount/)).toHaveValue('5000');
     fireEvent.change(d.getByLabelText(/^Amount/), { target: { value: '5500' } });
@@ -202,7 +202,7 @@ describe('Edit expense form', () => {
     );
     renderPage();
     await screen.findByText('Shop rent');
-    await chooseRowAction(/more actions for shop rent/i, 'Edit');
+    await chooseRowAction(/more actions for shop rent/i, 'Edit expense');
     const d = dialog();
     fireEvent.click(d.getByRole('button', { name: 'Save Changes' }));
     expect(await d.findByText('"date" must be less than or equal to "now"')).toBeInTheDocument();
@@ -230,7 +230,7 @@ describe('Expenses row ⋮ menu', () => {
   it('Delete opens the confirm dialog with focus inside, and deletes only after Confirm', async () => {
     renderPage();
     await screen.findByText('Shop rent');
-    await chooseRowAction(/more actions for shop rent/i, 'Delete');
+    await chooseRowAction(/more actions for shop rent/i, 'Delete expense');
     const box = screen.getByRole('dialog');
     expect(box).toHaveTextContent('Delete Expense');
     await waitFor(() => expect(box.contains(document.activeElement)).toBe(true));
@@ -258,7 +258,7 @@ describe('Expenses row ⋮ menu', () => {
     expect(screen.queryByRole('button', { name: /more actions for owner tea/i })).not.toBeInTheDocument();
     fireEvent.keyDown(screen.getByRole('button', { name: /more actions for shop rent/i }), { key: 'Enter' });
     await screen.findByRole('menu');
-    expect(screen.getAllByRole('menuitem').map((el) => el.textContent)).toEqual(['Edit']);
+    expect(screen.getAllByRole('menuitem').map((el) => el.textContent)).toEqual(['Edit expense']);
   });
 });
 

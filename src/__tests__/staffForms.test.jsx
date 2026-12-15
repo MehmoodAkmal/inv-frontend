@@ -280,7 +280,7 @@ describe('Edit staff user form', () => {
       </MemoryRouter>
     );
     await screen.findAllByText('Ali Khan');
-    await chooseRowAction(/more actions for ali khan/i, 'Edit');
+    await chooseRowAction(/more actions for ali khan/i, 'Edit user');
     const d = dialog();
     const first = d.getByLabelText(/^First Name/);
     expect(first).toHaveValue('Ali');
@@ -326,7 +326,7 @@ describe('Staff pages: row ⋮ menu', () => {
   it('/staff: Deactivate a login asks first', async () => {
     page(AppUsersStaff);
     await screen.findAllByText('Ali Khan');
-    await chooseRowAction(/more actions for ali khan/i, 'Deactivate');
+    await chooseRowAction(/more actions for ali khan/i, 'Deactivate user');
     await confirmFirst(/deactivate/i, deactivateStaff, ali._id);
   });
 
@@ -334,7 +334,7 @@ describe('Staff pages: row ⋮ menu', () => {
     getStaff.mockImplementation(() => ok([{ ...ali, isActive: false }]));
     page(AppUsersStaff);
     await screen.findAllByText('Ali Khan');
-    await chooseRowAction(/more actions for ali khan/i, 'Reactivate');
+    await chooseRowAction(/more actions for ali khan/i, 'Reactivate user');
     await waitFor(() => expect(updateStaff).toHaveBeenCalledWith(ali._id, { isActive: true }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
@@ -343,21 +343,21 @@ describe('Staff pages: row ⋮ menu', () => {
     page(AppUsersStaff);
     await screen.findAllByText('Ali Khan');
     fireEvent.click(screen.getByText('Employees (Salaried)'));
-    await chooseRowAction(await screen.findByRole('button', { name: /more actions for bilal/i }), 'Deactivate');
+    await chooseRowAction(await screen.findByRole('button', { name: /more actions for bilal/i }), 'Deactivate employee');
     await confirmFirst(/deactivate/i, deactivateEmployee, bilal._id);
   });
 
   it('/app-users: Deactivate asks first', async () => {
     page(AppUsers);
     await screen.findAllByText('Ali Khan');
-    await chooseRowAction(/more actions for ali khan/i, 'Deactivate');
+    await chooseRowAction(/more actions for ali khan/i, 'Deactivate user');
     await confirmFirst('Deactivate Portal Account', deactivateStaff, ali._id);
   });
 
   it('/my-team: Archive asks first', async () => {
     page(MyTeam);
     await screen.findAllByText('Bilal');
-    await chooseRowAction(/more actions for bilal/i, 'Archive');
+    await chooseRowAction(/more actions for bilal/i, 'Archive employee');
     await confirmFirst('Archive Employee Record', deactivateEmployee, bilal._id);
   });
 });
@@ -397,7 +397,7 @@ describe('Employee forms on the staff pages', () => {
       </MemoryRouter>
     );
     await screen.findAllByText('Bilal');
-    await chooseRowAction(/more actions for bilal/i, 'Edit');
+    await chooseRowAction(/more actions for bilal/i, 'Edit employee');
     const d = dialog();
     fireEvent.click(d.getByLabelText(/Currently Employed/));
     fireEvent.click(d.getByRole('button', { name: 'Save Changes' }));

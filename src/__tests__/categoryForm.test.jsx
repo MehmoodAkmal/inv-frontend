@@ -73,7 +73,7 @@ describe('Category form', () => {
 
   it('checks the name before sending and edits an existing category', async () => {
     renderPage();
-    await chooseRowAction(await screen.findByRole('button', { name: /more actions for seeds/i }), 'Edit');
+    await chooseRowAction(await screen.findByRole('button', { name: /more actions for seeds/i }), 'Edit category');
     const name = screen.getByLabelText(/Category name/);
     expect(name).toHaveValue('seeds');
     fireEvent.change(name, { target: { value: 'a' } });
@@ -87,7 +87,7 @@ describe('Category form', () => {
 
   it('row ⋮: Deactivate opens the confirm dialog with focus inside, then deactivates', async () => {
     renderPage();
-    await chooseRowAction(await screen.findByRole('button', { name: /more actions for seeds/i }), 'Deactivate');
+    await chooseRowAction(await screen.findByRole('button', { name: /more actions for seeds/i }), 'Deactivate category');
     const box = screen.getByRole('dialog');
     expect(box).toHaveTextContent('Deactivate category');
     await waitFor(() => expect(box.contains(document.activeElement)).toBe(true));

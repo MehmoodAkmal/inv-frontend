@@ -517,7 +517,7 @@ export default function Expenses() {
               {
                 // Enabled for admin, or for the manager who created it
                 id: 'edit',
-                label: t('rowActions.edit'),
+                label: t('rowActions.expense.edit'),
                 icon: 'edit',
                 hidden: !canEditExpense(row),
                 onSelect: () => openEditModal(row),
@@ -525,7 +525,7 @@ export default function Expenses() {
               {
                 // Admin only: hidden completely for managers per role rules
                 id: 'delete',
-                label: t('rowActions.delete'),
+                label: t('rowActions.expense.delete'),
                 icon: 'delete',
                 danger: true,
                 hidden: !isAdmin,

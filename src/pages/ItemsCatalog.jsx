@@ -206,14 +206,14 @@ export default function ItemsCatalog() {
   const itemActions = (item) => [
     {
       id: 'edit',
-      label: t('rowActions.edit'),
+      label: t('rowActions.product.edit'),
       icon: 'edit',
       hidden: !canEdit,
       onSelect: () => openEditModal(item),
     },
     {
       id: 'archive',
-      label: t('rowActions.archive'),
+      label: t('rowActions.product.archive'),
       icon: 'archive',
       danger: true,
       hidden: !canDeactivate,

@@ -641,7 +641,7 @@ export default function SalaryPayroll() {
             actions={[
               {
                 id: 'edit',
-                label: t('rowActions.edit'),
+                label: t('rowActions.employee.edit'),
                 icon: 'edit',
                 hidden: !isAdmin,
                 onSelect: () => openEditEmployeeModal(row),
@@ -649,7 +649,7 @@ export default function SalaryPayroll() {
               {
                 // Reactivate stays one step
                 id: 'reactivate',
-                label: t('rowActions.reactivate'),
+                label: t('rowActions.employee.reactivate'),
                 icon: 'reactivate',
                 hidden: !isAdmin || row.isActive,
                 onSelect: () => handleToggleActive(row),
@@ -657,7 +657,7 @@ export default function SalaryPayroll() {
               {
                 // Deactivate asks first
                 id: 'deactivate',
-                label: t('rowActions.deactivate'),
+                label: t('rowActions.employee.deactivate'),
                 icon: 'deactivate',
                 danger: true,
                 hidden: !isAdmin || !row.isActive,

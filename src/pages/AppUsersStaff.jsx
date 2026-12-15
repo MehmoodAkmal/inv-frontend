@@ -499,18 +499,18 @@ export default function AppUsersStaff() {
           <RowActions
             name={`${row.firstName || ''} ${row.lastName || ''}`.trim() || row.email}
             actions={[
-              { id: 'edit', label: t('rowActions.edit'), icon: 'edit', onSelect: () => setEditStaffTarget(row) },
+              { id: 'edit', label: t('rowActions.user.edit'), icon: 'edit', onSelect: () => setEditStaffTarget(row) },
               {
                 // Reactivate runs at once (optimistic)
                 id: 'reactivate',
-                label: t('rowActions.reactivate'),
+                label: t('rowActions.user.reactivate'),
                 icon: 'reactivate',
                 hidden: row.isActive,
                 onSelect: () => handleReactivateStaff(row),
               },
               {
                 id: 'deactivate',
-                label: t('rowActions.deactivate'),
+                label: t('rowActions.user.deactivate'),
                 icon: 'deactivate',
                 danger: true,
                 hidden: !row.isActive,
@@ -652,17 +652,17 @@ export default function AppUsersStaff() {
           <RowActions
             name={row.name}
             actions={[
-              { id: 'edit', label: t('rowActions.edit'), icon: 'edit', onSelect: () => setEditEmployeeTarget(row) },
+              { id: 'edit', label: t('rowActions.employee.edit'), icon: 'edit', onSelect: () => setEditEmployeeTarget(row) },
               {
                 id: 'reactivate',
-                label: t('rowActions.reactivate'),
+                label: t('rowActions.employee.reactivate'),
                 icon: 'reactivate',
                 hidden: row.isActive,
                 onSelect: () => handleToggleEmployeeActive(row),
               },
               {
                 id: 'deactivate',
-                label: t('rowActions.deactivate'),
+                label: t('rowActions.employee.deactivate'),
                 icon: 'deactivate',
                 danger: true,
                 hidden: !row.isActive,

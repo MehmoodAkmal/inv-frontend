@@ -669,20 +669,20 @@ export default function Customers() {
                         actions={[
                           {
                             id: 'ledger',
-                            label: t('rowActions.ledger'),
+                            label: t('rowActions.customer.ledger'),
                             icon: 'ledger',
                             href: `/customers/${c._id}/ledger`,
                           },
                           {
                             id: 'edit',
-                            label: t('rowActions.edit'),
+                            label: t('rowActions.customer.edit'),
                             icon: 'edit',
                             hidden: !canWrite,
                             onSelect: () => openEdit(c),
                           },
                           {
                             id: 'deactivate',
-                            label: t('rowActions.deactivate'),
+                            label: t('rowActions.customer.deactivate'),
                             icon: 'deactivate',
                             danger: true,
                             hidden: !(c.isActive && canWrite),
