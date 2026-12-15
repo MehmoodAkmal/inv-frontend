@@ -3,7 +3,7 @@ import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
 import {
   getCategories,
-  createCategory,
+  createCategories,
   updateCategory,
   deactivateCategory,
 } from '../services/categoryService';
@@ -36,6 +36,9 @@ export default function Categories() {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [target, setTarget] = useState(null);
   const [deactivating, setDeactivating] = useState(false);
+
+  // Reactivate (one click from the ⋮ menu); a failure shows above the table
+  const [actionError, setActionError] = useState(null);
 
   const fetchCategories = useCallback(async () => {
     setLoading(true);
@@ -72,14 +75,31 @@ export default function Categories() {
   };
 
   // Errors stay in the form (under the name, or above the buttons); only success is a toast.
-  const saveCategory = (name) => {
-    const payload = { name: formatCategoryName(name) };
-    return editing ? updateCategory(editing._id, payload) : createCategory(payload);
-  };
+  // Edit renames one category; Add takes several names separated by commas.
+  const saveCategory = (name) => updateCategory(editing._id, { name: formatCategoryName(name) });
   const afterSave = () => {
-    toast.success(editing ? 'Category updated' : 'Category created');
+    toast.success('Category updated');
     closeModal();
     fetchCategories();
+  };
+  const afterAddMany = ({ created, skipped }) => {
+    if (created.length) {
+      toast.success(t('categoryForm.result.created', { count: created.length }));
+      fetchCategories();
+    }
+    // Skipped names stay listed in the dialog until it is closed
+    if (!skipped.length) closeModal();
+  };
+
+  const handleReactivate = async (cat) => {
+    setActionError(null);
+    try {
+      await updateCategory(cat._id, { isActive: true });
+      toast.success(t('categoryForm.reactivated', { name: formatCategoryName(cat.name) }));
+      fetchCategories();
+    } catch (err) {
+      setActionError(err.response?.data?.message || t('validation.unexpected'));
+    }
   };
 
   // ── Deactivate helpers ─────────────────────────────────────
@@ -125,6 +145,12 @@ export default function Categories() {
           )}
         </div>
       </div>
+
+      {actionError && (
+        <div className="mb-4">
+          <FormError message={actionError} />
+        </div>
+      )}
 
       {/* Table */}
       <div className="card overflow-hidden">
@@ -176,7 +202,7 @@ export default function Categories() {
               <tbody className="bg-white divide-y divide-gray-100 dark:bg-surface-raised dark:divide-border">
                 {categories.map((cat) => (
                   <tr key={cat._id} className="hover:bg-gray-50 transition-colors dark:hover:bg-fg/5">
-                    <td className="px-5 py-4 text-sm font-medium text-gray-900 capitalize dark:text-fg">
+                    <td className="px-5 py-4 text-sm font-medium text-gray-900 dark:text-fg">
                       {formatCategoryName(cat.name)}
                     </td>
                     <td className="px-5 py-4">
@@ -198,6 +224,13 @@ export default function Categories() {
                               icon: 'edit',
                               hidden: !canEdit,
                               onSelect: () => openEdit(cat),
+                            },
+                            {
+                              id: 'reactivate',
+                              label: t('rowActions.category.reactivate'),
+                              icon: 'reactivate',
+                              hidden: !(canEdit && !cat.isActive),
+                              onSelect: () => handleReactivate(cat),
                             },
                             {
                               id: 'deactivate',
@@ -232,8 +265,11 @@ export default function Categories() {
           key={editing?._id ?? 'new'}
           initialName={editing?.name ?? ''}
           isEdit={Boolean(editing)}
+          allowMany={!editing}
           onSave={saveCategory}
           onSaved={afterSave}
+          onSaveMany={(names) => createCategories(names)}
+          onSavedMany={afterAddMany}
           onCancel={closeModal}
         />
       </Modal>

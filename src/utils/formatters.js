@@ -1,11 +1,11 @@
 /**
- * Capitalizes category name so the first letter is capitalized (Title Case).
- * Even if the user entered all small letters (e.g. "rice"), it will display as "Rice".
- * Handles multi-word names smoothly (e.g. "cooking oil" -> "Cooking Oil").
+ * Title-cases a category name the same way the server does: spaces collapsed,
+ * and a small letter at the start or after a space, "-", "(" or "/" becomes a
+ * capital. "cooking oil" → "Cooking Oil", "farmer's" → "Farmer's", "DAP" stays "DAP".
  */
 export const formatCategoryName = (name) => {
   if (!name || typeof name !== 'string') return '';
-  const trimmed = name.trim();
+  const trimmed = name.trim().replace(/\s+/g, ' ');
   if (!trimmed) return '';
-  return trimmed.replace(/\b([a-z])/g, (char) => char.toUpperCase());
+  return trimmed.replace(/(^|[\s(/-])([a-z])/g, (_m, before, char) => before + char.toUpperCase());
 };

@@ -13,7 +13,7 @@ import FirstSaleStep from '../pages/setup/steps/FirstSaleStep';
 import OpeningStockStep from '../pages/setup/steps/OpeningStockStep';
 import { getAccountProfile, updateOrganizationSettings } from '../services/accountService';
 import { createBranch, getBranches } from '../services/branchService';
-import { createCategory } from '../services/categoryService';
+import { createCategories } from '../services/categoryService';
 import { createItem, getItems } from '../services/itemService';
 import { createStaff } from '../services/staffService';
 import { skipSetupStep } from '../services/setupService';
@@ -39,7 +39,7 @@ vi.mock('../services/branchService', () => ({
   getBranches: vi.fn(),
   createBranch: vi.fn(),
 }));
-vi.mock('../services/categoryService', () => ({ createCategory: vi.fn() }));
+vi.mock('../services/categoryService', () => ({ createCategory: vi.fn(), createCategories: vi.fn() }));
 vi.mock('../services/itemService', () => ({ createItem: vi.fn(), getItems: vi.fn() }));
 vi.mock('../services/staffService', () => ({ createStaff: vi.fn(), getStaff: vi.fn(() => ok([])) }));
 vi.mock('../services/setupService', () => ({ skipSetupStep: vi.fn() }));
@@ -138,17 +138,57 @@ describe('Setup: branches step', () => {
 });
 
 describe('Setup: categories and products', () => {
-  it('a category name already used shows under the box', async () => {
-    createCategory.mockImplementationOnce(
-      reject(409, { success: false, code: 'DUPLICATE', message: 'exists', errors: { name: 'exists' } })
+  it('a category name already used is listed under the box (no error toast)', async () => {
+    createCategories.mockImplementationOnce(() =>
+      ok({ created: [], skipped: [{ name: 'seeds', existingName: 'Seeds', reason: 'exists' }] })
     );
-    renderUi(<CategoryQuickAdd />);
+    const onAdded = vi.fn();
+    renderUi(<CategoryQuickAdd onAdded={onAdded} />);
     fireEvent.click(screen.getByRole('button', { name: 'Add category' }));
     expect(await screen.findByText('Enter a category name (at least 2 letters).')).toBeInTheDocument();
-    type('Category name', 'Seeds');
+    type('Category name', 'seeds');
     fireEvent.click(screen.getByRole('button', { name: 'Add category' }));
-    expect(await screen.findByText('This name is already used. Choose a different name.')).toBeInTheDocument();
+    expect(await screen.findByRole('status')).toHaveTextContent('seeds: already there as "Seeds"');
+    expect(createCategories).toHaveBeenCalledWith(['seeds']);
+    expect(onAdded).not.toHaveBeenCalled();
+    expect(toast.success).not.toHaveBeenCalled();
     expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it('adds several categories typed with commas and reports each one added', async () => {
+    createCategories.mockImplementationOnce(() =>
+      ok({
+        created: [
+          { _id: 'n1', name: 'Seeds' },
+          { _id: 'n2', name: 'Fertilizer' },
+        ],
+        skipped: [{ name: 'Sprays', existingName: 'Sprays', reason: 'exists_inactive' }],
+      })
+    );
+    const onAdded = vi.fn();
+    renderUi(<CategoryQuickAdd onAdded={onAdded} />);
+    expect(field('Category name')).toHaveAttribute('maxLength', '1000');
+    type('Category name', 'Seeds، fertilizer, Sprays, seeds');
+    fireEvent.click(screen.getByRole('button', { name: 'Add category' }));
+    await waitFor(() => expect(onAdded).toHaveBeenCalledTimes(2));
+    expect(createCategories).toHaveBeenCalledWith(['Seeds', 'fertilizer', 'Sprays']);
+    expect(onAdded).toHaveBeenNthCalledWith(1, { _id: 'n1', name: 'Seeds' });
+    expect(onAdded).toHaveBeenNthCalledWith(2, { _id: 'n2', name: 'Fertilizer' });
+    expect(toast.success).toHaveBeenCalledWith('2 categories added');
+    expect(screen.getByRole('status')).toHaveTextContent('Sprays: already there as "Sprays", but turned off.');
+    expect(field('Category name')).toHaveValue('');
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it('a server list error lands under the box', async () => {
+    createCategories.mockImplementationOnce(
+      reject(400, { success: false, code: 'VALIDATION_ERROR', message: 'bad', errors: { names: 'Add at most 20 names' } })
+    );
+    renderUi(<CategoryQuickAdd />);
+    type('Category name', 'Seeds, Tools');
+    fireEvent.click(screen.getByRole('button', { name: 'Add category' }));
+    expect(await screen.findByText('Add at most 20 names')).toBeInTheDocument();
+    expect(field('Category name')).toHaveAttribute('aria-invalid', 'true');
   });
 
   const CATS = [{ _id: 'c1', name: 'Fertilizer' }, { _id: 'c2', name: 'Seeds' }];

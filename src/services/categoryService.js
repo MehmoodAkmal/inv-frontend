@@ -24,3 +24,10 @@ export const updateCategory = (id, data) => api.put(`/categories/${id}`, data);
  * @param {string} id
  */
 export const deactivateCategory = (id) => api.delete(`/categories/${id}`);
+
+/**
+ * POST /api/v1/categories/bulk — add several at once.
+ * 201 if any were added, 200 if none: { data: { created: [category], skipped: [{ name, existingName?, reason }] } }
+ * @param {string[]} names 1–20 names, each 2–100 characters, no commas
+ */
+export const createCategories = (names) => api.post('/categories/bulk', { names });

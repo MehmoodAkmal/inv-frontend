@@ -5,6 +5,7 @@ import { setLanguage } from '../i18n';
 import { chooseRowAction } from '../test/rowActions';
 import ItemsCatalog from '../pages/ItemsCatalog';
 import { deactivateItem } from '../services/itemService';
+import { createCategory } from '../services/categoryService';
 
 let mockAuth;
 vi.mock('../context/AuthContext', () => ({ useAuth: () => mockAuth }));
@@ -82,5 +83,20 @@ describe('Products: row ⋮ menu', () => {
     renderPage();
     await screen.findByText('Basmati rice');
     expect(screen.queryByRole('button', { name: /more actions/i })).not.toBeInTheDocument();
+  });
+
+  it('quick Add category still sends one name and refuses a comma', async () => {
+    createCategory.mockImplementation((body) => Promise.resolve({ data: { success: true, data: { _id: 'c2', ...body } } }));
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: /Add Category/ }));
+    const name = screen.getByLabelText(/Category name/);
+    expect(name).toHaveAttribute('maxLength', '100');
+    fireEvent.change(name, { target: { value: 'Seeds, Tools' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create category' }));
+    expect(await screen.findByText("A category name can't contain a comma")).toBeInTheDocument();
+    expect(createCategory).not.toHaveBeenCalled();
+    fireEvent.change(name, { target: { value: 'Seeds' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create category' }));
+    await waitFor(() => expect(createCategory).toHaveBeenCalledWith({ name: 'Seeds' }));
   });
 });

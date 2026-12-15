@@ -762,7 +762,7 @@
       "firstCategoryTitle": "First, add a category",
       "firstCategoryBody": "A category is a group of products, for example Fertilizer, Seeds or Pesticides.",
       "categoryName": "Category name",
-      "categoryHint": "For example: Fertilizer",
+      "categoryHint": "For example: Fertilizer. Add several with commas: Seeds, Fertilizer",
       "categoryRequired": "Enter a category name (at least 2 letters).",
       "addCategory": "Add category",
       "categoryAdded": "Category {{name}} added",
@@ -2646,12 +2646,31 @@
   },
   "categoryForm": {
     "name": "Category name",
-    "namePlaceholder": "e.g. Seeds, Fertilizer",
+    "namePlaceholder": "e.g. Seeds",
     "create": "Create category",
     "save": "Save changes",
     "cancel": "Cancel",
     "addTitle": "Add category",
-    "editTitle": "Edit category"
+    "editTitle": "Edit category",
+    "manyHint": "To add several at once, separate them with commas: Seeds, Fertilizer, Sprays",
+    "preview": "Will add: {{names}}",
+    "noComma": "A category name can't contain a comma",
+    "tooMany": "You can add up to {{max}} categories at once (you typed {{count}})",
+    "partTooShort": "\"{{name}}\" is too short. Use at least {{min}} letters.",
+    "partTooLong": "\"{{name}}\" is too long. Use at most {{max}} letters.",
+    "existsInactive": "This category already exists but is turned off. On Categories, tick \"Show inactive\" to find it and turn it on.",
+    "reactivated": "Category {{name}} turned on",
+    "close": "Close",
+    "result": {
+      "created_one": "{{count}} category added",
+      "created_other": "{{count}} categories added",
+      "skippedTitle": "These were not added:"
+    },
+    "skipped": {
+      "exists": "{{name}}: already there as \"{{existingName}}\"",
+      "exists_inactive": "{{name}}: already there as \"{{existingName}}\", but turned off. Tick \"Show inactive\" to find it.",
+      "duplicate_in_input": "{{name}}: typed more than once"
+    }
   },
   "catalog": {
     "loadCategoriesFailed": "Could not load the categories.",
@@ -2772,7 +2791,8 @@
     },
     "category": {
       "edit": "Edit category",
-      "deactivate": "Deactivate category"
+      "deactivate": "Deactivate category",
+      "reactivate": "Reactivate category"
     },
     "employee": {
       "edit": "Edit employee",
