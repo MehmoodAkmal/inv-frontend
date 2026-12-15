@@ -10,7 +10,7 @@ import {
 import Modal from '../components/ui/Modal';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 import Spinner from '../components/ui/Spinner';
-import { Checkbox, FormError } from '../design-system';
+import { Checkbox, FormError, RowActions } from '../design-system';
 import { useAuth } from '../context/AuthContext';
 import { formatCategoryName } from '../utils/formatters';
 import CategoryForm from './categories/CategoryForm';
@@ -188,28 +188,30 @@ export default function Categories() {
                       {new Date(cat.createdAt).toLocaleDateString()}
                     </td>
                     {(canEdit || canDeactivate) && (
-                      <td className="px-5 py-4">
-                        <div className="flex items-center gap-2">
-                          {canEdit && (
-                            <button
-                              className="btn-secondary py-1 px-3 text-xs"
-                              onClick={() => openEdit(cat)}
-                            >
-                              Edit
-                            </button>
-                          )}
-                          {canDeactivate && cat.isActive && (
-                            <button
-                              className="btn-danger py-1 px-3 text-xs"
-                              onClick={() => {
+                      <td className="px-3 py-1 text-end">
+                        <RowActions
+                          name={formatCategoryName(cat.name)}
+                          actions={[
+                            {
+                              id: 'edit',
+                              label: t('rowActions.edit'),
+                              icon: 'edit',
+                              hidden: !canEdit,
+                              onSelect: () => openEdit(cat),
+                            },
+                            {
+                              id: 'deactivate',
+                              label: t('rowActions.deactivate'),
+                              icon: 'deactivate',
+                              danger: true,
+                              hidden: !(canDeactivate && cat.isActive),
+                              onSelect: () => {
                                 setTarget(cat);
                                 setConfirmOpen(true);
-                              }}
-                            >
-                              Deactivate
-                            </button>
-                          )}
-                        </div>
+                              },
+                            },
+                          ]}
+                        />
                       </td>
                     )}
                   </tr>

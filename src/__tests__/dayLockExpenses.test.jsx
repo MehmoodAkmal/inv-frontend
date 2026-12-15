@@ -3,6 +3,7 @@ import { render, screen, act, fireEvent, waitFor, within } from '@testing-librar
 import { MemoryRouter } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { setLanguage } from '../i18n';
+import { chooseRowAction } from '../test/rowActions';
 import Expenses from '../pages/Expenses';
 import { dayClosedInfo, parseServerError } from '../forms';
 import { closedDayExtra, closedDayReasonError, expenseDay } from '../pages/expenses/expenseFormRules';
@@ -89,7 +90,7 @@ async function openAdd() {
 async function openEdit() {
   renderPage();
   await screen.findByText('Shop rent');
-  fireEvent.click(screen.getByRole('button', { name: 'Edit expense' }));
+  await chooseRowAction(/more actions for shop rent/i, 'Edit');
   return dialog();
 }
 
@@ -215,7 +216,7 @@ describe('Closed day: delete expense', () => {
   const openDelete = async () => {
     renderPage();
     await screen.findByText('Shop rent');
-    fireEvent.click(screen.getByRole('button', { name: 'Delete expense' }));
+    await chooseRowAction(/more actions for shop rent/i, 'Delete');
     return dialog();
   };
 

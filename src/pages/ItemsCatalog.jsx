@@ -17,7 +17,7 @@ import {
   SkeletonCard,
   Pagination,
 } from '../components/ui';
-import { Button, FormError, SearchInput } from '../design-system';
+import { Button, FormError, RowActions, SearchInput } from '../design-system';
 import ProductFormDialog from './stock/products/ProductFormDialog';
 import CategoryForm from './categories/CategoryForm';
 
@@ -202,6 +202,25 @@ export default function ItemsCatalog() {
     setDeactivateOpen(true);
   };
 
+  // The ⋮ menu for a product row or card (hidden items follow the permission gates)
+  const itemActions = (item) => [
+    {
+      id: 'edit',
+      label: t('rowActions.edit'),
+      icon: 'edit',
+      hidden: !canEdit,
+      onSelect: () => openEditModal(item),
+    },
+    {
+      id: 'archive',
+      label: t('rowActions.archive'),
+      icon: 'archive',
+      danger: true,
+      hidden: !canDeactivate,
+      onSelect: () => openDeactivateDialog(item),
+    },
+  ];
+
   const handleDeactivateConfirm = async () => {
     if (!deactivateTarget) return;
     setDeactivating(true);
@@ -346,45 +365,11 @@ export default function ItemsCatalog() {
     {
       key: 'actions',
       label: 'Actions',
-      align: 'center',
-      render: (_, row) => {
-        if (!canEdit && !canDeactivate) return null;
-
-        return (
-          <div className="flex items-center justify-center gap-1" onClick={(e) => e.stopPropagation()}>
-            {canEdit && (
-              <button
-                type="button"
-                onClick={(e) => openEditModal(row, e)}
-                className="p-1.5 rounded-md text-neutral-500 hover:text-brand-800 dark:hover:text-brand-accent hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
-                title="Edit item"
-                aria-label="Edit item"
-              >
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"
-                  />
-                </svg>
-              </button>
-            )}
-            {canDeactivate && (
-              <button
-                type="button"
-                onClick={(e) => openDeactivateDialog(row, e)}
-                className="p-1.5 rounded-md text-neutral-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
-                title="Archive item"
-                aria-label="Archive item"
-              >
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                </svg>
-              </button>
-            )}
-          </div>
-        );
-      },
+      render: (_, row) => (
+        <div className="-my-2.5 flex justify-end">
+          <RowActions name={row.name} actions={itemActions(row)} />
+        </div>
+      ),
     },
   ];
 
@@ -684,36 +669,7 @@ export default function ItemsCatalog() {
                         {catName}
                       </span>
 
-                      {(canEdit || canDeactivate) && (
-                        <div className="flex items-center gap-1">
-                          {canEdit && (
-                            <button
-                              type="button"
-                              onClick={(e) => openEditModal(item, e)}
-                              className="p-1 rounded text-neutral-400 hover:text-brand-800 dark:hover:text-brand-accent hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
-                              title="Edit item"
-                              aria-label="Edit item"
-                            >
-                              <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
-                              </svg>
-                            </button>
-                          )}
-                          {canDeactivate && (
-                            <button
-                              type="button"
-                              onClick={(e) => openDeactivateDialog(item, e)}
-                              className="p-1 rounded text-neutral-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
-                              title="Archive item"
-                              aria-label="Archive item"
-                            >
-                              <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                              </svg>
-                            </button>
-                          )}
-                        </div>
-                      )}
+                      <RowActions name={item.name} actions={itemActions(item)} className="-m-2.5" />
                     </div>
 
                     {/* Item Name & SKU */}

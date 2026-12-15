@@ -23,7 +23,7 @@ import {
   deleteExpense,
 } from '../services/expenseService';
 import { getBranches } from '../services/branchService';
-import { FormError, NativeSelect, Textarea } from '../design-system';
+import { FormError, NativeSelect, RowActions, Textarea } from '../design-system';
 import { dayClosedInfo, messageText, parseServerError } from '../forms';
 import { REASON_MAX, closedDayReasonError, dayClosedMessage } from './expenses/expenseFormRules';
 import { BranchFilter, DateRangeFilter } from './filters/FilterParts';
@@ -509,52 +509,32 @@ export default function Expenses() {
     {
       key: 'actions',
       label: 'Actions',
-      align: 'center',
-      render: (_, row) => {
-        const canEdit = canEditExpense(row);
-
-        return (
-          <div className="flex items-center justify-center gap-1.5" onClick={(e) => e.stopPropagation()}>
-            {/* Edit Icon Button: Enabled for admin, or for manager who created it */}
-            {canEdit ? (
-              <button
-                type="button"
-                onClick={(e) => openEditModal(row, e)}
-                className="p-1.5 rounded-md text-neutral-500 hover:text-brand-800 dark:hover:text-brand-accent hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
-                title="Edit expense"
-                aria-label="Edit expense"
-              >
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"
-                  />
-                </svg>
-              </button>
-            ) : null}
-
-            {/* Delete Icon Button: Admin only! Hidden completely for manager per role rules */}
-            {isAdmin && (
-              <button
-                type="button"
-                onClick={(e) => openDeleteDialog(row, e)}
-                className="p-1.5 rounded-md text-neutral-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
-                title="Delete expense"
-                aria-label="Delete expense"
-              >
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-                  />
-                </svg>
-              </button>
-            )}
-          </div>
-        );
-      },
+      render: (_, row) => (
+        <div className="-my-2.5 flex justify-end">
+          <RowActions
+            name={row.description || row.category || ''}
+            actions={[
+              {
+                // Enabled for admin, or for the manager who created it
+                id: 'edit',
+                label: t('rowActions.edit'),
+                icon: 'edit',
+                hidden: !canEditExpense(row),
+                onSelect: () => openEditModal(row),
+              },
+              {
+                // Admin only: hidden completely for managers per role rules
+                id: 'delete',
+                label: t('rowActions.delete'),
+                icon: 'delete',
+                danger: true,
+                hidden: !isAdmin,
+                onSelect: () => openDeleteDialog(row),
+              },
+            ]}
+          />
+        </div>
+      ),
     },
   ];
 

@@ -1,7 +1,16 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 
 export default function Modal({ isOpen, onClose, title, children, maxWidth = 'max-w-md' }) {
+  const panelRef = useRef(null);
+
+  // Move keyboard focus into the dialog when it opens (a field with autoFocus keeps it)
+  useEffect(() => {
+    if (!isOpen) return;
+    const panel = panelRef.current;
+    if (panel && !panel.contains(document.activeElement)) panel.focus();
+  }, [isOpen]);
+
   useEffect(() => {
     if (!isOpen) return;
     const prevOverflow = document.body.style.overflow;
@@ -25,7 +34,9 @@ export default function Modal({ isOpen, onClose, title, children, maxWidth = 'ma
       aria-labelledby="modal-title"
     >
       <div
-        className={`bg-white dark:bg-neutral-900 rounded-2xl w-full ${maxWidth} shadow-card-lg border border-slate-200/60 dark:border-neutral-800 p-6 max-h-[90vh] overflow-y-auto overflow-x-hidden`}
+        ref={panelRef}
+        tabIndex={-1}
+        className={`outline-none bg-white dark:bg-neutral-900 rounded-2xl w-full ${maxWidth} shadow-card-lg border border-slate-200/60 dark:border-neutral-800 p-6 max-h-[90vh] overflow-y-auto overflow-x-hidden`}
       >
         <div className="flex items-center justify-between mb-5">
           <h2 id="modal-title" className="text-base font-bold text-slate-900 dark:text-white">

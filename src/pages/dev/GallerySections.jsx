@@ -18,6 +18,7 @@ import {
   Input,
   MoneyInput,
   PageHeader,
+  RowActions,
   PeriodPicker,
   SearchInput,
   Select,
@@ -201,6 +202,36 @@ export default function GallerySections() {
           <StatCard label="Profit" value="Rs. 0" change={0} />
           <StatCard label="Loading" loading />
           <StatCard label="No comparison" value="42" />
+        </div>
+      </Section>
+
+      <Section title="RowActions (⋮ row menu)">
+        <div className="divide-y divide-border rounded-lg border border-border bg-surface-raised">
+          {[
+            { name: 'Shop rent', amount: 'Rs 25,000', locked: false },
+            { name: 'Electricity bill', amount: 'Rs 8,400', locked: true },
+          ].map((row) => (
+            <div key={row.name} className="flex items-center gap-3 px-3 py-1">
+              <span className="min-w-0 flex-1 truncate text-body-sm">{row.name}</span>
+              <span className="text-body-sm text-muted">{row.amount}</span>
+              <RowActions
+                name={row.name}
+                actions={[
+                  { id: 'view', label: 'View', icon: 'view', onSelect: () => {} },
+                  { id: 'edit', label: 'Edit', icon: 'edit', onSelect: () => {} },
+                  {
+                    id: 'delete',
+                    label: 'Delete',
+                    icon: 'delete',
+                    danger: true,
+                    disabled: row.locked,
+                    reason: row.locked ? 'This day is closed' : undefined,
+                    onSelect: () => {},
+                  },
+                ]}
+              />
+            </div>
+          ))}
         </div>
       </Section>
 

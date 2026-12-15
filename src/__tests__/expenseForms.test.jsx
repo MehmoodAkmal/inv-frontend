@@ -3,6 +3,7 @@ import { render, screen, act, fireEvent, waitFor, within } from '@testing-librar
 import { MemoryRouter } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { setLanguage } from '../i18n';
+import { chooseRowAction } from '../test/rowActions';
 import Expenses from '../pages/Expenses';
 import { expenseCreateSchema, expenseEditSchema, todayLocal } from '../pages/expenses/expenseFormRules';
 import { validateWith } from '../forms';
@@ -175,7 +176,7 @@ describe('Edit expense form', () => {
     updateExpense.mockImplementationOnce(() => fail(404, { message: 'Expense not found' }));
     renderPage();
     await screen.findByText('Shop rent');
-    fireEvent.click(screen.getByRole('button', { name: 'Edit expense' }));
+    await chooseRowAction(/more actions for shop rent/i, 'Edit');
     const d = dialog();
     expect(d.getByLabelText(/^Amount/)).toHaveValue('5000');
     fireEvent.change(d.getByLabelText(/^Amount/), { target: { value: '5500' } });
@@ -201,7 +202,7 @@ describe('Edit expense form', () => {
     );
     renderPage();
     await screen.findByText('Shop rent');
-    fireEvent.click(screen.getByRole('button', { name: 'Edit expense' }));
+    await chooseRowAction(/more actions for shop rent/i, 'Edit');
     const d = dialog();
     fireEvent.click(d.getByRole('button', { name: 'Save Changes' }));
     expect(await d.findByText('"date" must be less than or equal to "now"')).toBeInTheDocument();
@@ -222,6 +223,42 @@ describe('Expenses list', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByText('Shop rent')).toBeInTheDocument();
     expect(screen.queryByText('Could not load the expenses.')).not.toBeInTheDocument();
+  });
+});
+
+describe('Expenses row ⋮ menu', () => {
+  it('Delete opens the confirm dialog with focus inside, and deletes only after Confirm', async () => {
+    renderPage();
+    await screen.findByText('Shop rent');
+    await chooseRowAction(/more actions for shop rent/i, 'Delete');
+    const box = screen.getByRole('dialog');
+    expect(box).toHaveTextContent('Delete Expense');
+    await waitFor(() => expect(box.contains(document.activeElement)).toBe(true));
+    expect(deleteExpense).not.toHaveBeenCalled();
+    fireEvent.click(within(box).getByRole('button', { name: 'Confirm' }));
+    await waitFor(() => expect(deleteExpense).toHaveBeenCalledWith(rent._id, undefined));
+  });
+
+  it('manager: only Edit for their own expense, no menu for someone else’s', async () => {
+    authUser = { id: 'u2', role: 'manager', branchId: BRANCH };
+    getExpenses.mockImplementation(() =>
+      Promise.resolve({
+        data: {
+          success: true,
+          data: [
+            { ...rent, createdBy: { _id: 'u2', firstName: 'Mgr' } },
+            { ...rent, _id: 'f'.repeat(24), description: 'Owner tea', createdBy: { _id: 'u1' } },
+          ],
+          pagination: null,
+        },
+      })
+    );
+    renderPage();
+    await screen.findByText('Owner tea');
+    expect(screen.queryByRole('button', { name: /more actions for owner tea/i })).not.toBeInTheDocument();
+    fireEvent.keyDown(screen.getByRole('button', { name: /more actions for shop rent/i }), { key: 'Enter' });
+    await screen.findByRole('menu');
+    expect(screen.getAllByRole('menuitem').map((el) => el.textContent)).toEqual(['Edit']);
   });
 });
 

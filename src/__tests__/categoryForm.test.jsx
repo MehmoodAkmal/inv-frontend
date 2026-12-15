@@ -3,9 +3,10 @@ import { render, screen, act, fireEvent, waitFor, within } from '@testing-librar
 import { MemoryRouter } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { setLanguage } from '../i18n';
+import { chooseRowAction } from '../test/rowActions';
 import Categories from '../pages/Categories';
 import CategoryForm from '../pages/categories/CategoryForm';
-import { createCategory, getCategories, updateCategory } from '../services/categoryService';
+import { createCategory, deactivateCategory, getCategories, updateCategory } from '../services/categoryService';
 
 vi.mock('../context/AuthContext', () => ({
   useAuth: () => ({ user: { id: 'u1', role: 'admin' }, permissions: null }),
@@ -72,7 +73,7 @@ describe('Category form', () => {
 
   it('checks the name before sending and edits an existing category', async () => {
     renderPage();
-    fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
+    await chooseRowAction(await screen.findByRole('button', { name: /more actions for seeds/i }), 'Edit');
     const name = screen.getByLabelText(/Category name/);
     expect(name).toHaveValue('seeds');
     fireEvent.change(name, { target: { value: 'a' } });
@@ -82,6 +83,17 @@ describe('Category form', () => {
     fireEvent.change(name, { target: { value: 'seed bags' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
     await waitFor(() => expect(updateCategory).toHaveBeenCalledWith('c1', { name: 'Seed Bags' }));
+  });
+
+  it('row ⋮: Deactivate opens the confirm dialog with focus inside, then deactivates', async () => {
+    renderPage();
+    await chooseRowAction(await screen.findByRole('button', { name: /more actions for seeds/i }), 'Deactivate');
+    const box = screen.getByRole('dialog');
+    expect(box).toHaveTextContent('Deactivate category');
+    await waitFor(() => expect(box.contains(document.activeElement)).toBe(true));
+    expect(deactivateCategory).not.toHaveBeenCalled();
+    fireEvent.click(within(box).getByRole('button', { name: 'Confirm' }));
+    await waitFor(() => expect(deactivateCategory).toHaveBeenCalledWith('c1'));
   });
 
   it('shows a load failure in place of the table with Try again', async () => {

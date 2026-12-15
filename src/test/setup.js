@@ -59,3 +59,16 @@ if (typeof window !== 'undefined' && !window.ResizeObserver) {
   };
 }
 
+
+// Top-layer pseudo-classes: jsdom's selector engine (nwsapi) recurses until the stack
+// overflows on `:modal`/`:fullscreen`, which floating-ui asks about on every position
+// update. That made each open Radix menu take ~40s in tests. Nothing is in the top
+// layer in jsdom, so answer "no" directly.
+if (typeof Element !== 'undefined') {
+  const TOP_LAYER = new Set([':modal', ':popover-open', ':fullscreen']);
+  const nativeMatches = Element.prototype.matches;
+  Element.prototype.matches = function matches(selector) {
+    if (TOP_LAYER.has(selector)) return false;
+    return nativeMatches.call(this, selector);
+  };
+}

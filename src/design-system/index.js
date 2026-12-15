@@ -29,6 +29,7 @@ export { Dialog, DialogTrigger, DialogClose, DialogContent, DialogFooter } from 
 export { Drawer, DrawerTrigger, DrawerClose, DrawerContent } from './Drawer';
 export { Tabs, TabsList, TabsTrigger, TabsContent } from './Tabs';
 export { default as Tooltip, TooltipProvider } from './Tooltip';
+export { default as RowActions } from './RowActions';
 export { default as Skeleton } from './Skeleton';
 export { default as Spinner } from './Spinner';
 export { default as PeriodPicker } from './PeriodPicker';
