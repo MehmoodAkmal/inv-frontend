@@ -112,7 +112,15 @@
     "down": "Down",
     "actions": "Actions",
     "moreActions": "More actions",
-    "moreActionsFor": "More actions for {{name}}"
+    "moreActionsFor": "More actions for {{name}}",
+    "unsaved": {
+      "title": "Leave without saving?",
+      "body_one": "You have {{count}} unsaved change. If you leave now, it will be lost.",
+      "body_other": "You have {{count}} unsaved changes. If you leave now, they will be lost.",
+      "leave": "Leave without saving",
+      "stay": "Stay on this page",
+      "save": "Save changes"
+    }
   },
   "home": {
     "greeting": {
@@ -2751,11 +2759,6 @@
     "save": "Save changes",
     "discard": "Discard",
     "saved": "Access saved",
-    "leaveTitle": "Leave without saving?",
-    "leaveBody_one": "You have {{count}} unsaved change. If you leave now, it will be lost.",
-    "leaveBody_other": "You have {{count}} unsaved changes. If you leave now, they will be lost.",
-    "leave": "Leave without saving",
-    "stay": "Stay on this page",
     "barLabel": "Unsaved changes"
   },
   "rowActions": {

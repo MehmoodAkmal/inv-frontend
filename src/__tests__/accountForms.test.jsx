@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, act, fireEvent, waitFor, within, cleanup } from '@testing-library/react';
-import { Link, MemoryRouter, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Link, MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { setLanguage } from '../i18n';
 import AccountSettings from '../pages/AccountSettings';
@@ -291,22 +291,35 @@ describe('Permissions page', () => {
   beforeEach(() => {
     getRolePermissions.mockImplementation(rolePerms);
     updateRolePermissions.mockImplementation(savedReply);
+    // Real browser history, like the app: the owner came from /start to /permissions
+    window.history.replaceState({ idx: 0, key: 'start' }, '', '/start');
+    window.history.pushState({ idx: 1, key: 'perm' }, '', '/permissions');
   });
+
+  function Where() {
+    return <p data-testid="where">{useLocation().pathname}</p>;
+  }
+  const where = () => screen.getByTestId('where').textContent;
+  const isSentinel = () => Boolean(window.history.state?.__unsavedGuard);
+  const back = () => act(() => window.history.back());
 
   const renderPermissions = async () => {
     render(
-      <MemoryRouter initialEntries={['/permissions']}>
+      <BrowserRouter>
+        <Where />
         <Link to="/home">Go home</Link>
         <a href="/permissions#top">Same page</a>
         <Routes>
+          <Route path="/start" element={<p>Start page</p>} />
           <Route path="/permissions" element={<Permissions />} />
           <Route path="/home" element={<p>Home page</p>} />
         </Routes>
-      </MemoryRouter>
+      </BrowserRouter>
     );
     const sections = await screen.findAllByRole('button', { name: /Sales/ });
     return sections;
   };
+  const leaveDialog = () => screen.findByRole('dialog', { name: 'Leave without saving?' });
   // Open "Sales" in one role card and return its View / Create tick boxes
   const openSales = (sections, index) => {
     fireEvent.click(sections[index]);
@@ -489,13 +502,19 @@ describe('Permissions page', () => {
     expect(updateRolePermissions).not.toHaveBeenCalled();
   });
 
-  it('stops guarding once the page is gone', async () => {
+  it('stops guarding once the page is gone (click and popstate listeners removed, no back())', async () => {
     const sections = await renderPermissions();
     fireEvent.click(openSales(sections, 0).view);
     const removeSpy = vi.spyOn(document, 'removeEventListener');
+    const windowRemoveSpy = vi.spyOn(window, 'removeEventListener');
+    const backSpy = vi.spyOn(window.history, 'back');
     cleanup();
     expect(removeSpy).toHaveBeenCalledWith('click', expect.any(Function), true);
+    expect(windowRemoveSpy).toHaveBeenCalledWith('popstate', expect.any(Function));
+    expect(backSpy).not.toHaveBeenCalled();
     removeSpy.mockRestore();
+    windowRemoveSpy.mockRestore();
+    backSpy.mockRestore();
     const event = new Event('beforeunload', { cancelable: true });
     window.dispatchEvent(event);
     expect(event.defaultPrevented).toBe(false);
@@ -508,6 +527,153 @@ describe('Permissions page', () => {
     const urduBar = screen.getByRole('region', { name: 'غیر محفوظ تبدیلیاں' });
     expect(within(urduBar).getByText('1 تبدیلی محفوظ نہیں ہوئی')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'تبدیلیاں محفوظ کریں' })).toBeInTheDocument();
+  });
+
+  it('Back with unsaved changes opens the dialog and keeps the page', async () => {
+    const sections = await renderPermissions();
+    fireEvent.click(openSales(sections, 0).view);
+    expect(isSentinel()).toBe(true);
+    back();
+    const dialog = await leaveDialog();
+    expect(dialog).toHaveTextContent('You have 1 unsaved change.');
+    // Stay, Leave, Save in this order
+    expect(within(dialog).getAllByRole('button').map((b) => b.textContent).slice(-3)).toEqual([
+      'Stay on this page',
+      'Leave without saving',
+      'Save changes',
+    ]);
+    expect(where()).toBe('/permissions');
+    expect(isSentinel()).toBe(true);
+  });
+
+  it('Back then Stay keeps the changes, and the next Back asks again', async () => {
+    const sections = await renderPermissions();
+    fireEvent.click(openSales(sections, 0).view);
+    back();
+    fireEvent.click(within(await leaveDialog()).getByRole('button', { name: 'Stay on this page' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(within(bar()).getByText('1 unsaved change')).toBeInTheDocument();
+    expect(where()).toBe('/permissions');
+    back();
+    expect(await leaveDialog()).toBeInTheDocument();
+  });
+
+  it('Back then Leave lands on the page before, with no request', async () => {
+    const sections = await renderPermissions();
+    fireEvent.click(openSales(sections, 0).view);
+    back();
+    fireEvent.click(within(await leaveDialog()).getByRole('button', { name: 'Leave without saving' }));
+    expect(await screen.findByText('Start page')).toBeInTheDocument();
+    expect(where()).toBe('/start');
+    expect(window.location.pathname).toBe('/start');
+    expect(updateRolePermissions).not.toHaveBeenCalled();
+  });
+
+  it('Back then Save saves, then goes back', async () => {
+    const sections = await renderPermissions();
+    fireEvent.click(openSales(sections, 1).create);
+    back();
+    fireEvent.click(within(await leaveDialog()).getByRole('button', { name: 'Save changes' }));
+    expect(await screen.findByText('Start page')).toBeInTheDocument();
+    expect(updateRolePermissions).toHaveBeenCalledTimes(1);
+    expect(updateRolePermissions).toHaveBeenCalledWith('cashier', { sales: { view: true, create: true } });
+    expect(toast.success).toHaveBeenCalledWith('Access saved');
+  });
+
+  it('a link, then Save, goes there and leaves a clean history (no extra entry)', async () => {
+    const sections = await renderPermissions();
+    fireEvent.click(openSales(sections, 0).view);
+    fireEvent.click(screen.getByRole('link', { name: 'Go home' }));
+    fireEvent.click(within(await leaveDialog()).getByRole('button', { name: 'Save changes' }));
+    expect(await screen.findByText('Home page')).toBeInTheDocument();
+    expect(updateRolePermissions).toHaveBeenCalledTimes(1);
+    // The sentinel was replaced: Back → /permissions (saved, nothing to ask), Back → /start
+    back();
+    await waitFor(() => expect(where()).toBe('/permissions'));
+    await screen.findAllByRole('button', { name: /Sales/ });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    back();
+    await waitFor(() => expect(where()).toBe('/start'));
+  });
+
+  it('a failed save keeps the dialog open with the problem inline', async () => {
+    updateRolePermissions.mockImplementation(() => fail(400, { message: 'Unknown permission: sales.fly' }));
+    const sections = await renderPermissions();
+    fireEvent.click(openSales(sections, 0).view);
+    back();
+    const dialog = await leaveDialog();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save changes' }));
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('Unknown permission: sales.fly');
+    expect(screen.getByRole('dialog', { name: 'Leave without saving?' })).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: 'Stay on this page' })).toBeEnabled();
+    expect(where()).toBe('/permissions');
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it('a partial save keeps the dialog open (only every role saved carries on)', async () => {
+    updateRolePermissions.mockImplementation((role, permissions) =>
+      role === 'manager' ? fail(500, {}) : savedReply(role, permissions)
+    );
+    const sections = await renderPermissions();
+    fireEvent.click(openSales(sections, 0).view);
+    fireEvent.click(openSales(sections, 1).view);
+    fireEvent.click(screen.getByRole('link', { name: 'Go home' }));
+    const dialog = await leaveDialog();
+    expect(dialog).toHaveTextContent('You have 2 unsaved changes.');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save changes' }));
+    expect(await within(dialog).findByRole('alert')).toBeInTheDocument();
+    expect(updateRolePermissions).toHaveBeenCalledTimes(2);
+    expect(dialog).toHaveTextContent('You have 1 unsaved change.');
+    expect(screen.queryByText('Home page')).toBeNull();
+    expect(where()).toBe('/permissions');
+  });
+
+  it('saving or discarding from the bar leaves no extra history entry', async () => {
+    const sections = await renderPermissions();
+    const manager = openSales(sections, 0);
+    fireEvent.click(manager.view);
+    fireEvent.click(within(bar()).getByRole('button', { name: 'Discard' }));
+    await waitFor(() => expect(isSentinel()).toBe(false));
+    expect(window.history.state).toMatchObject({ key: 'perm', idx: 1 });
+    expect(where()).toBe('/permissions');
+
+    fireEvent.click(manager.view);
+    expect(isSentinel()).toBe(true);
+    fireEvent.click(within(bar()).getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(bar()).toBeNull());
+    await waitFor(() => expect(isSentinel()).toBe(false));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    // One Back leaves the page
+    back();
+    expect(await screen.findByText('Start page')).toBeInTheDocument();
+  });
+
+  it('Back while the dialog is open counts as Stay', async () => {
+    const sections = await renderPermissions();
+    fireEvent.click(openSales(sections, 0).view);
+    back();
+    await leaveDialog();
+    back();
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(where()).toBe('/permissions');
+    expect(isSentinel()).toBe(true);
+    expect(within(bar()).getByText('1 unsaved change')).toBeInTheDocument();
+    expect(updateRolePermissions).not.toHaveBeenCalled();
+    // Still guarded
+    back();
+    expect(await leaveDialog()).toBeInTheDocument();
+  });
+
+  it('shows the leave dialog in Urdu', async () => {
+    await act(() => setLanguage('ur'));
+    const sections = await renderPermissions();
+    fireEvent.click(openSales(sections, 0).view);
+    back();
+    const dialog = await screen.findByRole('dialog', { name: 'محفوظ کیے بغیر جانا چاہتے ہیں؟' });
+    expect(dialog).toHaveTextContent('آپ کی 1 تبدیلی ابھی محفوظ نہیں ہوئی۔');
+    expect(within(dialog).getByRole('button', { name: 'اسی صفحے پر رہیں' })).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: 'محفوظ کیے بغیر جائیں' })).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: 'تبدیلیاں محفوظ کریں' })).toBeInTheDocument();
   });
 });
 

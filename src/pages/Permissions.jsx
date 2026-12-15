@@ -1,19 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
+import { Badge, Card, Checkbox, FormError, Spinner } from '../design-system';
 import {
-  Badge,
-  Button,
-  Card,
-  Checkbox,
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  FormError,
-  Spinner,
-} from '../design-system';
-import { messageText, parseServerError, useFocusOnError } from '../forms';
-import useUnsavedChangesGuard from '../forms/useUnsavedChangesGuard';
+  messageText,
+  parseServerError,
+  UnsavedChangesDialog,
+  useFocusOnError,
+  useUnsavedChangesGuard,
+} from '../forms';
 import { getRolePermissions, updateRolePermissions } from '../services/permissionService';
 import { changedKeys, changedModules } from './permissions/permissionDiff';
 import UnsavedBar from './permissions/UnsavedBar';
@@ -210,7 +205,6 @@ export default function Permissions() {
   );
   const dirtyCount = ROLES.reduce((total, role) => total + dirtyByRole[role], 0);
   const canEdit = !loading && !loadError;
-  const guard = useUnsavedChangesGuard(canEdit && dirtyCount > 0);
 
   const toggle = (role, module, action) => {
     setSaveError(null);
@@ -226,10 +220,11 @@ export default function Permissions() {
     setRolePermissions(savedPermissions);
     setSaveError(null);
   };
+  // True only when every changed role saved (the leave dialog then carries on)
   const save = async () => {
-    if (savingRef.current) return; // a second tap while saving does nothing
+    if (savingRef.current) return false; // a second tap while saving does nothing
     const roles = ROLES.filter((role) => dirtyByRole[role] > 0);
-    if (!roles.length) return;
+    if (!roles.length) return true;
     savingRef.current = true;
     setSaving(true);
     setSaveError(null);
@@ -260,14 +255,16 @@ export default function Permissions() {
         // No fields here: the server's message (or a network / server problem) goes in FormError
         setSaveError(parseServerError(failure).formError ?? { key: 'validation.unexpected' });
         focusError();
-      } else {
-        toast.success(t('permissions.saved'));
+        return false;
       }
+      toast.success(t('permissions.saved'));
+      return true;
     } finally {
       savingRef.current = false;
       setSaving(false);
     }
   };
+  const guard = useUnsavedChangesGuard({ when: canEdit && dirtyCount > 0, onSave: save });
   return (
     <div className="w-full max-w-6xl">
       <div className="mb-6">
@@ -311,21 +308,11 @@ export default function Permissions() {
           onSave={save}
         />
       )}
-      <Dialog open={Boolean(guard.pendingHref)} onOpenChange={(open) => !open && guard.stay()}>
-        <DialogContent
-          title={t('permissions.leaveTitle')}
-          description={t('permissions.leaveBody', { count: dirtyCount })}
-        >
-          <DialogFooter>
-            <Button variant="secondary" onClick={guard.stay}>
-              {t('permissions.stay')}
-            </Button>
-            <Button variant="danger" onClick={guard.leave}>
-              {t('permissions.leave')}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <UnsavedChangesDialog
+        guard={guard}
+        count={dirtyCount}
+        errorText={messageText(t, saveError)}
+      />
     </div>
   );
 }

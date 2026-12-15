@@ -3,3 +3,5 @@ export { default as useForm } from './useForm';
 export * from './rules';
 export { dayClosedInfo, messageText, parseServerError } from './serverErrors';
 export { default as useFocusOnError } from './useFocusOnError';
+export { default as useUnsavedChangesGuard } from './useUnsavedChangesGuard';
+export { default as UnsavedChangesDialog } from './UnsavedChangesDialog';
