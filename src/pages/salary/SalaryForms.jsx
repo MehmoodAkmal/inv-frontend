@@ -11,8 +11,11 @@ import {
 import { useForm } from '../../forms';
 import { useCurrency } from '../../utils/currency';
 import { assertOk } from '../customers/customerFormRules';
+import { useTranslation } from 'react-i18next';
+import MoneyAccountPicker from '../accounts/MoneyAccountPicker';
 import {
   employeeBody,
+  employeeBranchId,
   employeeSchema,
   salaryPaymentBody,
   salaryPaymentSchema,
@@ -51,9 +54,10 @@ function Actions({ submitting, onCancel, label }) {
  * in scope); `initialValues` come from the row that was clicked, if any.
  */
 export function SalaryPaymentForm({ employees, initialValues, onSave, onSaved, onCancel }) {
+  const { t } = useTranslation();
   const { fmtCurr } = useCurrency();
-  const { field, setValue, handleSubmit, formError, formErrorRef, submitting } = useForm({
-    initialValues,
+  const { values, field, setValue, handleSubmit, formError, formErrorRef, submitting } = useForm({
+    initialValues: { moneyAccountId: '', ...initialValues },
     validate: salaryPaymentSchema,
     onSubmit: async (values) => {
       const res = assertOk(await onSave(salaryPaymentBody(values)));
@@ -80,6 +84,8 @@ export function SalaryPaymentForm({ employees, initialValues, onSave, onSaved, o
           // Suggest the agreed salary for the chosen person
           const emp = employees.find((x) => x._id === id);
           if (emp) setValue('amount', String(emp.monthlySalary || ''));
+          // Another employee may work at another branch: start again from its drawer
+          setValue('moneyAccountId', '');
         }}
       />
       <DateInput
@@ -91,6 +97,11 @@ export function SalaryPaymentForm({ employees, initialValues, onSave, onSaved, o
       />
       <MoneyInput label="Amount Paid" required placeholder="0.00" {...field('amount')} />
       <NativeSelect label="Payment Status" required options={STATUS_OPTIONS} {...field('status')} />
+      <MoneyAccountPicker
+        branchId={employeeBranchId(employees.find((e) => e._id === values.employeeId))}
+        label={t('moneyAccounts.picker.paidFrom')}
+        {...field('moneyAccountId')}
+      />
       <Input
         label="Note / Memo"
         maxLength={300}

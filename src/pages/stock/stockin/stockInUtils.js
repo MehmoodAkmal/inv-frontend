@@ -88,8 +88,10 @@ export const NOTE_MAX = 500;
  * The POST /stock/add bodies, one per line, in order. paidAmount (and
  * supplierId) only when a supplier is chosen (the server refuses paidAmount
  * without a supplier). The optional bill no. / note goes on every line.
+ * paidFromAccountId (a non-drawer money account) only where money was paid:
+ * a line's paid part with a supplier, every line without one.
  */
-export function buildStockInRequests({ branchId, supplierId, lines = [], paid = 0, note = '' }) {
+export function buildStockInRequests({ branchId, supplierId, lines = [], paid = 0, note = '', paidFromAccountId = '' }) {
   const parts = supplierId ? spreadPaid(lines, paid) : [];
   const cleanNote = typeof note === 'string' ? note.trim().slice(0, NOTE_MAX) : '';
   return lines.map((l, i) => ({
@@ -100,6 +102,7 @@ export function buildStockInRequests({ branchId, supplierId, lines = [], paid = 
     ...(l.sellingPrice !== '' && l.sellingPrice !== undefined ? { sellingPrice: Number(l.sellingPrice) } : {}),
     ...(l.lotCode && l.lotCode.trim() ? { batchNumber: l.lotCode.trim() } : {}),
     ...(supplierId ? { supplierId, paidAmount: parts[i] } : {}),
+    ...(paidFromAccountId && (!supplierId || parts[i] > 0) ? { paidFromAccountId: String(paidFromAccountId) } : {}),
     ...(cleanNote ? { note: cleanNote } : {}),
   }));
 }

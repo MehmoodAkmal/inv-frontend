@@ -1,4 +1,5 @@
 import { maxLen, money, required, validateWith, wholeNumber } from '../../forms';
+import { accountField } from '../../services/moneyAccountService';
 
 /**
  * Rules for the manual "Record new sale" form on the Sales page. Same limits as
@@ -69,7 +70,10 @@ export function newSaleErrors(values, lines, { isAdmin, fmtCurr = String }) {
   return errors;
 }
 
-/** The request body, the same shape the page always sent (POST /sales). */
+/**
+ * The request body, the same shape the page always sent (POST /sales), plus
+ * moneyAccountId only when money was paid into a non-drawer account.
+ */
 export function newSaleBody(values, lines) {
   const { discount, amountPaid } = saleTotals(values, lines);
   return {
@@ -84,5 +88,6 @@ export function newSaleBody(values, lines) {
     discount,
     amountPaid,
     note: values.note || null,
+    ...accountField('moneyAccountId', amountPaid > 0 ? values.moneyAccountId : ''),
   };
 }

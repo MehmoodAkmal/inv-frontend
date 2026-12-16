@@ -90,3 +90,22 @@ export function dayClosedMessage(info, lang) {
     text: info.text ?? undefined,
   };
 }
+
+const idOf = (v) => (v && typeof v === 'object' ? (v._id ?? '') : (v ?? ''));
+
+/** The branch an expense belongs to (populated or plain id). */
+export const expenseBranchId = (expense) => String(idOf(expense?.branchId));
+
+/** The money account an expense was paid from ('' = the drawer). */
+export const expenseAccountId = (expense) => String(idOf(expense?.moneyAccountId));
+
+/**
+ * Record: moneyAccountId only for a non-drawer account.
+ * Edit: only when it changed; back to the drawer is sent as null.
+ */
+export function expenseAccountExtra(values, expense) {
+  const chosen = values?.moneyAccountId ?? '';
+  if (!expense) return chosen ? { moneyAccountId: chosen } : {};
+  if (chosen === expenseAccountId(expense)) return {};
+  return { moneyAccountId: chosen || null };
+}

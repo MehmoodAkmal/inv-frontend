@@ -31,7 +31,7 @@ const FULL_STAFF_PERMS = {
 describe('navConfig filterNav', () => {
   it('shows the owner every section and item', () => {
     const nav = filterNav({ role: 'admin' }, null);
-    expect(ids(nav)).toEqual(['home', 'sell', 'stock', 'money', 'reports', 'settings']);
+    expect(ids(nav)).toEqual(['home', 'sell', 'stock', 'money', 'reports', 'accounts', 'settings']);
     expect(paths(nav)).toEqual(paths(NAV_SECTIONS));
   });
 
@@ -197,6 +197,7 @@ describe('navConfig for the Super Admin', () => {
       'stock',
       'money',
       'reports',
+      'accounts',
       'settings',
     ]);
     // The team menu is never shown to shop staff
@@ -207,6 +208,27 @@ describe('navConfig for the Super Admin', () => {
 
   it('still shows the Super Admin nothing from the shop menu', () => {
     expect(filterNav(superAdmin, null)).toEqual([]);
+  });
+});
+
+describe('navConfig Accounts section (money accounts)', () => {
+  it('is owner only and holds Money accounts', () => {
+    const section = NAV_SECTIONS.find((sec) => sec.id === 'accounts');
+    expect(section.ownerOnly).toBe(true);
+    expect(section.labelKey).toBe('nav.sections.accounts');
+    expect(section.items.map((i) => i.to)).toEqual(['/accounts/money']);
+    expect(paths(filterNav({ role: 'admin' }, null))).toContain('/accounts/money');
+    expect(sectionForPath(filterNav({ role: 'admin' }, null), '/accounts/money').id).toBe('accounts');
+  });
+
+  it('is never shown to managers or cashiers, whatever their permissions', () => {
+    const everything = { ...FULL_STAFF_PERMS, sales: { view: true, create: true, review: true } };
+    for (const role of ['manager', 'cashier']) {
+      const nav = filterNav({ role }, everything);
+      expect(ids(nav)).not.toContain('accounts');
+      expect(paths(nav)).not.toContain('/accounts/money');
+    }
+    expect(filterNav({ role: 'superAdmin' }, null).some((s) => s.id === 'accounts')).toBe(false);
   });
 });
 

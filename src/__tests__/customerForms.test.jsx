@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, act, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { getPickerAccounts } from '../services/moneyAccountService';
 import toast from 'react-hot-toast';
 import { setLanguage } from '../i18n';
 import { chooseRowAction, rowActionNames } from '../test/rowActions';
@@ -51,6 +53,20 @@ vi.mock('../services/paymentService', () => ({
   recordPayment: vi.fn(),
   getCustomerLedger: vi.fn(),
   getOutstandingBalance: vi.fn(),
+}));
+vi.mock('../services/moneyAccountService', async (importOriginal) => ({
+  ...(await importOriginal()),
+  getPickerAccounts: vi.fn(() =>
+    Promise.resolve({
+      data: {
+        success: true,
+        data: [
+          { _id: 'd'.repeat(24), name: 'Cash drawer (Main)', moneyKind: 'cash', branchId: 'b'.repeat(24), isDrawer: true },
+          { _id: '1'.repeat(24), name: 'Shop JazzCash', moneyKind: 'jazzcash', branchId: 'b'.repeat(24), isDrawer: false },
+        ],
+      },
+    })
+  ),
 }));
 vi.mock('../services/saleService', () => ({
   getSales: vi.fn(() => Promise.resolve({ data: { success: true, data: [] } })),
@@ -536,4 +552,44 @@ describe("Payment saved after today's close", () => {
       expect(lateToastShown()).toBe(false);
     });
   }
+});
+
+describe('Customer payment: where the money was received', () => {
+  const withQuery = (ui) =>
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <MemoryRouter>{ui}</MemoryRouter>
+      </QueryClientProvider>
+    );
+
+  it('sends no account for the drawer, and the JazzCash id when chosen', async () => {
+    withQuery(<Payments />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Pay' }));
+    const d = dialog();
+    await waitFor(() => expect(d.getByLabelText(/^Customer/)).toHaveValue(ali._id));
+    fireEvent.change(d.getByLabelText(/^Branch/), { target: { value: 'b'.repeat(24) } });
+    fireEvent.change(d.getByLabelText(/^Amount/), { target: { value: '200' } });
+    expect(await d.findByLabelText('Shop JazzCash')).toBeInTheDocument();
+    expect(getPickerAccounts).toHaveBeenCalledWith('b'.repeat(24));
+    fireEvent.click(d.getByLabelText('Shop JazzCash'));
+    fireEvent.click(d.getByRole('button', { name: 'Record payment' }));
+    await waitFor(() => expect(recordPayment).toHaveBeenCalled());
+    expect(recordPayment.mock.calls[0][0]).toMatchObject({ amount: 200, moneyAccountId: '1'.repeat(24) });
+  });
+
+  it('a new branch starts again from its drawer', async () => {
+    withQuery(<Payments />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Pay' }));
+    const d = dialog();
+    await waitFor(() => expect(d.getByLabelText(/^Customer/)).toHaveValue(ali._id));
+    fireEvent.change(d.getByLabelText(/^Branch/), { target: { value: 'b'.repeat(24) } });
+    fireEvent.click(await d.findByLabelText('Shop JazzCash'));
+    fireEvent.change(d.getByLabelText(/^Branch/), { target: { value: '' } });
+    fireEvent.change(d.getByLabelText(/^Branch/), { target: { value: 'b'.repeat(24) } });
+    fireEvent.change(d.getByLabelText(/^Amount/), { target: { value: '200' } });
+    expect(await d.findByLabelText('Cash (drawer)')).toBeChecked();
+    fireEvent.click(d.getByRole('button', { name: 'Record payment' }));
+    await waitFor(() => expect(recordPayment).toHaveBeenCalled());
+    expect(recordPayment.mock.calls[0][0]).not.toHaveProperty('moneyAccountId');
+  });
 });

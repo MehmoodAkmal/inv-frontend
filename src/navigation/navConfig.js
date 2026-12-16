@@ -261,6 +261,16 @@ export const NAV_SECTIONS = [
     ],
   },
   {
+    // The books (General ledger). Owner only; Phase 1 has Money accounts.
+    id: 'accounts',
+    labelKey: 'nav.sections.accounts',
+    icon: 'book',
+    ownerOnly: true,
+    items: [
+      { to: '/accounts/money', labelKey: 'nav.items.moneyAccounts', icon: 'cash', roles: OWNER },
+    ],
+  },
+  {
     id: 'settings',
     labelKey: 'nav.sections.settings',
     icon: 'settings',

@@ -30,6 +30,8 @@ import {
 } from '../services/customerService';
 import { getBranches } from '../services/branchService';
 import { recordPayment, getCustomerLedger } from '../services/paymentService';
+import MoneyAccountPicker from './accounts/MoneyAccountPicker';
+import { accountField } from '../services/moneyAccountService';
 import Modal from '../components/ui/Modal';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 import Spinner from '../components/ui/Spinner';
@@ -77,8 +79,9 @@ function EntryBadge({ type }) {
 // ══════════════════════════════════════════════════════════════════════════
 function QuickPaymentForm({ customerId, branchId, balance, onDone, onCancel }) {
   const { fmtCurr } = useCurrency();
+  const { t } = useTranslation();
   const { field, handleSubmit, formError, formErrorRef, submitting } = useForm({
-    initialValues: { amount: '', note: '' },
+    initialValues: { amount: '', note: '', moneyAccountId: '' },
     validate: { amount: paymentAmountRule(balance, fmtCurr), note: noteRule },
     onSubmit: async (values, { setFieldError }) => {
       let res;
@@ -88,6 +91,7 @@ function QuickPaymentForm({ customerId, branchId, balance, onDone, onCancel }) {
           amount: Number(values.amount),
           branchId,
           note: values.note || null,
+          ...accountField('moneyAccountId', values.moneyAccountId),
         });
       } catch (err) {
         const over = overpaymentMessage(err, fmtCurr);
@@ -112,6 +116,11 @@ function QuickPaymentForm({ customerId, branchId, balance, onDone, onCancel }) {
         <MoneyInput label="Amount" required autoFocus placeholder="0.00" {...field('amount')} />
         <DsInput label="Note" maxLength={500} placeholder="Optional" {...field('note')} />
       </div>
+      <MoneyAccountPicker
+        branchId={branchId}
+        label={t('moneyAccounts.picker.receivedIn')}
+        {...field('moneyAccountId')}
+      />
       <FormError ref={formErrorRef} message={formError} />
       <div className="flex justify-end gap-2">
         <Button variant="secondary" size="sm" onClick={onCancel} disabled={submitting}>

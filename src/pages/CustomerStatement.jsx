@@ -15,6 +15,8 @@ import {
 
 import { useAuth } from '../context/AuthContext';
 import { getCustomerLedger, recordPayment } from '../services/paymentService';
+import MoneyAccountPicker from './accounts/MoneyAccountPicker';
+import { accountField } from '../services/moneyAccountService';
 import { getSales } from '../services/saleService';
 
 import {
@@ -124,8 +126,9 @@ function StatementPaymentForm({
   onCancel,
 }) {
   const { formatCurrency: fmtCurr } = useCurrency();
+  const { t } = useTranslation();
   const { field, handleSubmit, formError, formErrorRef, submitting } = useForm({
-    initialValues: { amount: '', referenceSaleId: '', note: '' },
+    initialValues: { amount: '', referenceSaleId: '', note: '', moneyAccountId: '' },
     validate: { amount: paymentAmountRule(balance, fmtCurr), note: noteRule },
     onSubmit: async (values, { setFieldError, setFormError }) => {
       if (!branchId) {
@@ -141,6 +144,7 @@ function StatementPaymentForm({
             amount: Number(values.amount),
             note: values.note.trim() || null,
             referenceSaleId: values.referenceSaleId || null,
+            ...accountField('moneyAccountId', values.moneyAccountId),
           })
         );
       } catch (err) {
@@ -202,6 +206,12 @@ function StatementPaymentForm({
           {...field('referenceSaleId')}
         />
       )}
+
+      <MoneyAccountPicker
+        branchId={branchId}
+        label={t('moneyAccounts.picker.receivedIn')}
+        {...field('moneyAccountId')}
+      />
 
       <DsInput
         label="Payment Note / Reference (Optional)"

@@ -28,11 +28,12 @@ import SupplierPicker from './SupplierPicker';
 import StockInDone from './StockInDone';
 import { useStockInSave } from './useStockInSave';
 import { noticeIfSavedLate } from '../../dayclose/afterCloseNotice';
+import MoneyAccountPicker from '../../accounts/MoneyAccountPicker';
 import { NOTE_MAX, addedToBalance, buildStockInRequests, hasErrors, spreadPaid, stockInTotal, validateStockIn } from './stockInUtils';
 
 // POST /stock/add body keys (one request per line) → where the message shows.
 const LINE_FIELDS = { quantity: 'quantity', costPrice: 'costPrice', sellingPrice: 'sellingPrice', batchNumber: 'lotCode' };
-const PAGE_FIELDS = { paidAmount: 'paid', branchId: 'branch', note: 'note' };
+const PAGE_FIELDS = { paidAmount: 'paid', branchId: 'branch', note: 'note', paidFromAccountId: 'paidFrom' };
 const NO_SERVER_ERROR = { fields: {}, lineKey: null, line: {}, form: null };
 
 let lineSeq = 0;
@@ -61,6 +62,7 @@ export default function StockInPage() {
   const [newSupplier, setNewSupplier] = useState(null);
   const [lines, setLines] = useState([]);
   const [paid, setPaid] = useState('');
+  const [paidFrom, setPaidFrom] = useState(''); // '' = the branch's drawer
   const [note, setNote] = useState('');
   const [showErrors, setShowErrors] = useState(false);
   const [done, setDone] = useState(null);
@@ -86,6 +88,8 @@ export default function StockInPage() {
   const total = stockInTotal(lines);
   const paidNum = supplier ? Number(paid) || 0 : 0;
   const errors = validateStockIn({ branchId, lines, paid, withSupplier: Boolean(supplier) });
+  // Where the money came from: with a supplier only when something is paid now
+  const showPaidFrom = Boolean(branchId) && (!supplier || paidNum > 0);
   const branchName = isOwner
     ? (branches.find((b) => String(b._id) === branchId)?.name ?? '')
     : ownBranch?.name || t('shell.yourBranch');
@@ -105,7 +109,14 @@ export default function StockInPage() {
       focusError();
       return;
     }
-    const requests = buildStockInRequests({ branchId, supplierId: supplier?._id, lines, paid: paidNum, note });
+    const requests = buildStockInRequests({
+      branchId,
+      supplierId: supplier?._id,
+      lines,
+      paid: paidNum,
+      note,
+      paidFromAccountId: showPaidFrom ? paidFrom : '',
+    });
     const parts = supplier ? spreadPaid(lines, paidNum) : [];
     const result = await run(requests);
     // A paid part saved after today's close: an info toast (never blocks)
@@ -152,6 +163,7 @@ export default function StockInPage() {
     setDone(null);
     setLines([]);
     setPaid('');
+    setPaidFrom('');
     setNote('');
     setShowErrors(false);
     setServerError(NO_SERVER_ERROR);
@@ -181,7 +193,11 @@ export default function StockInPage() {
                 label={t('stockIn.branch')}
                 required
                 value={branchId || undefined}
-                onValueChange={edited(setBranchId)}
+                onValueChange={edited((id) => {
+                  setBranchId(id);
+                  // Each branch has its own accounts: start again from its drawer
+                  setPaidFrom('');
+                })}
                 placeholder={t('dayClose.choose.pickBranch')}
                 disabled={saving}
                 options={activeBranches.map((b) => ({
@@ -312,6 +328,16 @@ export default function StockInPage() {
                   </p>
                 )}
               </>
+            )}
+            {showPaidFrom && (
+              <MoneyAccountPicker
+                branchId={branchId}
+                label={t('moneyAccounts.picker.paidFrom')}
+                value={paidFrom}
+                onChange={edited(setPaidFrom)}
+                disabled={saving}
+                error={say(serverError.fields.paidFrom)}
+              />
             )}
             {progress && (
               <div role="status" aria-live="polite" className="flex flex-col gap-1">

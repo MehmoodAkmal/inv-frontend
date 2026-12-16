@@ -12,6 +12,7 @@ import {
 import { parseServerError, useFocusOnError, useForm } from '../../forms';
 import { useCurrency } from '../../utils/currency';
 import { assertOk } from '../customers/customerFormRules';
+import MoneyAccountPicker from '../accounts/MoneyAccountPicker';
 import {
   LINE_FIELDS,
   lineFieldName,
@@ -32,7 +33,7 @@ import {
  * onSave(body) does the request and returns the axios response.
  */
 
-const HEADER_FIELDS = ['branchId', 'paymentType', 'customerId', 'discount', 'amountPaid', 'note'];
+const HEADER_FIELDS = ['branchId', 'paymentType', 'customerId', 'discount', 'amountPaid', 'note', 'moneyAccountId'];
 
 function LineItemRow({ line, index, items, field, onChange, onRemove, canRemove }) {
   const { fmtCurr } = useCurrency();
@@ -150,6 +151,7 @@ export default function NewSaleForm({
       discount: '0',
       amountPaid: '',
       note: '',
+      moneyAccountId: '',
     },
     validate: (v) => newSaleErrors(v, lines, { isAdmin, fmtCurr }),
     onSubmit: async (v, { setFieldError, setFormError }) => {
@@ -196,6 +198,8 @@ export default function NewSaleForm({
 
   const paymentField = field('paymentType');
   const amountPaidField = field('amountPaid');
+  const branchField = field('branchId');
+  const saleBranchId = isAdmin ? values.branchId : allowedBranchId;
 
   return (
     <form ref={formRef} onSubmit={handleSubmit} noValidate className="space-y-4">
@@ -212,7 +216,12 @@ export default function NewSaleForm({
           options={branches
             .filter((b) => b.isActive)
             .map((b) => ({ value: b._id, label: b.name }))}
-          {...field('branchId')}
+          {...branchField}
+          onChange={(id) => {
+            branchField.onChange(id);
+            // Each branch has its own accounts: start again from its drawer
+            setValue('moneyAccountId', '');
+          }}
         />
       ) : (
         <Input
@@ -309,6 +318,15 @@ export default function NewSaleForm({
         value={credit ? amountPaidField.value : String(totalAmount)}
         disabled={!credit}
       />
+
+      {/* Where the money paid now went (nothing paid: nothing to choose) */}
+      {amountPaid > 0 && (
+        <MoneyAccountPicker
+          branchId={saleBranchId}
+          label={t('moneyAccounts.picker.receivedIn')}
+          {...field('moneyAccountId')}
+        />
+      )}
 
       <Input label="Note" maxLength={500} placeholder="Optional note" {...field('note')} />
 

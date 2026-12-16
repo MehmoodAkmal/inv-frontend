@@ -11,12 +11,16 @@ import {
   Textarea,
 } from '../../design-system';
 import { dayClosedInfo, useForm } from '../../forms';
+import MoneyAccountPicker from '../accounts/MoneyAccountPicker';
 import { assertOk } from '../customers/customerFormRules';
 import {
   REASON_MAX,
   closedDayExtra,
   dayClosedMessage,
+  expenseAccountExtra,
+  expenseAccountId,
   expenseBody,
+  expenseBranchId,
   expenseCreateSchema,
   expenseDay,
   expenseEditSchema,
@@ -98,6 +102,12 @@ function Actions({ submitting, onCancel, label }) {
   );
 }
 
+/** Where the money came from: the branch's drawer or another account. */
+function PaidFrom({ branchId, field }) {
+  const { t } = useTranslation();
+  return <MoneyAccountPicker branchId={branchId} label={t('moneyAccounts.picker.paidFrom')} {...field('moneyAccountId')} />;
+}
+
 function CommonFields({ field, categories, max }) {
   return (
     <>
@@ -127,9 +137,10 @@ export function ExpenseCreateForm({
 }) {
   const max = todayLocal();
   const { canOverride, guard } = useClosedDay();
-  const { values: current, field, handleSubmit, formError, formErrorRef, submitting } = useForm({
+  const { values: current, field, setValue, handleSubmit, formError, formErrorRef, submitting } = useForm({
     initialValues: {
       branchId: isAdmin ? '' : (userBranchId ?? ''),
+      moneyAccountId: '',
       category: 'misc',
       amount: '',
       description: '',
@@ -145,13 +156,15 @@ export function ExpenseCreateForm({
         setFormError('expenseForms.noBranch');
         return;
       }
-      const body = { branchId, ...expenseBody(values), ...closedDayExtra(values) };
+      const body = { branchId, ...expenseBody(values), ...expenseAccountExtra(values), ...closedDayExtra(values) };
       const res = await guard(() => onSave(body), { setFieldError, setFormError });
       if (res === SHOWN) return;
       assertOk(res);
       await onSaved?.();
     },
   });
+
+  const branchField = field('branchId');
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-4">
@@ -163,12 +176,18 @@ export function ExpenseCreateForm({
           options={branches
             .filter((b) => b.isActive)
             .map((b) => ({ value: b._id, label: b.name }))}
-          {...field('branchId')}
+          {...branchField}
+          onChange={(id) => {
+            branchField.onChange(id);
+            // Each branch has its own accounts: start again from its drawer
+            setValue('moneyAccountId', '');
+          }}
         />
       ) : (
         <LockedBranch name={userBranchName} />
       )}
       <CommonFields field={field} categories={categories} max={max} />
+      <PaidFrom branchId={isAdmin ? current.branchId : userBranchId} field={field} />
       {canOverride && <ClosedDayOverride field={field} values={current} />}
       <FormError ref={formErrorRef} message={formError} />
       <Actions submitting={submitting} onCancel={onCancel} label="Record Expense" />
@@ -186,12 +205,13 @@ export function ExpenseEditForm({ expense, categories, onSave, onSaved, onCancel
       description: expense?.description || '',
       // The Pakistan day it was saved for (not UTC)
       date: expenseDay(expense?.date) || max,
+      moneyAccountId: expenseAccountId(expense),
       overrideClosedDay: false,
       closedDayReason: '',
     },
     validate: withClosedDayReason(expenseEditSchema(max)),
     onSubmit: async (values, { setFieldError, setFormError }) => {
-      const body = { ...expenseBody(values), ...closedDayExtra(values) };
+      const body = { ...expenseBody(values), ...expenseAccountExtra(values, expense), ...closedDayExtra(values) };
       const res = await guard(() => onSave(body), { setFieldError, setFormError });
       if (res === SHOWN) return;
       assertOk(res);
@@ -202,6 +222,7 @@ export function ExpenseEditForm({ expense, categories, onSave, onSaved, onCancel
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-4">
       <CommonFields field={field} categories={categories} max={max} />
+      <PaidFrom branchId={expenseBranchId(expense)} field={field} />
       {canOverride && <ClosedDayOverride field={field} values={current} />}
       <FormError ref={formErrorRef} message={formError} />
       <Actions submitting={submitting} onCancel={onCancel} label="Save Changes" />

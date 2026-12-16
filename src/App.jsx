@@ -16,6 +16,7 @@ import Login from './pages/Login';
 
 const OwnerHome = lazy(() => import('./pages/home/OwnerHome'));
 const BranchesPage = lazy(() => import('./pages/branches/BranchesPage'));
+const MoneyAccountsPage = lazy(() => import('./pages/accounts/MoneyAccountsPage'));
 const BranchPage = lazy(() => import('./pages/branches/BranchPage'));
 const SetupPage = lazy(() => import('./pages/setup/SetupPage'));
 const AppUsersStaff = lazy(() => import('./pages/AppUsersStaff'));
@@ -180,6 +181,7 @@ export function AppContent() {
                 <Route path="/permissions" element={<Permissions />} />
                 <Route path="/employees" element={<AppUsersStaff />} />
                 <Route path="/reports/branches" element={<BranchResultsReport />} />
+                <Route path="/accounts/money" element={<MoneyAccountsPage />} />
               </Route>
 
               <Route element={<RoleRoute allowedRoles={['admin', 'manager']} />}>

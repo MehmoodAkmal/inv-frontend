@@ -17,6 +17,8 @@ import {
 } from '../../design-system';
 import { maxLen, useForm } from '../../forms';
 import { paySupplier } from '../../services/supplierService';
+import { accountField } from '../../services/moneyAccountService';
+import MoneyAccountPicker from '../accounts/MoneyAccountPicker';
 import { newIdempotencyKey, unwrap } from '../stock/stockShared';
 import { useMoney } from '../dayclose/useMoney';
 import { useSupplierAccess } from './useSupplierAccess';
@@ -60,12 +62,13 @@ function PayForm({ supplier, onDone, onCancel }) {
     return errors;
   };
 
-  const { values, field, handleSubmit, formError, formErrorRef, submitting, isValid } = useForm({
+  const { values, field, setValue, handleSubmit, formError, formErrorRef, submitting, isValid } = useForm({
     initialValues: {
       amount: owed > 0 ? String(owed) : '',
       advance: owed <= 0,
       branchId: initialBranch(),
       note: '',
+      moneyAccountId: '',
     },
     validate,
     fieldMap: FIELD_MAP,
@@ -80,6 +83,7 @@ function PayForm({ supplier, onDone, onCancel }) {
             ...(access.isOwner ? { branchId: v.branchId } : {}),
             ...(v.note.trim() ? { note: v.note.trim() } : {}),
             ...(v.advance ? { allowAdvance: true } : {}),
+            ...accountField('moneyAccountId', v.moneyAccountId),
           },
           keyRef.current
         ).then(unwrap);
@@ -120,7 +124,13 @@ function PayForm({ supplier, onDone, onCancel }) {
   const amount = keyed('amount');
   // Checkbox takes `checked`, Select takes `onValueChange`; the rest goes straight through
   const { value: advanceValue, ...advanceProps } = keyed('advance');
-  const { value: _branchValue, onChange: onBranch, ...branchProps } = keyed('branchId');
+  const { value: _branchValue, onChange: onBranchValue, ...branchProps } = keyed('branchId');
+  // Each branch has its own accounts: a new branch starts again from its drawer
+  const onBranch = (v) => {
+    onBranchValue(v);
+    setValue('moneyAccountId', '');
+  };
+  const payBranchId = access.isOwner ? values.branchId : access.ownBranch?.id;
   const after = balanceAfterPayment(owed, Number(values.amount) || 0);
 
   return (
@@ -164,6 +174,12 @@ function PayForm({ supplier, onDone, onCancel }) {
           </p>
         </div>
       )}
+
+      <MoneyAccountPicker
+        branchId={payBranchId}
+        label={t('moneyAccounts.picker.paidFrom')}
+        {...keyed('moneyAccountId')}
+      />
 
       <Textarea label={t('suppliers.pay.note')} maxLength={500} {...field('note')} />
 

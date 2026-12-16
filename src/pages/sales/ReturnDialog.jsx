@@ -11,11 +11,13 @@ import NumberInput from '../stock/parts/NumberInput';
 import { refundFor, returnableItems, settlementFor } from './returnUtils';
 import { refreshAfterSale } from '../../utils/salesChanged';
 import { noticeIfSavedLate } from '../dayclose/afterCloseNotice';
+import { accountField } from '../../services/moneyAccountService';
+import MoneyAccountPicker from '../accounts/MoneyAccountPicker';
 
 // Stored on the return in English (a record), shown translated.
 const REASONS = { damaged: 'Damaged', wrongItem: 'Wrong item', notNeeded: 'Not needed', expired: 'Expired', other: 'Other' };
 // Server error keys ('items.0.quantity' lands on 'items') → where they show.
-const SERVER_FIELDS = ['items', 'reason', 'note'];
+const SERVER_FIELDS = ['items', 'reason', 'note', 'refundAccountId'];
 const NO_SERVER_ERROR = { fieldErrors: {}, formError: null };
 
 function ReturnForm({ sale, onDone, onCancel }) {
@@ -25,6 +27,7 @@ function ReturnForm({ sale, onDone, onCancel }) {
   const [qty, setQty] = useState({});
   const [reason, setReason] = useState('');
   const [note, setNote] = useState('');
+  const [refundAccount, setRefundAccount] = useState(''); // '' = the branch's drawer
   const [tried, setTried] = useState(false);
   const [serverError, setServerError] = useState(NO_SERVER_ERROR);
   const keyRef = useRef(null);
@@ -38,6 +41,9 @@ function ReturnForm({ sale, onDone, onCancel }) {
   const money = refundFor(sale, parsed);
   const settle = settlementFor(sale, money.refund);
   const customerName = sale.customerId?.name ?? t('returns.theCustomer');
+  const saleBranchId = String(sale.branchId?._id ?? sale.branchId ?? '');
+  // Cash goes back to the customer: say where it came from (a credit sale lowers the balance instead)
+  const cashBack = settle.kind === 'cash' && money.refund > 0;
 
   const mutation = useMutation({
     mutationFn: ({ body, key }) => createSaleReturn(sale._id, body, key).then(unwrap),
@@ -71,6 +77,7 @@ function ReturnForm({ sale, onDone, onCancel }) {
         items: chosen.map((i) => ({ itemId: i.itemId, quantity: parsed[i.itemId] })),
         ...(reason ? { reason: REASONS[reason] } : {}),
         ...(note.trim() ? { note: note.trim() } : {}),
+        ...accountField('refundAccountId', cashBack ? refundAccount : ''),
       },
     });
   };
@@ -148,6 +155,16 @@ function ReturnForm({ sale, onDone, onCancel }) {
           </p>
         )}
       </div>
+
+      {cashBack && (
+        <MoneyAccountPicker
+          branchId={saleBranchId}
+          label={t('moneyAccounts.picker.refundFrom')}
+          value={refundAccount}
+          onChange={edit(setRefundAccount)}
+          error={say(serverError.fieldErrors.refundAccountId)}
+        />
+      )}
 
       <FormError message={say(serverError.formError)} />
       <DialogFooter>

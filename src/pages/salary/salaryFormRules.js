@@ -30,7 +30,15 @@ export const salaryPaymentBody = (values) => ({
   amount: Number(values.amount),
   status: values.status,
   note: String(values.note ?? '').trim() || null,
+  // Paid from a non-drawer account (bank, JazzCash…); the drawer sends nothing
+  ...(values.moneyAccountId ? { moneyAccountId: values.moneyAccountId } : {}),
 });
+
+/** The branch an employee works at (populated or plain id), '' when unknown. */
+export const employeeBranchId = (employee) => {
+  const b = employee?.branchId;
+  return String((b && typeof b === 'object' ? b._id : b) ?? '');
+};
 
 const employeeFields = {
   name: [required(), minLen(2), maxLen(100)],

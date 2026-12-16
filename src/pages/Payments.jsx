@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { noticeIfSavedLate, savedEntry } from './dayclose/afterCloseNotice';
 import { Button, FormError, Input as DsInput, MoneyInput, NativeSelect } from '../design-system';
+import MoneyAccountPicker from './accounts/MoneyAccountPicker';
+import { accountField } from '../services/moneyAccountService';
 import { required, useForm, validateWith } from '../forms';
 import { noteRule, overpaymentMessage, paymentAmountRule } from './customers/customerFormRules';
 import { BranchFilter, DateRangeFilter, SearchFilter } from './filters/FilterParts';
@@ -70,13 +72,15 @@ function RecordPaymentForm({
     })(values);
   };
 
-  const { values, field, handleSubmit, formError, formErrorRef, submitting } = useForm({
+  const { t } = useTranslation();
+  const { values, field, setValue, handleSubmit, formError, formErrorRef, submitting } = useForm({
     initialValues: {
       branchId: isAdmin ? '' : (allowedBranchId ?? ''),
       customerId: initialCustomerId ?? '',
       amount: '',
       referenceSaleId: '',
       note: '',
+      moneyAccountId: '',
     },
     validate,
     onSubmit: async (v, { setFieldError }) => {
@@ -88,6 +92,7 @@ function RecordPaymentForm({
           amount: Number(v.amount),
           referenceSaleId: v.referenceSaleId || null,
           note: v.note || null,
+          ...accountField('moneyAccountId', v.moneyAccountId),
         });
       } catch (err) {
         const over = overpaymentMessage(err, fmtCurr);
@@ -102,6 +107,7 @@ function RecordPaymentForm({
   });
 
   const selected = customers.find((c) => c._id === values.customerId);
+  const branchField = field('branchId');
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-4">
@@ -113,7 +119,11 @@ function RecordPaymentForm({
           options={branches
             .filter((b) => b.isActive)
             .map((b) => ({ value: b._id, label: b.name }))}
-          {...field('branchId')}
+          {...branchField}
+          onChange={(id) => {
+            branchField.onChange(id);
+            setValue('moneyAccountId', '');
+          }}
         />
       ) : (
         <DsInput
@@ -139,6 +149,12 @@ function RecordPaymentForm({
       />
 
       <MoneyInput label="Amount" required placeholder="0.00" {...field('amount')} />
+
+      <MoneyAccountPicker
+        branchId={values.branchId || allowedBranchId}
+        label={t('moneyAccounts.picker.receivedIn')}
+        {...field('moneyAccountId')}
+      />
 
       <DsInput label="Note" maxLength={500} placeholder="Optional" {...field('note')} />
 

@@ -8,6 +8,7 @@ import appUsers from '../pages/AppUsers.jsx?raw';
 import myTeam from '../pages/MyTeam.jsx?raw';
 import customers from '../pages/Customers.jsx?raw';
 import branchCard from '../pages/branches/BranchCard.jsx?raw';
+import moneyAccounts from '../pages/accounts/MoneyAccountsPage.jsx?raw';
 
 const FILES = {
   'Expenses.jsx': expenses,
@@ -19,6 +20,7 @@ const FILES = {
   'MyTeam.jsx': myTeam,
   'Customers.jsx': customers,
   'branches/BranchCard.jsx': branchCard,
+  'accounts/MoneyAccountsPage.jsx': moneyAccounts,
 };
 
 // A <button ...> whose title or aria-label starts with a row verb (Edit…, Delete…, …).
@@ -41,7 +43,7 @@ describe('Row actions live in the ⋮ menu (source guard)', () => {
   it.each(Object.entries(FILES))('%s uses explicit ⋮ labels, not the old generic keys', (_name, src) => {
     // e.g. rowActions.category.edit, never rowActions.edit or branches.card.edit
     expect(src).not.toMatch(GENERIC_LABEL_KEY);
-    expect(src).toMatch(/t\('rowActions\.[a-z]+\.[a-z]+'\)/);
+    expect(src).toMatch(/t\('rowActions\.[a-zA-Z]+\.[a-z]+'\)/);
   });
 
   it('SalaryPayroll no longer shows "Admin only" in place of actions', () => {

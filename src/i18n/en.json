@@ -18,7 +18,8 @@
       "settings": "Settings",
       "clients": "Clients",
       "growth": "Growth",
-      "account": "Account"
+      "account": "Account",
+      "accounts": "Accounts"
     },
     "items": {
       "home": "Home",
@@ -56,7 +57,8 @@
       "people": "People",
       "newClients": "New clients",
       "busiestClients": "Busiest clients",
-      "myAccount": "My account"
+      "myAccount": "My account",
+      "moneyAccounts": "Money accounts"
     },
     "collapsePanel": "Hide menu panel",
     "expandPanel": "Show menu panel"
@@ -1561,7 +1563,18 @@
       "salaryPaymentsDetail_other": "{{count}} salary payments",
       "negative": "More was paid out than came in. Check the payments above before you count.",
       "expensesNote": "Expenses paid from the drawer are not included yet. If you paid any, the count will look short by that much — write it in the note.",
-      "netTitle": "Cash from today's business"
+      "netTitle": "Cash from today's business",
+      "notInDrawer": "Not in drawer (JazzCash/bank)",
+      "notInDrawerDetail_one": "{{count}} record went to another account. Not counted above.",
+      "notInDrawerDetail_other": "{{count}} records went to other accounts. Not counted above.",
+      "notInDrawerParts": {
+        "sales": "Sales",
+        "customerPayments": "Customer payments",
+        "refunds": "Refunds",
+        "expenses": "Expenses",
+        "supplierPayments": "Paid to suppliers",
+        "salary": "Salary"
+      }
     },
     "counted": {
       "label": "Cash in the drawer",
@@ -1705,7 +1718,8 @@
       "title_one": "Changed after close: {{count}} sale, {{amount}}",
       "title_other": "Changed after close: {{count}} sales, {{amount}}",
       "hint": "These sales came in after the day was closed. They are waiting in Sales to review.",
-      "check": "Check sales"
+      "check": "Check sales",
+      "notInDrawer": "Also {{amount}} went to JazzCash/bank, not the drawer."
     },
     "attempts": {
       "title_one": "Earlier attempts ({{count}})",
@@ -2881,6 +2895,12 @@
     "branch": {
       "edit": "Edit branch",
       "close": "Close branch"
+    },
+    "moneyAccount": {
+      "edit": "Edit account",
+      "rename": "Rename drawer",
+      "deactivate": "Deactivate account",
+      "reactivate": "Reactivate account"
     }
   },
   "subscription": {
@@ -2925,5 +2945,71 @@
       "staffAction": "Ask the shop owner to renew."
     },
     "counterEnded": "Your Dukaan Plus plan has ended, so this sale can't be saved. Ask the shop owner to renew."
+  },
+  "accounts": {
+    "section": "Accounts",
+    "moneyAccounts": "Money accounts"
+  },
+  "moneyAccounts": {
+    "title": "Money accounts",
+    "description": "Where your money is kept: each branch's cash drawer, plus your bank, JazzCash and Easypaisa accounts.",
+    "add": "Add account",
+    "headOffice": "Head office",
+    "headOfficeHint": "Every branch can use these accounts.",
+    "branchHint": "Only this branch can use these accounts.",
+    "drawer": "Cash drawer",
+    "off": "Turned off",
+    "empty": "No accounts here yet.",
+    "last4": "Ends {{last4}}",
+    "noBalances": "Balances are not shown yet. They come when the ledger starts.",
+    "loadFailed": "Could not load your money accounts.",
+    "retry": "Try again",
+    "kinds": {
+      "cash": "Cash",
+      "bank": "Bank",
+      "jazzcash": "JazzCash",
+      "easypaisa": "Easypaisa",
+      "other": "Other"
+    },
+    "form": {
+      "addTitle": "Add money account",
+      "editTitle": "Edit money account",
+      "renameTitle": "Rename cash drawer",
+      "name": "Name",
+      "namePlaceholder": "e.g. Meezan Bank, Shop JazzCash",
+      "kind": "Kind",
+      "branch": "Who can use it?",
+      "branchHint": "Head office accounts can be used by every branch.",
+      "headOffice": "Head office (all branches)",
+      "last4": "Last 4 digits (optional)",
+      "last4Hint": "Only to tell two accounts apart. Never type the full account number or a PIN.",
+      "drawerNote": "This is the branch's cash drawer. You can rename it, but it can't be turned off or moved.",
+      "save": "Save changes",
+      "create": "Add account",
+      "cancel": "Cancel"
+    },
+    "errors": {
+      "last4": "Type exactly 4 digits, or leave it empty.",
+      "branch": "Choose who can use it."
+    },
+    "confirm": {
+      "deactivateTitle": "Deactivate {{name}}?",
+      "deactivateBody": "It will not be offered when money is received or paid. Old records keep it.",
+      "deactivate": "Deactivate"
+    },
+    "toast": {
+      "added": "{{name}} added",
+      "saved": "Changes saved",
+      "deactivated": "{{name}} deactivated",
+      "reactivated": "{{name}} is active again"
+    },
+    "picker": {
+      "label": "Money account",
+      "receivedIn": "Money received in",
+      "paidFrom": "Paid from",
+      "refundFrom": "Refund given from",
+      "drawer": "Cash (drawer)",
+      "paidBy": "Paid by {{name}}"
+    }
   }
 }

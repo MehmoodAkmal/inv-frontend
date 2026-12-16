@@ -94,10 +94,24 @@ describe('English and Urdu translations', () => {
     }
     expect(placeholders(urKeys.get('dayClose.lateChanges.item'))).toEqual(placeholders(enKeys.get('dayClose.lateChanges.item')));
   });
+  it('have the money account texts in both languages, translated, with the same {{placeholders}}', () => {
+    const prefixes = ['moneyAccounts.', 'accounts.', 'rowActions.moneyAccount.', 'dayClose.expected.notInDrawer'];
+    const singles = ['nav.sections.accounts', 'nav.items.moneyAccounts', 'dayClose.late.notInDrawer'];
+    const keys = [...[...enKeys.keys()].filter((k) => prefixes.some((p) => k.startsWith(p))), ...singles];
+    expect(keys.length).toBeGreaterThan(60);
+    for (const key of keys) {
+      expect(enKeys.get(key), `en ${key}`).toBeTruthy();
+      expect(urKeys.get(key), `ur ${key}`).toBeTruthy();
+      expect(/[؀-ۿ]/.test(urKeys.get(key)), `ur ${key} is Urdu script`).toBe(true);
+      expect(placeholders(urKeys.get(key)), key).toEqual(placeholders(enKeys.get(key)));
+    }
+    expect(urKeys.get('nav.sections.accounts')).toBe('حساب کتاب');
+  });
+
   it('have an explicit, translated ⋮ menu label for every row action', () => {
     const keys = [...enKeys.keys()].filter((k) => k.startsWith('rowActions.'));
     // one key per thing and action, e.g. rowActions.category.edit (no bare "Edit")
-    expect(keys.length).toBe(19);
+    expect(keys.length).toBe(23);
     for (const key of keys) {
       expect(key.split('.'), key).toHaveLength(3);
       expect(urKeys.get(key), `ur ${key}`).toBeTruthy();
