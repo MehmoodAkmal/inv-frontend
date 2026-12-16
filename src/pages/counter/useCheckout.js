@@ -28,6 +28,17 @@ export function counterAccessEnded(subscription, now = new Date()) {
 }
 
 /**
+ * The sale body with the money account, only when the money went to a
+ * non-drawer account and something was paid (the server ignores it at 0).
+ * The offline queue stores this body as it is.
+ */
+export function withMoneyAccount(payload, payment) {
+  const id = payment?.moneyAccountId;
+  if (!id || !(Number(payload.amountPaid) > 0)) return payload;
+  return { ...payload, moneyAccountId: String(id) };
+}
+
+/**
  * "Take payment". Online: POST /sales with this sale's Idempotency-Key.
  * Offline, or when the request gets no answer: the sale is queued (same key,
  * so a request that did reach the server is never recorded twice) and treated
@@ -55,6 +66,7 @@ export function useCheckout({
   refresh,
   subscription,
   onAccessEnded,
+  moneyAccounts,
 }) {
   const { t } = useTranslation();
   // Null without a provider (some tests): then there is no cache to refresh.
@@ -77,11 +89,15 @@ export function useCheckout({
     const { key } = attemptRef.current;
     const { lines, payment } = cart;
     const soldAt = new Date().toISOString();
-    const payload = buildSalePayload({ branchId, lines, totals, payment, note: cart.note });
+    const payload = withMoneyAccount(buildSalePayload({ branchId, lines, totals, payment, note: cart.note }), payment);
     const cash = cashChange(totals.total, payment.given);
     const credit = creditSplit(totals.total, payment.paidNow);
     const customer = customers.find((c) => c.id === payment.customerId) ?? null;
-    const receipt = receiptFromCart({ key, lines, totals, payment, cash, credit, customer, branchName, soldAt });
+    const account = payload.moneyAccountId ? (moneyAccounts ?? []).find((a) => a._id === payload.moneyAccountId) : null;
+    const receipt = receiptFromCart({
+      key, lines, totals, payment, cash, credit, customer, branchName, soldAt,
+      paidBy: payload.moneyAccountId ? (account?.name ?? '') : '',
+    });
 
     setBusy(true);
     let sale = null;

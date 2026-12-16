@@ -68,7 +68,19 @@ export function printThermalReceipt({
   `
       : '';
 
-  const cashDetailsHtml = isCash
+  // Paid into a non-drawer account (JazzCash, bank…): no cash, no change
+  const paidByHtml = sale.paidBy
+    ? `
+    <div class="row" style="margin-top: 4px;">
+      <span>Paid by</span>
+      <span>${escapeHtml(sale.paidBy)}</span>
+    </div>
+  `
+    : '';
+
+  const cashDetailsHtml = isCash && sale.paidBy
+    ? paidByHtml
+    : isCash
     ? `
     <div class="row" style="margin-top: 4px;">
       <span>Cash Given</span>
@@ -90,9 +102,10 @@ export function printThermalReceipt({
       (sale.amountPaid || 0) > 0
         ? `
       <div class="row" style="margin-top: 4px;">
-        <span>Paid Upfront (Cash)</span>
+        <span>${sale.paidBy ? 'Paid Upfront' : 'Paid Upfront (Cash)'}</span>
         <span>${formatCurrency(sale.amountPaid, currencySymbol)}</span>
       </div>
+      ${paidByHtml}
     `
         : ''
     }

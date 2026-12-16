@@ -3,9 +3,13 @@ import { sanitizeMoney } from '../../../design-system/money';
 import { useCurrency } from '../../../utils/currency';
 import { creditSplit, round2 } from '../cartMath';
 import CustomerPicker from './CustomerPicker';
+import { MoneyAccountChips } from '../../accounts/MoneyAccountPicker';
 
-/** On credit: the customer, what they pay now (optional) and what goes on their account. */
-export default function CreditPayment({ total, payment, onPayment, customers, canAddCustomer, online, branchId, onCustomerAdded }) {
+/**
+ * On credit: the customer, what they pay now (optional) and what goes on their account.
+ * When something is paid now and there are money accounts, chips say where it went.
+ */
+export default function CreditPayment({ total, payment, onPayment, customers, canAddCustomer, online, branchId, onCustomerAdded, accounts = [] }) {
   const { t } = useTranslation();
   const { symbol, fmtCurr } = useCurrency();
   const split = creditSplit(total, payment.paidNow);
@@ -49,6 +53,15 @@ export default function CreditPayment({ total, payment, onPayment, customers, ca
           </p>
         )}
       </div>
+      {split.paid > 0 && (
+        <MoneyAccountChips
+          accounts={accounts}
+          label={t('moneyAccounts.picker.receivedIn')}
+          value={payment.moneyAccountId ?? ''}
+          onChange={(id) => onPayment({ moneyAccountId: id || null })}
+          testId="counter-money-accounts"
+        />
+      )}
       <div className="flex flex-col gap-0.5 rounded-md bg-info/10 px-3 py-2 text-info" aria-live="polite">
         <div className="flex items-center justify-between">
           <span className="text-body-sm font-semibold">{t('counter.pay.onAccount')}</span>

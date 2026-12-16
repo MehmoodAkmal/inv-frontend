@@ -42,7 +42,13 @@ export default function SuccessPanel({ done, onPrint, onNewSale }) {
               </div>
             </div>
 
-            {isCash ? (
+            {r.paidBy && (
+              <p className="rounded-md bg-fg/5 p-3 text-body-sm font-medium text-fg" data-testid="done-paid-by">
+                {t('moneyAccounts.picker.paidBy', { name: r.paidBy })}
+              </p>
+            )}
+
+            {isCash && r.paidBy ? null : isCash ? (
               <div className="rounded-lg bg-success/10 p-4 text-success">
                 <p className="text-body-sm font-semibold">{t('counter.pay.change')}</p>
                 <p className="money text-display font-bold" data-testid="done-change">

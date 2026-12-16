@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Card, CardHeader, Skeleton, cn } from '../../design-system';
 import { useMoney } from './useMoney';
-import { MONEY_OUT, includesMoneyOut } from './dayCloseUtils';
+import { MONEY_OUT, includesMoneyOut, notInDrawerOf } from './dayCloseUtils';
 
 function Line({ sign, label, detail, value }) {
   const money = useMoney();
@@ -32,6 +32,8 @@ export default function ExpectedCard({ data, loading, title, description }) {
   const d = data?.detail ?? {};
   const moneyOut = includesMoneyOut(data);
   const negative = Number(data?.expectedCash) < 0;
+  // Money that went to JazzCash, bank…: shown, never part of the drawer figure
+  const other = notInDrawerOf(data);
 
   return (
     <Card>
@@ -92,6 +94,32 @@ export default function ExpectedCard({ data, loading, title, description }) {
                   />
                 ))}
             </dl>
+            {other && (
+              <div className="mt-3 rounded-md bg-fg/5 p-3" data-testid="not-in-drawer">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-body-sm font-medium text-fg">{t('dayClose.expected.notInDrawer')}</p>
+                    {other.count > 0 && (
+                      <p className="text-caption text-muted">{t('dayClose.expected.notInDrawerDetail', { count: other.count })}</p>
+                    )}
+                  </div>
+                  <p dir="ltr" className="money shrink-0 text-body-sm font-semibold text-fg" data-testid="not-in-drawer-total">
+                    {other.net < 0 ? '− ' : ''}
+                    {money(Math.abs(other.net))}
+                  </p>
+                </div>
+                <ul className="mt-2 flex flex-col gap-0.5">
+                  {other.parts.map((p) => (
+                    <li key={p.key} className="flex items-center justify-between gap-3 text-caption text-muted">
+                      <span>{t(`dayClose.expected.notInDrawerParts.${p.key}`)}</span>
+                      <span dir="ltr" className="money">
+                        {p.sign} {money(p.value)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
             {!moneyOut && (
               <p className="mt-3 rounded-md bg-info/10 p-3 text-body-sm text-info" data-testid="expenses-note">
                 {t('dayClose.expected.expensesNote')}

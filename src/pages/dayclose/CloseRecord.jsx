@@ -9,7 +9,7 @@ import OwnerDecision from './OwnerDecision';
 import CloseStatusBadge from './CloseStatusBadge';
 import CloseShareBar from './CloseShareBar';
 import LateChanges from './LateChanges';
-import { closeStatus, denominationRows, differenceOf, formatDay, lateChangesOf, noteTotal } from './dayCloseUtils';
+import { closeStatus, denominationRows, differenceOf, formatDay, lateChangesOf, lateNotInDrawer, noteTotal } from './dayCloseUtils';
 import { useMoney } from './useMoney';
 
 const personOf = (p) => (typeof p === 'object' && p ? (p.name ?? '') : '');
@@ -19,6 +19,7 @@ function LateSales({ lateSales, canReview }) {
   const { t } = useTranslation();
   const money = useMoney();
   const count = Number(lateSales?.count) || 0;
+  const notInDrawer = lateNotInDrawer({ lateSales });
   if (count <= 0) return null;
   return (
     <div
@@ -30,6 +31,11 @@ function LateSales({ lateSales, canReview }) {
         <p className="text-body-sm font-semibold text-warning">
           {t('dayClose.late.title', { count, amount: money(lateSales.cash) })}
         </p>
+        {notInDrawer > 0 && (
+          <p className="text-caption font-medium text-fg" data-testid="late-not-in-drawer">
+            {t('dayClose.late.notInDrawer', { amount: money(notInDrawer) })}
+          </p>
+        )}
         <p className="text-caption text-muted">{t('dayClose.late.hint')}</p>
       </div>
       {canReview && (

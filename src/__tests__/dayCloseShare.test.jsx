@@ -157,6 +157,23 @@ describe('closeSummaryRows / closeSummaryText (English)', () => {
     expect(text).toContain('Changed after close: 2 sales, Rs. 1,500');
   });
 
+  it('adds the late sales that went to JazzCash/bank, only when above 0 (missing = 0)', () => {
+    const text = closeSummaryText(
+      closeSummaryRows({ ...NEW_CLOSE, lateSales: { count: 2, cash: 1500, notInDrawer: 700 } }, opts())
+    );
+    expect(text).toContain('Changed after close: 2 sales, Rs. 1,500');
+    expect(text).toContain('Also Rs. 700 went to JazzCash/bank, not the drawer.');
+    for (const lateSales of [{ count: 2, cash: 1500, notInDrawer: 0 }, { count: 2, cash: 1500 }]) {
+      const plain = closeSummaryText(closeSummaryRows({ ...NEW_CLOSE, lateSales }, opts()));
+      expect(plain).not.toContain('JazzCash/bank');
+    }
+    const ur = closeSummaryText(
+      closeSummaryRows({ ...NEW_CLOSE, lateSales: { count: 1, cash: 0, notInDrawer: 700 } }, opts('ur')),
+      { lang: 'ur' }
+    );
+    expect(ur).toContain('جاز کیش/بینک');
+  });
+
   it('uses Pakistan time for when it was closed', () => {
     expect(karachiTime('2026-12-03T19:30:00.000Z', 'en')).toBe('4 Dec, 12:30 am');
   });

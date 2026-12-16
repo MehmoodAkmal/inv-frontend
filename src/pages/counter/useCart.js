@@ -8,7 +8,12 @@ import { round2 } from './cartMath';
  * line: { itemId, name, sku, unit, listPrice, price, qty }
  */
 
-export const EMPTY_PAYMENT = { type: 'cash', given: '', paidNow: '', customerId: null };
+/**
+ * payment.moneyAccountId: where the money goes; null = the branch's cash
+ * drawer. Any other account (JazzCash, bank…) is paid exactly, so `given`
+ * stays empty (= the total, whatever the total becomes).
+ */
+export const EMPTY_PAYMENT = { type: 'cash', given: '', paidNow: '', customerId: null, moneyAccountId: null };
 
 export const emptyCart = () => ({
   lines: [],
@@ -103,8 +108,13 @@ export function cartReducer(state, action) {
       return { ...state, selectedId: action.itemId };
     case 'discount':
       return { ...state, discount: { ...state.discount, ...action.patch } };
-    case 'payment':
-      return { ...state, payment: { ...state.payment, ...action.patch } };
+    case 'payment': {
+      const payment = { ...state.payment, ...action.patch };
+      if (!payment.moneyAccountId) payment.moneyAccountId = null;
+      // Not the drawer: no cash is handed over, so the amount given is the total
+      else payment.given = '';
+      return { ...state, payment };
+    }
     case 'note':
       return { ...state, note: action.note };
     case 'clear':

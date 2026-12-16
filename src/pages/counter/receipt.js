@@ -5,7 +5,7 @@ import { lineTotal, round2 } from './cartMath';
  * What a receipt (and the "Today's sales" list) needs about one sale, built
  * from the cart at checkout or from a sale returned by the server.
  */
-export function receiptFromCart({ key, lines, totals, payment, cash, credit, customer, branchName, soldAt, saleId = null }) {
+export function receiptFromCart({ key, lines, totals, payment, cash, credit, customer, branchName, soldAt, saleId = null, paidBy = '' }) {
   const isCredit = payment.type === 'credit';
   return {
     _id: saleId,
@@ -29,6 +29,8 @@ export function receiptFromCart({ key, lines, totals, payment, cash, credit, cus
     balanceDue: isCredit ? credit.owed : 0,
     tenderedCash: isCredit ? undefined : cash.given,
     changeDue: isCredit ? 0 : cash.change,
+    // Paid into a non-drawer account (JazzCash, bank…): its name, for "Paid by"
+    ...(paidBy ? { paidBy } : {}),
   };
 }
 

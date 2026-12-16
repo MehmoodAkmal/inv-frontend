@@ -380,3 +380,33 @@ export function lateChangeMove(item) {
   const to = karachiDay(item?.after?.date);
   return from && to && from !== to ? { from, to } : null;
 }
+
+/** Parts of breakdown.notInDrawer, in the order shown: money in (+), then money out (−). */
+export const NOT_IN_DRAWER_PARTS = [
+  { key: 'sales', sign: '+' },
+  { key: 'customerPayments', sign: '+' },
+  { key: 'refunds', sign: '−' },
+  { key: 'expenses', sign: '−' },
+  { key: 'supplierPayments', sign: '−' },
+  { key: 'salary', sign: '−' },
+];
+
+const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+
+/**
+ * Money of the day that went to other accounts (JazzCash, bank…) and so is
+ * NOT in the drawer: { net, parts: [{ key, sign, value }], count }, or null
+ * when there is none (old servers don't send breakdown.notInDrawer).
+ * net = received − paid out.
+ */
+export function notInDrawerOf(data) {
+  const raw = data?.breakdown?.notInDrawer;
+  if (!raw || typeof raw !== 'object') return null;
+  const parts = NOT_IN_DRAWER_PARTS.map((p) => ({ ...p, value: round2(raw[p.key]) })).filter((p) => p.value > 0);
+  if (!parts.length) return null;
+  const net = round2(parts.reduce((s, p) => s + (p.sign === '+' ? p.value : -p.value), 0));
+  return { net, parts, count: Number(data?.detail?.notInDrawerCount) || 0 };
+}
+
+/** Late sales (after the close) whose money went to another account; 0 on old responses. */
+export const lateNotInDrawer = (close) => round2(close?.lateSales?.notInDrawer);

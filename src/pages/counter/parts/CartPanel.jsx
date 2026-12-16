@@ -44,6 +44,7 @@ export default function CartPanel({
   onTakePayment,
   busy,
   onLineAction,
+  moneyAccounts = [],
 }) {
   const { t } = useTranslation();
   const { fmtCurr } = useCurrency();
@@ -121,6 +122,9 @@ export default function CartPanel({
                 total={totals.total}
                 given={payment.given}
                 onGiven={(given) => dispatch({ type: 'payment', patch: { given } })}
+                accounts={moneyAccounts}
+                moneyAccountId={payment.moneyAccountId ?? null}
+                onAccount={(moneyAccountId) => dispatch({ type: 'payment', patch: { moneyAccountId } })}
               />
             ) : (
               <CreditPayment
@@ -132,6 +136,7 @@ export default function CartPanel({
                 online={online}
                 branchId={branchId}
                 onCustomerAdded={onCustomerAdded}
+                accounts={moneyAccounts}
               />
             )}
           </div>

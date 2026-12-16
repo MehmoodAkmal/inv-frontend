@@ -3,16 +3,33 @@ import { cn, focusRing } from '../../../design-system';
 import { sanitizeMoney } from '../../../design-system/money';
 import { useCurrency } from '../../../utils/currency';
 import { cashChange, quickAmounts } from '../cartMath';
+import { MoneyAccountChips } from '../../accounts/MoneyAccountPicker';
 
-/** Cash: amount given (quick buttons for the usual notes) and the change to give back. */
-export default function CashPayment({ total, given, onGiven }) {
+/**
+ * Cash: amount given (quick buttons for the usual notes) and the change to give back.
+ * With money accounts (JazzCash, bank…) chips say where the money goes; a
+ * non-drawer account is paid exactly, so there is no amount given or change.
+ */
+export default function CashPayment({ total, given, onGiven, accounts = [], moneyAccountId = null, onAccount }) {
   const { t } = useTranslation();
   const { symbol, fmtCurr } = useCurrency();
   const cash = cashChange(total, given);
   const quick = quickAmounts(total);
+  const chips = (
+    <MoneyAccountChips
+      accounts={accounts}
+      label={t('moneyAccounts.picker.receivedIn')}
+      value={moneyAccountId ?? ''}
+      onChange={(id) => onAccount?.(id || null)}
+      testId="counter-money-accounts"
+    />
+  );
+
+  if (moneyAccountId) return <div className="flex flex-col gap-2">{chips}</div>;
 
   return (
     <div className="flex flex-col gap-2">
+      {chips}
       <label htmlFor="counter-given" className="text-body-sm font-medium text-fg">
         {t('counter.pay.given')}
       </label>

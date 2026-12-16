@@ -12,6 +12,7 @@ import {
   lateChangeLabel,
   lateChangeMove,
   lateChangesOf,
+  lateNotInDrawer,
   signedMoney,
 } from './dayCloseUtils';
 
@@ -131,6 +132,8 @@ export function closeSummaryRows(close, { t, money, dayLabel = '', branchName = 
   }
   const late = Number(close.lateSales?.count) || 0;
   if (late > 0) add('lateSales', 'text', '', t('dayClose.late.title', { count: late, amount: m(close.lateSales.cash) }));
+  const lateOther = late > 0 ? lateNotInDrawer(close) : 0;
+  if (lateOther > 0) add('lateSalesNotInDrawer', 'text', '', t('dayClose.late.notInDrawer', { amount: m(lateOther) }));
 
   // Changes after the close: a title with the cash effect, then one line each
   const changes = lateChangesOf(close);

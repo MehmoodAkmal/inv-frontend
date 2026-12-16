@@ -18,6 +18,7 @@ import { printCounterReceipt } from './receipt';
 import { filterItems } from './scanner';
 import { repricedLines, useCart } from './useCart';
 import { useCheckout } from './useCheckout';
+import { useCounterMoneyAccounts } from './useCounterMoneyAccounts';
 import { useCounterKeys } from './useCounterKeys';
 import { SIDE_CART_QUERY, useMediaQuery } from './useMediaQuery';
 import { minutesBetween, useNow } from './useNow';
@@ -32,6 +33,7 @@ export default function CounterScreen({ branchId, branchName }) {
   const sync = useSaleSync();
   const catalog = useCounterCatalog({ organizationId: user?.organizationId, branchId, syncVersion: sync.syncVersion });
   const [cart, dispatch] = useCart(user?.id ? `counter-cart:${user.id}:${branchId}` : null);
+  const { accounts: moneyAccounts } = useCounterMoneyAccounts({ organizationId: user?.organizationId, branchId, online });
   const [categoryId, setCategoryId] = useState('all');
   const [sheetOpen, setSheetOpen] = useState(false);
   const searchRef = useRef(null);
@@ -82,6 +84,14 @@ export default function CounterScreen({ branchId, branchName }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [catalogItems, cartLines]);
 
+  // A saved cart may point at an account that is gone (turned off, or no list
+  // offline): the money goes to the drawer then.
+  const chosenAccount = cart.payment.moneyAccountId;
+  const accountGone = Boolean(chosenAccount) && !moneyAccounts.some((a) => !a.isDrawer && a._id === chosenAccount);
+  useEffect(() => {
+    if (accountGone) dispatch({ type: 'payment', patch: { moneyAccountId: null } });
+  }, [accountGone, dispatch]);
+
   // Online, the cart can't hold more than the branch has (offline it can, with a warning).
   const cartDispatch = (action) => {
     const growing = (action.type === 'step' && action.delta > 0) || action.type === 'setQty';
@@ -111,6 +121,7 @@ export default function CounterScreen({ branchId, branchName }) {
     refresh: catalog.refresh,
     subscription: subscription.data,
     onAccessEnded: () => subscription.refetch?.(),
+    moneyAccounts,
   });
 
   // F4 on a phone with a keyboard: if the sale is refused, open the cart so the reason is seen.
@@ -161,6 +172,7 @@ export default function CounterScreen({ branchId, branchName }) {
       onTakePayment={checkout.takePayment}
       busy={checkout.busy}
       onLineAction={focusSearch}
+      moneyAccounts={moneyAccounts}
     />
   );
 

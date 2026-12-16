@@ -303,6 +303,19 @@ describe('Close record extras', () => {
     expect(screen.queryByRole('link', { name: 'Check sales' })).not.toBeInTheDocument();
   });
 
+  it('also shows late sales that went to JazzCash/bank (0 or missing: nothing extra)', () => {
+    const { unmount } = renderRecord({ ...PENDING, lateSales: { count: 3, cash: 1500, notInDrawer: 800 } });
+    expect(screen.getByTestId('late-sales')).toHaveTextContent('Changed after close: 3 sales, Rs. 1,500');
+    expect(screen.getByTestId('late-not-in-drawer')).toHaveTextContent('Also Rs. 800 went to JazzCash/bank, not the drawer.');
+    unmount();
+    const again = renderRecord({ ...PENDING, lateSales: { count: 1, cash: 200, notInDrawer: 0 } });
+    expect(screen.queryByTestId('late-not-in-drawer')).not.toBeInTheDocument();
+    again.unmount();
+    renderRecord({ ...PENDING, lateSales: { count: 1, cash: 200 } });
+    expect(screen.getByTestId('late-sales')).toBeInTheDocument();
+    expect(screen.queryByTestId('late-not-in-drawer')).not.toBeInTheDocument();
+  });
+
   it('lists earlier sent-back attempts in a folded list', () => {
     renderRecord({
       ...PENDING,
