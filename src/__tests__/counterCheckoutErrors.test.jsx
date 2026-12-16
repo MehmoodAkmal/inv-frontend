@@ -3,7 +3,7 @@ import { render, renderHook, screen, act, fireEvent, waitFor, within } from '@te
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { setLanguage } from '../i18n';
 import { SALES_CHANGED_KEYS } from '../utils/salesChanged';
-import { useCheckout } from '../pages/counter/useCheckout';
+import { counterAccessEnded, useCheckout } from '../pages/counter/useCheckout';
 import { cartReducer, emptyCart } from '../pages/counter/useCart';
 import { cartTotals } from '../pages/counter/cartMath';
 import CartPanel from '../pages/counter/parts/CartPanel';
@@ -50,8 +50,10 @@ const refused = (message, errors) => ({
   response: { status: 400, data: { success: false, message, code: 'BUSINESS_RULE', ...(errors ? { errors } : {}) } },
 });
 
-function setup({ cart = fullCart(), enqueue = vi.fn(() => Promise.resolve()), qc } = {}) {
+function setup({ cart = fullCart(), enqueue = vi.fn(() => Promise.resolve()), qc, subscription } = {}) {
   const deps = {
+    subscription,
+    onAccessEnded: vi.fn(),
     user: { id: 'u1', organizationId: 'o1' },
     branchId: 'b1',
     branchName: 'Lahore',
@@ -329,5 +331,58 @@ describe('Waiting sales: still offline', () => {
     rerender(<WaitingDialog open onOpenChange={() => {}} online={false} stillOffline onStillOffline={onStillOffline} />);
     expect(within(screen.getByTestId('still-offline')).getByRole('alert')).toHaveTextContent(/still|internet/i);
     expect(toast.error).not.toHaveBeenCalled();
+  });
+});
+
+describe('Counter: plan ended guard', () => {
+  const past = new Date(Date.now() - 60_000).toISOString();
+  const future = new Date(Date.now() + 86_400_000).toISOString();
+  const ended = { type: 'paid', status: 'expired', accessEndsAt: past, blocked: true };
+
+  it('works out when access has ended', () => {
+    const now = new Date('2026-12-18T00:00:00.000+05:00');
+    const ends = '2026-12-17T19:00:00.000Z'; // midnight starting 18 Dec in Pakistan
+    expect(counterAccessEnded({ type: 'paid', status: 'grace', accessEndsAt: ends }, now)).toBe(true);
+    expect(counterAccessEnded({ type: 'paid', status: 'grace', accessEndsAt: ends }, new Date(now.getTime() - 1))).toBe(false);
+    expect(counterAccessEnded({ type: 'trial', status: 'expired', accessEndsAt: ends, blocked: true }, now)).toBe(true);
+    // The server said ended but nothing is blocked (enforcement off): keep selling
+    expect(counterAccessEnded({ type: 'paid', status: 'expired', accessEndsAt: ends, blocked: false }, now)).toBe(false);
+    expect(counterAccessEnded({ type: 'unlimited', status: 'unlimited', accessEndsAt: null }, now)).toBe(false);
+    expect(counterAccessEnded({ type: 'unlimited', status: 'unlimited', accessEndsAt: ends }, now)).toBe(false);
+    expect(counterAccessEnded({ type: 'paid', status: 'no_date', accessEndsAt: null }, now)).toBe(false);
+    expect(counterAccessEnded(null, now)).toBe(false);
+  });
+
+  it('refuses the sale online and offline once access has ended, and checks again', async () => {
+    const { result, deps } = setup({ subscription: ended });
+    let res;
+    await act(async () => {
+      res = await result.current.takePayment();
+    });
+    expect(res).toEqual({ ok: false, failed: true });
+    expect(result.current.checkoutError).toBe(
+      "Your Dukaan Plus plan has ended, so this sale can't be saved. Ask the shop owner to renew."
+    );
+    expect(createSale).not.toHaveBeenCalled();
+    expect(deps.enqueue).not.toHaveBeenCalled();
+    expect(deps.dispatch).not.toHaveBeenCalled();
+    expect(deps.onAccessEnded).toHaveBeenCalled();
+    expect(toast.error).not.toHaveBeenCalled();
+
+    mockOnline = false;
+    await act(() => result.current.takePayment());
+    expect(deps.enqueue).not.toHaveBeenCalled();
+  });
+
+  it('sells as usual before the end, and always for Unlimited', async () => {
+    mockOnline = false;
+    const before = setup({ subscription: { type: 'paid', status: 'grace', accessEndsAt: future, blocked: false } });
+    await act(() => before.result.current.takePayment());
+    expect(before.deps.enqueue).toHaveBeenCalledTimes(1);
+
+    const unlimited = setup({ subscription: { type: 'unlimited', status: 'unlimited', accessEndsAt: null } });
+    await act(() => unlimited.result.current.takePayment());
+    expect(unlimited.deps.enqueue).toHaveBeenCalledTimes(1);
+    expect(unlimited.result.current.checkoutError).toBeNull();
   });
 });

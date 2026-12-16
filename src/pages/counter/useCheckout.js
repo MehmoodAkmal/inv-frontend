@@ -13,6 +13,21 @@ const ONLINE_TIMEOUT_MS = 12_000;
 const GATEWAY = [502, 503, 504];
 
 /**
+ * True when the organization's access has ended (now ≥ accessEndsAt from the
+ * subscription summary): a sale made now would be refused, also when sent
+ * later from the offline queue. Never for Unlimited (no accessEndsAt), and not
+ * when the server already said the plan ended but nothing is blocked yet.
+ */
+export function counterAccessEnded(subscription, now = new Date()) {
+  if (!subscription || subscription.type === 'unlimited' || subscription.status === 'unlimited') return false;
+  if (!subscription.accessEndsAt) return false;
+  const ends = new Date(subscription.accessEndsAt).getTime();
+  if (Number.isNaN(ends) || now.getTime() < ends) return false;
+  if (subscription.status === 'expired' && subscription.blocked === false) return false;
+  return true;
+}
+
+/**
  * "Take payment". Online: POST /sales with this sale's Idempotency-Key.
  * Offline, or when the request gets no answer: the sale is queued (same key,
  * so a request that did reach the server is never recorded twice) and treated
@@ -22,8 +37,25 @@ const GATEWAY = [502, 503, 504];
  * refused the sale, or the sale could not be saved on this device). Shown next
  * to the button. It belongs to the cart it was made for, so it goes away as
  * soon as the cart changes, and a new attempt clears it too.
+ *
+ * subscription: the summary from useSubscription. Once access has ended
+ * (counterAccessEnded) the sale is not taken at all, online or offline, and
+ * onAccessEnded() asks the server again (it may have been renewed).
  */
-export function useCheckout({ user, branchId, branchName, cart, dispatch, totals, customers, applySale, enqueue, refresh }) {
+export function useCheckout({
+  user,
+  branchId,
+  branchName,
+  cart,
+  dispatch,
+  totals,
+  customers,
+  applySale,
+  enqueue,
+  refresh,
+  subscription,
+  onAccessEnded,
+}) {
   const { t } = useTranslation();
   // Null without a provider (some tests): then there is no cache to refresh.
   const qc = useContext(QueryClientContext);
@@ -36,6 +68,11 @@ export function useCheckout({ user, branchId, branchName, cart, dispatch, totals
   const takePayment = async () => {
     if (problem || busy) return { ok: false };
     setFailure(null);
+    if (counterAccessEnded(subscription)) {
+      setFailure({ cart, message: { key: 'subscription.counterEnded' } });
+      onAccessEnded?.();
+      return { ok: false, failed: true };
+    }
     if (attemptRef.current?.cart !== cart) attemptRef.current = { cart, key: newSaleKey() };
     const { key } = attemptRef.current;
     const { lines, payment } = cart;

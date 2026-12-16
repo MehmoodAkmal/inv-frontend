@@ -1,5 +1,6 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
+import { setLanguage } from '../i18n';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import Login from '../pages/Login';
 
@@ -132,5 +133,83 @@ describe('Login', () => {
     expect(screen.getByRole('link', { name: /Back to home/ })).toHaveAttribute('href', '/');
     expect(screen.getByRole('button', { name: 'Switch to Urdu' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Switch to dark mode' })).toBeInTheDocument();
+  });
+});
+
+describe('Login: organization blocked', () => {
+  const refuse = (data) => ({ response: { status: 403, data: { success: false, ...data } } });
+  const suspended = refuse({
+    code: 'ORG_SUSPENDED',
+    message: 'Your organization has been suspended. Please contact support.',
+  });
+  const expired = (type) =>
+    refuse({
+      code: 'SUBSCRIPTION_EXPIRED',
+      message: 'Your Dukaan Plus plan has ended. Please renew to continue.',
+      type,
+      paidUntil: '2026-12-01',
+      graceEndsOn: '2026-12-04',
+    });
+  const signIn = () => {
+    renderAt('/login');
+    fireEvent.change(document.getElementById('email'), { target: { value: 'cashier@example.com' } });
+    fireEvent.change(document.getElementById('password'), { target: { value: 'secret1' } });
+    fireEvent.click(document.querySelector('form button[type="submit"]'));
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockAuthNotice = null;
+  });
+  afterEach(async () => {
+    await act(() => setLanguage('en'));
+  });
+
+  it('explains a suspended organization inside the form, never in a toast', async () => {
+    mockLogin.mockRejectedValueOnce(suspended);
+    signIn();
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Your organization has been suspended. Please contact support.'
+    );
+    expect(toast.error).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('dashboard')).toBeNull();
+  });
+
+  it('explains an ended paid plan and an ended free trial', async () => {
+    mockLogin.mockRejectedValueOnce(expired('paid'));
+    signIn();
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Your Dukaan Plus plan has ended. Ask the shop owner to renew it, then sign in again.'
+    );
+    mockLogin.mockRejectedValueOnce(expired('trial'));
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+    await waitFor(() =>
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'Your free trial of Dukaan Plus has ended. Ask the shop owner to renew it, then sign in again.'
+      )
+    );
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it('says the same in Urdu', async () => {
+    await act(() => setLanguage('ur'));
+    mockLogin.mockRejectedValueOnce(expired('trial'));
+    signIn();
+    expect(await screen.findByRole('alert')).toHaveTextContent('دکان پلس کی آپ کی مفت آزمائش ختم ہو گئی ہے۔');
+    mockLogin.mockRejectedValueOnce(suspended);
+    fireEvent.click(document.querySelector('form button[type="submit"]'));
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('آپ کی تنظیم معطل کر دی گئی ہے۔'));
+    mockLogin.mockRejectedValueOnce(expired('paid'));
+    fireEvent.click(document.querySelector('form button[type="submit"]'));
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('آپ کا دکان پلس پلان ختم ہو گیا ہے۔'));
+  });
+
+  it('lets a blocked owner in (to the plan ended page) without a welcome toast', async () => {
+    mockLogin.mockResolvedValueOnce({
+      user: { firstName: 'Ali', role: 'admin', subscription: { status: 'expired', blocked: true } },
+    });
+    signIn();
+    await waitFor(() => expect(screen.getByTestId('dashboard')).toBeInTheDocument());
+    expect(toast.success).not.toHaveBeenCalled();
   });
 });

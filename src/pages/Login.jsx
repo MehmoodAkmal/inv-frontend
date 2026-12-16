@@ -15,6 +15,17 @@ const validate = validateWith({
 // The server's wrong email / password answer (a plain 400 with only a message).
 const WRONG_LOGIN = /invalid email or password/i;
 
+/** Sign in refused because the organization is blocked: the i18n key to show, else null. */
+function blockedLoginKey(err) {
+  const data = err?.response?.data;
+  if (err?.response?.status !== 403 || !data) return null;
+  if (data.code === 'ORG_SUSPENDED') return 'auth.login.suspended';
+  if (data.code === 'SUBSCRIPTION_EXPIRED') {
+    return data.type === 'trial' ? 'auth.login.trialExpired' : 'auth.login.subscriptionExpired';
+  }
+  return null;
+}
+
 export default function Login() {
   const { t } = useTranslation();
   const { login, authNotice } = useAuth();
@@ -29,13 +40,16 @@ export default function Login() {
         data = await login({ email: values.email, password: values.password });
       } catch (err) {
         const message = err?.response?.data?.message;
-        if (!err?.response?.data?.errors && WRONG_LOGIN.test(message ?? '')) setFormError('auth.login.invalid');
+        const blockedKey = blockedLoginKey(err);
+        if (blockedKey) setFormError(blockedKey);
+        else if (!err?.response?.data?.errors && WRONG_LOGIN.test(message ?? '')) setFormError('auth.login.invalid');
         else setServerError(err);
         return;
       }
       // First sign in with a temporary password: the "Set your new password"
       // screen greets them instead of a toast.
-      if (!data.user?.mustChangePassword) {
+      // A blocked owner sees the "plan ended" page instead (no welcome).
+      if (!data.user?.mustChangePassword && !data.user?.subscription?.blocked) {
         toast.success(t('auth.login.welcome', { name: data.user.firstName }));
       }
       if (data.user?.role === 'cashier') navigate('/pos');

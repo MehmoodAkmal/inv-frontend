@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, EmptyState } from '../../design-system';
 import { useAuth } from '../../context/AuthContext';
+import { useSubscription } from '../../navigation/useSubscription';
 import { useCurrency } from '../../utils/currency';
 import { cartTotals } from './cartMath';
 import { useOnline } from './offline/connectivity';
@@ -37,6 +38,7 @@ export default function CounterScreen({ branchId, branchName }) {
   const sideCart = useMediaQuery(SIDE_CART_QUERY);
   const finePointer = useMediaQuery('(pointer: fine)');
   const now = useNow();
+  const subscription = useSubscription();
 
   const totals = cartTotals(cart.lines, cart.discount);
   const itemsById = catalog.catalog?.items ?? {};
@@ -107,6 +109,8 @@ export default function CounterScreen({ branchId, branchName }) {
     applySale: catalog.applySale,
     enqueue: sync.enqueue,
     refresh: catalog.refresh,
+    subscription: subscription.data,
+    onAccessEnded: () => subscription.refetch?.(),
   });
 
   // F4 on a phone with a keyboard: if the sale is refused, open the cart so the reason is seen.

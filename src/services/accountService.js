@@ -7,6 +7,14 @@ import api from './api';
 export const getAccountProfile = () => api.get('/account/profile');
 
 /**
+ * GET /api/v1/account/subscription
+ * The signed-in person's subscription summary:
+ * { type, status, subscriptionStart, paidUntil, graceDays, graceEndsOn, accessEndsAt,
+ *   daysLeft, graceDaysLeft, blocked }. Still allowed for an owner whose plan ended.
+ */
+export const getSubscription = () => api.get('/account/subscription');
+
+/**
  * PUT /api/v1/account/profile
  * Updates the current user's name, email, and phone.
  * @param {{ firstName: string, lastName: string, email: string, phone?: string }} data

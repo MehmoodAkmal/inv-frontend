@@ -12,14 +12,19 @@ import ClientDetailHost from './ClientDetailHost';
 import LoginDetailsDialog from './LoginDetailsDialog';
 import NewClientDialog from './NewClientDialog';
 import { clientColumns } from './clientColumns';
-import { PLANS } from './clientUtils';
+import { PLANS, SUBSCRIPTION_STATUSES, SUBSCRIPTION_TYPES } from './clientUtils';
 import { useNewClient } from './useNewClient';
 
 export const CLIENTS_PAGE_SIZE = 15;
 
+// Order of the subscription choices: the ones to chase first.
+const SUBSCRIPTION_CHOICES = ['expired', 'grace', 'due_soon', 'active', 'no_date', 'unlimited'];
+
+// An old ?billing= link (before subscription types) is not in the schema, so it shows all.
 const SCHEMA = {
   status: ['all', 'active', 'suspended'],
-  billing: ['all', 'overdue', 'dueSoon'],
+  subscription: ['all', ...SUBSCRIPTION_CHOICES.filter((s) => SUBSCRIPTION_STATUSES.includes(s))],
+  type: ['all', ...SUBSCRIPTION_TYPES],
   plan: ['all', ...PLANS],
 };
 
@@ -73,13 +78,25 @@ export default function ClientsPage() {
               v === 'all' ? t('platform.common.all') : t(`platform.status.${v}`)
             )}
           />
-          <QuickFilter
-            label={t('platform.clients.paymentLabel')}
-            value={f.filters.billing}
-            onChange={(v) => f.setFilter('billing', v)}
-            options={chips(SCHEMA.billing, (v) =>
-              v === 'all' ? t('clients.billing.all') : t(`clients.billing.${v}`)
-            )}
+          <Select
+            aria-label={t('clients.subscription.filterLabel')}
+            value={f.filters.subscription}
+            onValueChange={(v) => f.setFilter('subscription', v)}
+            options={SCHEMA.subscription.map((v) => ({
+              value: v,
+              label: t(`clients.subscription.${v}`),
+            }))}
+            className="w-48"
+          />
+          <Select
+            aria-label={t('clients.type.filterLabel')}
+            value={f.filters.type}
+            onValueChange={(v) => f.setFilter('type', v)}
+            options={SCHEMA.type.map((v) => ({
+              value: v,
+              label: v === 'all' ? t('clients.type.all') : t(`clients.type.${v}`),
+            }))}
+            className="w-40"
           />
           <Select
             aria-label={t('platform.clients.planLabel')}

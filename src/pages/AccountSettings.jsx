@@ -422,7 +422,7 @@ export default function AccountSettings() {
                     <div className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400 mb-2">
                       Subscription Plan Status
                     </div>
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
+                    <div className="grid grid-cols-2 gap-3 text-xs">
                       <div>
                         <span className="text-neutral-400 block text-[11px]">Active Plan</span>
                         <span className="font-bold uppercase text-brand-800 dark:text-brand-accent">
@@ -433,12 +433,6 @@ export default function AccountSettings() {
                         <span className="text-neutral-400 block text-[11px]">Allowed Branches</span>
                         <span className="font-bold text-neutral-800 dark:text-neutral-200">
                           {profileData.organization.maxBranches || 1}
-                        </span>
-                      </div>
-                      <div>
-                        <span className="text-neutral-400 block text-[11px]">Billing Cycle</span>
-                        <span className="font-semibold text-neutral-800 dark:text-neutral-200 capitalize">
-                          {profileData.organization.subscriptionStatus || 'Active'}
                         </span>
                       </div>
                     </div>

@@ -32,7 +32,7 @@ export const statsQuery = () => ({
   queryFn: () => getPlatformStats().then(unwrap),
 });
 
-/** params: search, status, plan, billing, page, limit */
+/** params: search, status, plan, type, subscription, page, limit */
 export const clientsQuery = (params = {}) => {
   const clean = cleanParams(params);
   return {

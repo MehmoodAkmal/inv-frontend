@@ -9,6 +9,7 @@ import { useBranchCount } from './branchSelection';
 import { filterNav, navSectionsFor } from './navConfig';
 import ShellTopBar from './ShellTopBar';
 import RailNav from './RailNav';
+import SubscriptionBanner from './SubscriptionBanner';
 
 /** New app shell (Phase 2): side menu, top bar, mobile drawer, main area. */
 export default function AppShell({ children }) {
@@ -66,6 +67,7 @@ function ShellLayout({ children }) {
 
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <ShellTopBar onMenuClick={() => setMenuOpen(true)} />
+        <SubscriptionBanner />
         <main id="main-content" tabIndex={-1} className="flex-1 overflow-y-auto focus:outline-none">
           <div className="mx-auto w-full max-w-[1600px] px-4 py-6 lg:px-6">{children}</div>
         </main>

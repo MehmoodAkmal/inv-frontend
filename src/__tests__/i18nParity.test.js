@@ -109,4 +109,30 @@ describe('English and Urdu translations', () => {
       expect(urKeys.has(gone), gone).toBe(false);
     }
   });
+
+  it('have the subscription texts in both languages, translated, with the same {{placeholders}}', () => {
+    const prefixes = [
+      'subscription.', 'clients.type.', 'clients.subscription.', 'clients.renew.', 'clients.renewals.',
+    ];
+    const singles = [
+      'auth.login.suspended', 'auth.login.subscriptionExpired', 'auth.login.trialExpired',
+      'clients.fields.subscriptionStart', 'clients.fields.graceDays', 'clients.fields.trialEndsOn',
+      'clients.errors.paidUntilPast', 'clients.errors.paidUntilBeforeStart', 'clients.plan.unlimitedNotice',
+      'clients.plan.confirmPast', 'clients.plan.confirmUnlimited', 'clients.renew.convertTrial',
+      'subscription.support.none', 'subscription.counterEnded',
+    ];
+    const keys = [...enKeys.keys()].filter((k) => prefixes.some((p) => k.startsWith(p)));
+    expect(keys.length).toBeGreaterThan(60);
+    for (const key of [...new Set([...keys, ...singles])]) {
+      expect(enKeys.get(key), `en ${key}`).toBeTruthy();
+      expect(urKeys.get(key), `ur ${key}`).toBeTruthy();
+      expect(/[؀-ۿ]/.test(urKeys.get(key)), `ur ${key} is Urdu script`).toBe(true);
+      expect(placeholders(urKeys.get(key)), key).toEqual(placeholders(enKeys.get(key)));
+    }
+    // The old billing words are gone
+    for (const gone of ['clients.billing.overdue', 'platform.home.cards.overdue', 'platform.clients.paymentLabel']) {
+      expect(enKeys.has(gone), gone).toBe(false);
+      expect(urKeys.has(gone), gone).toBe(false);
+    }
+  });
 });

@@ -66,6 +66,9 @@ const STATS = {
   totalBranches: 85,
   overdueOrganizations: 3,
   dueSoonOrganizations: 5,
+  subscriptionCounts: { active: 20, due_soon: 5, grace: 2, expired: 1, no_date: 0, unlimited: 14 },
+  typeCounts: { trial: 7, paid: 21, unlimited: 14 },
+  trialsEndingSoon: 4,
 };
 
 const ORGS = [
@@ -78,7 +81,9 @@ const ORGS = [
     userCount: 22,
     createdAt: '2026-01-15T08:30:00.000Z',
     maxBranches: 10,
+    subscriptionType: 'paid',
     paidUntil: '2020-01-31T00:00:00.000Z',
+    subscription: { type: 'paid', status: 'expired', paidUntil: '2020-01-31' },
   },
   {
     _id: 'aaaaaaaaaaaaaaaaaaaaaaa2',
@@ -89,7 +94,9 @@ const ORGS = [
     userCount: 8,
     createdAt: '2026-02-10T12:00:00.000Z',
     maxBranches: 3,
+    subscriptionType: 'trial',
     paidUntil: '2999-12-31T00:00:00.000Z',
+    subscription: { type: 'trial', status: 'active', paidUntil: '2999-12-31' },
   },
 ];
 
@@ -107,6 +114,7 @@ vi.mock('../services/organizationService', () => ({
   getAllUsers: vi.fn(),
   createClient: vi.fn(),
   resetOwnerPassword: vi.fn(),
+  renewOrganization: vi.fn(),
 }));
 
 import * as orgService from '../services/organizationService';
@@ -278,14 +286,36 @@ describe('Home', () => {
     expect(await screen.findByRole('heading', { name: 'Overview' })).toBeInTheDocument();
     await waitFor(() => expect(screen.getByTestId('card-clients')).toHaveTextContent('42'));
     expect(screen.getByTestId('card-clients')).toHaveTextContent('38 active');
-    expect(screen.getByTestId('card-overdue')).toHaveTextContent('3');
-    expect(screen.getByTestId('card-overdue')).toHaveAttribute(
+    expect(screen.getByTestId('card-expired')).toHaveTextContent('1');
+    expect(screen.getByTestId('card-expired')).toHaveAttribute(
       'href',
-      '/superadmin/organizations?billing=overdue'
+      '/superadmin/organizations?subscription=expired'
     );
+    expect(screen.getByTestId('card-grace')).toHaveTextContent('2');
+    expect(screen.getByTestId('card-grace')).toHaveAttribute('href', '/superadmin/organizations?subscription=grace');
+    expect(screen.getByTestId('card-due-soon')).toHaveTextContent('5');
     expect(screen.getByTestId('card-due-soon')).toHaveAttribute(
       'href',
-      '/superadmin/organizations?billing=dueSoon'
+      '/superadmin/organizations?subscription=due_soon'
+    );
+    expect(screen.getByTestId('card-trials-ending')).toHaveTextContent('4');
+    expect(screen.getByTestId('card-trials-ending')).toHaveAttribute(
+      'href',
+      '/superadmin/organizations?subscription=due_soon&type=trial'
+    );
+    // Clients by type, each linking to the filtered list
+    const types = screen.getByTestId('type-breakdown');
+    expect(within(types).getByRole('link', { name: /Trial\s*7/ })).toHaveAttribute(
+      'href',
+      '/superadmin/organizations?type=trial'
+    );
+    expect(within(types).getByRole('link', { name: /Paid\s*21/ })).toHaveAttribute(
+      'href',
+      '/superadmin/organizations?type=paid'
+    );
+    expect(within(types).getByRole('link', { name: /Unlimited\s*14/ })).toHaveAttribute(
+      'href',
+      '/superadmin/organizations?type=unlimited'
     );
     expect(screen.getByTestId('card-suspended')).toHaveAttribute(
       'href',
@@ -295,9 +325,9 @@ describe('Home', () => {
     expect(screen.getByTestId('card-branches')).toHaveTextContent('85');
     expect(screen.getByTestId('card-branches')).toHaveTextContent('320 people');
 
-    // Needs attention: the first overdue clients
+    // Needs attention: the first clients whose plan has ended
     await waitFor(() =>
-      expect(orgService.getAdminOrganizations).toHaveBeenCalledWith({ billing: 'overdue', limit: 5 })
+      expect(orgService.getAdminOrganizations).toHaveBeenCalledWith({ subscription: 'expired', limit: 5 })
     );
     expect(await screen.findByTestId('attention-list')).toHaveTextContent('Apex Retailers');
     expect(orgService.getSignupTrend).toHaveBeenCalledWith({ days: 30 });
@@ -305,20 +335,23 @@ describe('Home', () => {
     expect(orgService.getMostActiveOrgs).not.toHaveBeenCalled();
   });
 
-  it('shows a dash when the server does not send the payment counts yet', async () => {
-    const { overdueOrganizations, dueSoonOrganizations, ...older } = STATS;
-    expect(overdueOrganizations + dueSoonOrganizations).toBe(8);
+  it('shows a dash when the server does not send the subscription counts yet', async () => {
+    const { subscriptionCounts, typeCounts, trialsEndingSoon, ...older } = STATS;
+    expect(subscriptionCounts && typeCounts && trialsEndingSoon).toBeTruthy();
     orgService.getPlatformStats.mockImplementation(() => ok(older));
     renderPage('/superadmin', '/superadmin', <PlatformHomePage />);
     await waitFor(() => expect(screen.getByTestId('card-clients')).toHaveTextContent('42'));
-    expect(screen.getByTestId('card-overdue')).toHaveTextContent('—');
+    expect(screen.getByTestId('card-expired')).toHaveTextContent('—');
+    expect(screen.getByTestId('card-grace')).toHaveTextContent('—');
     expect(screen.getByTestId('card-due-soon')).toHaveTextContent('—');
+    expect(screen.getByTestId('card-trials-ending')).toHaveTextContent('—');
+    expect(screen.queryByTestId('type-breakdown')).not.toBeInTheDocument();
   });
 
-  it('says everyone is paid when nobody is overdue', async () => {
+  it("says so when no client's plan has ended", async () => {
     orgService.getAdminOrganizations.mockImplementation(() => ok([], page([])));
     renderPage('/superadmin', '/superadmin', <PlatformHomePage />);
-    expect(await screen.findByText('Everyone is paid up. No overdue payments.')).toBeInTheDocument();
+    expect(await screen.findByText('No client’s plan has ended.')).toBeInTheDocument();
   });
 });
 
@@ -326,59 +359,73 @@ describe('Clients', () => {
   const renderClients = (path = '/superadmin/organizations') =>
     renderPage(path, '/superadmin/organizations', <ClientsPage />);
 
-  it('lists clients with plan, payment and status, and no on/off switch', async () => {
+  it('lists clients with plan, type, subscription and status, and no on/off switch', async () => {
     renderClients();
     expect(await screen.findAllByText('Apex Retailers')).not.toHaveLength(0);
     expect(orgService.getAdminOrganizations).toHaveBeenCalledWith({ page: 1, limit: 15 });
     expect(screen.getAllByText('Paid until').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('Overdue', { selector: '[data-testid="billing-badge"]' }).length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Ended', { selector: '[data-testid="subscription-badge"]' }).length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Trial', { selector: '[data-testid="type-badge"]' }).length).toBeGreaterThan(0);
+    expect(document.body).not.toHaveTextContent(/subscriptionStatus|Billing Cycle/);
     expect(screen.getAllByText('Suspended').length).toBeGreaterThan(0);
     expect(screen.queryByRole('switch')).not.toBeInTheDocument();
   });
 
   it('fills the filters from the URL and sends them to the server', async () => {
-    renderClients('/superadmin/organizations?billing=overdue&status=suspended&plan=pro&page=2');
+    renderClients('/superadmin/organizations?subscription=grace&type=trial&status=suspended&plan=pro&page=2');
     await waitFor(() =>
       expect(orgService.getAdminOrganizations).toHaveBeenCalledWith({
-        billing: 'overdue',
+        subscription: 'grace',
+        type: 'trial',
         status: 'suspended',
         plan: 'pro',
         page: 2,
         limit: 15,
       })
     );
-    expect(screen.getByRole('button', { name: 'Overdue' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('combobox', { name: 'Subscription' })).toHaveTextContent('In grace days');
+    expect(screen.getByRole('combobox', { name: 'Type' })).toHaveTextContent('Trial');
     expect(screen.getByRole('button', { name: 'Suspended' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('combobox', { name: 'Plan' })).toHaveTextContent('Pro');
   });
 
   it('ignores filter values it does not know', async () => {
-    renderClients('/superadmin/organizations?billing=nonsense&page=-4');
+    renderClients('/superadmin/organizations?subscription=nonsense&type=gold&page=-4');
     await waitFor(() =>
       expect(orgService.getAdminOrganizations).toHaveBeenCalledWith({ page: 1, limit: 15 })
     );
     expect(screen.getAllByRole('button', { name: 'All' })[0]).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('combobox', { name: 'Subscription' })).toHaveTextContent('All subscriptions');
+  });
+
+  it('shows all clients for an old ?billing= link', async () => {
+    renderClients('/superadmin/organizations?billing=overdue');
+    await waitFor(() =>
+      expect(orgService.getAdminOrganizations).toHaveBeenCalledWith({ page: 1, limit: 15 })
+    );
+    expect(orgService.getAdminOrganizations).not.toHaveBeenCalledWith(expect.objectContaining({ billing: expect.anything() }));
+    expect(screen.getByRole('combobox', { name: 'Subscription' })).toHaveTextContent('All subscriptions');
   });
 
   it('changes filters through the chips and search, back to page 1', async () => {
     renderClients('/superadmin/organizations?page=3');
     await screen.findAllByText('Apex Retailers');
-    fireEvent.click(screen.getByRole('button', { name: 'Due soon' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Suspended' }));
     await waitFor(() =>
       expect(orgService.getAdminOrganizations).toHaveBeenLastCalledWith({
-        billing: 'dueSoon',
+        status: 'suspended',
         page: 1,
         limit: 15,
       })
     );
-    expect(location()).toBe('/superadmin/organizations?billing=dueSoon');
+    expect(location()).toBe('/superadmin/organizations?status=suspended');
 
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search clients by name' }), {
       target: { value: 'Apex' },
     });
     await waitFor(() =>
       expect(orgService.getAdminOrganizations).toHaveBeenLastCalledWith({
-        billing: 'dueSoon',
+        status: 'suspended',
         search: 'Apex',
         page: 1,
         limit: 15,
@@ -635,6 +682,6 @@ describe('Tables and cards stay inside the page', () => {
   it('shows the Home cards two per row on phones', async () => {
     renderPage('/superadmin', '/superadmin', <PlatformHomePage />);
     const grid = (await screen.findByTestId('card-clients')).parentElement;
-    expect(grid).toHaveClass('grid-cols-2', 'lg:grid-cols-3');
+    expect(grid).toHaveClass('grid-cols-2', 'lg:grid-cols-4');
   });
 });

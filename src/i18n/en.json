@@ -2285,7 +2285,10 @@
       "failed": "Sign in failed. Please try again.",
       "byTeam": "Accounts are set up by the Dukaan Plus team.",
       "sessionEnded": "Your session has ended. Please sign in again.",
-      "invalid": "Wrong email or password. Please try again."
+      "invalid": "Wrong email or password. Please try again.",
+      "suspended": "Your organization has been suspended. Please contact support.",
+      "subscriptionExpired": "Your Dukaan Plus plan has ended. Ask the shop owner to renew it, then sign in again.",
+      "trialExpired": "Your free trial of Dukaan Plus has ended. Ask the shop owner to renew it, then sign in again."
     },
     "strength": {
       "label": "Password strength",
@@ -2334,7 +2337,14 @@
       "maxBranches": "Branches allowed",
       "maxBranchesHint": "How many branches the owner can add.",
       "paidUntil": "Paid until",
-      "paidUntilHint": "Leave empty if they have not paid yet."
+      "paidUntilHint": "The last day they have paid for.",
+      "subscriptionStart": "Start date",
+      "graceDays": "Grace days",
+      "graceDaysHint": "Days the shop can still work after the end date.",
+      "graceDaysOption_one": "{{count}} day",
+      "graceDaysOption_other": "{{count}} days",
+      "trialEndsOn": "Trial ends on",
+      "trialEndsOnHint": "14 days after the start date. You can change it."
     },
     "errors": {
       "businessName": "Enter the business name (2 to 100 letters)",
@@ -2344,7 +2354,11 @@
       "emailInvalid": "Enter a valid email address, like owner@example.com",
       "emailTaken": "An account with this email already exists. Use a different email.",
       "phone": "The phone number is too long",
-      "maxBranches": "Enter a whole number, 1 or more"
+      "maxBranches": "Enter a whole number, 1 or more",
+      "paidUntilPast": "This date is in the past. Choose today or a later date.",
+      "paidUntilBeforeStart": "This date must be after the start date.",
+      "paidUntilRequired": "Choose the last day they have paid for.",
+      "trialEndRequired": "Choose the day the trial ends."
     },
     "new": {
       "button": "New client",
@@ -2381,19 +2395,18 @@
       "inUse_one": "{{count}} branch in use",
       "inUse_other": "{{count}} branches in use",
       "belowWarning": "Existing branches keep working, but the owner can't add new ones.",
-      "clear": "Clear",
-      "clearLabel": "Clear the paid until date",
       "save": "Save changes",
       "saved": "Plan saved",
-      "failed": "The plan could not be saved. Please try again."
-    },
-    "billing": {
-      "filterLabel": "Filter by billing",
-      "all": "All billing",
-      "overdue": "Overdue",
-      "dueSoon": "Due soon",
-      "paid": "Paid",
-      "none": "Not set"
+      "failed": "The plan could not be saved. Please try again.",
+      "unlimitedNotice": "Unlimited clients are never blocked. Their end date will be cleared.",
+      "confirmUnlimited": "Yes, make this client unlimited",
+      "confirmUnlimitedRequired": "Tick the box to confirm.",
+      "pastWarning": "This date is in the past. The client may lose access straight away.",
+      "confirmPast": "Yes, set a past date (correcting records)",
+      "confirmPastRequired": "Tick the box to save a past date.",
+      "startHint": "For an end date before the start, change the start date too.",
+      "dates": "Subscription",
+      "graceWarning": "Fewer grace days can stop this client’s app straight away."
     },
     "detail": {
       "title": "Client",
@@ -2406,7 +2419,56 @@
       "branchesOf": "{{used}} of {{max}}",
       "users": "Users",
       "owner": "Owner",
-      "noOwner": "No owner account found."
+      "noOwner": "No owner account found.",
+      "type": "Type",
+      "start": "Started on"
+    },
+    "type": {
+      "label": "Subscription type",
+      "filterLabel": "Type",
+      "all": "All types",
+      "trial": "Trial",
+      "paid": "Paid",
+      "unlimited": "Unlimited",
+      "trialHint": "Free for 14 days, then they need to pay.",
+      "paidHint": "They have paid until a date you choose.",
+      "unlimitedHint": "Never blocked. No end date."
+    },
+    "subscription": {
+      "filterLabel": "Subscription",
+      "all": "All subscriptions",
+      "active": "Active",
+      "due_soon": "Due soon",
+      "grace": "In grace days",
+      "expired": "Ended",
+      "no_date": "No date set",
+      "unlimited": "Unlimited",
+      "noEnd": "No end date"
+    },
+    "renew": {
+      "button": "Renew",
+      "title": "Renew {{name}}",
+      "sub": "Add months to this client’s plan after they pay.",
+      "months": "How long",
+      "monthsOption_one": "{{count}} month",
+      "monthsOption_other": "{{count}} months",
+      "newDate": "New paid-until date: {{date}}",
+      "convertTrial": "This trial becomes a paid plan until {{date}}.",
+      "fromToday": "The old date has passed, so it counts from today.",
+      "note": "The shop may take up to a minute to see the change.",
+      "submit": "Renew",
+      "submitting": "Renewing…",
+      "done": "{{name}} is renewed until {{date}}",
+      "stale": "This client’s date changed meanwhile. Close this and open the client again."
+    },
+    "renewals": {
+      "title": "Renewal history",
+      "empty": "No renewals yet.",
+      "months_one": "{{count}} month",
+      "months_other": "{{count}} months",
+      "until": "until {{date}}",
+      "by": "by {{name}}",
+      "on": "on {{date}}"
     }
   },
   "productForm": {
@@ -2490,36 +2552,41 @@
       "cards": {
         "clients": "Clients",
         "clientsDetail": "{{count}} active",
-        "overdue": "Payment overdue",
-        "overdueDetail": "Paid until date has passed",
-        "dueSoon": "Payment due this week",
-        "dueSoonDetail": "Paid until date in the next 7 days",
+        "dueSoon": "Ends this week",
+        "dueSoonDetail": "End date in the next 7 days",
         "suspended": "Suspended",
         "suspendedDetail": "Can't sign in right now",
         "newThisMonth": "New this month",
         "newThisMonthDetail": "Clients added this month",
         "branches": "Branches",
         "people_one": "{{count}} person",
-        "people_other": "{{count}} people"
+        "people_other": "{{count}} people",
+        "expired": "Plan ended",
+        "expiredDetail": "Can't use the app now",
+        "grace": "In grace days",
+        "graceDetail": "Ended, still working for a few days",
+        "trialsEnding": "Trials ending",
+        "trialsEndingDetail": "Free trials ending in the next 7 days"
       },
       "attention": {
         "title": "Needs attention",
-        "sub": "Clients whose payment is overdue.",
-        "allPaid": "Everyone is paid up. No overdue payments.",
-        "seeAll": "See all overdue",
-        "paidUntil": "Paid until {{date}}"
+        "sub": "Clients whose plan has ended. They can’t use the app.",
+        "allPaid": "No client’s plan has ended.",
+        "seeAll": "See all ended"
       },
       "trend": {
         "title": "New clients, last 30 days",
         "seeMore": "See new clients"
+      },
+      "types": {
+        "title": "Clients by type"
       }
     },
     "clients": {
       "title": "Clients",
-      "description": "Every shop using Dukaan Plus: plan, payment and status.",
+      "description": "Every shop using Dukaan Plus: plan, subscription and status.",
       "searchLabel": "Search clients by name",
       "statusLabel": "Status",
-      "paymentLabel": "Payment",
       "planLabel": "Plan",
       "allPlans": "All plans",
       "listLabel": "Clients",
@@ -2530,7 +2597,8 @@
         "branches": "Branches",
         "people": "People",
         "addedOn": "Added on",
-        "open": "Open"
+        "open": "Open",
+        "type": "Type"
       },
       "openClient": "Open {{name}}",
       "emptyTitle": "No clients yet",
@@ -2814,5 +2882,48 @@
       "edit": "Edit branch",
       "close": "Close branch"
     }
+  },
+  "subscription": {
+    "blocked": {
+      "trialTitle": "Your free trial has ended",
+      "paidTitle": "Your Dukaan Plus plan has ended",
+      "endedOn": "It ended on {{date}}.",
+      "ownerBody": "Renew your plan to keep using Dukaan Plus. Your data is safe and waiting for you.",
+      "staffBody": "Ask the shop owner to renew the plan. Your data is safe.",
+      "suspendedTitle": "Your account is paused",
+      "suspendedBody": "Your organization has been suspended. Please contact support.",
+      "suspendedStaff": "Ask the shop owner to contact Dukaan Plus.",
+      "waiting_one": "{{count}} sale is still sending. Keep this page open until it is sent.",
+      "waiting_other": "{{count}} sales are still sending. Keep this page open until they are sent.",
+      "checkAgain": "Check again",
+      "checking": "Checking…",
+      "stillBlocked": "The plan is not renewed yet. Check again once it is.",
+      "stillSuspended": "The account is still paused.",
+      "signOut": "Sign out",
+      "confirmTitle": "Sign out with sales not sent?",
+      "confirmBody_one": "{{count}} sale is not sent yet. It stays on this device and is sent when you sign in again after the plan is renewed.",
+      "confirmBody_other": "{{count}} sales are not sent yet. They stay on this device and are sent when you sign in again after the plan is renewed.",
+      "confirmSignOut": "Sign out anyway"
+    },
+    "support": {
+      "title": "Contact Dukaan Plus",
+      "whatsapp": "WhatsApp",
+      "none": "Contact the Dukaan Plus team to renew."
+    },
+    "banner": {
+      "graceTrial_one": "Your free trial ended on {{date}}. The app stops working after {{end}} ({{count}} day left).",
+      "graceTrial_other": "Your free trial ended on {{date}}. The app stops working after {{end}} ({{count}} days left).",
+      "gracePaid_one": "Your Dukaan Plus plan ended on {{date}}. The app stops working after {{end}} ({{count}} day left).",
+      "gracePaid_other": "Your Dukaan Plus plan ended on {{date}}. The app stops working after {{end}} ({{count}} days left).",
+      "dueSoonTrialToday": "Your free trial ends today.",
+      "dueSoonTrial_one": "Your free trial ends in {{count}} day, on {{date}}.",
+      "dueSoonTrial_other": "Your free trial ends in {{count}} days, on {{date}}.",
+      "dueSoonPaidToday": "Your Dukaan Plus plan ends today.",
+      "dueSoonPaid_one": "Your Dukaan Plus plan ends in {{count}} day, on {{date}}.",
+      "dueSoonPaid_other": "Your Dukaan Plus plan ends in {{count}} days, on {{date}}.",
+      "ownerAction": "Contact Dukaan Plus to renew.",
+      "staffAction": "Ask the shop owner to renew."
+    },
+    "counterEnded": "Your Dukaan Plus plan has ended, so this sale can't be saved. Ask the shop owner to renew."
   }
 }

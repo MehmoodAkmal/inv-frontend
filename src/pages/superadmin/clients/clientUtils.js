@@ -1,45 +1,102 @@
-// Helpers for the super admin's client accounts: billing status, dates,
-// the WhatsApp message with sign in details, and copying to the clipboard.
+// Helpers for the super admin's client accounts: subscription types and
+// dates, the WhatsApp message with sign in details, and copying to the clipboard.
+//
+// The subscription STATUS (active, due soon, grace, expired…) always comes from
+// the server's `subscription` summary; it is never worked out here.
+
+import { todayKarachi } from '../../../design-system/period';
 
 export const PLANS = ['free', 'basic', 'pro'];
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-export const DUE_SOON_DAYS = 7;
+export const SUBSCRIPTION_TYPES = ['trial', 'paid', 'unlimited'];
+export const SUBSCRIPTION_STATUSES = ['active', 'due_soon', 'grace', 'expired', 'no_date', 'unlimited'];
+export const TRIAL_DAYS = 14;
+export const DEFAULT_GRACE_DAYS = 3;
+export const GRACE_DAY_OPTIONS = [2, 3, 4, 5];
+export const RENEW_MONTHS = [1, 3, 6, 12];
 
-/**
- * Billing status from the hand-kept "Paid until" date. Same rules as the
- * server's `billing=` filter so the badge and the filter always agree:
- *   'none'    no date set
- *   'overdue' the date has passed
- *   'dueSoon' within the next 7 days
- *   'paid'    later than that
- */
-export function billingStatus(paidUntil, now = new Date()) {
-  if (!paidUntil) return 'none';
-  const until = new Date(paidUntil).getTime();
-  if (Number.isNaN(until)) return 'none';
-  const nowMs = now.getTime();
-  if (until < nowMs) return 'overdue';
-  if (until <= nowMs + DUE_SOON_DAYS * DAY_MS) return 'dueSoon';
-  return 'paid';
-}
+/** Badge colour for each subscription type. */
+export const TYPE_BADGE = { trial: 'info', paid: 'neutral', unlimited: 'success' };
 
-/** Badge colour for each billing status. */
-export const BILLING_BADGE = {
-  overdue: 'danger',
-  dueSoon: 'warning',
-  paid: 'success',
+/** Badge colour for each subscription status from the server. */
+export const SUBSCRIPTION_BADGE = {
+  active: 'success',
+  due_soon: 'warning',
+  grace: 'danger',
+  expired: 'danger',
+  no_date: 'warning',
+  unlimited: 'success',
 };
 
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+
 /**
- * "YYYY-MM-DD" from a date field → the end of that day in Pakistan time
- * (UTC+5, no daylight saving), so a client paid until today is not shown as
- * overdue until the day is over. The UTC calendar day stays the same, so
- * toDateInput and formatDay still show the date that was picked.
+ * A day as "YYYY-MM-DD" in Pakistan time, from a "YYYY-MM-DD" string (kept as
+ * is) or an ISO date / Date; '' when empty or not a date.
  */
+export function dayOf(value) {
+  if (!value) return '';
+  if (typeof value === 'string' && DAY_RE.test(value)) return value;
+  const d = new Date(value);
+  return Number.isNaN(d.getTime()) ? '' : todayKarachi(d);
+}
+
+const parseDay = (day) => {
+  const [y, m, d] = String(day).split('-').map(Number);
+  return { y, m, d };
+};
+const pad = (n) => String(n).padStart(2, '0');
+const toDay = ({ y, m, d }) => `${y}-${pad(m)}-${pad(d)}`;
+const daysInMonth = (y, m) => new Date(Date.UTC(y, m, 0)).getUTCDate();
+
+/** "YYYY-MM-DD" plus n days (n may be negative). */
+export function addDaysToDay(day, n) {
+  const { y, m, d } = parseDay(day);
+  return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
+}
+
+/**
+ * "YYYY-MM-DD" plus n months; a day past the end of the new month becomes its
+ * last day (31 Jan + 1 → 28/29 Feb). Same rule as the server's addMonthsClamped.
+ */
+export function addMonthsClamped(day, n) {
+  const { y, m, d } = parseDay(day);
+  const idx = y * 12 + (m - 1) + n;
+  const ty = Math.floor(idx / 12);
+  const tm = idx - ty * 12 + 1;
+  return toDay({ y: ty, m: tm, d: Math.min(d, daysInMonth(ty, tm)) });
+}
+
+/** The default last day of a trial that starts on `startDay` ('' without a start). */
+export function trialEndFor(startDay, days = TRIAL_DAYS) {
+  return startDay && DAY_RE.test(startDay) ? addDaysToDay(startDay, days) : '';
+}
+
+/** True when the "YYYY-MM-DD" day is before today in Pakistan. */
+export function isPastDay(day, now = new Date()) {
+  return Boolean(day) && DAY_RE.test(day) && day < todayKarachi(now);
+}
+
+/**
+ * The paid-until day after renewing for `months`: counted from the current
+ * paid-until day, or from today when that has already passed (or is not set).
+ * Mirrors the server's renew rule.
+ */
+export function renewPreview(paidUntilDay, months, now = new Date()) {
+  const today = todayKarachi(now);
+  const base = paidUntilDay && DAY_RE.test(paidUntilDay) && paidUntilDay > today ? paidUntilDay : today;
+  return addMonthsClamped(base, months);
+}
+
+/** Effective type of a client row (older rows without a type: date → paid, else unlimited). */
+export function typeOf(org) {
+  if (SUBSCRIPTION_TYPES.includes(org?.subscriptionType)) return org.subscriptionType;
+  return org?.paidUntil ? 'paid' : 'unlimited';
+}
+
+/** A date field value ("YYYY-MM-DD") for the API: sent as the plain day, null when empty. */
 export function paidUntilForApi(dateInput) {
-  if (!dateInput) return null;
-  return `${dateInput}T23:59:59.999+05:00`;
+  return dateInput || null;
 }
 
 /** ISO date (or Date) → "YYYY-MM-DD" for <input type="date">; '' when empty. */

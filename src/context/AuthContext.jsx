@@ -1,6 +1,20 @@
 import { createContext, useContext, useState, useCallback, useEffect } from 'react';
+import { QueryClientContext } from '@tanstack/react-query';
 import { login as loginApi } from '../services/authService';
+import { getSubscription } from '../services/accountService';
 import { getMyPermissions } from '../services/permissionService';
+import { SUBSCRIPTION_KEY } from './subscriptionKey';
+
+/** Why the app is blocked, from a subscription summary (null when it is not). */
+function blockedFromSummary(summary) {
+  if (!summary?.blocked) return null;
+  return {
+    code: 'SUBSCRIPTION_EXPIRED',
+    type: summary.type ?? null,
+    paidUntil: summary.paidUntil ?? null,
+    graceEndsOn: summary.graceEndsOn ?? null,
+  };
+}
 
 const AuthContext = createContext(null);
 
@@ -20,6 +34,11 @@ export function AuthProvider({ children }) {
   const [permissionsLoading, setPermissionsLoading] = useState(Boolean(token));
   // Why the person was signed out (e.g. 'sessionEnded'), shown on the sign in page.
   const [authNotice, setAuthNotice] = useState(null);
+  // The organization can't use the app: { code: 'SUBSCRIPTION_EXPIRED' | 'ORG_SUSPENDED',
+  // type, paidUntil, graceEndsOn } or null. PrivateRoute shows SubscriptionBlockedPage.
+  const [blocked, setBlocked] = useState(null);
+  // Null without a QueryClientProvider (some tests): then there is no cache to update.
+  const qc = useContext(QueryClientContext);
 
   useEffect(() => {
     if (!token || !user || ['admin', 'superAdmin'].includes(user.role)) {
@@ -51,12 +70,21 @@ export function AuthProvider({ children }) {
     setUser(userData);
   };
 
-  const login = useCallback(async (credentials) => {
-    const { data } = await loginApi(credentials);
-    persist(data.user, data.token);
-    setAuthNotice(null);
-    return data;
-  }, []);
+  const login = useCallback(
+    async (credentials) => {
+      const { data } = await loginApi(credentials);
+      const summary = data.user?.subscription ?? null;
+      // When the summary was read, so useSubscription knows how fresh it is.
+      const userData = summary ? { ...data.user, subscriptionCheckedAt: Date.now() } : data.user;
+      qc?.removeQueries({ queryKey: SUBSCRIPTION_KEY });
+      if (summary) qc?.setQueryData(SUBSCRIPTION_KEY, summary);
+      persist(userData, data.token);
+      setBlocked(blockedFromSummary(summary));
+      setAuthNotice(null);
+      return data;
+    },
+    [qc]
+  );
 
   const logout = useCallback(() => {
     localStorage.removeItem('token');
@@ -64,6 +92,35 @@ export function AuthProvider({ children }) {
     setToken(null);
     setUser(null);
     setPermissions(null);
+    setBlocked(null);
+    qc?.removeQueries({ queryKey: SUBSCRIPTION_KEY });
+  }, [qc]);
+
+  /**
+   * Ask the server again ("Check again" on the blocked page). Resolves with the
+   * summary; unblocks the app (and reloads its data) once the plan is renewed.
+   * A refusal (still expired, suspended) rejects, and the API client keeps the
+   * page blocked.
+   */
+  const refreshSubscription = useCallback(async () => {
+    const res = await getSubscription();
+    const summary = res?.data?.data ?? null;
+    if (summary) qc?.setQueryData(SUBSCRIPTION_KEY, summary);
+    const stillBlocked = blockedFromSummary(summary);
+    setBlocked(stillBlocked);
+    if (!stillBlocked) qc?.invalidateQueries();
+    return summary;
+  }, [qc]);
+
+  // The API client fires 'subscription:blocked' on a 403 SUBSCRIPTION_EXPIRED or
+  // ORG_SUSPENDED while signed in. The session (and token) stay.
+  useEffect(() => {
+    const onBlocked = (event) => {
+      if (!localStorage.getItem('token')) return;
+      setBlocked(event.detail ?? { code: 'SUBSCRIPTION_EXPIRED' });
+    };
+    window.addEventListener('subscription:blocked', onBlocked);
+    return () => window.removeEventListener('subscription:blocked', onBlocked);
   }, []);
 
   const clearAuthNotice = useCallback(() => setAuthNotice(null), []);
@@ -102,6 +159,8 @@ export function AuthProvider({ children }) {
         updateUser,
         authNotice,
         clearAuthNotice,
+        blocked,
+        refreshSubscription,
         isAuthenticated: !!token,
       }}
     >

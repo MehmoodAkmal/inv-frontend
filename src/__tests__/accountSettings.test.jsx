@@ -49,6 +49,8 @@ vi.mock('../services/accountService', () => ({
             currency: { code: 'PKR', symbol: 'Rs.' },
             subscriptionPlan: 'pro',
             maxBranches: 5,
+            // Legacy field, not used for access: never shown
+            subscriptionStatus: 'past_due',
           },
           employee: null,
         },
@@ -156,6 +158,10 @@ describe('AccountSettings Page', () => {
     expect(screen.getByDisplayValue('Apex Superstore')).toBeInTheDocument();
     expect(screen.getByText('Default Currency Preset')).toBeInTheDocument();
     expect(screen.getByText(/Pakistani Rupee/i)).toBeInTheDocument();
+    // The old "Billing Cycle" (legacy subscriptionStatus) is gone
+    expect(screen.getByText('Allowed Branches')).toBeInTheDocument();
+    expect(screen.queryByText('Billing Cycle')).not.toBeInTheDocument();
+    expect(screen.queryByText(/past_due/i)).not.toBeInTheDocument();
   });
 
   it('renders Work & Employment tab for cashier and shows Back to POS button', async () => {

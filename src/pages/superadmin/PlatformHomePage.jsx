@@ -2,12 +2,14 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Button, Card, CardHeader, EmptyState, PageHeader } from '../../design-system';
+import { Button, Card, CardHeader, EmptyState, PageHeader, cn, focusRing } from '../../design-system';
 import ListSkeleton from '../stock/parts/ListSkeleton';
-import BillingBadge from './clients/BillingBadge';
 import ClientDetailHost from './clients/ClientDetailHost';
 import LoginDetailsDialog from './clients/LoginDetailsDialog';
 import NewClientDialog from './clients/NewClientDialog';
+import SubscriptionBadge from './clients/SubscriptionBadge';
+import TypeBadge from './clients/TypeBadge';
+import { SUBSCRIPTION_TYPES } from './clients/clientUtils';
 import { useNewClient } from './clients/useNewClient';
 import NewClientsChart from './parts/NewClientsChart';
 import StatLinkCard from './parts/StatLinkCard';
@@ -32,9 +34,11 @@ function StatCards({ q }) {
     );
   }
   const loading = q.isLoading;
-  const overdue = s.overdueOrganizations;
+  const counts = s.subscriptionCounts ?? {};
+  const expired = counts.expired;
+  const grace = counts.grace;
   return (
-    <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
+    <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
       <StatLinkCard
         testId="card-clients"
         to="/superadmin/organizations"
@@ -44,20 +48,37 @@ function StatCards({ q }) {
         loading={loading}
       />
       <StatLinkCard
-        testId="card-overdue"
-        to="/superadmin/organizations?billing=overdue"
-        label={t('platform.home.cards.overdue')}
-        value={fmtCount(overdue)}
-        detail={t('platform.home.cards.overdueDetail')}
-        tone={overdue > 0 ? 'danger' : undefined}
+        testId="card-expired"
+        to="/superadmin/organizations?subscription=expired"
+        label={t('platform.home.cards.expired')}
+        value={fmtCount(expired)}
+        detail={t('platform.home.cards.expiredDetail')}
+        tone={expired > 0 ? 'danger' : undefined}
+        loading={loading}
+      />
+      <StatLinkCard
+        testId="card-grace"
+        to="/superadmin/organizations?subscription=grace"
+        label={t('platform.home.cards.grace')}
+        value={fmtCount(grace)}
+        detail={t('platform.home.cards.graceDetail')}
+        tone={grace > 0 ? 'warning' : undefined}
         loading={loading}
       />
       <StatLinkCard
         testId="card-due-soon"
-        to="/superadmin/organizations?billing=dueSoon"
+        to="/superadmin/organizations?subscription=due_soon"
         label={t('platform.home.cards.dueSoon')}
-        value={fmtCount(s.dueSoonOrganizations)}
+        value={fmtCount(counts.due_soon)}
         detail={t('platform.home.cards.dueSoonDetail')}
+        loading={loading}
+      />
+      <StatLinkCard
+        testId="card-trials-ending"
+        to="/superadmin/organizations?subscription=due_soon&type=trial"
+        label={t('platform.home.cards.trialsEnding')}
+        value={fmtCount(s.trialsEndingSoon)}
+        detail={t('platform.home.cards.trialsEndingDetail')}
         loading={loading}
       />
       <StatLinkCard
@@ -87,9 +108,34 @@ function StatCards({ q }) {
   );
 }
 
+/** How many clients are on each type, each linking to the filtered list. */
+function TypeBreakdown({ q }) {
+  const { t } = useTranslation();
+  const typeCounts = q.data?.typeCounts;
+  if (!typeCounts) return null;
+  return (
+    <Card>
+      <CardHeader title={t('platform.home.types.title')} />
+      <ul className="grid grid-cols-3 divide-x divide-border rtl:divide-x-reverse" data-testid="type-breakdown">
+        {SUBSCRIPTION_TYPES.map((type) => (
+          <li key={type}>
+            <Link
+              to={`/superadmin/organizations?type=${type}`}
+              className={cn('flex flex-col items-start gap-1 px-4 py-3 hover:bg-fg/5', focusRing)}
+            >
+              <TypeBadge type={type} />
+              <span className="money text-title font-bold text-fg">{fmtCount(typeCounts[type])}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
 function NeedsAttention({ onOpen }) {
   const { t } = useTranslation();
-  const q = useQuery(clientsQuery({ billing: 'overdue', limit: ATTENTION_LIMIT }));
+  const q = useQuery(clientsQuery({ subscription: 'expired', limit: ATTENTION_LIMIT }));
   const rows = q.data?.rows ?? [];
   const total = q.data?.pagination?.total ?? rows.length;
 
@@ -115,7 +161,7 @@ function NeedsAttention({ onOpen }) {
               <p className="truncate text-body-sm font-semibold text-fg">
                 {row.name || t('platform.common.unnamed')}
               </p>
-              <BillingBadge paidUntil={row.paidUntil} />
+              <SubscriptionBadge subscription={row.subscription} />
             </div>
             <Button
               variant="secondary"
@@ -139,7 +185,7 @@ function NeedsAttention({ onOpen }) {
         action={
           total > 0 && (
             <Button asChild variant="ghost" size="sm">
-              <Link to="/superadmin/organizations?billing=overdue">
+              <Link to="/superadmin/organizations?subscription=expired">
                 {t('platform.home.attention.seeAll')}
               </Link>
             </Button>
@@ -180,7 +226,7 @@ function NewClientsCard() {
   );
 }
 
-/** Super Admin → Home: today's numbers, who needs chasing, and new clients. */
+/** Super Admin → Home: today's numbers, clients by type, whose plan has ended, and new clients. */
 export default function PlatformHomePage() {
   const { t } = useTranslation();
   const stats = useQuery(statsQuery());
@@ -201,6 +247,7 @@ export default function PlatformHomePage() {
         className="pb-0"
       />
       <StatCards q={stats} />
+      <TypeBreakdown q={stats} />
       <div className="grid gap-6 lg:grid-cols-2">
         <NeedsAttention onOpen={setSelected} />
         <NewClientsCard />

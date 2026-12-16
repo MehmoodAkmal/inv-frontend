@@ -1,46 +1,98 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import {
-  billingStatus,
+  addDaysToDay,
+  addMonthsClamped,
   copyText,
+  dayOf,
   formatDay,
   isEmail,
+  isPastDay,
   loginMessage,
   paidUntilForApi,
+  renewPreview,
   toDateInput,
+  trialEndFor,
+  typeOf,
 } from '../pages/superadmin/clients/clientUtils';
 
 const NOW = new Date('2026-12-12T10:00:00.000Z');
-const DAY = 24 * 60 * 60 * 1000;
-const at = (ms) => new Date(NOW.getTime() + ms).toISOString();
 
-describe('billingStatus', () => {
-  it('is none when no date is set or the date is not valid', () => {
-    expect(billingStatus(null, NOW)).toBe('none');
-    expect(billingStatus(undefined, NOW)).toBe('none');
-    expect(billingStatus('', NOW)).toBe('none');
-    expect(billingStatus('not a date', NOW)).toBe('none');
+describe('addMonthsClamped (same table as the server)', () => {
+  it('clamps to the last day of the month and rolls over December', () => {
+    expect(addMonthsClamped('2027-01-31', 1)).toBe('2027-02-28');
+    expect(addMonthsClamped('2028-01-31', 1)).toBe('2028-02-29');
+    expect(addMonthsClamped('2028-02-29', 12)).toBe('2029-02-28');
+    expect(addMonthsClamped('2026-12-16', 1)).toBe('2027-01-16');
+    expect(addMonthsClamped('2026-11-30', 3)).toBe('2027-02-28');
+    expect(addMonthsClamped('2026-08-31', 6)).toBe('2027-02-28');
+  });
+});
+
+describe('renewPreview', () => {
+  it('counts from the current end date while it is still ahead', () => {
+    expect(renewPreview('2027-01-31', 1, NOW)).toBe('2027-02-28');
+    expect(renewPreview('2026-12-20', 3, NOW)).toBe('2027-03-20');
+    expect(renewPreview('2026-12-31', 12, NOW)).toBe('2027-12-31');
   });
 
-  it('is overdue once the date has passed', () => {
-    expect(billingStatus(at(-1), NOW)).toBe('overdue');
-    expect(billingStatus(at(-30 * DAY), NOW)).toBe('overdue');
-    expect(billingStatus('2026-12-01', NOW)).toBe('overdue');
+  it('counts from today (Pakistan) once the end date has passed or is not set', () => {
+    expect(renewPreview('2026-11-01', 1, NOW)).toBe('2027-01-12');
+    expect(renewPreview(null, 6, NOW)).toBe('2027-06-12');
+    // Ends today: counted from today (the same day)
+    expect(renewPreview('2026-12-12', 1, NOW)).toBe('2027-01-12');
   });
 
-  it('is due soon from now up to 7 days ahead', () => {
-    expect(billingStatus(at(0), NOW)).toBe('dueSoon');
-    expect(billingStatus(at(3 * DAY), NOW)).toBe('dueSoon');
-    expect(billingStatus(at(7 * DAY), NOW)).toBe('dueSoon');
+  it('uses the Pakistan day near midnight', () => {
+    // 20:30 UTC on 12 Dec is already 13 Dec in Pakistan
+    const lateNight = new Date('2026-12-12T20:30:00.000Z');
+    expect(renewPreview('2026-12-12', 1, lateNight)).toBe('2027-01-13');
+  });
+});
+
+describe('isPastDay', () => {
+  it('is true only before today in Pakistan', () => {
+    expect(isPastDay('2026-12-11', NOW)).toBe(true);
+    expect(isPastDay('2026-12-12', NOW)).toBe(false);
+    expect(isPastDay('2026-12-13', NOW)).toBe(false);
+    expect(isPastDay('', NOW)).toBe(false);
+    expect(isPastDay(null, NOW)).toBe(false);
+    expect(isPastDay('nope', NOW)).toBe(false);
   });
 
-  it('is paid when the date is more than 7 days away', () => {
-    expect(billingStatus(at(7 * DAY + 1), NOW)).toBe('paid');
-    expect(billingStatus('2027-06-30', NOW)).toBe('paid');
+  it('switches at midnight Pakistan time, not UTC', () => {
+    const justAfterMidnightPk = new Date('2026-12-12T19:00:01.000Z'); // 00:00:01 on 13 Dec in Pakistan
+    expect(isPastDay('2026-12-12', justAfterMidnightPk)).toBe(true);
+    const justBefore = new Date('2026-12-12T18:59:59.000Z');
+    expect(isPastDay('2026-12-12', justBefore)).toBe(false);
+  });
+});
+
+describe('trial and day helpers', () => {
+  it('ends a trial 14 days after its start', () => {
+    expect(trialEndFor('2026-12-16')).toBe('2026-12-30');
+    expect(trialEndFor('2026-12-20')).toBe('2027-01-03');
+    expect(trialEndFor('2028-02-20')).toBe('2028-03-05');
+    expect(trialEndFor('')).toBe('');
+    expect(trialEndFor('2026-12-20', 7)).toBe('2026-12-27');
   });
 
-  it('uses the current time by default', () => {
-    expect(billingStatus('2000-01-01')).toBe('overdue');
-    expect(billingStatus('2999-01-01')).toBe('paid');
+  it('adds days across months and years', () => {
+    expect(addDaysToDay('2026-12-31', 1)).toBe('2027-01-01');
+    expect(addDaysToDay('2027-03-01', -1)).toBe('2027-02-28');
+  });
+
+  it('reads a stored date as its Pakistan day', () => {
+    expect(dayOf('2027-01-31')).toBe('2027-01-31');
+    expect(dayOf('2027-01-31T18:59:59.999Z')).toBe('2027-01-31'); // end of day, Pakistan
+    expect(dayOf('2027-01-31T00:00:00.000Z')).toBe('2027-01-31'); // older UTC-midnight dates
+    expect(dayOf(null)).toBe('');
+    expect(dayOf('nope')).toBe('');
+  });
+
+  it('works out the type of older clients from their date', () => {
+    expect(typeOf({ subscriptionType: 'trial' })).toBe('trial');
+    expect(typeOf({ paidUntil: '2027-01-01' })).toBe('paid');
+    expect(typeOf({ paidUntil: null })).toBe('unlimited');
   });
 });
 
@@ -122,17 +174,9 @@ describe('copyText', () => {
 });
 
 describe('paidUntilForApi', () => {
-  it('sends the end of the picked day in Pakistan time', () => {
+  it('sends the picked day as a plain YYYY-MM-DD', () => {
     expect(paidUntilForApi('')).toBeNull();
-    const sent = paidUntilForApi('2026-12-12');
-    expect(new Date(sent).toISOString()).toBe('2026-12-12T18:59:59.999Z');
-    // Still the same calendar day when shown or edited again
-    expect(toDateInput(sent)).toBe('2026-12-12');
-  });
-
-  it('a client paid until today is not overdue before the day ends', () => {
-    const sent = paidUntilForApi('2026-12-12');
-    expect(billingStatus(sent, new Date('2026-12-12T15:00:00+05:00'))).toBe('dueSoon');
-    expect(billingStatus(sent, new Date('2026-12-13T00:00:01+05:00'))).toBe('overdue');
+    expect(paidUntilForApi(null)).toBeNull();
+    expect(paidUntilForApi('2026-12-12')).toBe('2026-12-12');
   });
 });

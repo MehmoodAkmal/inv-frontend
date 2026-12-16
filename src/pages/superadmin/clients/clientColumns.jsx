@@ -1,8 +1,9 @@
 import { Button } from '../../../design-system';
 import ClientStatusBadge from '../parts/ClientStatusBadge';
 import PlanBadge from '../parts/PlanBadge';
-import BillingBadge from './BillingBadge';
-import { formatDay } from './clientUtils';
+import SubscriptionBadge from './SubscriptionBadge';
+import TypeBadge from './TypeBadge';
+import { formatDay, typeOf } from './clientUtils';
 
 const count = (n) => <span className="money">{Number(n ?? 0).toLocaleString('en-US')}</span>;
 
@@ -22,9 +23,14 @@ export function clientColumns({ t, lang, onOpen }) {
       render: (row) => <PlanBadge plan={row.subscriptionPlan} />,
     },
     {
+      key: 'type',
+      label: t('platform.clients.columns.type'),
+      render: (row) => <TypeBadge type={typeOf(row)} />,
+    },
+    {
       key: 'paidUntil',
       label: t('clients.fields.paidUntil'),
-      render: (row) => <BillingBadge paidUntil={row.paidUntil} />,
+      render: (row) => <SubscriptionBadge subscription={row.subscription} />,
     },
     {
       key: 'status',

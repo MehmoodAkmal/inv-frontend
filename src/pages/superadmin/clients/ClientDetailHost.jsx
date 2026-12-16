@@ -9,7 +9,7 @@ import OrganizationDetailDialog from './OrganizationDetailDialog';
 
 /**
  * The client detail dialog with its actions: suspend / reactivate (after a
- * confirm step), plan changes and owner password reset. `client` is the list
+ * confirm step), plan changes, renewals and owner password reset. `client` is the list
  * row (shown at once), replaced by the full record once loaded.
  * onLoginDetails(details) opens the show-once sign in details, which the page
  * keeps mounted so a refetch never closes them.
@@ -50,6 +50,8 @@ export default function ClientDetailHost({ client, onClose, onLoginDetails }) {
         }
         toggling={toggle.isPending}
         onPlanSaved={() => refreshPlatform(qc)}
+        // Stats, lists and this client's detail; other servers see it within a minute
+        onRenewed={() => refreshPlatform(qc)}
         onOwnerReset={(result) => {
           if (!result) return;
           onLoginDetails({

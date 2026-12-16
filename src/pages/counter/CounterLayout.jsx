@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import '../../i18n';
 import DirectionProvider from '../../i18n/DirectionProvider';
 import BranchSelectionProvider from '../../navigation/BranchSelectionProvider';
+import SubscriptionBanner from '../../navigation/SubscriptionBanner';
 import CounterTopBar from './parts/CounterTopBar';
 
 /**
@@ -23,6 +24,7 @@ export default function CounterLayout({ children }) {
       <BranchSelectionProvider>
         <div className="flex h-dvh flex-col overflow-hidden bg-surface font-sans text-fg antialiased" data-testid="counter-layout">
           <CounterTopBar />
+          <SubscriptionBanner />
           <main className="flex min-h-0 flex-1 flex-col">{children}</main>
         </div>
       </BranchSelectionProvider>

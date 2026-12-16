@@ -40,9 +40,36 @@ const isAuthError = (error) => {
   return false;
 };
 
+// The organization can't use the app right now (plan ended, or suspended).
+export const BLOCKED_CODES = ['SUBSCRIPTION_EXPIRED', 'ORG_SUSPENDED'];
+
+/**
+ * A 403 saying the organization is blocked: { code, type, paidUntil, graceEndsOn },
+ * else null. The sign in request itself never counts (Login explains it inline).
+ */
+export function blockedInfo(error) {
+  if (error?.response?.status !== 403) return null;
+  const data = error.response.data ?? {};
+  if (!BLOCKED_CODES.includes(data.code)) return null;
+  if (/(^|\/)login\/?$/.test(error.config?.url ?? '')) return null;
+  return {
+    code: data.code,
+    type: data.type ?? null,
+    paidUntil: data.paidUntil ?? null,
+    graceEndsOn: data.graceEndsOn ?? null,
+  };
+}
+
 api.interceptors.response.use(
   (res) => res,
   (error) => {
+    const blocked = blockedInfo(error);
+    if (blocked && localStorage.getItem('token')) {
+      // The token is KEPT: offline sales made before the plan ended still sync
+      // with it, and the owner can still ask for /account/subscription.
+      // AuthContext shows the "plan ended" / "suspended" page instead of the app.
+      window.dispatchEvent(new CustomEvent('subscription:blocked', { detail: blocked }));
+    }
     if (isAuthError(error)) {
       // Only a request made while signed in can end a session. A wrong password
       // on the sign in page is also a 401, but there is no session to end.
