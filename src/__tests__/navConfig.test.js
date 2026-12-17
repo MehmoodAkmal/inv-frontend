@@ -216,7 +216,7 @@ describe('navConfig Accounts section (money accounts)', () => {
     const section = NAV_SECTIONS.find((sec) => sec.id === 'accounts');
     expect(section.ownerOnly).toBe(true);
     expect(section.labelKey).toBe('nav.sections.accounts');
-    expect(section.items.map((i) => i.to)).toEqual(['/accounts/money', '/accounts/trial-balance', '/accounts/ledger']);
+    expect(section.items.map((i) => i.to)).toEqual(['/accounts/money', '/accounts/start', '/accounts/trial-balance', '/accounts/ledger']);
     expect(paths(filterNav({ role: 'admin' }, null))).toEqual(expect.arrayContaining(['/accounts/money', '/accounts/trial-balance', '/accounts/ledger']));
     expect(sectionForPath(filterNav({ role: 'admin' }, null), '/accounts/money').id).toBe('accounts');
   });
@@ -257,5 +257,30 @@ describe('navConfig multi-branch items', () => {
     const single = paths(filterNav({ role: 'manager' }, perms, { multiBranch: false }));
     expect(single).toContain('/stock');
     expect(single).not.toContain('/stock/transfers');
+  });
+});
+
+describe('navConfig "Start ledger" (ledgerNotStarted)', () => {
+  const owner = { role: 'admin' };
+  const start = '/accounts/start';
+
+  it('is shown to the owner until the ledger has started, then gone', () => {
+    expect(paths(filterNav(owner, null))).toContain(start);
+    expect(paths(filterNav(owner, null, { ledgerStarted: false }))).toContain(start);
+    const after = paths(filterNav(owner, null, { ledgerStarted: true }));
+    expect(after).not.toContain(start);
+  });
+
+  it('keeps Trial balance and General ledger (owner only) whether or not it started', () => {
+    for (const ledgerStarted of [false, true]) {
+      const p = paths(filterNav(owner, null, { ledgerStarted }));
+      expect(p).toEqual(expect.arrayContaining(['/accounts/money', '/accounts/trial-balance', '/accounts/ledger']));
+    }
+  });
+
+  it('is never shown to managers, cashiers or the Super Admin', () => {
+    for (const role of ['manager', 'cashier', 'superAdmin']) {
+      expect(paths(filterNav({ role }, FULL_STAFF_PERMS, { ledgerStarted: false }))).not.toContain(start);
+    }
   });
 });

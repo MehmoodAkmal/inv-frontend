@@ -2,12 +2,15 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
-import { Button, Card, Checkbox, EmptyState, FormError, MoneyInput, Skeleton, Textarea } from '../../design-system';
+import { Button, Card, Checkbox, EmptyState, FormError, MoneyInput, NativeSelect, Skeleton, Textarea } from '../../design-system';
+import { useAuth } from '../../context/AuthContext';
 import { useForm } from '../../forms';
 import { closeDay, getExpectedCash } from '../../services/dayCloseService';
 import { errorMessage, unwrap } from '../stock/stockShared';
 import ConfirmDialog from '../stock/parts/ConfirmDialog';
 import { useSaleSync } from '../counter/offline/saleSyncContext';
+import { pickerAccountsQuery } from '../accounts/moneyAccountQueries';
+import { useLedgerStatus } from '../accounts/ledgerQueries';
 import ExpectedCard from './ExpectedCard';
 import CashInput from './CashInput';
 import NoteCounter from './NoteCounter';
@@ -108,6 +111,12 @@ function CountForm({ data, branchId, branchName, date, dayLabel, onClosed }) {
   const [notes, setNotes] = useState({ counts: {}, coins: '' });
   const [notesUsed, setNotesUsed] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  // Where the handed-over cash went: '' = the default, "Cash with owner" (sent as nothing)
+  const [handedTo, setHandedTo] = useState('');
+  const { user } = useAuth();
+  const isOwner = user?.role === 'admin';
+  const ledger = useLedgerStatus({ enabled: isOwner });
+  const ledgerOn = ledger.data?.started === true;
 
   const net = Number(data.expectedCash) || 0;
   const suggested = hasNumber(data.openingSuggested) ? Number(data.openingSuggested) : null;
@@ -136,6 +145,13 @@ function CountForm({ data, branchId, branchName, date, dayLabel, onClosed }) {
   const diff = shouldHold === null ? null : cashDifference(shouldHold, amount);
   const handover = handedOver(amount, left);
   const reasonNeeded = needsReason(diff, limit);
+  // Only the owner, only after go-live, only when cash is handed over
+  const showHandedTo = isOwner && ledgerOn && handover !== null && handover > 0;
+  const handoverAccounts = useQuery({ ...pickerAccountsQuery(branchId, 'handover'), enabled: showHandedTo });
+  const handoverList = Array.isArray(handoverAccounts.data) ? handoverAccounts.data : [];
+  // The server lists "Cash with owner" first: it is the default
+  const handoverOptions = handoverList.map((a, i) => ({ value: i === 0 ? '' : String(a._id), label: a.name }));
+  const handedToId = showHandedTo && handedTo && handoverList.some((a, i) => i > 0 && String(a._id) === handedTo) ? handedTo : '';
   // The note count goes with the close only while it still matches the count
   const sendNotes = notesUsed && amount !== null && noteTotal(notes.counts, notes.coins) === amount;
 
@@ -148,6 +164,7 @@ function CountForm({ data, branchId, branchName, date, dayLabel, onClosed }) {
         countedCash: amount,
         openingCash: opening,
         leftInDrawer: left,
+        ...(handedToId ? { handedToAccountId: handedToId } : {}),
         ...(sendNotes ? { denominations: denominationsBody(notes.counts, notes.coins) } : {}),
         ...(note.trim() ? { note: note.trim() } : {}),
       }).then(unwrap),
@@ -258,6 +275,18 @@ function CountForm({ data, branchId, branchName, date, dayLabel, onClosed }) {
             {t('dayClose.left.handover', { amount: handover === null || handover < 0 ? '–' : money(handover) })}
           </p>
         </div>
+
+        {showHandedTo && handoverOptions.length > 0 && (
+          <div data-testid="handed-to">
+            <NativeSelect
+              label={t('dayClose.handedTo.label')}
+              hint={t('dayClose.handedTo.hint')}
+              value={handedToId}
+              onChange={setHandedTo}
+              options={handoverOptions}
+            />
+          </div>
+        )}
 
         <Textarea
           label={reasonNeeded ? t('dayClose.note.labelRequired') : t('dayClose.note.label')}

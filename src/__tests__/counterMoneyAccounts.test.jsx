@@ -131,17 +131,31 @@ describe('useCounterMoneyAccounts', () => {
     getPickerAccounts.mockImplementation(() => ok([{ ...DRAWER, branchId: 'b1' }, { ...JAZZ, branchId: 'b1' }]));
     const { result } = renderHook(() => useCounterMoneyAccounts({ organizationId: 'o1', branchId: 'b1', online: true }));
     await waitFor(() => expect(result.current.accounts).toHaveLength(2));
-    expect(getPickerAccounts).toHaveBeenCalledWith('b1', expect.any(Object));
-    expect(moneyAccountsKey('o1', 'b1')).toBe('dp.moneyAccounts.o1:b1');
-    const saved = JSON.parse(window.localStorage.getItem('dp.moneyAccounts.o1:b1'));
+    expect(getPickerAccounts).toHaveBeenCalledWith('b1', expect.objectContaining({ purpose: 'counter' }));
+    expect(moneyAccountsKey('o1', 'b1')).toBe('dp.moneyAccounts.v2.o1:b1');
+    const saved = JSON.parse(window.localStorage.getItem('dp.moneyAccounts.v2.o1:b1'));
     expect(saved.map((a) => a.name)).toEqual(['Cash drawer (Lahore)', 'Shop JazzCash']);
   });
 
   it('offline: uses the saved list without asking the server', () => {
-    window.localStorage.setItem('dp.moneyAccounts.o1:b1', JSON.stringify([DRAWER, JAZZ]));
+    window.localStorage.setItem('dp.moneyAccounts.v2.o1:b1', JSON.stringify([DRAWER, JAZZ]));
     const { result } = renderHook(() => useCounterMoneyAccounts({ organizationId: 'o1', branchId: 'b1', online: false }));
     expect(result.current.accounts.map((a) => a._id)).toEqual(['d1', 'j1']);
     expect(getPickerAccounts).not.toHaveBeenCalled();
+  });
+
+  it('never reuses an old saved list (it may hold "Cash with owner"); a fresh one replaces and cleans it', async () => {
+    const OWNER_CASH = { _id: 'c1', name: 'Cash with owner', moneyKind: 'cash', isDrawer: false };
+    window.localStorage.setItem('dp.moneyAccounts.o1:b1', JSON.stringify([DRAWER, OWNER_CASH]));
+    // Offline: the old list is not used, only Cash (no chips)
+    const offline = renderHook(() => useCounterMoneyAccounts({ organizationId: 'o1', branchId: 'b1', online: false }));
+    expect(offline.result.current.accounts).toEqual([]);
+    offline.unmount();
+    // Online: the server's counter list (no Cash with owner) is saved under the new key; the old one is removed
+    getPickerAccounts.mockImplementation(() => ok([{ ...DRAWER, branchId: 'b1' }, { ...JAZZ, branchId: 'b1' }]));
+    const online = renderHook(() => useCounterMoneyAccounts({ organizationId: 'o1', branchId: 'b1', online: true }));
+    await waitFor(() => expect(online.result.current.accounts.map((a) => a._id)).toEqual(['d1', 'j1']));
+    expect(window.localStorage.getItem('dp.moneyAccounts.o1:b1')).toBeNull();
   });
 
   it('offline with nothing saved: Cash only (no accounts, so no chips)', () => {
@@ -150,7 +164,7 @@ describe('useCounterMoneyAccounts', () => {
   });
 
   it('a failed fetch keeps the saved list; each branch has its own list', async () => {
-    window.localStorage.setItem('dp.moneyAccounts.o1:b1', JSON.stringify([DRAWER, JAZZ]));
+    window.localStorage.setItem('dp.moneyAccounts.v2.o1:b1', JSON.stringify([DRAWER, JAZZ]));
     getPickerAccounts.mockImplementation(() => Promise.reject(new Error('Network Error')));
     const { result, rerender } = renderHook((p) => useCounterMoneyAccounts(p), {
       initialProps: { organizationId: 'o1', branchId: 'b1', online: true },

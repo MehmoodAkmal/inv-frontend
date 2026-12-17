@@ -28,3 +28,20 @@ export const getAccountLines = (accountId, params = {}) =>
 
 /** GET /api/v1/ledger/entries/:id — every line of one entry. */
 export const getLedgerEntry = (entryId) => api.get(`/ledger/entries/${entryId}`);
+
+/**
+ * GET /api/v1/ledger/opening-proposal (owner) — what the app computed for the
+ * opening, what the owner must type, and the pre-flight checks. A started
+ * ledger answers 409 LEDGER_STARTED.
+ */
+export const getOpeningProposal = () => api.get('/ledger/opening-proposal');
+
+/**
+ * POST /api/v1/ledger/start (owner). The Idempotency-Key is required: keep ONE
+ * key per wizard session so a retry of the same attempt cannot start twice.
+ * Errors: 409 LEDGER_STARTED | LEDGER_PENDING_CLOSES | PROPOSAL_CHANGED (body.proposal).
+ * @param {{ amounts: { accountId: string, amount: number }[], proposalHash: string }} body
+ * @param {string} idempotencyKey
+ */
+export const startLedger = ({ amounts, proposalHash }, idempotencyKey) =>
+  api.post('/ledger/start', { confirm: true, amounts, proposalHash }, { headers: { 'Idempotency-Key': idempotencyKey } });

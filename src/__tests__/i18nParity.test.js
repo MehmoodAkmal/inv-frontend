@@ -111,7 +111,7 @@ describe('English and Urdu translations', () => {
   it('have an explicit, translated ⋮ menu label for every row action', () => {
     const keys = [...enKeys.keys()].filter((k) => k.startsWith('rowActions.'));
     // one key per thing and action, e.g. rowActions.category.edit (no bare "Edit")
-    expect(keys.length).toBe(23);
+    expect(keys.length).toBe(24);
     for (const key of keys) {
       expect(key.split('.'), key).toHaveLength(3);
       expect(urKeys.get(key), `ur ${key}`).toBeTruthy();

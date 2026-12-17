@@ -10,11 +10,15 @@ import api from './api';
 export const MONEY_KINDS = ['cash', 'bank', 'jazzcash', 'easypaisa', 'other'];
 
 /**
- * GET /api/v1/money-accounts?branchId= — the payment picker of one branch:
- * active accounts only, the drawer first. data [{ _id, name, moneyKind, branchId, isDrawer }]
+ * GET /api/v1/money-accounts?branchId=&purpose= — the payment picker of one
+ * branch: active accounts only, the drawer first. data [{ _id, name, moneyKind, branchId, isDrawer }]
+ * `config.purpose`: 'counter' leaves out "Cash with owner"; 'handover' lists
+ * where closing cash can go (Cash with owner first, no drawer). None = all.
  */
-export const getPickerAccounts = (branchId, config = {}) =>
-  api.get('/money-accounts', { ...config, params: { branchId } });
+export const getPickerAccounts = (branchId, config = {}) => {
+  const { purpose, ...rest } = config;
+  return api.get('/money-accounts', { ...rest, params: { branchId, ...(purpose ? { purpose } : {}) } });
+};
 
 /** GET /api/v1/money-accounts/all (owner) — every account, inactive too. */
 export const getAllMoneyAccounts = () => api.get('/money-accounts/all');

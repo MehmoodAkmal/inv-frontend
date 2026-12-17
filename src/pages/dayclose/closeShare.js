@@ -47,7 +47,7 @@ const STATUS_KEY = {
 /**
  * The lines of a close, in order:
  *   { key, kind: 'title' | 'line' | 'total' | 'text' | 'divider', label?, value? }
- * Business, branch, day, status; the cash lines (opening only on newer
+ * Business, branch, day, status (handedToName: the account the cash was handed to, when set); the cash lines (opening only on newer
  * closes, money paid out only when the close has it); expected, counted,
  * difference, left in drawer, handed over; note, who closed it and when
  * (Pakistan time), the owner's decision, late sales and the changes made
@@ -55,7 +55,7 @@ const STATUS_KEY = {
  * does not have are left out. In Urdu every amount is wrapped in a
  * left-to-right isolate so the numbers read the right way round.
  */
-export function closeSummaryRows(close, { t, money, dayLabel = '', branchName = '', business = '', lang = 'en' }) {
+export function closeSummaryRows(close, { t, money, dayLabel = '', branchName = '', business = '', lang = 'en', handedToName = '' }) {
   if (!close) return [];
   const m = (v) => (lang === 'ur' ? isolate(money(v)) : money(v));
   const b = close.breakdown ?? {};
@@ -96,6 +96,8 @@ export function closeSummaryRows(close, { t, money, dayLabel = '', branchName = 
   );
   if (close.leftInDrawer != null) add('leftInDrawer', 'line', t('dayClose.record.leftInDrawer'), m(close.leftInDrawer));
   if (close.handedOver != null) add('handedOver', 'line', t('dayClose.record.handedOver'), m(close.handedOver));
+  // Only when the owner chose somewhere other than "Cash with owner"
+  if (close.handedToAccountId && handedToName) add('handedTo', 'line', t('dayClose.handedTo.record'), handedToName);
 
   divider('d3');
   if (close.note) add('note', 'line', t('dayClose.record.note'), close.note);

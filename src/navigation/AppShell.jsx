@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useContext, useMemo, useState } from 'react';
+import { QueryClientContext } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../context/AuthContext';
 import { Drawer, DrawerContent } from '../design-system';
@@ -6,6 +7,7 @@ import '../i18n';
 import DirectionProvider from '../i18n/DirectionProvider';
 import BranchSelectionProvider from './BranchSelectionProvider';
 import { useBranchCount } from './branchSelection';
+import { useLedgerStatus } from '../pages/accounts/ledgerQueries';
 import { filterNav, navSectionsFor } from './navConfig';
 import ShellTopBar from './ShellTopBar';
 import RailNav from './RailNav';
@@ -16,14 +18,31 @@ export default function AppShell({ children }) {
   return (
     <DirectionProvider>
       <BranchSelectionProvider>
-        <ShellLayout>{children}</ShellLayout>
+        <ShellGate>{children}</ShellGate>
       </BranchSelectionProvider>
     </DirectionProvider>
   );
 }
 
+/**
+ * "Start ledger" shows only until the ledger has started (owners only; hidden
+ * while we don't know yet). The status is read here, below the data provider.
+ */
+function ShellWithLedger({ children }) {
+  const { user } = useAuth();
+  const status = useLedgerStatus({ enabled: user?.role === 'admin' }).data;
+  const ledgerStarted = status ? status.started === true && !status.openingPending : true;
+  return <ShellLayout ledgerStarted={ledgerStarted}>{children}</ShellLayout>;
+}
+
+/** Without a query client (a shell mounted on its own) there is nothing to read: no "Start ledger". */
+function ShellGate({ children }) {
+  const qc = useContext(QueryClientContext);
+  return qc ? <ShellWithLedger>{children}</ShellWithLedger> : <ShellLayout ledgerStarted>{children}</ShellLayout>;
+}
+
 /** Inside the branch provider, so the menu can hide multi-branch items. */
-function ShellLayout({ children }) {
+function ShellLayout({ children, ledgerStarted }) {
   const { t } = useTranslation();
   const { user, permissions, permissionsLoading } = useAuth();
   const { isMultiBranch } = useBranchCount();
@@ -34,8 +53,9 @@ function ShellLayout({ children }) {
         permissionsLoading,
         sections: navSectionsFor(user),
         multiBranch: isMultiBranch,
+        ledgerStarted,
       }),
-    [user, permissions, permissionsLoading, isMultiBranch]
+    [user, permissions, permissionsLoading, isMultiBranch, ledgerStarted]
   );
 
   return (

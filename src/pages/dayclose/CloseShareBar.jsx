@@ -13,7 +13,7 @@ import { useMoney } from './useMoney';
  * in the language on screen. The business name comes from the account
  * profile (same cache as the rest of the app); the slip works without it.
  */
-export default function CloseShareBar({ close, dayLabel, branchName }) {
+export default function CloseShareBar({ close, dayLabel, branchName, handedToName = '' }) {
   const { t, i18n } = useTranslation();
   const money = useMoney();
   const lang = i18n.language === 'ur' ? 'ur' : 'en';
@@ -24,7 +24,7 @@ export default function CloseShareBar({ close, dayLabel, branchName }) {
     retry: false,
   });
   const business = profile.data?.organization?.name ?? '';
-  const rows = closeSummaryRows(close, { t, money, dayLabel, branchName, business, lang });
+  const rows = closeSummaryRows(close, { t, money, dayLabel, branchName, business, lang, handedToName });
   const text = closeSummaryText(rows, { lang });
 
   const [copyState, setCopyState] = useState('idle'); // idle | copied | failed

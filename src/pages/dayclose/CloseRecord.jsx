@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { useQuery } from '@tanstack/react-query';
 import { Card, CardHeader, FormError, buttonVariants, cn } from '../../design-system';
+import { allAccountsQuery } from '../accounts/moneyAccountQueries';
 import { formatDateTime } from '../stock/stockShared';
 import ExpectedCard from './ExpectedCard';
 import DifferenceText from './DifferenceText';
@@ -120,6 +122,10 @@ export default function CloseRecord({ close, dayLabel, branchName, justClosed, n
   const [conflict, setConflict] = useState(false);
   // Newer closes only; old ones look as before
   const hasDrawer = close.openingCash != null || close.leftInDrawer != null;
+  // Where the handed-over cash went, when the owner chose an account (only the owner can read the list)
+  const handedToId = close.handedToAccountId ? String(close.handedToAccountId) : '';
+  const accounts = useQuery({ ...allAccountsQuery(), enabled: isOwner && Boolean(handedToId) });
+  const handedToName = handedToId ? ((accounts.data ?? []).find((a) => String(a._id) === handedToId)?.name ?? '') : '';
   const notes = close.denominations ? denominationRows(close.denominations) : [];
 
   return (
@@ -178,6 +184,11 @@ export default function CloseRecord({ close, dayLabel, branchName, justClosed, n
               <div>
                 <dt className="text-body-sm text-muted">{t('dayClose.record.handedOver')}</dt>
                 <dd className="money mt-0.5 text-body font-semibold text-fg">{money(close.handedOver)}</dd>
+                {handedToName && (
+                  <dd className="text-caption text-muted" data-testid="record-handed-to">
+                    {t('dayClose.handedTo.record')}: {handedToName}
+                  </dd>
+                )}
               </div>
             </dl>
           )}
@@ -252,7 +263,7 @@ export default function CloseRecord({ close, dayLabel, branchName, justClosed, n
               <EarlierAttempts attempts={close.attempts} />
             </div>
           )}
-          <CloseShareBar close={close} dayLabel={dayLabel} branchName={branchName} />
+          <CloseShareBar close={close} dayLabel={dayLabel} branchName={branchName} handedToName={handedToName} />
           {nextLinks.length > 0 && (
             <div className="mt-4 flex flex-wrap gap-2">
               {nextLinks.map((l, i) => (

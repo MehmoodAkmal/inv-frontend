@@ -10,7 +10,7 @@ export const getExpectedCash = (params = {}) => api.get('/day-close/expected', {
 /**
  * POST /api/v1/day-close — save the counted cash (409 when already closed).
  * @param {{ branchId?: string, date?: string, countedCash: number, openingCash?: number,
- *   leftInDrawer?: number, denominations?: { counts: Record<string, number>, coins: number }, note?: string }} data
+ *   leftInDrawer?: number, handedToAccountId?: string (owner only), denominations?: { counts: Record<string, number>, coins: number }, note?: string }} data
  */
 export const closeDay = (data) => api.post('/day-close', data);
 

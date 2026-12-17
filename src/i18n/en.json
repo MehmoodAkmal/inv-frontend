@@ -60,7 +60,8 @@
       "myAccount": "My account",
       "moneyAccounts": "Money accounts",
       "trialBalance": "Trial balance",
-      "generalLedger": "General ledger"
+      "generalLedger": "General ledger",
+      "startLedger": "Start ledger"
     },
     "collapsePanel": "Hide menu panel",
     "expandPanel": "Show menu panel"
@@ -1891,6 +1892,11 @@
       "more_other": "and {{count}} more",
       "marker_one": "Changed after close ({{count}})",
       "marker_other": "Changed after close ({{count}})"
+    },
+    "handedTo": {
+      "label": "Cash handed to",
+      "hint": "Where the cash you take out of the drawer goes. Leave it as Cash with owner unless you put it in a bank or wallet.",
+      "record": "Cash handed to"
     }
   },
   "suppliers": {
@@ -2062,6 +2068,10 @@
       "toStock": "Go to stock",
       "toSupplier": "Open supplier",
       "again": "Stock in more"
+    },
+    "ownerMoney": {
+      "chip": "Not paid from shop money",
+      "hint": "With no supplier, this stock is booked as your own money put into the business. Choose a bank or wallet if you paid from there."
     }
   },
   "landing": {
@@ -3014,7 +3024,8 @@
       "edit": "Edit account",
       "rename": "Rename drawer",
       "deactivate": "Deactivate account",
-      "reactivate": "Reactivate account"
+      "reactivate": "Reactivate account",
+      "renameSystem": "Rename account"
     }
   },
   "subscription": {
@@ -3062,7 +3073,108 @@
   },
   "accounts": {
     "section": "Accounts",
-    "moneyAccounts": "Money accounts"
+    "moneyAccounts": "Money accounts",
+    "start": {
+      "title": "Start ledger",
+      "description": "Start your books from today. We work out what we can, you tell us the money you hold.",
+      "stepsLabel": "Steps",
+      "steps": {
+        "check": "Check",
+        "computed": "Figures",
+        "typed": "Your money",
+        "review": "Review"
+      },
+      "headOffice": "Head office",
+      "back": "Back",
+      "next": "Next",
+      "startButton": "Start ledger",
+      "starting": "Starting your ledger. This takes a few seconds. Please stay on this page.",
+      "changed": "Figures changed while you were typing; please review again.",
+      "pendingBack": "Some day closes are waiting for your OK. Approve them first.",
+      "check": {
+        "when": "Start after all shops have closed their day, when nobody is selling.",
+        "openApprovals": "Go to day close approvals",
+        "warningsTitle": "Please read before you start",
+        "ack": "I have read these and want to continue",
+        "allClear": "Everything looks ready. You can continue.",
+        "again": "Check again"
+      },
+      "blocks": {
+        "LEDGER_PENDING_CLOSES": "Some day closes are waiting for your OK. Approve or send them back, then check again."
+      },
+      "warnings": {
+        "ZERO_COST_ITEMS": "Some products have no cost price. Their stock will count as Rs 0.",
+        "UNBATCHED_STOCK": "Some stock has no purchase record. We will count it at the product's cost price.",
+        "EXCESS_LOTS": "Some products have more purchase lots than stock. We count only the stock you have.",
+        "BRANCH_NOT_CLOSED_TODAY": "A branch has sales today but has not closed its day yet.",
+        "NEGATIVE_BALANCES": "Some customers or suppliers have a negative balance.",
+        "INACTIVE_MONEY_ACCOUNTS": "Some money accounts are turned off. They will not be in the opening."
+      },
+      "computed": {
+        "intro": "These figures are worked out by the app as of {{date}}. You do not need to type them.",
+        "empty": "Nothing to show yet."
+      },
+      "groups": {
+        "stock": "Stock",
+        "transit": "Stock on the way",
+        "customerDues": "Customer dues (Udhaar)",
+        "supplierDues": "Supplier dues",
+        "cash": "Cash",
+        "other": "Other"
+      },
+      "groupHints": {
+        "stock": "What your stock is worth at cost, by branch.",
+        "transit": "Stock sent between branches and not received yet.",
+        "customerDues": "What customers still owe you.",
+        "supplierDues": "What you still owe suppliers.",
+        "cash": "Cash in drawers.",
+        "other": "Other opening figures."
+      },
+      "typed": {
+        "intro": "Enter how much money you have in each place today. Use 0 if there is none.",
+        "noNumbers": "Never enter full account numbers here. Only the amount.",
+        "none": "There are no money accounts yet.",
+        "drawerHint": "Count the drawer. We filled in what was left at the last close.",
+        "ownerHint": "Cash you keep with you, not in a drawer.",
+        "prefilled": "Filled in for you. Change it if it is not right."
+      },
+      "errors": {
+        "required": "Enter an amount. Use 0 if there is none.",
+        "invalid": "Enter a number, for example 1500 or 1500.50.",
+        "decimals": "Use at most 2 digits after the point.",
+        "tooBig": "This amount is too big.",
+        "start": "Could not start the ledger. Please try again.",
+        "load": "Could not load the opening figures. Please try again."
+      },
+      "review": {
+        "capitalTitle": "Owner's capital at start",
+        "capitalHow": "What you own in the business: stock, dues and money, minus what you owe suppliers.",
+        "assets": "Stock and customer dues",
+        "typedMoney": "Money you entered",
+        "supplierDues": "Less: supplier dues",
+        "willHappen": "What will happen",
+        "p1": "Your books start today with these opening figures.",
+        "p2": "From now on every sale, payment, expense and stock change is also written in the ledger.",
+        "p3": "This cannot be undone.",
+        "confirm": "I understand this cannot be undone"
+      },
+      "done": {
+        "title": "Your ledger has started",
+        "detail": "From now on your books are kept automatically.",
+        "startDate": "Started on",
+        "capital": "Owner's capital at start",
+        "checkWarn": "The first check found a difference. Open the Trial balance and look at it.",
+        "trialBalance": "Open Trial balance",
+        "generalLedger": "Open General ledger"
+      },
+      "resume": {
+        "title": "Finish starting the ledger",
+        "detail": "A start was begun but did not finish. Check your money below and press Start again to finish. Nothing is lost."
+      },
+      "toast": {
+        "started": "Ledger started"
+      }
+    }
   },
   "moneyAccounts": {
     "title": "Money accounts",
@@ -3100,7 +3212,9 @@
       "drawerNote": "This is the branch's cash drawer. You can rename it, but it can't be turned off or moved.",
       "save": "Save changes",
       "create": "Add account",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "systemNote": "This account is made by the app. You can rename it, but it can't be turned off or moved.",
+      "systemRenameTitle": "Rename account"
     },
     "errors": {
       "last4": "Type exactly 4 digits, or leave it empty.",
@@ -3124,6 +3238,7 @@
       "refundFrom": "Refund given from",
       "drawer": "Cash (drawer)",
       "paidBy": "Paid by {{name}}"
-    }
+    },
+    "system": "System"
   }
 }

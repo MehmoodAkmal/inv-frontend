@@ -29,6 +29,7 @@ import { groupAccounts } from './moneyAccountRules';
 function AccountRow({ account, onEdit, onDeactivate, onReactivate }) {
   const { t } = useTranslation();
   const off = account.isActive === false;
+  const fixed = account.isDrawer || account.isSystem === true;
   return (
     <li className="flex min-h-touch items-center gap-3 px-4 py-3" data-testid={`money-account-${account._id}`}>
       <div className="min-w-0 flex-1">
@@ -45,15 +46,17 @@ function AccountRow({ account, onEdit, onDeactivate, onReactivate }) {
         </p>
       </div>
       {account.isDrawer && <Badge variant="primary">{t('moneyAccounts.drawer')}</Badge>}
+      {account.isSystem === true && !account.isDrawer && <Badge variant="primary">{t('moneyAccounts.system')}</Badge>}
       {off && <Badge variant="neutral">{t('moneyAccounts.off')}</Badge>}
       <RowActions
         name={account.name}
         actions={[
-          // A drawer can only be renamed (never turned off or moved).
+          // A drawer and a system account ("Cash with owner") can only be renamed (never turned off or moved).
           { id: 'rename', label: t('rowActions.moneyAccount.rename'), icon: 'edit', onSelect: () => onEdit(account), hidden: !account.isDrawer },
-          { id: 'edit', label: t('rowActions.moneyAccount.edit'), icon: 'edit', onSelect: () => onEdit(account), hidden: account.isDrawer },
-          { id: 'reactivate', label: t('rowActions.moneyAccount.reactivate'), icon: 'reactivate', onSelect: () => onReactivate(account), hidden: account.isDrawer || !off },
-          { id: 'deactivate', label: t('rowActions.moneyAccount.deactivate'), icon: 'deactivate', danger: true, onSelect: () => onDeactivate(account), hidden: account.isDrawer || off },
+          { id: 'renameSystem', label: t('rowActions.moneyAccount.renameSystem'), icon: 'edit', onSelect: () => onEdit(account), hidden: !fixed || account.isDrawer },
+          { id: 'edit', label: t('rowActions.moneyAccount.edit'), icon: 'edit', onSelect: () => onEdit(account), hidden: fixed },
+          { id: 'reactivate', label: t('rowActions.moneyAccount.reactivate'), icon: 'reactivate', onSelect: () => onReactivate(account), hidden: fixed || !off },
+          { id: 'deactivate', label: t('rowActions.moneyAccount.deactivate'), icon: 'deactivate', danger: true, onSelect: () => onDeactivate(account), hidden: fixed || off },
         ]}
       />
     </li>

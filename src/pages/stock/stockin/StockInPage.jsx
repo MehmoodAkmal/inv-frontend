@@ -29,6 +29,7 @@ import StockInDone from './StockInDone';
 import { useStockInSave } from './useStockInSave';
 import { noticeIfSavedLate } from '../../dayclose/afterCloseNotice';
 import MoneyAccountPicker from '../../accounts/MoneyAccountPicker';
+import { useLedgerStatus } from '../../accounts/ledgerQueries';
 import { NOTE_MAX, addedToBalance, buildStockInRequests, hasErrors, spreadPaid, stockInTotal, validateStockIn } from './stockInUtils';
 
 // POST /stock/add body keys (one request per line) → where the message shows.
@@ -84,6 +85,10 @@ export default function StockInPage() {
   const supplier =
     (suppliers.data ?? []).find((s) => s._id === supplierId && s.isActive !== false) ??
     (newSupplier && newSupplier._id === supplierId ? newSupplier : null);
+
+  // After go-live, stock with no supplier and not paid from a bank/wallet is the owner's own money put in
+  const ledgerOn = useLedgerStatus({ enabled: isOwner }).data?.started === true;
+  const ownerMoneyIn = ledgerOn && !supplier;
 
   const total = stockInTotal(lines);
   const paidNum = supplier ? Number(paid) || 0 : 0;
@@ -333,11 +338,17 @@ export default function StockInPage() {
               <MoneyAccountPicker
                 branchId={branchId}
                 label={t('moneyAccounts.picker.paidFrom')}
+                drawerLabel={ownerMoneyIn ? t('stockIn.ownerMoney.chip') : undefined}
                 value={paidFrom}
                 onChange={edited(setPaidFrom)}
                 disabled={saving}
                 error={say(serverError.fields.paidFrom)}
               />
+            )}
+            {showPaidFrom && ownerMoneyIn && (!paidFrom || paidFrom === '') && (
+              <p className="rounded-md bg-info/10 p-3 text-body-sm text-info" data-testid="owner-money-hint">
+                {t('stockIn.ownerMoney.hint')}
+              </p>
             )}
             {progress && (
               <div role="status" aria-live="polite" className="flex flex-col gap-1">

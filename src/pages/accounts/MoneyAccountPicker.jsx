@@ -7,18 +7,19 @@ import { hasChoice, usePickerAccounts } from './moneyAccountQueries';
 /**
  * Where the money went, as chips: the branch's cash drawer (value '') and
  * every other account. Hidden when only the drawer exists.
- * value '' / null = the drawer.
+ * value '' / null = the drawer. `drawerLabel` renames the drawer chip (Stock in
+ * after go-live, with no supplier: "Not paid from shop money").
  */
-export function MoneyAccountChips({ accounts, value, onChange, label, error, name, onBlur, ref, disabled, className, testId }) {
+export function MoneyAccountChips({ accounts, value, onChange, label, error, name, onBlur, ref, disabled, className, testId, drawerLabel }) {
   const { t } = useTranslation();
   if (!hasChoice(accounts)) return null;
   const options = accounts.map((a) =>
     a.isDrawer
-      ? { value: '', label: t('moneyAccounts.picker.drawer') }
+      ? { value: '', label: drawerLabel ?? t('moneyAccounts.picker.drawer') }
       : { value: String(a._id), label: a.name }
   );
   // The drawer always comes first, even when the list has none (it is the default).
-  if (!accounts.some((a) => a.isDrawer)) options.unshift({ value: '', label: t('moneyAccounts.picker.drawer') });
+  if (!accounts.some((a) => a.isDrawer)) options.unshift({ value: '', label: drawerLabel ?? t('moneyAccounts.picker.drawer') });
   return (
     <div data-testid={testId ?? 'money-account-picker'} className={className}>
       <RadioGroup

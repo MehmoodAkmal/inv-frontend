@@ -8,6 +8,7 @@
  *  - anyPermission: [[module, action], …] — at least one of them.
  *    Owners (admin) and superAdmin skip permission checks, like RoleRoute does.
  *  - multiBranchOnly: hidden unless the shop has 2+ active branches.
+ *  - ledgerNotStarted: shown only until the ledger has started (filterNav's ledgerStarted).
  *
  * The Counter (/pos) is not in the rail: it opens from the top bar's
  * "New sale" button (ShellTopBar), which uses COUNTER_LINK below.
@@ -268,6 +269,14 @@ export const NAV_SECTIONS = [
     ownerOnly: true,
     items: [
       { to: '/accounts/money', labelKey: 'nav.items.moneyAccounts', icon: 'cash', roles: OWNER },
+      {
+        // Go-live of the books; gone once the ledger has started
+        to: '/accounts/start',
+        labelKey: 'nav.items.startLedger',
+        icon: 'checklist',
+        roles: OWNER,
+        ledgerNotStarted: true,
+      },
       { to: '/accounts/trial-balance', labelKey: 'nav.items.trialBalance', icon: 'scale', roles: OWNER },
       { to: '/accounts/ledger', labelKey: 'nav.items.generalLedger', icon: 'book', roles: OWNER },
     ],
@@ -351,7 +360,7 @@ export function canSeeItem(item, user, permissions, permissionsLoading = false) 
 export function filterNav(
   user,
   permissions,
-  { permissionsLoading = false, sections = NAV_SECTIONS, multiBranch = true } = {}
+  { permissionsLoading = false, sections = NAV_SECTIONS, multiBranch = true, ledgerStarted = false } = {}
 ) {
   return sections
     .filter((section) => !section.ownerOnly || user?.role === 'admin')
@@ -360,6 +369,7 @@ export function filterNav(
       items: section.items.filter(
         (item) =>
           (!item.multiBranchOnly || multiBranch) &&
+          (!item.ledgerNotStarted || !ledgerStarted) &&
           canSeeItem(item, user, permissions, permissionsLoading)
       ),
     }))

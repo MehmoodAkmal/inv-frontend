@@ -4,6 +4,7 @@ import {
   getLedgerAccounts,
   getLedgerEntry,
   getLedgerStatus,
+  getOpeningProposal,
   getTrialBalance,
 } from '../../services/ledgerService';
 
@@ -60,7 +61,18 @@ export const accountLinesQuery = ({ accountId, from, to, branch }) => ({
   staleTime: 30_000,
 });
 
-export const useLedgerStatus = () => useQuery(ledgerStatusQuery());
+/** Owner-only; pass { enabled: false } for anyone else (the server answers 403). */
+export const useLedgerStatus = ({ enabled = true } = {}) => useQuery({ ...ledgerStatusQuery(), enabled, retry: false });
+
+/** The Start wizard's figures. Always fresh: they are the basis of the proposal hash. */
+export const openingProposalQuery = () => ({
+  queryKey: ['ledger', 'opening-proposal'],
+  queryFn: () => getOpeningProposal().then(unwrap),
+  staleTime: 0,
+  gcTime: 0,
+  retry: false,
+  refetchOnWindowFocus: false,
+});
 export const useTrialBalance = (args) => useQuery(trialBalanceQuery(args));
 export const useLedgerAccounts = () => useQuery(ledgerAccountsQuery());
 export const useLedgerEntry = (entryId) => useQuery(ledgerEntryQuery(entryId));

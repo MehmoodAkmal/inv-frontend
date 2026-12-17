@@ -36,6 +36,7 @@ const DRAWER = { _id: 'd'.repeat(24), name: 'Cash drawer (Main)', moneyKind: 'ca
 const DRAWER2 = { _id: 'e'.repeat(24), name: 'Cash drawer (Cantt)', moneyKind: 'cash', branchId: CANTT, branchName: 'Cantt', last4: null, isActive: true, isDrawer: true, isSystem: true };
 const JAZZ = { _id: '1'.repeat(24), name: 'Shop JazzCash', moneyKind: 'jazzcash', branchId: MAIN, branchName: 'Main', last4: null, isActive: true, isDrawer: false, isSystem: false };
 const MEEZAN = { _id: '2'.repeat(24), name: 'Meezan Bank', moneyKind: 'bank', branchId: null, branchName: null, last4: '1234', isActive: true, isDrawer: false, isSystem: false };
+const OWNER_CASH = { _id: '4'.repeat(24), name: 'Cash with owner', moneyKind: 'cash', branchId: null, branchName: null, last4: null, isActive: true, isDrawer: false, isSystem: true };
 const OLD = { _id: '3'.repeat(24), name: 'Old Easypaisa', moneyKind: 'easypaisa', branchId: null, branchName: null, last4: null, isActive: false, isDrawer: false, isSystem: false };
 
 const ok = (data = {}) => Promise.resolve({ data: { success: true, data } });
@@ -116,6 +117,19 @@ describe('Money accounts page', () => {
     expect(await rowActionNames(/more actions for cash drawer \(main\)/i)).toEqual(['Rename drawer']);
     expect(await rowActionNames(/more actions for shop jazzcash/i)).toEqual(['Edit account', 'Deactivate account']);
     expect(await rowActionNames(/more actions for old easypaisa/i)).toEqual(['Edit account', 'Reactivate account']);
+  });
+
+  it('a system account ("Cash with owner") can only be renamed: no Deactivate, no Move', async () => {
+    getAllMoneyAccounts.mockImplementation(() => ok([DRAWER, DRAWER2, JAZZ, MEEZAN, OWNER_CASH]));
+    renderPage();
+    await screen.findByText('Cash with owner');
+    expect(await rowActionNames(/more actions for cash with owner/i)).toEqual(['Rename account']);
+    // a normal account still has everything
+    expect(await rowActionNames(/more actions for meezan bank/i)).toEqual(['Edit account', 'Deactivate account']);
+    await chooseRowAction(/more actions for cash with owner/i, 'Rename account');
+    const d = dialog();
+    expect(d.getByTestId('drawer-note')).toHaveTextContent("made by the app");
+    expect(d.queryByRole('radiogroup', { name: /Kind/i })).not.toBeInTheDocument();
   });
 
   it('renaming a drawer sends only its name', async () => {

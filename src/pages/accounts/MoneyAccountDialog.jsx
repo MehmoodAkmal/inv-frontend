@@ -15,7 +15,7 @@ import { MONEY_KINDS } from '../../services/moneyAccountService';
 import { HEAD_OFFICE, createBody, defaultPlace, moneyAccountErrors, updateBody } from './moneyAccountRules';
 
 /**
- * Add / edit a money account. A drawer can only be renamed.
+ * Add / edit a money account. A drawer or system account (Cash with owner) can only be renamed.
  * The server does not choose a place for a new account, so the form does:
  * bank → Head office, anything else → the branch (until the owner picks one).
  * Problems show under the field or in FormError above the buttons.
@@ -23,7 +23,7 @@ import { HEAD_OFFICE, createBody, defaultPlace, moneyAccountErrors, updateBody }
  */
 function AccountForm({ account, branches, defaultBranchId, onSave, onSaved, onCancel }) {
   const { t } = useTranslation();
-  const mode = !account ? 'create' : account.isDrawer ? 'drawer' : 'edit';
+  const mode = !account ? 'create' : account.isDrawer || account.isSystem ? 'drawer' : 'edit';
   // The owner picked the place: changing the kind no longer moves it.
   const [placePicked, setPlacePicked] = useState(mode !== 'create');
 
@@ -57,7 +57,7 @@ function AccountForm({ account, branches, defaultBranchId, onSave, onSaved, onCa
     <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
       {mode === 'drawer' && (
         <p className="rounded-md bg-info/10 p-3 text-body-sm text-info" data-testid="drawer-note">
-          {t('moneyAccounts.form.drawerNote')}
+          {account.isSystem && !account.isDrawer ? t('moneyAccounts.form.systemNote') : t('moneyAccounts.form.drawerNote')}
         </p>
       )}
       <Input
@@ -144,7 +144,9 @@ export default function MoneyAccountDialog({ editing, onOpenChange, ...props }) 
   const account = editing && editing._id ? editing : null;
   const title = !account
     ? t('moneyAccounts.form.addTitle')
-    : account.isDrawer
+    : account.isSystem && !account.isDrawer
+      ? t('moneyAccounts.form.systemRenameTitle')
+      : account.isDrawer
       ? t('moneyAccounts.form.renameTitle')
       : t('moneyAccounts.form.editTitle');
   return (
