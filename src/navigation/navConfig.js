@@ -268,6 +268,8 @@ export const NAV_SECTIONS = [
     ownerOnly: true,
     items: [
       { to: '/accounts/money', labelKey: 'nav.items.moneyAccounts', icon: 'cash', roles: OWNER },
+      { to: '/accounts/trial-balance', labelKey: 'nav.items.trialBalance', icon: 'scale', roles: OWNER },
+      { to: '/accounts/ledger', labelKey: 'nav.items.generalLedger', icon: 'book', roles: OWNER },
     ],
   },
   {

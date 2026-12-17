@@ -1,0 +1,67 @@
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import {
+  getAccountLines,
+  getLedgerAccounts,
+  getLedgerEntry,
+  getLedgerStatus,
+  getTrialBalance,
+} from '../../services/ledgerService';
+
+const unwrap = (res) => res?.data?.data ?? null;
+
+/** Params with the empty ones left out (the server then uses its defaults). */
+const clean = (params) => Object.fromEntries(Object.entries(params).filter(([, v]) => v !== '' && v != null));
+
+export const ledgerStatusQuery = () => ({
+  queryKey: ['ledger', 'status'],
+  queryFn: () => getLedgerStatus().then(unwrap),
+  staleTime: 60_000,
+});
+
+export const trialBalanceQuery = ({ asOf, branch }) => ({
+  queryKey: ['ledger', 'trial-balance', asOf || '', branch || 'all'],
+  queryFn: () => getTrialBalance(clean({ asOf, branch })).then(unwrap),
+  staleTime: 30_000,
+});
+
+export const ledgerAccountsQuery = () => ({
+  queryKey: ['ledger', 'accounts'],
+  queryFn: () => getLedgerAccounts().then((res) => res?.data?.data ?? []),
+  staleTime: 60_000,
+});
+
+export const ledgerEntryQuery = (entryId) => ({
+  queryKey: ['ledger', 'entry', String(entryId ?? '')],
+  queryFn: () => getLedgerEntry(entryId).then(unwrap),
+  enabled: Boolean(entryId),
+  staleTime: 5 * 60_000,
+});
+
+/**
+ * One account's lines, 50 at a time. Page 2 and later send the cursor back
+ * with the SAME from / to / branch as page 1 (the server signs the cursor).
+ * A changed filter changes the key, so paging starts again from page 1.
+ */
+export const accountLinesQuery = ({ accountId, from, to, branch }) => ({
+  queryKey: ['ledger', 'lines', String(accountId ?? ''), from || '', to || '', branch || 'all'],
+  enabled: Boolean(accountId),
+  initialPageParam: null,
+  queryFn: ({ pageParam }) =>
+    getAccountLines(
+      accountId,
+      clean({
+        from: pageParam?.from ?? from,
+        to: pageParam?.to ?? to,
+        branch: branch || 'all',
+        after: pageParam?.after,
+      })
+    ).then(unwrap),
+  getNextPageParam: (last) => (last?.nextCursor ? { after: last.nextCursor, from: last.from, to: last.to } : undefined),
+  staleTime: 30_000,
+});
+
+export const useLedgerStatus = () => useQuery(ledgerStatusQuery());
+export const useTrialBalance = (args) => useQuery(trialBalanceQuery(args));
+export const useLedgerAccounts = () => useQuery(ledgerAccountsQuery());
+export const useLedgerEntry = (entryId) => useQuery(ledgerEntryQuery(entryId));
+export const useAccountLines = (args) => useInfiniteQuery(accountLinesQuery(args));

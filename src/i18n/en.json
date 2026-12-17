@@ -58,7 +58,9 @@
       "newClients": "New clients",
       "busiestClients": "Busiest clients",
       "myAccount": "My account",
-      "moneyAccounts": "Money accounts"
+      "moneyAccounts": "Money accounts",
+      "trialBalance": "Trial balance",
+      "generalLedger": "General ledger"
     },
     "collapsePanel": "Hide menu panel",
     "expandPanel": "Show menu panel"
@@ -250,6 +252,118 @@
     }
   },
   "ledger": {
+    "debit": "Debit",
+    "credit": "Credit",
+    "balance": "Balance",
+    "opening": "Opening balance",
+    "closing": "Closing balance",
+    "date": "Date",
+    "memo": "Details",
+    "sourceLabel": "Source",
+    "export": {
+      "csv": "Excel (CSV)",
+      "print": "Print"
+    },
+    "errors": {
+      "load": "Could not load the books. Please try again.",
+      "entry": "Could not load this entry. Please try again."
+    },
+    "notStarted": {
+      "title": "Ledger has not started yet",
+      "detail": "Nothing to show here yet. You can start the ledger later; until then, use the existing reports."
+    },
+    "beforeStart": {
+      "title": "Ledger starts on {{date}}",
+      "detail": "Use the existing reports for earlier dates."
+    },
+    "branch": {
+      "label": "Branch",
+      "all": "All branches",
+      "head": "Head office"
+    },
+    "tb": {
+      "title": "Trial balance",
+      "question": "Do the books balance? Every account on one day.",
+      "asOfLabel": "As of",
+      "asOf": "As of {{date}}",
+      "account": "Account",
+      "code": "Code",
+      "total": "Total",
+      "balanced": "Balanced",
+      "difference": "Difference",
+      "hoOk": "Head office accounts check: OK",
+      "hoOff": "Head office accounts do not net to zero:",
+      "empty": "No account has a balance on this day.",
+      "cumulative": "The ledger is cumulative from go-live."
+    },
+    "gl": {
+      "title": "General ledger",
+      "pickQuestion": "Choose an account to see every movement.",
+      "question": "Every movement of this account, with the balance after each one.",
+      "allAccounts": "All accounts",
+      "off": "Off",
+      "from": "From",
+      "to": "To",
+      "range": "{{from}} to {{to}}",
+      "loadMore": "Load more",
+      "noRows": "No movements in these dates.",
+      "balanceNote": "Balances are shown on the account's normal side.",
+      "printPartial": "Only the lines loaded so far are printed."
+    },
+    "entry": {
+      "title": "Entry",
+      "reversal": "This entry cancels an earlier one.",
+      "reversed": "This entry was cancelled by a later one."
+    },
+    "source": {
+      "sale": "Sale",
+      "return": "Sale return",
+      "customer_payment": "Customer payment",
+      "stock_in": "Stock in",
+      "supplier_payment": "Supplier payment",
+      "supplier_opening": "Supplier opening balance",
+      "customer_opening": "Customer opening balance",
+      "adjustment": "Stock correction",
+      "transfer_send": "Transfer sent",
+      "transfer_receive": "Transfer received",
+      "transfer_cancel": "Transfer cancelled",
+      "expense": "Expense",
+      "salary": "Salary",
+      "day_close": "Day close",
+      "money_move": "Money move",
+      "opening": "Opening balance"
+    },
+    "accounts": {
+      "cash_with_owner": "Cash with owner",
+      "ar": "Customer dues (Udhaar)",
+      "inventory": "Stock (Inventory)",
+      "stock_in_transit": "Stock in transit",
+      "ho_account": "Head office account",
+      "ap": "Supplier dues",
+      "owner_capital": "Owner capital",
+      "drawings": "Owner drawings",
+      "opening_balance_equity": "Opening balance equity",
+      "sales": "Sales",
+      "discounts_given": "Discounts given",
+      "sales_returns": "Sales returns",
+      "cogs": "Cost of goods sold",
+      "stock_differences": "Stock differences",
+      "cash_short_over": "Cash short/over",
+      "expense_salary": "Salaries",
+      "expense_rent": "Rent",
+      "expense_utilities": "Utilities",
+      "expense_transport": "Transport",
+      "expense_maintenance": "Maintenance",
+      "expense_supplies": "Supplies",
+      "expense_misc": "Other expenses"
+    },
+    "accountTypes": {
+      "asset": "Assets",
+      "liability": "Liabilities",
+      "equity": "Equity",
+      "income": "Income",
+      "expense": "Expenses"
+    },
     "types": {
       "sale": "Sale",
       "payment": "Payment",

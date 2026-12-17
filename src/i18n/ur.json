@@ -58,7 +58,9 @@
       "newClients": "نئے کلائنٹس",
       "busiestClients": "سب سے مصروف کلائنٹس",
       "myAccount": "میرا اکاؤنٹ",
-      "moneyAccounts": "رقم کے کھاتے"
+      "moneyAccounts": "رقم کے کھاتے",
+      "trialBalance": "ٹرائل بیلنس",
+      "generalLedger": "جنرل لیجر"
     },
     "collapsePanel": "مینو پینل چھپائیں",
     "expandPanel": "مینو پینل دکھائیں"
@@ -250,6 +252,118 @@
     }
   },
   "ledger": {
+    "debit": "ڈیبٹ",
+    "credit": "کریڈٹ",
+    "balance": "بیلنس",
+    "opening": "ابتدائی بیلنس",
+    "closing": "اختتامی بیلنس",
+    "date": "تاریخ",
+    "memo": "تفصیل",
+    "sourceLabel": "ماخذ",
+    "export": {
+      "csv": "ایکسل (CSV)",
+      "print": "پرنٹ"
+    },
+    "errors": {
+      "load": "حساب کتاب لوڈ نہیں ہو سکا۔ دوبارہ کوشش کریں۔",
+      "entry": "یہ اندراج لوڈ نہیں ہو سکا۔ دوبارہ کوشش کریں۔"
+    },
+    "notStarted": {
+      "title": "لیجر ابھی شروع نہیں ہوا",
+      "detail": "ابھی یہاں دکھانے کو کچھ نہیں۔ آپ لیجر بعد میں شروع کر سکتے ہیں؛ تب تک موجودہ رپورٹس استعمال کریں۔"
+    },
+    "beforeStart": {
+      "title": "لیجر {{date}} سے شروع ہوتا ہے",
+      "detail": "پہلے کی تاریخوں کے لیے موجودہ رپورٹس استعمال کریں۔"
+    },
+    "branch": {
+      "label": "برانچ",
+      "all": "تمام برانچیں",
+      "head": "ہیڈ آفس"
+    },
+    "tb": {
+      "title": "ٹرائل بیلنس",
+      "question": "کیا حساب برابر ہے؟ ایک دن کے تمام کھاتے۔",
+      "asOfLabel": "تاریخ تک",
+      "asOf": "{{date}} تک",
+      "account": "کھاتہ",
+      "code": "کوڈ",
+      "total": "کل",
+      "balanced": "برابر ہے",
+      "difference": "فرق",
+      "hoOk": "ہیڈ آفس کھاتوں کی جانچ: ٹھیک",
+      "hoOff": "ہیڈ آفس کھاتے صفر پر نہیں ملتے:",
+      "empty": "اس دن کسی کھاتے میں بیلنس نہیں۔",
+      "cumulative": "لیجر شروع ہونے کے دن سے جمع ہوتا ہے۔"
+    },
+    "gl": {
+      "title": "جنرل لیجر",
+      "pickQuestion": "ہر لین دین دیکھنے کے لیے کھاتہ چنیں۔",
+      "question": "اس کھاتے کا ہر لین دین، اور ہر ایک کے بعد بیلنس۔",
+      "allAccounts": "تمام کھاتے",
+      "off": "بند",
+      "from": "از",
+      "to": "تا",
+      "range": "{{from}} سے {{to}} تک",
+      "loadMore": "مزید دکھائیں",
+      "noRows": "ان تاریخوں میں کوئی لین دین نہیں۔",
+      "balanceNote": "بیلنس کھاتے کی اپنی (نارمل) طرف دکھایا جاتا ہے۔",
+      "printPartial": "اب تک لوڈ ہوئی لائنیں ہی پرنٹ ہوں گی۔"
+    },
+    "entry": {
+      "title": "اندراج",
+      "reversal": "یہ اندراج پہلے والے اندراج کو منسوخ کرتا ہے۔",
+      "reversed": "یہ اندراج بعد کے اندراج سے منسوخ ہوا۔"
+    },
+    "source": {
+      "sale": "فروخت",
+      "return": "فروخت کی واپسی",
+      "customer_payment": "گاہک کی ادائیگی",
+      "stock_in": "مال آیا",
+      "supplier_payment": "سپلائر کو ادائیگی",
+      "supplier_opening": "سپلائر کا ابتدائی بیلنس",
+      "customer_opening": "گاہک کا ابتدائی بیلنس",
+      "adjustment": "اسٹاک درستگی",
+      "transfer_send": "منتقلی بھیجی",
+      "transfer_receive": "منتقلی وصول",
+      "transfer_cancel": "منتقلی منسوخ",
+      "expense": "خرچ",
+      "salary": "تنخواہ",
+      "day_close": "دن بند",
+      "money_move": "رقم کی منتقلی",
+      "opening": "ابتدائی بیلنس"
+    },
+    "accounts": {
+      "cash_with_owner": "مالک کے پاس نقد",
+      "ar": "گاہکوں کا ادھار",
+      "inventory": "مال / اسٹاک",
+      "stock_in_transit": "راستے میں مال",
+      "ho_account": "ہیڈ آفس کھاتہ",
+      "ap": "سپلائرز کو دینا",
+      "owner_capital": "مالک کا سرمایہ",
+      "drawings": "مالک کی نکلوائی",
+      "opening_balance_equity": "ابتدائی توازن (سرمایہ)",
+      "sales": "فروخت",
+      "discounts_given": "دی گئی رعایت",
+      "sales_returns": "فروخت کی واپسی",
+      "cogs": "فروخت شدہ مال کی لاگت",
+      "stock_differences": "مال میں کمی بیشی",
+      "cash_short_over": "نقد کمی بیشی",
+      "expense_salary": "تنخواہیں",
+      "expense_rent": "کرایہ",
+      "expense_utilities": "یوٹیلٹیز (بجلی، گیس، پانی)",
+      "expense_transport": "ٹرانسپورٹ",
+      "expense_maintenance": "مرمت",
+      "expense_supplies": "دکان کا سامان",
+      "expense_misc": "متفرق اخراجات"
+    },
+    "accountTypes": {
+      "asset": "اثاثے",
+      "liability": "واجبات",
+      "equity": "سرمایہ",
+      "income": "آمدنی",
+      "expense": "اخراجات"
+    },
     "types": {
       "sale": "سیل",
       "payment": "ادائیگی",
