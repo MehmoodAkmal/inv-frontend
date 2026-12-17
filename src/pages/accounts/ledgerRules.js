@@ -22,6 +22,9 @@ export function accountName(account, t, lang) {
   return account.name ?? '';
 }
 
+/** The code to show: only short preset codes (3 to 5 digits); money and own accounts have none. */
+export const shownCode = (account) => (/^\d{3,5}$/.test(String(account?.code ?? '')) ? account.code : '');
+
 /** Where the app can show the thing an entry came from (null = label only). */
 const SOURCE_LINKS = {
   sale: '/sales',
@@ -85,7 +88,7 @@ const blankZero = (v) => (v ? v : '');
 /** CSV spec of the trial balance. */
 export function trialBalanceSpec(data, { t, lang }) {
   const rows = (data?.rows ?? []).map((r) => [
-    r.account.code,
+    shownCode(r.account),
     accountName(r.account, t, lang),
     blankZero(r.debit),
     blankZero(r.credit),

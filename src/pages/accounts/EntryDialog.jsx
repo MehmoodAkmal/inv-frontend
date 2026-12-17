@@ -6,7 +6,7 @@ import { useCurrency } from '../../utils/currency';
 import { errorMessage } from '../reports/reportUtils';
 import { Amount } from './LedgerFrame';
 import { useLedgerEntry } from './ledgerQueries';
-import { accountName, branchName, formatDay, sourceLink } from './ledgerRules';
+import { accountName, branchName, formatDay, shownCode, sourceLink } from './ledgerRules';
 
 /** One journal entry in full: every line, with its account and branch. */
 export default function EntryDialog({ entryId, onClose }) {
@@ -58,7 +58,7 @@ export default function EntryDialog({ entryId, onClose }) {
                   {e.lines.map((l, i) => (
                     <tr key={i}>
                       <td className="px-3 py-1.5">
-                        <Amount className="text-muted">{l.account.code}</Amount> {accountName(l.account, t, lang)}
+                        {shownCode(l.account) && <Amount className="text-muted">{shownCode(l.account)}</Amount>} {accountName(l.account, t, lang)}
                       </td>
                       <td className="px-3 py-1.5 text-muted">{l.branchName || branchName(l.branchId, branches, t)}</td>
                       <td className="px-3 py-1.5 text-end"><Amount>{money(l.debit)}</Amount></td>

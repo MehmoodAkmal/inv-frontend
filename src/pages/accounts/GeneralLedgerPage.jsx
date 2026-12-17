@@ -8,7 +8,7 @@ import { useCurrency } from '../../utils/currency';
 import EntryDialog from './EntryDialog';
 import LedgerFrame, { Amount, LedgerNotStarted } from './LedgerFrame';
 import { useAccountLines, useLedgerAccounts, useLedgerStatus } from './ledgerQueries';
-import { accountLedgerSpec, accountName, branchName, branchOptions, formatDay, groupByType, sourceLink } from './ledgerRules';
+import { accountLedgerSpec, accountName, branchName, branchOptions, formatDay, groupByType, shownCode, sourceLink } from './ledgerRules';
 
 /** The picker: every account, grouped by type. */
 function AccountPicker() {
@@ -52,7 +52,7 @@ function AccountPicker() {
                       to={`/accounts/ledger/${a.id}`}
                       className={cn('flex min-h-touch items-center gap-3 px-4 py-2 hover:bg-fg/5', focusRing)}
                     >
-                      <Amount className="text-muted">{a.code}</Amount>
+                      {shownCode(a) && <Amount className="text-muted">{shownCode(a)}</Amount>}
                       <span className="min-w-0 flex-1 truncate text-body-sm font-medium text-fg">{accountName(a, t, lang)}</span>
                       {a.branchName && <span className="text-caption text-muted">{a.branchName || branchName(a.branchId, branches, t)}</span>}
                       {a.isActive === false && <Badge variant="neutral">{t('ledger.gl.off')}</Badge>}
@@ -100,7 +100,7 @@ function AccountView({ accountId }) {
     const num = (v) => (v === '' ? '' : fmtCurr(v, 2));
     printLedger({
       lang,
-      title: `${t('ledger.gl.title')}: ${view.account.code} ${name}`,
+      title: `${t('ledger.gl.title')}: ${[shownCode(view.account), name].filter(Boolean).join(' ')}`,
       lines: [range, `${t('reports.export.branch')}: ${branchLabel}`, hasMore ? t('ledger.gl.printPartial') : ''],
       columns: spec.columns.map((c, i) => ({ label: c.label, end: i >= 3 })),
       rows: spec.rows.slice(0, -1).map((r) => [r[0], r[1], r[2], num(r[3]), num(r[4]), num(r[5])]),
@@ -109,7 +109,7 @@ function AccountView({ accountId }) {
   };
 
   const csv = () => ({
-    filename: `ledger_${view.account.code}_${view.from}_${view.to}.csv`,
+    filename: `ledger_${shownCode(view.account) || "account"}_${view.from}_${view.to}.csv`,
     spec: accountLedgerSpec(view, { t, lang }),
     periodLabel: range,
     branchLabel,
@@ -118,7 +118,7 @@ function AccountView({ accountId }) {
   const ready = Boolean(view);
   return (
     <LedgerFrame
-      title={ready ? `${view.account.code} · ${name}` : t('ledger.gl.title')}
+      title={ready ? [shownCode(view.account), name].filter(Boolean).join(' · ') : t('ledger.gl.title')}
       question={t('ledger.gl.question')}
       back={{ to: '/accounts/ledger', label: t('ledger.gl.allAccounts') }}
       error={q.error}

@@ -7,7 +7,7 @@ import { printLedger } from '../../utils/printLedger';
 import { useCurrency } from '../../utils/currency';
 import LedgerFrame, { Amount, BeforeStart, LedgerNotStarted } from './LedgerFrame';
 import { useTrialBalance } from './ledgerQueries';
-import { accountName, branchOptions, difference, formatDay, trialBalanceSpec } from './ledgerRules';
+import { accountName, branchOptions, difference, formatDay, shownCode, trialBalanceSpec } from './ledgerRules';
 
 /**
  * Trial balance (owner): every account's balance on one day, debit and credit
@@ -128,7 +128,7 @@ export default function TrialBalancePage() {
                           to={`/accounts/ledger/${r.account.id}`}
                           className={cn('inline-flex min-h-touch items-center gap-2 rounded font-medium text-fg hover:text-primary', focusRing)}
                         >
-                          <Amount className="text-muted">{r.account.code}</Amount>
+                          {shownCode(r.account) && <Amount className="text-muted">{shownCode(r.account)}</Amount>}
                           <span>{accountName(r.account, t, lang)}</span>
                         </Link>
                       </td>

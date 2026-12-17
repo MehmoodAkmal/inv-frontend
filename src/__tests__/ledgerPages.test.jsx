@@ -6,7 +6,7 @@ import { setLanguage } from '../i18n';
 import { BranchSelectionContext } from '../navigation/branchSelection';
 import TrialBalancePage from '../pages/accounts/TrialBalancePage';
 import GeneralLedgerPage from '../pages/accounts/GeneralLedgerPage';
-import { accountName, groupByType, sourceLink, trialBalanceSpec } from '../pages/accounts/ledgerRules';
+import { accountName, groupByType, shownCode, sourceLink, trialBalanceSpec } from '../pages/accounts/ledgerRules';
 import { buildReportCsv, CSV_BOM } from '../pages/reports/reportExport';
 import {
   getAccountLines,
@@ -165,7 +165,28 @@ describe('Trial balance page', () => {
   });
 });
 
+const DRAWER_ACCT = { id: 'd1', code: 'DRAWER-6b1c55686ce93f5eacbb54b9', systemKey: 'drawer:6b1c', name: 'Cash drawer (Main)', nameUr: null, type: 'asset', group: 'cash' };
+
+describe('Trial balance money account rows', () => {
+  it('shows only the name for a drawer, no internal code', async () => {
+    getTrialBalance.mockImplementation(() => ok({ ...TB, rows: [{ account: DRAWER_ACCT, debit: 500, credit: 0 }, ...TB.rows] }));
+    renderAt('/accounts/trial-balance');
+    const r = await screen.findByTestId('tb-row-drawer:6b1c');
+    expect(within(r).getByText('Cash drawer (Main)')).toBeInTheDocument();
+    expect(r.textContent).not.toMatch(/DRAWER-/);
+    expect(within(r).getByRole('link')).toHaveAttribute('href', '/accounts/ledger/d1');
+  });
+});
+
 describe('ledger rules', () => {
+  it('shownCode keeps only short preset codes', () => {
+    expect(shownCode({ code: '1200' })).toBe('1200');
+    expect(shownCode({ code: '620' })).toBe('620');
+    expect(shownCode({ code: 'DRAWER-6b1c55686ce93f5eacbb54b9' })).toBe('');
+    expect(shownCode({ code: 'JAZZCASH-1' })).toBe('');
+    expect(shownCode({ code: '123456' })).toBe('');
+    expect(shownCode(null)).toBe('');
+  });
   const t = (k, o) => (o?.defaultValue ?? k);
   it('falls back to the stored name for an owner account in Urdu', () => {
     expect(accountName({ name: 'Meezan Bank', systemKey: 'drawer:1', nameUr: null }, t, 'ur')).toBe('Meezan Bank');
