@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Badge, Button, DateInput, NativeSelect, Skeleton, cn, focusRing } from '../../design-system';
 import { useBranchSelection } from '../../navigation/branchSelection';
@@ -68,15 +68,20 @@ function AccountPicker() {
   );
 }
 
+const dayParam = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(v ?? '') ? v : '');
+const branchParam = (v) => (v === 'head' || /^[a-f0-9]{24}$/i.test(v ?? '') ? v : 'all');
+
 /** One account: opening balance, the lines (50 at a time), closing balance. */
 function AccountView({ accountId }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
   const { fmtCurr } = useCurrency();
   const { branches } = useBranchSelection();
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
-  const [branch, setBranch] = useState('all');
+  // Drill-down links from the Balance sheet arrive with ?branch=&from=&to= (initial values only).
+  const [params] = useSearchParams();
+  const [from, setFrom] = useState(() => dayParam(params.get('from')));
+  const [to, setTo] = useState(() => dayParam(params.get('to')));
+  const [branch, setBranch] = useState(() => branchParam(params.get('branch')));
   const [openEntry, setOpenEntry] = useState(null);
   const q = useAccountLines({ accountId, from, to, branch });
 
@@ -225,6 +230,7 @@ function AccountView({ accountId }) {
 /** /accounts/ledger (picker) and /accounts/ledger/:accountId (one account). */
 export default function GeneralLedgerPage() {
   const { accountId } = useParams();
-  // key: moving to another account starts with fresh filters
-  return accountId ? <AccountView key={accountId} accountId={accountId} /> : <AccountPicker />;
+  const { search } = useLocation();
+  // key: moving to another account (or another drill-down link) starts with fresh filters
+  return accountId ? <AccountView key={`${accountId}${search}`} accountId={accountId} /> : <AccountPicker />;
 }
