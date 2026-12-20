@@ -40,6 +40,7 @@ export default function LedgerFrame({
   error,
   onRetry,
   canExport,
+  hideExport,
   csv,
   onPrint,
   children,
@@ -83,6 +84,7 @@ export default function LedgerFrame({
             <h1 className="text-title font-bold tracking-tight text-fg">{title}</h1>
             {question && <p className="mt-1 text-body-sm text-muted">{question}</p>}
           </div>
+          {!hideExport && (
           <div className="flex flex-wrap gap-2" role="group" aria-label={t('reports.export.label')}>
             <Button variant="secondary" disabled={!canExport} onClick={download}>
               {t('ledger.export.csv')}
@@ -91,6 +93,7 @@ export default function LedgerFrame({
               {t('ledger.export.print')}
             </Button>
           </div>
+          )}
         </header>
       </div>
 

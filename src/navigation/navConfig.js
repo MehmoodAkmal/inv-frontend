@@ -281,6 +281,7 @@ export const NAV_SECTIONS = [
       { to: '/accounts/ledger', labelKey: 'nav.items.generalLedger', icon: 'book', roles: OWNER },
       { to: '/accounts/balance-sheet', labelKey: 'nav.items.balanceSheet', icon: 'scale', roles: OWNER },
       { to: '/accounts/profit-loss', labelKey: 'nav.items.ledgerProfitLoss', icon: 'trend', roles: OWNER },
+      { to: '/accounts/checks', labelKey: 'nav.items.checks', icon: 'checklist', roles: OWNER },
     ],
   },
   {

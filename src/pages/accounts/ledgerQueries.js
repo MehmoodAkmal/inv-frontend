@@ -1,8 +1,9 @@
-import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query';
 import {
   getAccountLines,
   getBalanceSheet,
   getLedgerAccounts,
+  getLedgerChecks,
   getLedgerEntry,
   getLedgerProfitLoss,
   getLedgerStatus,
@@ -97,3 +98,10 @@ export const useLedgerProfitLoss = (args) => useQuery(ledgerProfitLossQuery(args
 export const useLedgerAccounts = () => useQuery(ledgerAccountsQuery());
 export const useLedgerEntry = (entryId) => useQuery(ledgerEntryQuery(entryId));
 export const useAccountLines = (args) => useInfiniteQuery(accountLinesQuery(args));
+
+/**
+ * One section of the Checks page. A mutation, so nothing is fetched until the
+ * owner taps "Run checks", and a result is never cached or shown stale.
+ */
+export const useRunLedgerChecksSection = () =>
+  useMutation({ mutationFn: (section) => getLedgerChecks({ section }).then(unwrap) });

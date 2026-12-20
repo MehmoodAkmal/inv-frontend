@@ -63,7 +63,8 @@
       "generalLedger": "General ledger",
       "balanceSheet": "Balance sheet",
       "ledgerProfitLoss": "Profit & loss (books)",
-      "startLedger": "Start ledger"
+      "startLedger": "Start ledger",
+      "checks": "Checks"
     },
     "collapsePanel": "Hide menu panel",
     "expandPanel": "Show menu panel"
@@ -508,6 +509,96 @@
       "generated": "Figures as of the time you opened this page ({{time}}).",
       "lateNote": "Items added late, for example from a phone that was offline, can change past dates.",
       "printedOn": "Printed on {{time}}"
+    },
+    "checks": {
+      "title": "Checks",
+      "question": "Check that your books agree with your records.",
+      "run": "Run checks",
+      "runAgain": "Run checks again",
+      "running": "Checking...",
+      "blocksNothing": "A failed check does not stop anything in the app.",
+      "notStartedDetail": "Nothing to check yet. Start the ledger first.",
+      "sectionError": "This part could not be checked. Please try again.",
+      "progress": {
+        "label": "Progress",
+        "waiting": "Waiting",
+        "running": "Checking...",
+        "done": "Done",
+        "failed": "Could not check",
+        "comingSoon": "Coming soon",
+        "skipped": "Skipped"
+      },
+      "sections": {
+        "books": "Your books",
+        "drawer": "Cash drawer",
+        "period": "Profit for the period",
+        "sources": "Entries and records"
+      },
+      "groups": {
+        "balance": "Your books balance",
+        "records": "Books vs your records",
+        "drawer": "Cash drawer",
+        "other": "Other checks"
+      },
+      "titles": {
+        "balanced": "Debits and credits are equal",
+        "hoAccount": "Head office and branches cancel out",
+        "partitions": "Every entry belongs to a real branch and account",
+        "sheet": "The balance sheet balances",
+        "branchSum": "Branches add up to the whole shop",
+        "ar": "Customer balances",
+        "ap": "Supplier balances",
+        "inventory": "Stock value",
+        "transit": "Goods in transit",
+        "drawer": "Cash in the drawer"
+      },
+      "branchSum": {
+        "netAssets": "Net assets",
+        "equity": "Capital",
+        "profit": "Profit"
+      },
+      "badge": {
+        "ok": "OK",
+        "needsLook": "Needs a look",
+        "failed": "Failed",
+        "tooSlow": "Took too long"
+      },
+      "compared": "What we compared",
+      "whatToDo": "What to do",
+      "matches": "Matches",
+      "moreRows": "and {{count}} more (they are in the report for support)",
+      "col": {
+        "branch": "Branch",
+        "difference": "Difference",
+        "books": {
+          "default": "Books",
+          "balanced": "Debits",
+          "sheet": "What you have",
+          "branchSum": "Sum of branches"
+        },
+        "records": {
+          "default": "Your records",
+          "balanced": "Credits",
+          "sheet": "What you owe and your capital",
+          "branchSum": "Whole shop"
+        }
+      },
+      "hint": {
+        "wait": "Usually a sale or expense after the day was closed. It corrects itself at the next day close.",
+        "support": "The books and your records disagree and we must look. Your sales, stock and customer balances in the app are NOT affected. Tap 'Copy report for support' and send it to us.",
+        "tooSlow": "This took too long. Try again in a few minutes. If it keeps happening, contact support.",
+        "none": ""
+      },
+      "banner": {
+        "ok": "All checks passed.",
+        "look_one": "{{count}} thing needs a look.",
+        "look_other": "{{count}} things need a look.",
+        "fail": "The books and your records disagree."
+      },
+      "copy": "Copy report for support",
+      "copied": "Copied",
+      "copyFailed": "Could not copy. Please try again.",
+      "checkedAt": "Checked at {{time}}"
     }
   },
   "stock": {

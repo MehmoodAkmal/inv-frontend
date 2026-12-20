@@ -27,6 +27,13 @@ export const getBalanceSheet = (params = {}) => api.get('/ledger/balance-sheet',
  */
 export const getLedgerProfitLoss = (params = {}) => api.get('/ledger/profit-loss', { params });
 
+/**
+ * GET /api/v1/ledger/checks (owner, read only). One section per call, so each stays
+ * under the server's time limit. Amounts are in rupees.
+ * @param {{ section?: 'books'|'drawer'|'period'|'sources' }} params
+ */
+export const getLedgerChecks = (params = {}) => api.get('/ledger/checks', { params });
+
 /** GET /api/v1/ledger/accounts — the chart plus the owner's money accounts. */
 export const getLedgerAccounts = () => api.get('/ledger/accounts');
 
