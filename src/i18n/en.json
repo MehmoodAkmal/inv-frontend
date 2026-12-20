@@ -538,7 +538,9 @@
         "balance": "Your books balance",
         "records": "Books vs your records",
         "drawer": "Cash drawer",
-        "other": "Other checks"
+        "other": "Other checks",
+        "profit": "Profit for the period",
+        "entries": "Entries and records"
       },
       "titles": {
         "balanced": "Debits and credits are equal",
@@ -550,7 +552,14 @@
         "ap": "Supplier balances",
         "inventory": "Stock value",
         "transit": "Goods in transit",
-        "drawer": "Cash in the drawer"
+        "drawer": "Cash in the drawer",
+        "salesDocs": "Sales and returns match your records",
+        "plRecon": "Profit parts match your records",
+        "plOld": "Books profit vs Reports",
+        "missingEntries": "Entries that did not reach the books",
+        "drift": "Entries that no longer match their record",
+        "orphanEntries": "Entries with no matching record",
+        "ruleErrors": "Records that could not be added"
       },
       "branchSum": {
         "netAssets": "Net assets",
@@ -561,7 +570,9 @@
         "ok": "OK",
         "needsLook": "Needs a look",
         "failed": "Failed",
-        "tooSlow": "Took too long"
+        "tooSlow": "Took too long",
+        "skipped": "Skipped",
+        "info": "For your information"
       },
       "compared": "What we compared",
       "whatToDo": "What to do",
@@ -581,13 +592,16 @@
           "balanced": "Credits",
           "sheet": "What you owe and your capital",
           "branchSum": "Whole shop"
-        }
+        },
+        "part": "Part"
       },
       "hint": {
         "wait": "Usually a sale or expense after the day was closed. It corrects itself at the next day close.",
         "support": "The books and your records disagree and we must look. Your sales, stock and customer balances in the app are NOT affected. Tap 'Copy report for support' and send it to us.",
         "tooSlow": "This took too long. Try again in a few minutes. If it keeps happening, contact support.",
-        "none": ""
+        "none": "",
+        "repost": "Some of your entries did not reach the books. Contact support. We bring them in. Nothing is deleted.",
+        "period": "This check is too heavy for the period. Choose a shorter one."
       },
       "banner": {
         "ok": "All checks passed.",
@@ -598,7 +612,71 @@
       "copy": "Copy report for support",
       "copied": "Copied",
       "copyFailed": "Could not copy. Please try again.",
-      "checkedAt": "Checked at {{time}}"
+      "checkedAt": "Checked at {{time}}",
+      "scope": {
+        "label": "Period for the profit and entries checks",
+        "note": "Used for \"Profit for the period\" and \"Entries and records\". Choose a period, then tap Run checks."
+      },
+      "window": {
+        "range": "{{section}}: checked {{from}} to {{to}}.",
+        "clamped": "The books start on {{date}}. We compare from the next day.",
+        "narrowed": "This period has a lot of data, so we checked only {{from}} to {{to}}. Choose a shorter period to check more."
+      },
+      "tooEarly": "Too early to check this period: the books start on {{date}}.",
+      "compares": {
+        "salesDocs": "Your net sales in the books for each branch, against your sales and returns.",
+        "plRecon": "Cost of goods and each expense in the books, against your sales, expenses and salary payments.",
+        "plOld": "The profit in the books, against the profit in Reports for the same dates. The parts below explain the difference.",
+        "missingEntries": "Your sales, payments and expenses, against the entries in the books.",
+        "drift": "Each entry in the books, against its record as it is now.",
+        "orphanEntries": "Each entry in the books, against the record it came from.",
+        "ruleErrors": "Your records that the books could not turn into entries."
+      },
+      "counts": "{{saleEntries}} of {{sales}} sales are in the books; {{returnEntries}} of {{returns}} returns.",
+      "summary": {
+        "missingEntries_one": "{{count}} of your sales, payments or expenses did not reach the books.",
+        "missingEntries_other": "{{count}} of your sales, payments or expenses did not reach the books.",
+        "drift_one": "{{count}} entry no longer matches its record.",
+        "drift_other": "{{count}} entries no longer match their record.",
+        "orphanEntries_one": "{{count}} entry in the books has no matching record.",
+        "orphanEntries_other": "{{count}} entries in the books have no matching record.",
+        "ruleErrors_one": "{{count}} record could not be added to the books.",
+        "ruleErrors_other": "{{count}} records could not be added to the books."
+      },
+      "moreItems": "and {{count}} more (they are in the report for support)",
+      "checked_one": "Checked {{count}} entry.",
+      "checked_other": "Checked {{count}} entries.",
+      "capped": "Only the newest 20,000 entries were checked.",
+      "reportsSource": {
+        "closed": "Reports use closed months.",
+        "mixed": "Reports use some closed months and live figures for the rest.",
+        "live": "Reports use live figures."
+      },
+      "bridge": {
+        "booksProfit": "Books profit",
+        "reportsProfit": "Reports profit",
+        "difference": "Difference",
+        "parts": "What explains the difference",
+        "sum": "The parts add up to",
+        "footnote": "The old report cuts the day at 5 am Pakistan time.",
+        "reportsLink": "Open Reports",
+        "codes": {
+          "salaryBasis": "Salaries",
+          "stockDifferences": "Stock differences",
+          "cashShortOver": "Cash short or over",
+          "cogsRounding": "Cost of goods rounding",
+          "frozenMonths": "Closed months",
+          "unexplained": "Not explained"
+        },
+        "why": {
+          "salaryBasis": "The books count salary on the day you pay it. Reports count it in the month it is for.",
+          "stockDifferences": "Lost, damaged, short or found stock is an expense in the books. Reports do not show it.",
+          "cashShortOver": "Cash that was short or over at day close is an expense (or a gain) in the books.",
+          "frozenMonths": "You closed this month. Items added after closing show in the books but not in the frozen report.",
+          "cogsRounding": "Cost of goods can differ by a few paisa (rounding).",
+          "unexplained": ""
+        }
+      }
     }
   },
   "stock": {

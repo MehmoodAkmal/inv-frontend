@@ -104,4 +104,7 @@ export const useAccountLines = (args) => useInfiniteQuery(accountLinesQuery(args
  * owner taps "Run checks", and a result is never cached or shown stale.
  */
 export const useRunLedgerChecksSection = () =>
-  useMutation({ mutationFn: (section) => getLedgerChecks({ section }).then(unwrap) });
+  useMutation({
+    // A section name, or { section, ...scope } for `period` and `sources`.
+    mutationFn: (arg) => getLedgerChecks(typeof arg === 'string' ? { section: arg } : arg).then(unwrap),
+  });
