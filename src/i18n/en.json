@@ -61,6 +61,7 @@
       "moneyAccounts": "Money accounts",
       "trialBalance": "Trial balance",
       "generalLedger": "General ledger",
+      "balanceSheet": "Balance sheet",
       "startLedger": "Start ledger"
     },
     "collapsePanel": "Hide menu panel",
@@ -369,6 +370,87 @@
       "sale": "Sale",
       "payment": "Payment",
       "return": "Goods returned"
+    },
+    "bs": {
+      "title": "Balance sheet",
+      "question": "What you have, what you owe and what is yours, on one day.",
+      "amount": "Amount",
+      "summary": {
+        "assets": "What you have",
+        "liabilities": "What you owe",
+        "equity": "Your capital"
+      },
+      "sections": {
+        "assets": "Assets",
+        "liabilities": "Liabilities",
+        "equity": "Equity (your capital)"
+      },
+      "totals": {
+        "assets": "Total assets",
+        "liabilities": "Total liabilities",
+        "equity": "Total equity",
+        "liabilitiesEquity": "Total liabilities and equity"
+      },
+      "csvTotals": "Totals",
+      "difference": "Difference",
+      "differenceZero": "Difference 0",
+      "differenceHelp": "The sheet does not add up. Your sales, stock and customer balances in the app are not affected. Please contact support.",
+      "none": "Nothing here.",
+      "groups": {
+        "money": "Money",
+        "customerDues": "Customer dues",
+        "stock": "Stock",
+        "transit": "Stock in transit",
+        "ho": "Head office accounts",
+        "supplierDues": "Supplier dues",
+        "advances": "Advances"
+      },
+      "lines": {
+        "dueToHo": "Due to Head office",
+        "dueFromHo": "Due from Head office",
+        "dueFromBranches": "Due from branches",
+        "dueToBranches": "Due to branches",
+        "customerAdvances": "Customer advances",
+        "supplierAdvances": "Supplier advances"
+      },
+      "equity": {
+        "capital": "Owner capital",
+        "opening": "Opening capital",
+        "drawings": "Owner drawings",
+        "profitEarlier": "Profit of earlier years",
+        "profitThisFy": "Profit this year ({{fy}})"
+      },
+      "whatIsThis": "What is this?",
+      "hoTip": "What this branch holds on behalf of Head office: mostly stock and money that Head office paid for.",
+      "partitions": {
+        "title": "How the branches add up",
+        "note": "Each branch balances on its own. Head office and the branches together make the All branches totals. What branches owe Head office cancels out.",
+        "branch": "Branch",
+        "assets": "Total assets",
+        "liabilities": "Total liabilities",
+        "equity": "Equity",
+        "profit": "Profit",
+        "closed": "closed"
+      },
+      "warn": {
+        "negative": "{{name}} is below zero. Check the stock, cash or bank balance.",
+        "reclassified": "{{name}} moved to the other side because its balance runs the other way (for example a customer paid more than they owed).",
+        "inactive": "{{name}} is closed but still has a balance."
+      },
+      "startLink": "Start ledger",
+      "notStartedDetail": "Nothing to show yet. Start the ledger to see your balance sheet; until then, use the existing reports.",
+      "pending": {
+        "title": "The ledger is still starting",
+        "detail": "The ledger is still starting. Finish it from Start ledger."
+      },
+      "branchOpened": {
+        "title": "This branch opened on {{date}}",
+        "detail": "There is nothing to show before that day."
+      },
+      "generated": "Figures as of the time you opened this page ({{time}}).",
+      "lateNote": "Items added late, for example from a phone that was offline, can change past dates.",
+      "openingNote": "Profit made before the ledger started is inside Opening capital.",
+      "printedOn": "Printed on {{time}}"
     }
   },
   "stock": {

@@ -1,6 +1,7 @@
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import {
   getAccountLines,
+  getBalanceSheet,
   getLedgerAccounts,
   getLedgerEntry,
   getLedgerStatus,
@@ -23,6 +24,14 @@ export const trialBalanceQuery = ({ asOf, branch }) => ({
   queryKey: ['ledger', 'trial-balance', asOf || '', branch || 'all'],
   queryFn: () => getTrialBalance(clean({ asOf, branch })).then(unwrap),
   staleTime: 30_000,
+});
+
+/** The balance sheet on one day. The old figures stay on screen while a new date loads. */
+export const balanceSheetQuery = ({ asOf, branch }) => ({
+  queryKey: ['ledger', 'balance-sheet', asOf || '', branch || 'all'],
+  queryFn: () => getBalanceSheet(clean({ asOf, branch })).then(unwrap),
+  staleTime: 30_000,
+  placeholderData: keepPreviousData,
 });
 
 export const ledgerAccountsQuery = () => ({
@@ -74,6 +83,7 @@ export const openingProposalQuery = () => ({
   refetchOnWindowFocus: false,
 });
 export const useTrialBalance = (args) => useQuery(trialBalanceQuery(args));
+export const useBalanceSheet = (args) => useQuery(balanceSheetQuery(args));
 export const useLedgerAccounts = () => useQuery(ledgerAccountsQuery());
 export const useLedgerEntry = (entryId) => useQuery(ledgerEntryQuery(entryId));
 export const useAccountLines = (args) => useInfiniteQuery(accountLinesQuery(args));

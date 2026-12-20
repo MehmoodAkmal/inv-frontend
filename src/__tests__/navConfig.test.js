@@ -216,8 +216,8 @@ describe('navConfig Accounts section (money accounts)', () => {
     const section = NAV_SECTIONS.find((sec) => sec.id === 'accounts');
     expect(section.ownerOnly).toBe(true);
     expect(section.labelKey).toBe('nav.sections.accounts');
-    expect(section.items.map((i) => i.to)).toEqual(['/accounts/money', '/accounts/start', '/accounts/trial-balance', '/accounts/ledger']);
-    expect(paths(filterNav({ role: 'admin' }, null))).toEqual(expect.arrayContaining(['/accounts/money', '/accounts/trial-balance', '/accounts/ledger']));
+    expect(section.items.map((i) => i.to)).toEqual(['/accounts/money', '/accounts/start', '/accounts/trial-balance', '/accounts/ledger', '/accounts/balance-sheet']);
+    expect(paths(filterNav({ role: 'admin' }, null))).toEqual(expect.arrayContaining(['/accounts/money', '/accounts/trial-balance', '/accounts/ledger', '/accounts/balance-sheet']));
     expect(sectionForPath(filterNav({ role: 'admin' }, null), '/accounts/money').id).toBe('accounts');
   });
 
@@ -274,7 +274,7 @@ describe('navConfig "Start ledger" (ledgerNotStarted)', () => {
   it('keeps Trial balance and General ledger (owner only) whether or not it started', () => {
     for (const ledgerStarted of [false, true]) {
       const p = paths(filterNav(owner, null, { ledgerStarted }));
-      expect(p).toEqual(expect.arrayContaining(['/accounts/money', '/accounts/trial-balance', '/accounts/ledger']));
+      expect(p).toEqual(expect.arrayContaining(['/accounts/money', '/accounts/trial-balance', '/accounts/ledger', '/accounts/balance-sheet']));
     }
   });
 

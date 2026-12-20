@@ -29,6 +29,7 @@ vi.mock('../utils/printLedger', async (importOriginal) => ({ ...(await importOri
 vi.mock('../services/ledgerService', () => ({
   getLedgerStatus: vi.fn(),
   getTrialBalance: vi.fn(),
+  getBalanceSheet: vi.fn(),
   getLedgerAccounts: vi.fn(),
   getAccountLines: vi.fn(),
   getLedgerEntry: vi.fn(),

@@ -15,6 +15,12 @@ export const getLedgerStatus = () => api.get('/ledger/status');
  */
 export const getTrialBalance = (params = {}) => api.get('/ledger/trial-balance', { params });
 
+/**
+ * GET /api/v1/ledger/balance-sheet (owner, read only). Amounts are in rupees.
+ * @param {{ asOf?: string, branch?: 'all'|'head'|string }} params asOf is YYYY-MM-DD (default today)
+ */
+export const getBalanceSheet = (params = {}) => api.get('/ledger/balance-sheet', { params });
+
 /** GET /api/v1/ledger/accounts — the chart plus the owner's money accounts. */
 export const getLedgerAccounts = () => api.get('/ledger/accounts');
 
