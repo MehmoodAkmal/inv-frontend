@@ -5,8 +5,8 @@ import { accountName, formatDay, round2, shownCode } from './ledgerRules';
  * The server sends rupees (computed in integer paisa). Nothing here fetches.
  */
 
-/** The P&L page arrives in step 3b: until its route exists the profit link is hidden. */
-export const PROFIT_LOSS_ROUTE_READY = false;
+/** The P&L page exists (step 3b): the "Profit this year" line links to it. */
+export const PROFIT_LOSS_ROUTE_READY = true;
 
 /** Which group heading a line sits under, per side. */
 const ASSET_GROUP_OF = {

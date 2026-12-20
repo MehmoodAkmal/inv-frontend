@@ -214,16 +214,16 @@ describe('Balance sheet drill-down', () => {
     expect(href(within(l).getByText('Due to Head office'))).toBe(`/accounts/ledger/a5?branch=${B1}&to=2027-01-31`);
   });
 
-  it('hides the Profit this year link until the P&L page exists, and never links earlier years', async () => {
+  it('links Profit this year to the P&L (year, as of date), and never links earlier years', async () => {
     renderAt('/accounts/balance-sheet');
     const line = await screen.findByTestId('bs-eq-profitThisFy');
-    expect(rules.PROFIT_LOSS_ROUTE_READY).toBe(false);
-    expect(within(line).queryByRole('link')).not.toBeInTheDocument();
+    expect(rules.PROFIT_LOSS_ROUTE_READY).toBe(true);
+    expect(within(line).getByRole('link').getAttribute('href')).toBe('/accounts/profit-loss?period=year&date=2027-01-31');
     expect(within(screen.getByTestId('bs-eq-profitEarlier')).queryByRole('link')).not.toBeInTheDocument();
   });
 
-  it('drillHref builds the P&L link when the route is ready (3b)', () => {
-    expect(drillHref({ pl: { period: 'year', date: '2027-01-31' } }, SHEET)).toBeNull();
+  it('drillHref builds the P&L link and the account link', () => {
+    expect(drillHref({ pl: { period: 'year', date: '2027-01-31' } }, SHEET)).toBe('/accounts/profit-loss?period=year&date=2027-01-31');
     expect(drillHref({ accountId: 'x' }, { branch: B1, asOf: '2027-01-31' })).toBe(`/accounts/ledger/x?branch=${B1}&to=2027-01-31`);
     expect(drillHref(null, SHEET)).toBeNull();
   });

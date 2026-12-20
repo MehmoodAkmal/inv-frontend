@@ -62,6 +62,7 @@
       "trialBalance": "Trial balance",
       "generalLedger": "General ledger",
       "balanceSheet": "Balance sheet",
+      "ledgerProfitLoss": "Profit & loss (books)",
       "startLedger": "Start ledger"
     },
     "collapsePanel": "Hide menu panel",
@@ -450,6 +451,62 @@
       "generated": "Figures as of the time you opened this page ({{time}}).",
       "lateNote": "Items added late, for example from a phone that was offline, can change past dates.",
       "openingNote": "Profit made before the ledger started is inside Opening capital.",
+      "printedOn": "Printed on {{time}}"
+    },
+    "pl": {
+      "title": "Profit & loss (books)",
+      "question": "What you sold, what it cost and what you kept, for a period, from your books.",
+      "startLink": "Start ledger",
+      "notStartedDetail": "Nothing to show yet. Start the ledger to see profit and loss from your books; until then, use the existing reports.",
+      "pending": {
+        "title": "The ledger is still starting",
+        "detail": "The ledger is still starting. Finish it from Start ledger."
+      },
+      "item": "Item",
+      "thisPeriod": "This period",
+      "previous": "Previous",
+      "change": "Change",
+      "changePct": "Change %",
+      "vsPrevious": "vs previous",
+      "noChange": "no change",
+      "compareWith": "Compare with",
+      "compare": {
+        "previous": "Previous period",
+        "lastYear": "Same period last year",
+        "none": "None"
+      },
+      "marginShort": "Margin {{pct}}",
+      "margin": "{{label}}: margin %",
+      "rows": {
+        "sales": "Sales",
+        "discounts": "Discounts",
+        "salesReturns": "Sales returns",
+        "netSales": "Net sales",
+        "cogs": "Cost of goods sold",
+        "grossProfit": "Gross profit",
+        "expensesTotal": "Expenses total",
+        "adjustmentsTotal": "Stock and cash differences total",
+        "netProfit": "Net profit"
+      },
+      "headings": {
+        "expenses": "Expenses",
+        "adjustments": "Stock and cash differences",
+        "otherIncome": "Other income"
+      },
+      "byBranch": {
+        "title": "By branch",
+        "branch": "Branch",
+        "netProfit": "Net profit"
+      },
+      "partialNote": "The books start on {{date}}. Earlier figures are in Reports.",
+      "compareBeforeStart": "Not available: the books start on {{date}}.",
+      "comparePartial": "The comparison is counted from {{date}}, when the books start.",
+      "salaryNote": "Salaries are counted on the day you pay them.",
+      "differencesNote": "Lost, damaged, short or found stock, and cash short or over at day close, are shown here. Reports do not show them.",
+      "reportsNote": "These figures can differ from Reports for the same dates. For older figures, use Reports.",
+      "reportsLink": "Open Reports",
+      "generated": "Figures as of the time you opened this page ({{time}}).",
+      "lateNote": "Items added late, for example from a phone that was offline, can change past dates.",
       "printedOn": "Printed on {{time}}"
     }
   },

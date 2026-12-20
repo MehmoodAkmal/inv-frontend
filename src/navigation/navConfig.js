@@ -280,6 +280,7 @@ export const NAV_SECTIONS = [
       { to: '/accounts/trial-balance', labelKey: 'nav.items.trialBalance', icon: 'scale', roles: OWNER },
       { to: '/accounts/ledger', labelKey: 'nav.items.generalLedger', icon: 'book', roles: OWNER },
       { to: '/accounts/balance-sheet', labelKey: 'nav.items.balanceSheet', icon: 'scale', roles: OWNER },
+      { to: '/accounts/profit-loss', labelKey: 'nav.items.ledgerProfitLoss', icon: 'trend', roles: OWNER },
     ],
   },
   {

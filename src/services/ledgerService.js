@@ -21,6 +21,12 @@ export const getTrialBalance = (params = {}) => api.get('/ledger/trial-balance',
  */
 export const getBalanceSheet = (params = {}) => api.get('/ledger/balance-sheet', { params });
 
+/**
+ * GET /api/v1/ledger/profit-loss (owner, read only). Amounts are in rupees.
+ * @param {{ period?: string, date?: string, startDate?: string, endDate?: string, branch?: 'all'|'head'|string, compare?: 'previous'|'lastYear'|'none' }} params
+ */
+export const getLedgerProfitLoss = (params = {}) => api.get('/ledger/profit-loss', { params });
+
 /** GET /api/v1/ledger/accounts — the chart plus the owner's money accounts. */
 export const getLedgerAccounts = () => api.get('/ledger/accounts');
 

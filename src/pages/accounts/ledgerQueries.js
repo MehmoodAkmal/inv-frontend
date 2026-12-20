@@ -4,6 +4,7 @@ import {
   getBalanceSheet,
   getLedgerAccounts,
   getLedgerEntry,
+  getLedgerProfitLoss,
   getLedgerStatus,
   getOpeningProposal,
   getTrialBalance,
@@ -30,6 +31,14 @@ export const trialBalanceQuery = ({ asOf, branch }) => ({
 export const balanceSheetQuery = ({ asOf, branch }) => ({
   queryKey: ['ledger', 'balance-sheet', asOf || '', branch || 'all'],
   queryFn: () => getBalanceSheet(clean({ asOf, branch })).then(unwrap),
+  staleTime: 30_000,
+  placeholderData: keepPreviousData,
+});
+
+/** The profit and loss of the books for a period. Old figures stay on screen while a new period loads. */
+export const ledgerProfitLossQuery = ({ period, date, startDate, endDate, branch, compare }) => ({
+  queryKey: ['ledger', 'profit-loss', period || 'month', date || '', startDate || '', endDate || '', branch || 'all', compare || 'previous'],
+  queryFn: () => getLedgerProfitLoss(clean({ period, date, startDate, endDate, branch, compare })).then(unwrap),
   staleTime: 30_000,
   placeholderData: keepPreviousData,
 });
@@ -84,6 +93,7 @@ export const openingProposalQuery = () => ({
 });
 export const useTrialBalance = (args) => useQuery(trialBalanceQuery(args));
 export const useBalanceSheet = (args) => useQuery(balanceSheetQuery(args));
+export const useLedgerProfitLoss = (args) => useQuery(ledgerProfitLossQuery(args));
 export const useLedgerAccounts = () => useQuery(ledgerAccountsQuery());
 export const useLedgerEntry = (entryId) => useQuery(ledgerEntryQuery(entryId));
 export const useAccountLines = (args) => useInfiniteQuery(accountLinesQuery(args));
