@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { Link } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
@@ -20,7 +21,10 @@ import {
   paymentAmountRule,
 } from './customers/customerFormRules';
 import { useAuth } from '../context/AuthContext';
-import { lowersBalance, ledgerTypeLabel, RETURN_ICON_PATH } from '../utils/ledgerTypes';
+import { lowersBalance, entryTone } from '../utils/ledgerTypes';
+import { EntryBadge, EntryIcon } from './customers/EntryBadge';
+import WriteOffDialog from './customers/WriteOffDialog';
+import { canWriteOff } from './customers/writeOffRules';
 import { useCurrency } from '../utils/currency';
 import {
   getCustomers,
@@ -51,26 +55,6 @@ function SkeletonRow() {
         </td>
       ))}
     </tr>
-  );
-}
-
-// ── Entry badge ───────────────────────────────────────────────────────────
-function EntryBadge({ type }) {
-  if (type === 'return') {
-    return (
-      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-info/10 text-info ring-1 ring-info/25">
-        {ledgerTypeLabel('return')}
-      </span>
-    );
-  }
-  return type === 'payment' ? (
-    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-success/10 text-success ring-1 ring-success/25">
-      Payment
-    </span>
-  ) : (
-    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-primary/10 text-primary ring-1 ring-primary/25">
-      Sale
-    </span>
   );
 }
 
@@ -309,52 +293,10 @@ function CustomerDetailDrawer({
                 <div
                   key={entry._id}
                   className={`flex items-start gap-3 p-3 rounded-xl border transition-colors
-                    ${
-                      entry.type === 'payment' ? 'bg-success/5 border-success/20' : entry.type === 'return' ? 'bg-info/5 border-info/20' : 'bg-fg/5 border-border'
-                    }`}
+                    ${entryTone(entry.type).box}`}
                 >
                   {/* Icon */}
-                  <div
-                    className={`mt-0.5 w-7 h-7 rounded-full flex items-center justify-center shrink-0
-                    ${entry.type === 'payment' ? 'bg-success/10' : entry.type === 'return' ? 'bg-info/10' : 'bg-primary/10'}`}
-                  >
-                    {entry.type === 'return' ? (
-                      <svg
-                        className="w-3.5 h-3.5 text-info"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
-                        strokeWidth={2.5}
-                        aria-hidden="true"
-                      >
-                        <path strokeLinecap="round" strokeLinejoin="round" d={RETURN_ICON_PATH} />
-                      </svg>
-                    ) : entry.type === 'payment' ? (
-                      <svg
-                        className="w-3.5 h-3.5 text-success"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
-                        strokeWidth={2.5}
-                      >
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                      </svg>
-                    ) : (
-                      <svg
-                        className="w-3.5 h-3.5 text-primary"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
-                        strokeWidth={2.5}
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"
-                        />
-                      </svg>
-                    )}
-                  </div>
+                  <EntryIcon type={entry.type} />
 
                   {/* Content */}
                   <div className="flex-1 min-w-0">
@@ -364,7 +306,7 @@ function CustomerDetailDrawer({
                     </div>
                     <div className="flex items-baseline justify-between mt-1">
                       <span
-                        className={`text-sm font-bold ${entry.type === 'payment' ? 'text-success' : entry.type === 'return' ? 'text-info' : 'text-fg'}`}
+                        className={`text-sm font-bold ${entryTone(entry.type).text}`}
                       >
                         {lowersBalance(entry.type) ? '− ' : '+ '}
                         {fmtCurr(entry.amount)}
@@ -455,6 +397,9 @@ export default function Customers() {
   // Edit
   const [editOpen, setEditOpen] = useState(false);
   const [editTarget, setEditTarget] = useState(null);
+
+  // Write off (owner only)
+  const [writeOffTarget, setWriteOffTarget] = useState(null);
 
   // Deactivate
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -551,6 +496,12 @@ export default function Customers() {
           <h1 className="page-title">Customers</h1>
           <p className="page-subtitle">Credit accounts and ledger management</p>
         </div>
+        <div className="flex flex-wrap items-center gap-2">
+        {isAdmin && (
+          <Link to="/customers/write-offs" className="btn-secondary">
+            {t('customers.writeOffs.link')}
+          </Link>
+        )}
         {canWrite && (
           <button className="btn-primary" onClick={() => setCreateOpen(true)}>
             <svg
@@ -565,6 +516,7 @@ export default function Customers() {
             Add customer
           </button>
         )}
+        </div>
       </div>
 
       {/* ── Stats strip ──────────────────────────────────────────────── */}
@@ -690,6 +642,14 @@ export default function Customers() {
                             onSelect: () => openEdit(c),
                           },
                           {
+                            id: 'writeoff',
+                            label: t('rowActions.customer.writeoff'),
+                            icon: 'deactivate',
+                            danger: true,
+                            hidden: !canWriteOff(user?.role, c.currentBalance),
+                            onSelect: () => setWriteOffTarget(c),
+                          },
+                          {
                             id: 'deactivate',
                             label: t('rowActions.customer.deactivate'),
                             icon: 'deactivate',
@@ -746,6 +706,16 @@ export default function Customers() {
           onCancel={() => setEditOpen(false)}
         />
       </Modal>
+
+      <WriteOffDialog
+        customer={isAdmin ? writeOffTarget : null}
+        onOpenChange={(o) => !o && setWriteOffTarget(null)}
+        onDone={() => {
+          setWriteOffTarget(null);
+          toast.success(t('customers.writeOff.toast.done'));
+          fetchCustomers();
+        }}
+      />
 
       <ConfirmDialog
         isOpen={confirmOpen}

@@ -9,6 +9,7 @@ import myTeam from '../pages/MyTeam.jsx?raw';
 import customers from '../pages/Customers.jsx?raw';
 import branchCard from '../pages/branches/BranchCard.jsx?raw';
 import moneyAccounts from '../pages/accounts/MoneyAccountsPage.jsx?raw';
+import writeOffs from '../pages/customers/WriteOffsPage.jsx?raw';
 
 const FILES = {
   'Expenses.jsx': expenses,
@@ -21,6 +22,7 @@ const FILES = {
   'Customers.jsx': customers,
   'branches/BranchCard.jsx': branchCard,
   'accounts/MoneyAccountsPage.jsx': moneyAccounts,
+  'customers/WriteOffsPage.jsx': writeOffs,
 };
 
 // A <button ...> whose title or aria-label starts with a row verb (Edit…, Delete…, …).

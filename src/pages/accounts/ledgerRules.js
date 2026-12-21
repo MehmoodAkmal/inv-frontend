@@ -41,6 +41,7 @@ const SOURCE_LINKS = {
   adjustment: '/stock/adjustments',
   money_move: '/accounts/moves',
   manual_journal: '/accounts/journal',
+  customer_writeoff: '/customers/write-offs',
 };
 export const sourceLink = (sourceType) => SOURCE_LINKS[sourceType] ?? null;
 

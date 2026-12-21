@@ -66,7 +66,8 @@
       "startLedger": "Start ledger",
       "checks": "Checks",
       "moneyMoves": "Money moves",
-      "journal": "Manual entries"
+      "journal": "Manual entries",
+      "writeOffs": "Bad debts"
     },
     "collapsePanel": "Hide menu panel",
     "expandPanel": "Show menu panel"
@@ -338,7 +339,8 @@
       "day_close": "Day close",
       "money_move": "Money move",
       "opening": "Opening balance",
-      "manual_journal": "Manual entry"
+      "manual_journal": "Manual entry",
+      "customer_writeoff": "Bad debt written off"
     },
     "accounts": {
       "cash_with_owner": "Cash with owner",
@@ -369,7 +371,8 @@
       "other_income": "Other income",
       "depreciation": "Depreciation",
       "bank_charges": "Bank charges",
-      "adjustments_expense": "Other adjustments"
+      "adjustments_expense": "Other adjustments",
+      "bad_debts": "Bad debts"
     },
     "accountTypes": {
       "asset": "Assets",
@@ -382,7 +385,10 @@
       "sale": "Sale",
       "payment": "Payment",
       "return": "Goods returned",
-      "manual_journal": "Manual entry"
+      "manual_journal": "Manual entry",
+      "writeoff": "Written off",
+      "writeoff_reversal": "Write-off reversed",
+      "customer_writeoff": "Bad debt written off"
     },
     "bs": {
       "title": "Balance sheet",
@@ -684,7 +690,8 @@
           "cogsRounding": "Cost of goods rounding",
           "frozenMonths": "Closed months",
           "unexplained": "Not explained",
-          "manualJournal": "Manual journal entries"
+          "manualJournal": "Manual journal entries",
+          "badDebts": "Bad debts written off"
         },
         "why": {
           "salaryBasis": "The books count salary on the day you pay it. Reports count it in the month it is for.",
@@ -693,9 +700,11 @@
           "frozenMonths": "You closed this month. Items added after closing show in the books but not in the frozen report.",
           "cogsRounding": "Cost of goods can differ by a few paisa (rounding).",
           "unexplained": "",
-          "manualJournal": "Profit adjustments you posted by hand, with no bill or document behind them. The books count them, the old report does not."
+          "manualJournal": "Profit adjustments you posted by hand, with no bill or document behind them. The books count them, the old report does not.",
+          "badDebts": "Customer balances you wrote off. The books count them as a loss, the old report does not."
         },
-        "manualLink": "See manual entries"
+        "manualLink": "See manual entries",
+        "badDebtsLink": "See bad debts"
       }
     },
     "moves": {
@@ -3676,7 +3685,8 @@
     "customer": {
       "ledger": "View ledger",
       "edit": "Edit customer",
-      "deactivate": "Deactivate customer"
+      "deactivate": "Deactivate customer",
+      "writeoff": "Write off balance"
     },
     "branch": {
       "edit": "Edit branch",
@@ -3688,6 +3698,10 @@
       "deactivate": "Deactivate account",
       "reactivate": "Reactivate account",
       "renameSystem": "Rename account"
+    },
+    "writeoff": {
+      "ledger": "View ledger",
+      "reverse": "Reverse write-off"
     }
   },
   "subscription": {
@@ -3903,5 +3917,109 @@
     },
     "system": "System",
     "movesLink": "Record capital, drawings, bank deposits and transfers"
+  },
+  "customers": {
+    "writeOff": {
+      "action": "Write off balance",
+      "title": "Write off balance",
+      "owes": "Owes you",
+      "explain": "This lowers what the customer owes you and books the amount as a loss (bad debt). No cash moves, so Day close is not affected.",
+      "amount": "Amount to write off",
+      "fullBalance": "Write off full balance",
+      "balanceAfter": "Balance after: {{amount}}",
+      "reason": "Reason",
+      "reasonHint": "For example: moved away, cannot be reached. It shows on the customer's statement.",
+      "laterHint": "If this customer pays you later, first reverse the write-off (Bad debts page), then record the payment as usual.",
+      "cancel": "Go back",
+      "confirm": "Write off",
+      "confirmAmount": "Write off {{amount}}",
+      "toast": {
+        "done": "Balance written off."
+      },
+      "errors": {
+        "amountRequired": "Enter the amount to write off.",
+        "amountFormat": "Use numbers only, with up to 2 decimals.",
+        "amountPositive": "The amount must be more than 0.",
+        "amountMax": "That amount is too large.",
+        "amountOver": "You cannot write off more than the customer owes.",
+        "amountTooMuch": "This customer owes less than that now. Close this window and open it again to see the current balance.",
+        "reasonRequired": "Write a reason (at least 3 characters).",
+        "reasonLong": "The reason can be {{max}} characters at most.",
+        "IDEMPOTENCY_KEY_REUSED": "This request was already used with other details. Please check the amount and reason, then try again."
+      }
+    },
+    "writeOffs": {
+      "title": "Bad debts",
+      "description": "Customer balances you have written off.",
+      "link": "Bad debts",
+      "hint": "A write-off lowers what the customer owes and books a loss. If a customer pays later, reverse the write-off first, then record the payment as usual.",
+      "status": {
+        "active": "Written off",
+        "reversed": "Reversed"
+      },
+      "filters": {
+        "from": "From",
+        "to": "To",
+        "status": "Status",
+        "customer": "Customer",
+        "allStatus": "All",
+        "allCustomers": "All customers",
+        "badRange": "The start date must be before the end date."
+      },
+      "row": {
+        "by": "By {{name}}",
+        "reason": "Reason: {{reason}}",
+        "reversedReason": "Reversed: {{reason}}"
+      },
+      "empty": {
+        "title": "No write-offs yet",
+        "detail": "When you write off a customer's balance, it will show here."
+      },
+      "emptyFiltered": {
+        "title": "No write-offs match",
+        "detail": "Change or clear the filters to see more."
+      },
+      "loadFailed": "Could not load the write-offs.",
+      "prev": "Previous",
+      "next": "Next",
+      "pageOf": "Page {{page}} of {{pages}}",
+      "toCustomers": "Go to Customers",
+      "toast": {
+        "reversed": "Write-off reversed.",
+        "alreadyReversed": "This write-off was already reversed."
+      },
+      "export": {
+        "csv": "Download CSV",
+        "capped": "Only the newest {{count}} of {{total}} write-offs were exported. Narrow the dates to get the rest.",
+        "failed": "Could not prepare the file. Please try again.",
+        "allBranches": "All branches",
+        "start": "Start",
+        "today": "Today",
+        "allDates": "All dates",
+        "columns": {
+          "date": "Date",
+          "customer": "Customer",
+          "amount": "Amount",
+          "status": "Status",
+          "reason": "Reason",
+          "reversalReason": "Reversal reason",
+          "by": "Written off by"
+        }
+      },
+      "reverse": {
+        "title": "Reverse this write-off?",
+        "explain": "The customer's balance comes back and the loss is taken out of the books. The write-off stays in the list marked Reversed. If the customer has paid, reverse it here first, then record the payment as usual.",
+        "reason": "Why are you reversing it?",
+        "reasonHint": "At least 3 characters",
+        "cancel": "Go back",
+        "confirm": "Reverse write-off",
+        "errors": {
+          "WRITEOFF_ENTRY_MISSING": "This write-off was made before your books started, so it cannot be reversed here. The opening balance already holds the lower amount. Ask support if you need help.",
+          "LEDGER_OPENING_PENDING": "Your books are still starting up. Please try again in a minute.",
+          "LEDGER_PAUSED": "The books are paused right now, so this cannot be reversed. Please try again later.",
+          "WRITEOFF_REVERSED": "This write-off was already reversed."
+        }
+      }
+    }
   }
 }

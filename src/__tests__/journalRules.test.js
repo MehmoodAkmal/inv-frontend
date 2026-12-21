@@ -307,7 +307,7 @@ describe('other screens learn the new things', () => {
   });
 
   it('the Checks bridge has seven codes, in order, and still adds up', () => {
-    expect(BRIDGE_CODES).toEqual(['salaryBasis', 'stockDifferences', 'cashShortOver', 'cogsRounding', 'frozenMonths', 'manualJournal', 'unexplained']);
+    expect(BRIDGE_CODES).toEqual(['salaryBasis', 'stockDifferences', 'cashShortOver', 'cogsRounding', 'frozenMonths', 'manualJournal', 'badDebts', 'unexplained']);
     const check = { difference: 100, bridge: [{ code: 'unexplained', amount: 0 }, { code: 'manualJournal', amount: 100 }] };
     expect(bridgeParts(check).map((p) => p.code)).toEqual(['manualJournal', 'unexplained']);
     expect(bridgeSum(check)).toBe(100);

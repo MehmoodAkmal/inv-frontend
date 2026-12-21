@@ -11,7 +11,8 @@ import { noteRule, overpaymentMessage, paymentAmountRule } from './customers/cus
 import { BranchFilter, DateRangeFilter, SearchFilter } from './filters/FilterParts';
 import { rangeIsValid } from './filters/filterRules';
 import { useAuth } from '../context/AuthContext';
-import { lowersBalance, ledgerTypeLabel, RETURN_ICON_PATH } from '../utils/ledgerTypes';
+import { lowersBalance, entryTone } from '../utils/ledgerTypes';
+import { EntryBadge, EntryIcon } from './customers/EntryBadge';
 import { useCurrency } from '../utils/currency';
 import {
   recordPayment,
@@ -26,26 +27,6 @@ import Pagination from '../components/ui/Pagination';
 
 const fmtd = (d) =>
   new Date(d).toLocaleDateString('en-US', { day: '2-digit', month: 'short', year: 'numeric' });
-
-// ── Entry badge ───────────────────────────────────────────────────────────
-function EntryBadge({ type }) {
-  if (type === 'return') {
-    return (
-      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-info/10 text-info ring-1 ring-info/25">
-        {ledgerTypeLabel('return')}
-      </span>
-    );
-  }
-  return type === 'payment' ? (
-    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-success/10 text-success ring-1 ring-success/25">
-      Payment
-    </span>
-  ) : (
-    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-primary/10 text-primary ring-1 ring-primary/25">
-      Sale
-    </span>
-  );
-}
 
 // ── Record Payment form (stable identity — defined outside) ───────────────
 // Errors show under the field (overpayment under Amount) or in FormError above
@@ -293,49 +274,9 @@ function LedgerDrawer({ customerId, customers, onClose }) {
                 <div
                   key={entry._id}
                   className={`flex items-start gap-3 p-3 rounded-xl border
-                    ${entry.type === 'payment' ? 'bg-success/5 border-success/20' : entry.type === 'return' ? 'bg-info/5 border-info/20' : 'bg-fg/5 border-border'}`}
+                    ${entryTone(entry.type).box}`}
                 >
-                  <div
-                    className={`mt-0.5 w-7 h-7 rounded-full flex items-center justify-center shrink-0
-                    ${entry.type === 'payment' ? 'bg-success/10' : entry.type === 'return' ? 'bg-info/10' : 'bg-primary/10'}`}
-                  >
-                    {entry.type === 'return' ? (
-                      <svg
-                        className="w-3.5 h-3.5 text-info"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
-                        strokeWidth={2.5}
-                        aria-hidden="true"
-                      >
-                        <path strokeLinecap="round" strokeLinejoin="round" d={RETURN_ICON_PATH} />
-                      </svg>
-                    ) : entry.type === 'payment' ? (
-                      <svg
-                        className="w-3.5 h-3.5 text-success"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
-                        strokeWidth={2.5}
-                      >
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                      </svg>
-                    ) : (
-                      <svg
-                        className="w-3.5 h-3.5 text-primary"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
-                        strokeWidth={2.5}
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"
-                        />
-                      </svg>
-                    )}
-                  </div>
+                  <EntryIcon type={entry.type} />
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-2">
                       <EntryBadge type={entry.type} />
@@ -343,7 +284,7 @@ function LedgerDrawer({ customerId, customers, onClose }) {
                     </div>
                     <div className="flex items-baseline justify-between mt-1">
                       <span
-                        className={`text-sm font-bold ${entry.type === 'payment' ? 'text-success' : entry.type === 'return' ? 'text-info' : 'text-fg'}`}
+                        className={`text-sm font-bold ${entryTone(entry.type).text}`}
                       >
                         {lowersBalance(entry.type) ? '− ' : '+ '}
                         {fmtCurr(entry.amount)}

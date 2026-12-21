@@ -23,6 +23,7 @@ const BalanceSheetPage = lazy(() => import('./pages/accounts/BalanceSheetPage'))
 const LedgerProfitLossPage = lazy(() => import('./pages/accounts/LedgerProfitLossPage'));
 const ChecksPage = lazy(() => import('./pages/accounts/ChecksPage'));
 const MoneyMovesPage = lazy(() => import('./pages/accounts/MoneyMovesPage'));
+const WriteOffsPage = lazy(() => import('./pages/customers/WriteOffsPage'));
 const JournalPage = lazy(() => import('./pages/accounts/JournalPage'));
 const GeneralLedgerPage = lazy(() => import('./pages/accounts/GeneralLedgerPage'));
 const BranchPage = lazy(() => import('./pages/branches/BranchPage'));
@@ -199,6 +200,7 @@ export function AppContent() {
                 <Route path="/accounts/moves" element={<MoneyMovesPage />} />
                 <Route path="/accounts/journal" element={<JournalPage />} />
                 <Route path="/accounts/checks" element={<ChecksPage />} />
+                <Route path="/customers/write-offs" element={<WriteOffsPage />} />
               </Route>
 
               <Route element={<RoleRoute allowedRoles={['admin', 'manager']} />}>

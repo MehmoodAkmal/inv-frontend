@@ -67,6 +67,13 @@ export const NAV_SECTIONS = [
         permission: ['customers', 'view'],
       },
       {
+        // Customer balances the owner gave up on (bad debt): owner only
+        to: '/customers/write-offs',
+        labelKey: 'nav.items.writeOffs',
+        icon: 'dues',
+        roles: OWNER,
+      },
+      {
         to: '/payments',
         labelKey: 'nav.items.receivePayment',
         icon: 'cash',

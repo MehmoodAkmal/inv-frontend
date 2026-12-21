@@ -161,6 +161,9 @@ function BridgeTable({ check, fmt }) {
                 <th scope="row" className={cn('px-3 py-2 text-start font-normal', quiet ? 'text-muted' : 'text-fg')}>
                   <span className="block font-medium">{t(`ledger.checks.bridge.codes.${p.code}`, { defaultValue: p.code })}</span>
                   {!quiet && <span className="block text-caption text-muted">{t(`ledger.checks.bridge.why.${p.code}`, { defaultValue: '' })}</span>}
+                  {!quiet && p.code === 'badDebts' && (
+                    <Link to="/customers/write-offs" className={cn('inline-flex min-h-touch items-center text-caption font-medium text-primary underline', focusRing)}>{t('ledger.checks.bridge.badDebtsLink')}</Link>
+                  )}
                   {!quiet && p.code === 'manualJournal' && (
                     <Link to="/accounts/journal" className={cn('inline-flex min-h-touch items-center text-caption font-medium text-primary underline', focusRing)}>{t('ledger.checks.bridge.manualLink')}</Link>
                   )}
