@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import {
@@ -125,6 +126,11 @@ export default function MoneyAccountsPage() {
         actions={<Button onClick={() => setEditing({})}>{t('moneyAccounts.add')}</Button>}
       />
       <p className="rounded-md bg-fg/5 p-3 text-body-sm text-muted">{t('moneyAccounts.noBalances')}</p>
+      <p className="text-body-sm" data-testid="moves-link">
+        <Link to="/accounts/moves" className="font-medium text-primary hover:underline">
+          {t('moneyAccounts.movesLink')}
+        </Link>
+      </p>
 
       <FormError message={rowError} />
 

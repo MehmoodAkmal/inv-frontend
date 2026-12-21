@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Card, CardHeader, Skeleton, cn } from '../../design-system';
 import { useMoney } from './useMoney';
-import { MONEY_OUT, includesMoneyOut, notInDrawerOf } from './dayCloseUtils';
+import { MONEY_OUT, includesMoneyOut, movesOf, notInDrawerOf } from './dayCloseUtils';
 
 function Line({ sign, label, detail, value }) {
   const money = useMoney();
@@ -34,6 +34,8 @@ export default function ExpectedCard({ data, loading, title, description }) {
   const negative = Number(data?.expectedCash) < 0;
   // Money that went to JazzCash, bank…: shown, never part of the drawer figure
   const other = notInDrawerOf(data);
+  // Owner money moves through the drawer (deposit to the bank, capital put in…)
+  const moves = movesOf(data);
 
   return (
     <Card>
@@ -93,6 +95,22 @@ export default function ExpectedCard({ data, loading, title, description }) {
                     value={b[m.key] ?? 0}
                   />
                 ))}
+              {moves.movesIn > 0 && (
+                <Line
+                  sign="+"
+                  label={t('dayClose.expected.movesIn')}
+                  detail={t('dayClose.expected.movesInDetail')}
+                  value={moves.movesIn}
+                />
+              )}
+              {moves.movesOut > 0 && (
+                <Line
+                  sign="−"
+                  label={t('dayClose.expected.movesOut')}
+                  detail={t('dayClose.expected.movesOutDetail')}
+                  value={moves.movesOut}
+                />
+              )}
             </dl>
             {other && (
               <div className="mt-3 rounded-md bg-fg/5 p-3" data-testid="not-in-drawer">

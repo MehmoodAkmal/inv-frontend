@@ -1,4 +1,4 @@
-import { keepPreviousData, useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   getAccountLines,
   getBalanceSheet,
@@ -7,6 +7,10 @@ import {
   getLedgerEntry,
   getLedgerProfitLoss,
   getLedgerStatus,
+  getMove,
+  listMoves,
+  createMove,
+  reverseMove,
   getOpeningProposal,
   getTrialBalance,
 } from '../../services/ledgerService';
@@ -108,3 +112,50 @@ export const useRunLedgerChecksSection = () =>
     // A section name, or { section, ...scope } for `period` and `sources`.
     mutationFn: (arg) => getLedgerChecks(typeof arg === 'string' ? { section: arg } : arg).then(unwrap),
   });
+
+/** Owner money moves, newest first, one page at a time. The old rows stay while a filter changes. */
+export const movesQuery = ({ from, to, kind, status, accountId, page, limit } = {}) => ({
+  queryKey: ['ledger', 'moves', from || '', to || '', kind || '', status || '', accountId || '', page || 1, limit || 50],
+  queryFn: () => listMoves(clean({ from, to, kind, status, accountId, page, limit })).then(unwrap),
+  staleTime: 15_000,
+  placeholderData: keepPreviousData,
+});
+
+export const moveQuery = (id) => ({
+  queryKey: ['ledger', 'move', String(id ?? '')],
+  queryFn: () => getMove(id).then(unwrap),
+  enabled: Boolean(id),
+  staleTime: 15_000,
+});
+
+export const useMoves = (args) => useQuery(movesQuery(args));
+export const useMove = (id) => useQuery(moveQuery(id));
+
+/**
+ * What changes after a move is recorded or reversed: the books and every
+ * report, the money accounts and the day-close figures (expected cash).
+ */
+export const refreshAfterMove = (qc) =>
+  Promise.all([
+    qc.invalidateQueries({ queryKey: ['ledger'] }),
+    qc.invalidateQueries({ queryKey: ['moneyAccounts'] }),
+    qc.invalidateQueries({ queryKey: ['dayClose'] }),
+  ]);
+
+/** Record a move. variables: { body, idempotencyKey }. The caller shows errors inline. */
+export const useCreateMove = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ body, idempotencyKey }) => createMove(body, idempotencyKey).then(unwrap),
+    onSuccess: () => refreshAfterMove(qc),
+  });
+};
+
+/** Reverse a move. variables: { id, reason }. */
+export const useReverseMove = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, reason }) => reverseMove(id, reason).then(unwrap),
+    onSuccess: () => refreshAfterMove(qc),
+  });
+};

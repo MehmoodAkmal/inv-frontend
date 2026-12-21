@@ -408,5 +408,16 @@ export function notInDrawerOf(data) {
   return { net, parts, count: Number(data?.detail?.notInDrawerCount) || 0 };
 }
 
+/**
+ * Owner money moves into / out of the drawer on that day (a deposit to the
+ * bank, capital put in…). Old closes lack the keys: missing counts as 0.
+ * `any` is true when there is a line to show.
+ */
+export function movesOf(data) {
+  const movesIn = round2(data?.breakdown?.movesIn);
+  const movesOut = round2(data?.breakdown?.movesOut);
+  return { movesIn, movesOut, count: Number(data?.detail?.moveCount) || 0, any: movesIn > 0 || movesOut > 0 };
+}
+
 /** Late sales (after the close) whose money went to another account; 0 on old responses. */
 export const lateNotInDrawer = (close) => round2(close?.lateSales?.notInDrawer);

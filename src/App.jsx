@@ -22,6 +22,7 @@ const TrialBalancePage = lazy(() => import('./pages/accounts/TrialBalancePage'))
 const BalanceSheetPage = lazy(() => import('./pages/accounts/BalanceSheetPage'));
 const LedgerProfitLossPage = lazy(() => import('./pages/accounts/LedgerProfitLossPage'));
 const ChecksPage = lazy(() => import('./pages/accounts/ChecksPage'));
+const MoneyMovesPage = lazy(() => import('./pages/accounts/MoneyMovesPage'));
 const GeneralLedgerPage = lazy(() => import('./pages/accounts/GeneralLedgerPage'));
 const BranchPage = lazy(() => import('./pages/branches/BranchPage'));
 const SetupPage = lazy(() => import('./pages/setup/SetupPage'));
@@ -194,6 +195,7 @@ export function AppContent() {
                 <Route path="/accounts/ledger/:accountId" element={<GeneralLedgerPage />} />
                 <Route path="/accounts/balance-sheet" element={<BalanceSheetPage />} />
                 <Route path="/accounts/profit-loss" element={<LedgerProfitLossPage />} />
+                <Route path="/accounts/moves" element={<MoneyMovesPage />} />
                 <Route path="/accounts/checks" element={<ChecksPage />} />
               </Route>
 

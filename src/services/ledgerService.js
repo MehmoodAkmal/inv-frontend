@@ -64,3 +64,30 @@ export const getOpeningProposal = () => api.get('/ledger/opening-proposal');
  */
 export const startLedger = ({ amounts, proposalHash }, idempotencyKey) =>
   api.post('/ledger/start', { confirm: true, amounts, proposalHash }, { headers: { 'Idempotency-Key': idempotencyKey } });
+
+/**
+ * Owner money moves (capital, drawings, transfers between money accounts).
+ * Amounts are in rupees; `day` is YYYY-MM-DD (Karachi). Owner only.
+ */
+
+/**
+ * GET /api/v1/ledger/moves → data { items, page, limit, total, pages }
+ * @param {{ from?: string, to?: string, kind?: string, status?: string, accountId?: string, page?: number, limit?: number }} params
+ */
+export const listMoves = (params = {}) => api.get('/ledger/moves', { params });
+
+/** GET /api/v1/ledger/moves/:id */
+export const getMove = (id) => api.get(`/ledger/moves/${id}`);
+
+/**
+ * POST /api/v1/ledger/moves. The Idempotency-Key is required: keep ONE key per
+ * open dialog so a retry of the same attempt cannot record the move twice.
+ * Errors: 409 LEDGER_NOT_STARTED | LEDGER_OPENING_PENDING | LEDGER_PAUSED | DAY_CLOSED | IDEMPOTENCY_KEY_REUSED.
+ * @param {{ kind: 'capital'|'drawings'|'transfer', day: string, amount: number, fromAccountId?: string, toAccountId?: string, note?: string }} body
+ * @param {string} idempotencyKey
+ */
+export const createMove = (body, idempotencyKey) =>
+  api.post('/ledger/moves', body, { headers: { 'Idempotency-Key': idempotencyKey } });
+
+/** POST /api/v1/ledger/moves/:id/reverse — errors: 409 MOVE_REVERSED | DAY_CLOSED | LEDGER_ENTRY_MISSING | LEDGER_PAUSED. */
+export const reverseMove = (id, reason) => api.post(`/ledger/moves/${id}/reverse`, { reason });

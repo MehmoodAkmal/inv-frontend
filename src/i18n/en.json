@@ -64,7 +64,8 @@
       "balanceSheet": "Balance sheet",
       "ledgerProfitLoss": "Profit & loss (books)",
       "startLedger": "Start ledger",
-      "checks": "Checks"
+      "checks": "Checks",
+      "moneyMoves": "Money moves"
     },
     "collapsePanel": "Hide menu panel",
     "expandPanel": "Show menu panel"
@@ -676,6 +677,142 @@
           "cogsRounding": "Cost of goods can differ by a few paisa (rounding).",
           "unexplained": ""
         }
+      }
+    },
+    "moves": {
+      "title": "Money moves",
+      "description": "Money you put in, take out or move between your accounts, without a sale, bill or expense.",
+      "hint": "Your opening balances were already captured when the ledger started. Do not enter them again as capital.",
+      "add": "Add money move",
+      "toMoneyAccounts": "Go to Money accounts",
+      "loadFailed": "Could not load the money moves.",
+      "drawerOf": "Cash drawer ({{branch}})",
+      "account": "Account",
+      "prev": "Previous",
+      "next": "Next",
+      "pageOf": "Page {{page}} of {{pages}}",
+      "openingPending": "The ledger is starting, try again in a minute.",
+      "notStarted": {
+        "title": "The ledger has not started yet",
+        "detail": "Start the ledger first. After that you can record money moves here.",
+        "action": "Start the ledger"
+      },
+      "empty": {
+        "title": "No money moves yet",
+        "detail": "Tap Add money move when you put money in, take it out or move it between accounts."
+      },
+      "emptyFiltered": {
+        "title": "No money moves match",
+        "detail": "Change or clear the filters to see more."
+      },
+      "kinds": {
+        "capital": "Capital introduced",
+        "drawings": "Drawings",
+        "deposit": "Bank deposit",
+        "withdrawal": "Bank withdrawal",
+        "transfer": "Transfer between accounts"
+      },
+      "filterKinds": {
+        "capital": "Capital introduced",
+        "drawings": "Drawings",
+        "transfer": "Transfers (deposit, withdrawal, transfer)"
+      },
+      "status": {
+        "active": "Active",
+        "reversed": "Reversed"
+      },
+      "filters": {
+        "from": "From",
+        "to": "To",
+        "kind": "Kind",
+        "status": "Status",
+        "account": "Account",
+        "allKinds": "All kinds",
+        "allStatus": "All",
+        "allAccounts": "All accounts"
+      },
+      "row": {
+        "from": "From",
+        "to": "To",
+        "by": "By {{name}}",
+        "reversedReason": "Reversed: {{reason}}"
+      },
+      "actions": {
+        "viewEntry": "View entry",
+        "reverse": "Reverse move"
+      },
+      "presets": {
+        "capital": "Capital introduced",
+        "drawings": "Drawings",
+        "deposit": "Bank deposit (cash drawer to bank)",
+        "withdrawal": "Bank withdrawal (bank to cash)",
+        "transfer": "Transfer between accounts"
+      },
+      "presetHints": {
+        "capital": "Money you put into the business",
+        "drawings": "Money you take out for yourself",
+        "deposit": "Cash goes into the bank",
+        "withdrawal": "Cash comes out of the bank",
+        "transfer": "For example bank to Easypaisa"
+      },
+      "form": {
+        "title": "Add money move",
+        "description": "Record money that moved without a sale, bill or expense.",
+        "what": "What happened?",
+        "choose": "Choose an account",
+        "from": {
+          "drawings": "Money taken from",
+          "deposit": "Cash taken from",
+          "withdrawal": "Taken from bank",
+          "transfer": "Move money from"
+        },
+        "to": {
+          "capital": "Money put into",
+          "deposit": "Put into bank",
+          "withdrawal": "Cash goes to",
+          "transfer": "Move money to"
+        },
+        "amount": "Amount",
+        "day": "Day",
+        "note": "Note (optional)",
+        "noteHint": "Up to 200 characters",
+        "cancel": "Cancel",
+        "save": "Save money move"
+      },
+      "reverse": {
+        "title": "Reverse this money move?",
+        "explain": "The move stays in the list marked Reversed, and the money goes back to where it was.",
+        "reason": "Why are you reversing it?",
+        "reasonHint": "At least 3 characters",
+        "reasonRequired": "Write a reason (at least 3 characters).",
+        "reasonLong": "The reason can be {{max}} characters at most.",
+        "confirm": "Reverse move",
+        "cancel": "Go back"
+      },
+      "toast": {
+        "saved": "Money move saved.",
+        "reversed": "Money move reversed.",
+        "alreadyReversed": "This move was already reversed."
+      },
+      "errors": {
+        "pickFrom": "Choose the account the money comes from.",
+        "pickTo": "Choose the account the money goes to.",
+        "same": "Choose two different accounts.",
+        "amountRequired": "Enter the amount.",
+        "amountFormat": "Enter a number with up to 2 decimals.",
+        "amountPositive": "The amount must be more than 0.",
+        "amountMax": "That amount is too large.",
+        "dayRequired": "Choose the day.",
+        "dayFuture": "The day cannot be in the future.",
+        "dayBeforeStart": "The day cannot be before your ledger started.",
+        "noteLong": "The note can be {{max}} characters at most.",
+        "LEDGER_NOT_STARTED": "The ledger has not started yet. Start it first, then record the move.",
+        "LEDGER_OPENING_PENDING": "The ledger is still starting. Try again in a minute.",
+        "LEDGER_PAUSED": "The books are paused right now, so money moves cannot be saved. Try again later.",
+        "DAY_CLOSED": "That day is closed for the cash drawer. Use a day that is still open, or record an opposite move today.",
+        "MOVE_REVERSED": "This move was already reversed.",
+        "LEDGER_ENTRY_MISSING": "The books are missing the entry for this move. Ask support to run repost, then try again.",
+        "IDEMPOTENCY_KEY_REUSED": "That did not go through. Please check the details and save again."
       }
     }
   },
@@ -1997,7 +2134,11 @@
         "expenses": "Expenses",
         "supplierPayments": "Paid to suppliers",
         "salary": "Salary"
-      }
+      },
+      "movesIn": "Money moved in",
+      "movesOut": "Money moved out",
+      "movesInDetail": "Owner money put into the drawer (capital, bank withdrawal, transfer in)",
+      "movesOutDetail": "Owner money taken out of the drawer (bank deposit, drawings, transfer out)"
     },
     "counted": {
       "label": "Cash in the drawer",
@@ -3547,6 +3688,7 @@
       "drawer": "Cash (drawer)",
       "paidBy": "Paid by {{name}}"
     },
-    "system": "System"
+    "system": "System",
+    "movesLink": "Record capital, drawings, bank deposits and transfers"
   }
 }

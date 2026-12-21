@@ -13,6 +13,7 @@ import {
   lateChangeMove,
   lateChangesOf,
   lateNotInDrawer,
+  movesOf,
   signedMoney,
 } from './dayCloseUtils';
 
@@ -83,6 +84,9 @@ export function closeSummaryRows(close, { t, money, dayLabel = '', branchName = 
       if (b[o.key] != null) add(o.key, 'line', t(`dayClose.expected.${o.label}`), m(b[o.key]));
     }
   }
+  const moves = movesOf(close);
+  if (moves.movesIn > 0) add('movesIn', 'line', t('dayClose.expected.movesIn'), m(moves.movesIn));
+  if (moves.movesOut > 0) add('movesOut', 'line', t('dayClose.expected.movesOut'), m(moves.movesOut));
 
   divider('d2');
   add('expected', 'total', t('dayClose.record.expected'), m(close.expectedCash));
