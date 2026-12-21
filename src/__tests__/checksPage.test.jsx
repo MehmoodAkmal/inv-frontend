@@ -249,3 +249,43 @@ describe('Checks Urdu and guards', () => {
     });
   }
 });
+
+describe('Checks page: journal size note', () => {
+  const run = async (journal) => {
+    respond({ books: journal === undefined ? BOOKS_OK : { ...BOOKS_OK, journal }, drawer: DRAWER_OK });
+    renderPage();
+    fireEvent.click(screen.getByTestId('run-checks'));
+    await screen.findByTestId('checks-banner');
+  };
+
+  it('shows the size quietly, formatted, with no warning when ok', async () => {
+    await run({ entries: 12345, slowThreshold: 80000, level: 'ok' });
+    expect(screen.getByTestId('journal-size')).toHaveTextContent('Journal size: 12,345 entries');
+    expect(screen.queryByTestId('journal-watch')).toBeNull();
+  });
+
+  it('shows nothing when journal is absent, unknown or entries is null', async () => {
+    await run(undefined);
+    expect(screen.queryByTestId('journal-note')).toBeNull();
+  });
+
+  it('shows nothing for unknown with null entries', async () => {
+    await run({ entries: null, slowThreshold: 80000, level: 'unknown' });
+    expect(screen.queryByTestId('journal-note')).toBeNull();
+  });
+
+  it('watch adds the calm note using warning tokens, no logical-direction breakage', async () => {
+    await run({ entries: 70000, slowThreshold: 80000, level: 'watch' });
+    const w = screen.getByTestId('journal-watch');
+    expect(w).toHaveTextContent('The journal is getting large (over 64,000 entries). If reports feel slow, tell support so month-end snapshots can be switched on.');
+    expect(w.className).toMatch(/text-warning/);
+    expect(w.className).not.toMatch(/danger|\b(?:ml|mr|pl|pr|left|right)-/);
+  });
+
+  it('renders in Urdu', async () => {
+    await act(() => setLanguage('ur'));
+    await run({ entries: 70000, slowThreshold: 80000, level: 'watch' });
+    expect(screen.getByTestId('journal-size')).toHaveTextContent('جرنل کا سائز');
+    expect(screen.getByTestId('journal-watch')).toHaveTextContent('جرنل بڑا ہوتا جا رہا ہے');
+  });
+});

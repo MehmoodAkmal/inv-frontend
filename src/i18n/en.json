@@ -618,6 +618,10 @@
         "label": "Period for the profit and entries checks",
         "note": "Used for \"Profit for the period\" and \"Entries and records\". Choose a period, then tap Run checks."
       },
+      "journal": {
+        "size": "Journal size: {{count}} entries",
+        "watch": "The journal is getting large (over {{limit}} entries). If reports feel slow, tell support so month-end snapshots can be switched on."
+      },
       "window": {
         "range": "{{section}}: checked {{from}} to {{to}}.",
         "clamped": "The books start on {{date}}. We compare from the next day.",

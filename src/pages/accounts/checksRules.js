@@ -225,3 +225,11 @@ export function checkedAt(sections) {
   const times = SECTIONS.map((s) => sections[s]?.data?.ranAt).filter(Boolean).sort();
   return times.length ? times[times.length - 1] : null;
 }
+
+/** Journal size line (books section only). Null unless the count is a real number. */
+export const JOURNAL_WATCH_AT = 64000;
+export function journalInfo(sections) {
+  const j = sections?.books?.data?.journal;
+  if (!j || typeof j.entries !== 'number' || !Number.isFinite(j.entries)) return null;
+  return { entries: j.entries, watch: j.level === 'watch' };
+}

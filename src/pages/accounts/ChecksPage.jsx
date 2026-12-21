@@ -22,6 +22,8 @@ import {
   emptySections,
   groupChecks,
   hintOf,
+  JOURNAL_WATCH_AT,
+  journalInfo,
   rowLabel,
   scopeParams,
   sectionKind,
@@ -269,6 +271,23 @@ function CheckCard({ check, fmt, lang }) {
 }
 
 /** The window the server used, in plain words, with the clamped and narrowed notes. */
+function JournalNote({ sections, lang }) {
+  const { t } = useTranslation();
+  const info = journalInfo(sections);
+  if (!info) return null;
+  const nf = new Intl.NumberFormat(lang === 'ur' ? 'ur-PK' : 'en-US');
+  return (
+    <div className="space-y-2" data-testid="journal-note">
+      <p className="text-caption text-muted" data-testid="journal-size">{t('ledger.checks.journal.size', { count: nf.format(info.entries) })}</p>
+      {info.watch && (
+        <p className="rounded-md border border-warning/30 bg-warning/10 px-3 py-2 text-body-sm text-warning" role="status" data-testid="journal-watch">
+          {t('ledger.checks.journal.watch', { limit: nf.format(JOURNAL_WATCH_AT) })}
+        </p>
+      )}
+    </div>
+  );
+}
+
 function WindowNotes({ sections, lang }) {
   const { t } = useTranslation();
   const rows = ['period', 'sources']
@@ -451,6 +470,7 @@ export default function ChecksPage() {
             </Button>
             {copied === 'failed' && <span className="text-body-sm text-danger" role="status">{t('ledger.checks.copyFailed')}</span>}
           </div>
+          <JournalNote sections={sections} lang={lang} />
           {stamp && <p className="text-caption text-muted" data-testid="checked-at">{t('ledger.checks.checkedAt', { time: when(stamp, lang) })}</p>}
         </footer>
       )}
