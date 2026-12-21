@@ -7,6 +7,9 @@ import {
   moveErrorInfo,
   moveErrors,
   moveTitleKey,
+  movesCsvFilename,
+  movesCsvSpec,
+  overdraw,
   newIdempotencyKey,
   parseAmount,
   presetOf,
@@ -132,5 +135,54 @@ describe('day close moves', () => {
     expect(movesOf({ breakdown: { cashSales: 5 } })).toMatchObject({ movesIn: 0, movesOut: 0, any: false });
     expect(movesOf(null).any).toBe(false);
     expect(movesOf({ breakdown: { movesIn: 0, movesOut: 3000 }, detail: { moveCount: 1 } })).toEqual({ movesIn: 0, movesOut: 3000, count: 1, any: true });
+  });
+});
+
+describe('overdraw', () => {
+  it('equal is fine, one paisa more is over', () => {
+    expect(overdraw({ amount: '1000', balance: 1000 })).toMatchObject({ over: false });
+    expect(overdraw({ amount: '1000.01', balance: 1000 })).toEqual({ over: true, balance: 1000, short: 0.01 });
+  });
+  it('is paisa safe', () => {
+    expect(overdraw({ amount: 0.3, balance: 0.1 + 0.2 }).over).toBe(false);
+    expect(overdraw({ amount: 10.1, balance: 10.05 })).toMatchObject({ over: true, short: 0.05 });
+  });
+  it('a negative balance is over for any amount', () => {
+    expect(overdraw({ amount: '5', balance: -20 })).toMatchObject({ over: true, short: 25 });
+  });
+  it('empty or invalid amount, unknown balance: not over', () => {
+    for (const amount of ['', 'abc', '0', null, undefined]) expect(overdraw({ amount, balance: 10 }).over).toBe(false);
+    for (const balance of [undefined, null, NaN, Infinity, '5']) expect(overdraw({ amount: '9', balance }).over).toBe(false);
+  });
+});
+
+describe('moves CSV', () => {
+  const side = (a) => ({ name: a.name, moneyKind: a.moneyKind, isDrawer: a.isDrawer, branchName: a.branchName });
+  const m = (over) => ({ _id: '1', kind: 'transfer', day: '2026-12-20', amount: 5000, from: side(DRAWER), to: side(BANK), note: 'weekly', status: 'active', createdBy: { name: 'Owner' }, ...over });
+  const tt = (key) => key;
+
+  it('one row per move: ISO date, numeric amount, status, reason', () => {
+    const { sections } = movesCsvSpec([m({}), m({ _id: '2', kind: 'capital', from: null, amount: 900, status: 'reversed', reversalReason: 'typed twice' })], { t: tt });
+    const [{ columns, rows }] = sections;
+    expect(columns).toHaveLength(9);
+    expect(columns[4].money).toBe(true);
+    expect(rows).toHaveLength(2);
+    expect(rows[0][0]).toBe('2026-12-20');
+    expect(typeof rows[0][4]).toBe('number');
+    expect(rows[0][5]).toBe('ledger.moves.status.active');
+    expect(rows[0][7]).toBe('');
+    expect(rows[1][2]).toBe('');
+    expect(rows[1][4]).toBe(900);
+    expect(rows[1][5]).toBe('ledger.moves.status.reversed');
+    expect(rows[1][7]).toBe('typed twice');
+    expect(rows[1][8]).toBe('Owner');
+  });
+  it('headers come from the translator (Urdu)', () => {
+    const ur = (key) => `ur:${key}`;
+    expect(movesCsvSpec([], { t: ur }).sections[0].columns[0].label).toBe('ur:ledger.moves.export.columns.date');
+  });
+  it('file name uses the filters, with open ends', () => {
+    expect(movesCsvFilename({ from: '2026-12-01', to: '2026-12-31' })).toBe('money-moves_2026-12-01_2026-12-31.csv');
+    expect(movesCsvFilename({}, '2026-12-21')).toBe('money-moves_start_2026-12-21.csv');
   });
 });

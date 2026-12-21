@@ -5,15 +5,16 @@ import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { Badge, Button, Card, DateInput, EmptyState, FormError, NativeSelect, PageHeader, RowActions, Skeleton } from '../../design-system';
 import { useCurrency } from '../../utils/currency';
+import { downloadReportCsv } from '../reports/reportExport';
 import { errorMessage } from '../reports/reportUtils';
 import EntryDialog from './EntryDialog';
 import { Amount } from './LedgerFrame';
 import MoveDialog from './MoveDialog';
 import ReverseMoveDialog from './ReverseMoveDialog';
-import { useLedgerStatus, useMoves } from './ledgerQueries';
+import { fetchAllMoves, useLedgerStatus, useMoves } from './ledgerQueries';
 import { formatDay } from './ledgerRules';
 import { allAccountsQuery } from './moneyAccountQueries';
-import { KINDS, accountLabel, isReversed, moveTitleKey, sideLabel } from './moveRules';
+import { EXPORT_CAP, KINDS, accountLabel, isReversed, moveTitleKey, movesCsvFilename, movesCsvSpec, sideLabel } from './moveRules';
 
 const PAGE_SIZE = 25;
 
@@ -81,7 +82,8 @@ function MoveRow({ move, onViewEntry, onReverse }) {
  * fixed with "Reverse move" (the old row stays, marked Reversed).
  */
 export default function MoneyMovesPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const { symbol, code } = useCurrency();
   const status = useLedgerStatus();
   const accountsQ = useQuery(allAccountsQuery());
   const accounts = Array.isArray(accountsQ.data) ? accountsQ.data : [];
@@ -91,6 +93,9 @@ export default function MoneyMovesPage() {
   const [adding, setAdding] = useState(false);
   const [reversing, setReversing] = useState(null);
   const [openEntry, setOpenEntry] = useState(null);
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState('');
+  const [exportNote, setExportNote] = useState('');
 
   const started = status.data?.started !== false;
   const pending = status.data?.openingPending === true;
@@ -98,6 +103,39 @@ export default function MoneyMovesPage() {
   const q = useMoves({ ...filters, page, limit: PAGE_SIZE });
   const items = q.data?.items ?? [];
   const pages = q.data?.pages ?? 1;
+
+  // CSV of the CURRENT filters (not the page): fetched only on click, newest EXPORT_CAP rows.
+  const downloadCsv = async () => {
+    setExporting(true);
+    setExportError('');
+    setExportNote('');
+    try {
+      const { items: all, total, capped } = await fetchAllMoves(filters, EXPORT_CAP);
+      const lang = i18n.language;
+      const periodLabel =
+        filters.from || filters.to
+          ? `${filters.from ? formatDay(filters.from, lang) : t('ledger.moves.export.start')} - ${filters.to ? formatDay(filters.to, lang) : t('ledger.moves.export.today')}`
+          : t('ledger.moves.export.allDates');
+      downloadReportCsv(movesCsvFilename(filters), movesCsvSpec(all, { t, lang }), {
+        title: t('ledger.moves.title'),
+        periodLabel,
+        branchLabel: t('ledger.moves.export.allBranches'),
+        generatedAt: new Date().toLocaleString(lang === 'ur' ? 'ur-PK' : 'en-GB'),
+        currency: `${code} (${symbol})`,
+        labels: {
+          period: t('reports.export.period'),
+          branch: t('reports.export.branch'),
+          generated: t('reports.export.generated'),
+          currency: t('reports.export.currency'),
+        },
+      });
+      if (capped) setExportNote(t('ledger.moves.export.capped', { count: EXPORT_CAP.toLocaleString('en-US'), total: total.toLocaleString('en-US') }));
+    } catch (err) {
+      setExportError(errorMessage(err, t('ledger.moves.export.failed')));
+    } finally {
+      setExporting(false);
+    }
+  };
   const setFilter = (key) => (value) => {
     setFilters((f) => ({ ...f, [key]: value }));
     setPage(1);
@@ -121,9 +159,19 @@ export default function MoneyMovesPage() {
         title={t('ledger.moves.title')}
         description={t('ledger.moves.description')}
         actions={
-          <Button onClick={() => setAdding(true)} disabled={!ready || pending}>
-            {t('ledger.moves.add')}
-          </Button>
+          <>
+            <Button
+              variant="secondary"
+              onClick={downloadCsv}
+              loading={exporting}
+              disabled={!ready || q.isLoading || q.isError || items.length === 0}
+            >
+              {t('ledger.export.csv')}
+            </Button>
+            <Button onClick={() => setAdding(true)} disabled={!ready || pending}>
+              {t('ledger.moves.add')}
+            </Button>
+          </>
         }
       />
       <p className="rounded-md bg-info/10 p-3 text-body-sm text-info" data-testid="moves-hint">
@@ -162,6 +210,13 @@ export default function MoneyMovesPage() {
             <NativeSelect label={t('ledger.moves.filters.status')} value={filters.status} onChange={setFilter('status')} options={statusOptions} />
             <NativeSelect label={t('ledger.moves.filters.account')} value={filters.accountId} onChange={setFilter('accountId')} options={accountOptions} />
           </div>
+
+          {exportError && <FormError message={exportError} onRetry={downloadCsv} />}
+          {exportNote && (
+            <p className="rounded-md bg-info/10 p-3 text-body-sm text-info" data-testid="moves-export-capped">
+              {exportNote}
+            </p>
+          )}
 
           {q.isError ? (
             <FormError message={errorMessage(q.error, t('ledger.moves.loadFailed'))} onRetry={() => q.refetch()} />

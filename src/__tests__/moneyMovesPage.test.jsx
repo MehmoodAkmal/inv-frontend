@@ -5,7 +5,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { setLanguage } from '../i18n';
 import { chooseRowAction, rowActionNames } from '../test/rowActions';
 import MoneyMovesPage from '../pages/accounts/MoneyMovesPage';
-import { createMove, getLedgerStatus, listMoves, reverseMove } from '../services/ledgerService';
+import { createMove, getAccountLines, getLedgerStatus, listMoves, reverseMove } from '../services/ledgerService';
+import { downloadReportCsv } from '../pages/reports/reportExport';
 import { getAllMoneyAccounts } from '../services/moneyAccountService';
 import { filterNav } from '../navigation/navConfig';
 import page from '../pages/accounts/MoneyMovesPage.jsx?raw';
@@ -25,7 +26,9 @@ vi.mock('../services/ledgerService', () => ({
   reverseMove: vi.fn(),
   getMove: vi.fn(),
   getLedgerEntry: vi.fn(),
+  getAccountLines: vi.fn(),
 }));
+vi.mock('../pages/reports/reportExport', async (importOriginal) => ({ ...(await importOriginal()), downloadReportCsv: vi.fn() }));
 vi.mock('../services/moneyAccountService', async (importOriginal) => ({ ...(await importOriginal()), getAllMoneyAccounts: vi.fn() }));
 
 const ok = (data) => Promise.resolve({ data: { success: true, data } });
@@ -66,6 +69,7 @@ beforeEach(async () => {
   getLedgerStatus.mockImplementation(() => ok({ started: true, startDate: '2026-12-01', openingPending: false }));
   getAllMoneyAccounts.mockImplementation(() => ok([DRAWER, BANK, JAZZ]));
   listMoves.mockImplementation(() => ok(LIST([ACTIVE, REVERSED])));
+  getAccountLines.mockImplementation(() => ok({ started: true, closing: 1000 }));
   createMove.mockImplementation(() => ok({ ...ACTIVE, _id: 'new' }));
   reverseMove.mockImplementation(() => ok({ ...ACTIVE, status: 'reversed' }));
   await act(() => setLanguage('en'));
@@ -355,6 +359,184 @@ describe('add dialog', () => {
     release();
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(createMove).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('overdraw warning', () => {
+  async function openAdd() {
+    renderPage();
+    await screen.findByTestId('move-row-m1');
+    fireEvent.click(screen.getByRole('button', { name: 'Add money move' }));
+    return screen.findByRole('dialog');
+  }
+  const pick = (label, value) => fireEvent.change(dialog().getByLabelText(new RegExp(label)), { target: { value } });
+  const amount = (v) => fireEvent.change(dialog().getByLabelText(/Amount/), { target: { value: v } });
+  const drawings = async () => {
+    await openAdd();
+    fireEvent.click(dialog().getByRole('radio', { name: /Drawings/ }));
+    pick('Money taken from', DRAWER._id);
+  };
+
+  it('shows the warning when the amount is over the balance, and Save still works', async () => {
+    await drawings();
+    amount('1500');
+    const note = await dialog().findByTestId('move-overdraw');
+    expect(note).toHaveTextContent('Rs. 1,000.00');
+    expect(note).toHaveTextContent('Rs. 500.00\u2069 more');
+    expect(note).toHaveTextContent('You can still save it');
+    expect(dialog().queryByTestId('move-balance')).not.toBeInTheDocument();
+    expect(getAccountLines).toHaveBeenCalledWith(DRAWER._id, expect.objectContaining({ branch: 'all', limit: 1 }));
+    fireEvent.click(dialog().getByRole('button', { name: 'Save money move' }));
+    await waitFor(() => expect(createMove).toHaveBeenCalledTimes(1));
+  });
+
+  it('under or equal to the balance: only the quiet line', async () => {
+    await drawings();
+    amount('1000');
+    expect(await dialog().findByTestId('move-balance')).toHaveTextContent('Books show \u2066Rs. 1,000.00');
+    expect(dialog().queryByTestId('move-overdraw')).not.toBeInTheDocument();
+  });
+
+  it('typing the amount does not ask the server again; changing the day does', async () => {
+    await drawings();
+    await dialog().findByTestId('move-balance');
+    const calls = getAccountLines.mock.calls.length;
+    amount('5');
+    amount('50');
+    amount('2000');
+    await dialog().findByTestId('move-overdraw');
+    expect(getAccountLines.mock.calls.length).toBe(calls);
+    fireEvent.change(dialog().getByLabelText(/Day/), { target: { value: '2026-12-10' } });
+    await waitFor(() => expect(getAccountLines.mock.calls.length).toBe(calls + 1));
+    expect(getAccountLines.mock.calls.at(-1)[1]).toMatchObject({ from: '2026-12-10', to: '2026-12-10' });
+  });
+
+  it('shows nothing while loading', async () => {
+    getAccountLines.mockImplementation(() => new Promise(() => {}));
+    await drawings();
+    amount('5000');
+    expect(dialog().queryByTestId('move-overdraw')).not.toBeInTheDocument();
+    expect(dialog().queryByTestId('move-balance')).not.toBeInTheDocument();
+    expect(dialog().getByRole('button', { name: 'Save money move' })).toBeEnabled();
+  });
+
+  it('shows nothing when the balance request fails, and Save still works', async () => {
+    getAccountLines.mockImplementation(() => networkFail());
+    await drawings();
+    amount('5000');
+    await waitFor(() => expect(getAccountLines).toHaveBeenCalled());
+    expect(dialog().queryByTestId('move-overdraw')).not.toBeInTheDocument();
+    expect(dialog().queryByTestId('move-balance')).not.toBeInTheDocument();
+    fireEvent.click(dialog().getByRole('button', { name: 'Save money move' }));
+    await waitFor(() => expect(createMove).toHaveBeenCalledTimes(1));
+  });
+
+  it('capital has no From side: no balance request, no note', async () => {
+    await openAdd();
+    pick('Money put into', DRAWER._id);
+    amount('99999');
+    expect(dialog().queryByTestId('move-overdraw')).not.toBeInTheDocument();
+    expect(getAccountLines).not.toHaveBeenCalled();
+  });
+
+  it('Urdu text', async () => {
+    await act(() => setLanguage('ur'));
+    renderPage();
+    await screen.findByTestId('move-row-m1');
+    fireEvent.click(screen.getByRole('button', { name: 'رقم کی منتقلی شامل کریں' }));
+    await screen.findByRole('dialog');
+    fireEvent.click(dialog().getAllByRole('radio')[1]);
+    fireEvent.change(dialog().getAllByRole('combobox')[0], { target: { value: DRAWER._id } });
+    fireEvent.change(dialog().getAllByRole('textbox')[0], { target: { value: '2000' } });
+    expect(await dialog().findByTestId('move-overdraw')).toHaveTextContent('کھاتوں کے مطابق');
+  });
+});
+
+describe('CSV download', () => {
+  const page = (n, items, total, pages) => ({ items, page: n, limit: 100, total, pages });
+  const many = (from, count) => Array.from({ length: count }, (_, i) => move({ _id: `x${from + i}` }));
+  const csvButton = () => screen.getByRole('button', { name: 'Excel (CSV)' });
+
+  it('fetches every page with the current filters and downloads once', async () => {
+    listMoves.mockImplementation((params) => {
+      if (params.limit === 100) return ok(page(params.page, params.page === 1 ? many(0, 100) : many(100, 20), 120, 2));
+      return ok(LIST([ACTIVE, REVERSED]));
+    });
+    renderPage();
+    await screen.findByTestId('move-row-m1');
+    fireEvent.change(screen.getByLabelText('Kind'), { target: { value: 'capital' } });
+    fireEvent.change(screen.getByLabelText('From'), { target: { value: '2026-12-05' } });
+    await waitFor(() => expect(listMoves).toHaveBeenLastCalledWith(expect.objectContaining({ kind: 'capital', limit: 25 })));
+    await screen.findByTestId('move-row-m1');
+    fireEvent.click(csvButton());
+    await waitFor(() => expect(downloadReportCsv).toHaveBeenCalledTimes(1));
+    const exportCalls = listMoves.mock.calls.map((c) => c[0]).filter((p) => p.limit === 100);
+    expect(exportCalls).toEqual([
+      { kind: 'capital', from: '2026-12-05', page: 1, limit: 100 },
+      { kind: 'capital', from: '2026-12-05', page: 2, limit: 100 },
+    ]);
+    const [filename, spec] = downloadReportCsv.mock.calls[0];
+    expect(filename).toMatch(/^money-moves_2026-12-05_\d{4}-\d{2}-\d{2}\.csv$/);
+    expect(spec.sections[0].rows).toHaveLength(120);
+    expect(screen.queryByTestId('moves-export-capped')).not.toBeInTheDocument();
+  });
+
+  it('caps at 1,000 rows and says so', async () => {
+    listMoves.mockImplementation((params) =>
+      params.limit === 100 ? ok(page(params.page, many((params.page - 1) * 100, 100), 1500, 15)) : ok(LIST([ACTIVE]))
+    );
+    renderPage();
+    await screen.findByTestId('move-row-m1');
+    fireEvent.click(csvButton());
+    await waitFor(() => expect(downloadReportCsv).toHaveBeenCalledTimes(1));
+    expect(downloadReportCsv.mock.calls[0][1].sections[0].rows).toHaveLength(1000);
+    expect(listMoves.mock.calls.filter((c) => c[0].limit === 100)).toHaveLength(10);
+    expect(await screen.findByTestId('moves-export-capped')).toHaveTextContent('Only the newest 1,000 of 1,500 moves were exported. Narrow the dates');
+  });
+
+  it('includes reversed moves with a Status column', async () => {
+    renderPage();
+    await screen.findByTestId('move-row-m1');
+    fireEvent.click(csvButton());
+    await waitFor(() => expect(downloadReportCsv).toHaveBeenCalled());
+    const { columns, rows } = downloadReportCsv.mock.calls[0][1].sections[0];
+    expect(columns.map((c) => c.label)).toContain('Status');
+    expect(rows.map((r) => r[5])).toEqual(['Active', 'Reversed']);
+  });
+
+  it('is disabled when the list is empty', async () => {
+    listMoves.mockImplementation(() => ok(LIST([])));
+    renderPage();
+    await screen.findByText('No money moves yet');
+    expect(csvButton()).toBeDisabled();
+  });
+
+  it('shows a failure inline (no toast) and Try again works', async () => {
+    let n = 0;
+    listMoves.mockImplementation((params) => {
+      if (params.limit !== 100) return ok(LIST([ACTIVE]));
+      n += 1;
+      return n === 1 ? fail(500, { message: 'Server broke' }) : ok(page(1, [ACTIVE], 1, 1));
+    });
+    renderPage();
+    await screen.findByTestId('move-row-m1');
+    fireEvent.click(csvButton());
+    expect(await screen.findByRole('alert')).toHaveTextContent('Server broke');
+    expect(toast.error).not.toHaveBeenCalled();
+    expect(downloadReportCsv).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: /try again/i }));
+    await waitFor(() => expect(downloadReportCsv).toHaveBeenCalledTimes(1));
+  });
+
+  it('Urdu headers', async () => {
+    await act(() => setLanguage('ur'));
+    renderPage();
+    await screen.findByTestId('move-row-m1');
+    fireEvent.click(screen.getByRole('button', { name: 'ایکسل (CSV)' }));
+    await waitFor(() => expect(downloadReportCsv).toHaveBeenCalled());
+    expect(downloadReportCsv.mock.calls[0][1].sections[0].columns.map((c) => c.label)).toEqual(
+      ['تاریخ', 'قسم', 'کہاں سے', 'کہاں تک', 'رقم', 'حالت', 'نوٹ', 'الٹنے کی وجہ', 'درج کرنے والا']
+    );
   });
 });
 

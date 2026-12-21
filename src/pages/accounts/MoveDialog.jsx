@@ -1,5 +1,6 @@
 import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useCurrency } from '../../utils/currency';
 import {
   Button,
   DateInput,
@@ -14,8 +15,9 @@ import {
   todayKarachi,
 } from '../../design-system';
 import { useForm } from '../../forms';
-import { useCreateMove } from './ledgerQueries';
-import { PRESETS, MAX_NOTE, accountLabel, accountsFor, buildBody, emptyValues, moveErrorInfo, moveErrors, newIdempotencyKey, presetOf } from './moveRules';
+import { useCreateMove, useMoneyBalance } from './ledgerQueries';
+import { formatDay } from './ledgerRules';
+import { PRESETS, MAX_NOTE, accountLabel, accountsFor, buildBody, emptyValues, moveErrorInfo, moveErrors, newIdempotencyKey, overdraw, parseAmount, presetOf } from './moveRules';
 
 /**
  * The form. It is mounted only while the dialog is open, so the Idempotency-Key
@@ -24,7 +26,8 @@ import { PRESETS, MAX_NOTE, accountLabel, accountsFor, buildBody, emptyValues, m
  * next opening, after success or Cancel. Problems show inline, never in a toast.
  */
 function MoveForm({ accounts, startDate, onSaved, onCancel }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const { fmtCurr } = useCurrency();
   const create = useCreateMove();
   const keyRef = useRef(null);
   if (keyRef.current === null) keyRef.current = newIdempotencyKey();
@@ -55,6 +58,23 @@ function MoveForm({ accounts, startDate, onSaved, onCancel }) {
   const options = (side) => accountsFor(preset, side, accounts).map((a) => ({ value: String(a._id), label: accountLabel(a, t) }));
   const presetField = field('presetId');
 
+  // Soft warning: the books' balance of the From account at the end of the chosen day.
+  // Depends on account and day only (not the amount), so typing never refetches.
+  const day = values.day;
+  const dayOk = /^\d{4}-\d{2}-\d{2}$/.test(day ?? '') && day <= today && (!startDate || day >= startDate);
+  const balanceQ = useMoneyBalance({ accountId: preset.from ? values.fromAccountId : '', day: dayOk ? day : '' });
+  const balance = balanceQ.isSuccess && typeof balanceQ.data?.closing === 'number' ? balanceQ.data.closing : null;
+  const fromAccount = (accounts ?? []).find((a) => String(a._id) === String(values.fromAccountId));
+  const check = overdraw({ amount: parseAmount(values.amount), balance });
+  const ltr = (text) => `\u2066${text}\u2069`; // amounts read left to right, also in Urdu
+  const noteArgs = {
+    balance: balance === null ? '' : ltr(fmtCurr(balance, 2)),
+    account: accountLabel(fromAccount, t),
+    date: formatDay(day, i18n.language),
+    amount: ltr(fmtCurr(parseAmount(values.amount) ?? 0, 2)),
+    short: ltr(fmtCurr(check.short, 2)),
+  };
+
   return (
     <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
       <RadioGroup
@@ -76,6 +96,16 @@ function MoveForm({ accounts, startDate, onSaved, onCancel }) {
           options={options('from')}
           {...fromField}
         />
+      )}
+      {preset.from && balance !== null && check.over && (
+        <p role="status" data-testid="move-overdraw" className="rounded-md bg-warning/10 p-3 text-body-sm text-warning">
+          {t('ledger.moves.form.overdraw', noteArgs)}
+        </p>
+      )}
+      {preset.from && balance !== null && !check.over && (
+        <p role="status" data-testid="move-balance" className="text-caption text-muted">
+          {t('ledger.moves.form.balanceHint', noteArgs)}
+        </p>
       )}
       {preset.to && (
         <NativeSelect

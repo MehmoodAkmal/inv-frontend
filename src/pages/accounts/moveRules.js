@@ -1,4 +1,5 @@
 import { todayKarachi } from '../../design-system';
+import { round2 } from './ledgerRules';
 
 /**
  * Pure rules for owner money moves (capital, drawings, transfers).
@@ -164,3 +165,59 @@ export function moveTitleKey(move) {
 }
 
 export const isReversed = (move) => move?.status === 'reversed';
+
+/**
+ * Soft warning: would this move take an account below zero in the books?
+ * All rupees, rounded to paisa. `over` only when the amount is a valid positive
+ * amount AND the balance is a finite number (unknown balance = no warning).
+ * It never blocks saving.
+ */
+export function overdraw({ amount, balance }) {
+  const value = typeof amount === 'number' ? amount : parseAmount(amount);
+  const known = typeof balance === 'number' && Number.isFinite(balance);
+  if (!known || value === null || !(value > 0)) return { over: false, balance: known ? round2(balance) : null, short: 0 };
+  const bal = round2(balance);
+  const short = round2(value - bal);
+  return { over: round2(bal - value) < 0, balance: bal, short: round2(bal - value) < 0 ? short : 0 };
+}
+
+/** Most rows the CSV holds (newest first). */
+export const EXPORT_CAP = 1000;
+
+/** File name: money-moves_<from|start>_<to|today>.csv */
+export function movesCsvFilename({ from, to } = {}, today = todayKarachi()) {
+  return `money-moves_${from || 'start'}_${to || today}.csv`;
+}
+
+/** The spec for buildReportCsv: one row per move, headers in the active language. Date is YYYY-MM-DD. */
+export function movesCsvSpec(items, { t }) {
+  const col = (key, extra) => ({ label: t(`ledger.moves.export.columns.${key}`), ...extra });
+  return {
+    sections: [
+      {
+        columns: [
+          col('date'),
+          col('type'),
+          col('from'),
+          col('to'),
+          col('amount', { money: true }),
+          col('status'),
+          col('note'),
+          col('reversalReason'),
+          col('by'),
+        ],
+        rows: (items ?? []).map((m) => [
+          m.day ?? '',
+          t(moveTitleKey(m)),
+          sideLabel(m.from, t),
+          sideLabel(m.to, t),
+          Number(m.amount) || 0,
+          t(isReversed(m) ? 'ledger.moves.status.reversed' : 'ledger.moves.status.active'),
+          m.note ?? '',
+          isReversed(m) ? (m.reversalReason ?? '') : '',
+          m.createdBy?.name ?? '',
+        ]),
+      },
+    ],
+  };
+}

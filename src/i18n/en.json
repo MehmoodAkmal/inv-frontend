@@ -781,7 +781,9 @@
         "note": "Note (optional)",
         "noteHint": "Up to 200 characters",
         "cancel": "Cancel",
-        "save": "Save money move"
+        "save": "Save money move",
+        "balanceHint": "Books show {{balance}} in this account on {{date}}.",
+        "overdraw": "The books show {{balance}} in {{account}} on {{date}}. This move is {{amount}}, which is {{short}} more than that. You can still save it."
       },
       "reverse": {
         "title": "Reverse this money move?",
@@ -817,6 +819,25 @@
         "MOVE_REVERSED": "This move was already reversed.",
         "LEDGER_ENTRY_MISSING": "The books are missing the entry for this move. Ask support to run repost, then try again.",
         "IDEMPOTENCY_KEY_REUSED": "That did not go through. Please check the details and save again."
+      },
+      "export": {
+        "capped": "Only the newest {{count}} of {{total}} moves were exported. Narrow the dates to get the rest.",
+        "failed": "Could not prepare the file. Please try again.",
+        "allBranches": "All branches",
+        "start": "Start",
+        "today": "Today",
+        "allDates": "All dates",
+        "columns": {
+          "date": "Date",
+          "type": "Type",
+          "from": "From",
+          "to": "To",
+          "amount": "Amount",
+          "status": "Status",
+          "note": "Note",
+          "reversalReason": "Reversal reason",
+          "by": "Recorded by"
+        }
       }
     }
   },

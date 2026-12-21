@@ -159,3 +159,39 @@ export const useReverseMove = () => {
     onSuccess: () => refreshAfterMove(qc),
   });
 };
+
+/**
+ * The balance of ONE money account at the END of a day (for the soft overdraw
+ * warning). One small aggregate; it depends on account and day only, never on the amount.
+ */
+export const moneyBalanceQuery = ({ accountId, day }) => ({
+  queryKey: ['ledger', 'money-balance', String(accountId ?? ''), day || ''],
+  enabled: Boolean(accountId) && /^\d{4}-\d{2}-\d{2}$/.test(day || ''),
+  queryFn: () => getAccountLines(accountId, { from: day, to: day, branch: 'all', limit: 1 }).then(unwrap),
+  staleTime: 10_000,
+  retry: false,
+});
+export const useMoneyBalance = (args) => useQuery(moneyBalanceQuery(args));
+
+/**
+ * All moves for the current filters (newest first), 100 a page, up to `cap` rows.
+ * Returns { items, total, capped }. Rows are de-duplicated by _id (paging by offset).
+ */
+export async function fetchAllMoves({ from, to, kind, status, accountId } = {}, cap = 1000) {
+  const limit = 100;
+  const seen = new Set();
+  const items = [];
+  let total = 0;
+  for (let page = 1; ; page += 1) {
+    const data = await listMoves(clean({ from, to, kind, status, accountId, page, limit })).then(unwrap);
+    total = data?.total ?? items.length;
+    for (const m of data?.items ?? []) {
+      if (!seen.has(m._id) && items.length < cap) {
+        seen.add(m._id);
+        items.push(m);
+      }
+    }
+    if (page >= (data?.pages ?? 1) || items.length >= cap || !(data?.items?.length > 0)) break;
+  }
+  return { items, total, capped: total > items.length && items.length >= cap };
+}
