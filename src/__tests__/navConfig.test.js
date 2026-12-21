@@ -216,7 +216,7 @@ describe('navConfig Accounts section (money accounts)', () => {
     const section = NAV_SECTIONS.find((sec) => sec.id === 'accounts');
     expect(section.ownerOnly).toBe(true);
     expect(section.labelKey).toBe('nav.sections.accounts');
-    expect(section.items.map((i) => i.to)).toEqual(['/accounts/money', '/accounts/start', '/accounts/moves', '/accounts/trial-balance', '/accounts/ledger', '/accounts/balance-sheet', '/accounts/profit-loss', '/accounts/checks']);
+    expect(section.items.map((i) => i.to)).toEqual(['/accounts/money', '/accounts/start', '/accounts/moves', '/accounts/journal', '/accounts/trial-balance', '/accounts/ledger', '/accounts/balance-sheet', '/accounts/profit-loss', '/accounts/checks']);
     expect(paths(filterNav({ role: 'admin' }, null))).toEqual(expect.arrayContaining(['/accounts/money', '/accounts/trial-balance', '/accounts/ledger', '/accounts/balance-sheet']));
     expect(sectionForPath(filterNav({ role: 'admin' }, null), '/accounts/money').id).toBe('accounts');
   });

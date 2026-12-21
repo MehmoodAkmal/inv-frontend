@@ -39,6 +39,8 @@ const SOURCE_LINKS = {
   transfer_receive: '/stock/transfers',
   transfer_cancel: '/stock/transfers',
   adjustment: '/stock/adjustments',
+  money_move: '/accounts/moves',
+  manual_journal: '/accounts/journal',
 };
 export const sourceLink = (sourceType) => SOURCE_LINKS[sourceType] ?? null;
 

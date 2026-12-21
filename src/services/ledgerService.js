@@ -91,3 +91,33 @@ export const createMove = (body, idempotencyKey) =>
 
 /** POST /api/v1/ledger/moves/:id/reverse — errors: 409 MOVE_REVERSED | DAY_CLOSED | LEDGER_ENTRY_MISSING | LEDGER_PAUSED. */
 export const reverseMove = (id, reason) => api.post(`/ledger/moves/${id}/reverse`, { reason });
+
+/**
+ * Manual journal entries (owner only, rupees). `day` is YYYY-MM-DD (Karachi).
+ */
+
+/** GET /api/v1/ledger/journal/accounts → the accounts a manual entry may use (flat array). */
+export const getJournalAccounts = () => api.get('/ledger/journal/accounts');
+
+/**
+ * GET /api/v1/ledger/journal → data { items, page, limit, total, pages }
+ * @param {{ from?: string, to?: string, status?: string, accountId?: string, page?: number, limit?: number }} params
+ */
+export const listJournals = (params = {}) => api.get('/ledger/journal', { params });
+
+/** GET /api/v1/ledger/journal/:id */
+export const getJournal = (id) => api.get(`/ledger/journal/${id}`);
+
+/**
+ * POST /api/v1/ledger/journal. The Idempotency-Key is required: keep ONE key per
+ * open dialog so a retry of the same attempt cannot post the entry twice.
+ * Errors: 400 VALIDATION_ERROR | JOURNAL_UNBALANCED | BUSINESS_RULE (errors['lines.0.accountId']);
+ * 409 LEDGER_NOT_STARTED | LEDGER_OPENING_PENDING | LEDGER_PAUSED | IDEMPOTENCY_KEY_REUSED.
+ * @param {{ day: string, reason: string, reference?: string, lines: { accountId: string, branchId: string|null, debit?: number, credit?: number }[] }} body
+ * @param {string} idempotencyKey
+ */
+export const createJournal = (body, idempotencyKey) =>
+  api.post('/ledger/journal', body, { headers: { 'Idempotency-Key': idempotencyKey } });
+
+/** POST /api/v1/ledger/journal/:id/reverse — errors: 409 JOURNAL_REVERSED | LEDGER_ENTRY_MISSING | LEDGER_PAUSED. */
+export const reverseJournal = (id, reason) => api.post(`/ledger/journal/${id}/reverse`, { reason });

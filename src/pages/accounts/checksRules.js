@@ -49,8 +49,8 @@ export function scopeParams(period) {
 /** The query of one section: the scope goes to `period` and `sources` only. */
 export const sectionParams = (section, scope) => ({ section, ...(SCOPED_SECTIONS.includes(section) ? scope : {}) });
 
-/** The six bridge codes in the order the server sends them; `unexplained` is always last. */
-export const BRIDGE_CODES = ['salaryBasis', 'stockDifferences', 'cashShortOver', 'cogsRounding', 'frozenMonths', 'unexplained'];
+/** The seven bridge codes in the order the server sends them; `unexplained` is always last. */
+export const BRIDGE_CODES = ['salaryBasis', 'stockDifferences', 'cashShortOver', 'cogsRounding', 'frozenMonths', 'manualJournal', 'unexplained'];
 
 /** The bridge in a fixed order (unknown codes kept, before `unexplained`). */
 export function bridgeParts(check) {

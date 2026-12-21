@@ -19,8 +19,9 @@ const ASSET_GROUP_OF = {
   transit: 'transit',
   ho: 'ho',
   advances: 'advances',
+  fixed: 'fixed',
 };
-const LIABILITY_GROUP_OF = { payable: 'supplierDues', ho: 'ho', advances: 'advances' };
+const LIABILITY_GROUP_OF = { payable: 'supplierDues', ho: 'ho', advances: 'advances', other: 'accruals' };
 
 /** The URL part for a branch value coming from the API. */
 export const branchParam = (branch) => (branch == null || branch === '' ? 'all' : String(branch));

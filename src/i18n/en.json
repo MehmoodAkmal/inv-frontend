@@ -65,7 +65,8 @@
       "ledgerProfitLoss": "Profit & loss (books)",
       "startLedger": "Start ledger",
       "checks": "Checks",
-      "moneyMoves": "Money moves"
+      "moneyMoves": "Money moves",
+      "journal": "Manual entries"
     },
     "collapsePanel": "Hide menu panel",
     "expandPanel": "Show menu panel"
@@ -336,7 +337,8 @@
       "salary": "Salary",
       "day_close": "Day close",
       "money_move": "Money move",
-      "opening": "Opening balance"
+      "opening": "Opening balance",
+      "manual_journal": "Manual entry"
     },
     "accounts": {
       "cash_with_owner": "Cash with owner",
@@ -360,7 +362,14 @@
       "expense_transport": "Transport",
       "expense_maintenance": "Maintenance",
       "expense_supplies": "Supplies",
-      "expense_misc": "Other expenses"
+      "expense_misc": "Other expenses",
+      "fixed_assets": "Fixed assets",
+      "accrued_expenses": "Accrued expenses",
+      "loans_payable": "Loans and other payables",
+      "other_income": "Other income",
+      "depreciation": "Depreciation",
+      "bank_charges": "Bank charges",
+      "adjustments_expense": "Other adjustments"
     },
     "accountTypes": {
       "asset": "Assets",
@@ -372,7 +381,8 @@
     "types": {
       "sale": "Sale",
       "payment": "Payment",
-      "return": "Goods returned"
+      "return": "Goods returned",
+      "manual_journal": "Manual entry"
     },
     "bs": {
       "title": "Balance sheet",
@@ -406,7 +416,9 @@
         "transit": "Stock in transit",
         "ho": "Head office accounts",
         "supplierDues": "Supplier dues",
-        "advances": "Advances"
+        "advances": "Advances",
+        "fixed": "Fixed assets",
+        "accruals": "Accrued expenses and other payables"
       },
       "lines": {
         "dueToHo": "Due to Head office",
@@ -671,7 +683,8 @@
           "cashShortOver": "Cash short or over",
           "cogsRounding": "Cost of goods rounding",
           "frozenMonths": "Closed months",
-          "unexplained": "Not explained"
+          "unexplained": "Not explained",
+          "manualJournal": "Manual journal entries"
         },
         "why": {
           "salaryBasis": "The books count salary on the day you pay it. Reports count it in the month it is for.",
@@ -679,8 +692,10 @@
           "cashShortOver": "Cash that was short or over at day close is an expense (or a gain) in the books.",
           "frozenMonths": "You closed this month. Items added after closing show in the books but not in the frozen report.",
           "cogsRounding": "Cost of goods can differ by a few paisa (rounding).",
-          "unexplained": ""
-        }
+          "unexplained": "",
+          "manualJournal": "Profit adjustments you posted by hand, with no bill or document behind them. The books count them, the old report does not."
+        },
+        "manualLink": "See manual entries"
       }
     },
     "moves": {
@@ -835,6 +850,179 @@
           "amount": "Amount",
           "status": "Status",
           "note": "Note",
+          "reversalReason": "Reversal reason",
+          "by": "Recorded by"
+        }
+      }
+    },
+    "journal": {
+      "title": "Manual entries",
+      "description": "Corrections and adjustments with no bill behind them, such as bank charges, interest or a fixed asset.",
+      "hint": "Your opening balances were already booked when the ledger started. Use a manual entry only to fix a wrong figure or to record something new, never to enter them again.",
+      "add": "Add manual entry",
+      "addForAccount": "Add manual entry",
+      "loadFailed": "Could not load the manual entries.",
+      "prev": "Previous",
+      "next": "Next",
+      "pageOf": "Page {{page}} of {{pages}}",
+      "openingPending": "The ledger is starting, try again in a minute.",
+      "notStarted": {
+        "title": "The ledger has not started yet",
+        "detail": "Start the ledger first. After that you can post manual entries here.",
+        "action": "Start the ledger"
+      },
+      "empty": {
+        "title": "No manual entries yet",
+        "detail": "Tap Add manual entry for bank charges, interest, a fixed asset or a correction."
+      },
+      "emptyFiltered": {
+        "title": "No manual entries match",
+        "detail": "Change or clear the filters to see more."
+      },
+      "status": {
+        "active": "Active",
+        "reversed": "Reversed"
+      },
+      "filters": {
+        "from": "From",
+        "to": "To",
+        "status": "Status",
+        "account": "Account",
+        "allStatus": "All",
+        "allAccounts": "All accounts"
+      },
+      "row": {
+        "reference": "Ref {{reference}}",
+        "by": "By {{name}}",
+        "reversedReason": "Reversed: {{reason}}",
+        "more": "and {{count}} more"
+      },
+      "actions": {
+        "viewEntry": "View entry",
+        "reverse": "Reverse entry",
+        "reverseCopy": "Reverse and copy"
+      },
+      "templates": {
+        "bankCharges": "Bank charges",
+        "interestIncome": "Interest income",
+        "fixedAsset": "Fixed asset purchase",
+        "accrueExpense": "Accrue an expense",
+        "ownerCapital": "Owner capital via bank",
+        "correctOpening": "Correct an opening figure"
+      },
+      "templateHints": {
+        "bankCharges": "The bank took a fee from your account.",
+        "interestIncome": "The bank paid you interest.",
+        "fixedAsset": "You bought something that lasts, such as a freezer or a generator.",
+        "accrueExpense": "A bill you have not paid yet. Change the expense account if needed.",
+        "ownerCapital": "You put your own money into the bank account of the business.",
+        "correctOpening": "You typed a wrong opening amount. Only the difference is posted."
+      },
+      "form": {
+        "title": "Add manual entry",
+        "description": "Every entry needs debit and credit to be equal.",
+        "template": "Start from an example",
+        "templateHint": "Optional. It fills the lines for you.",
+        "noTemplate": "Write my own lines",
+        "templateAmount": "Amount",
+        "fixAccount": "Account with the wrong figure",
+        "fixTyped": "Figure you typed at the start",
+        "fixCorrect": "Correct figure",
+        "fixDifference": "Only the difference of {{amount}} will be posted.",
+        "chooseAccount": "Choose an account",
+        "day": "Day",
+        "reference": "Reference (optional)",
+        "referenceHint": "For example a slip or bill number",
+        "reason": "Reason",
+        "reasonHint": "Why are you posting this? At least 3 characters.",
+        "lines": "Lines",
+        "lineN": "Line {{n}}",
+        "removeLine": "Remove",
+        "removeLineN": "Remove line {{n}}",
+        "account": "Account",
+        "branch": "Branch",
+        "branchFixed": "Branch: {{branch}}",
+        "addLine": "Add line",
+        "maxLines": "An entry can have {{max}} lines at most.",
+        "totalDebit": "Total debit",
+        "totalCredit": "Total credit",
+        "balanced": "Balanced",
+        "difference": "Difference",
+        "mustMatch": "Debit and credit must be equal before you can save.",
+        "branchDebitMore": "{{branch}} is {{amount}} more on the debit side. The books balance it through the Head office account.",
+        "branchCreditMore": "{{branch}} is {{amount}} more on the credit side. The books balance it through the Head office account.",
+        "cancel": "Cancel",
+        "save": "Save entry"
+      },
+      "obeBanner": "Your opening figures were already booked when the books started. Use opening balance equity only to fix a wrong typed figure. The other side must be the account that was wrong.",
+      "reverse": {
+        "title": "Reverse this entry?",
+        "titleCopy": "Reverse and copy this entry?",
+        "explain": "The entry stays in the list marked Reversed, and its effect is cancelled.",
+        "sameDay": "The reversal uses the same day as the entry, so it changes that day and not today.",
+        "reason": "Why are you reversing it?",
+        "reasonHint": "At least 3 characters",
+        "reasonRequired": "Write a reason (at least 3 characters).",
+        "reasonLong": "The reason can be {{max}} characters at most.",
+        "confirm": "Reverse entry",
+        "confirmCopy": "Reverse and copy",
+        "cancel": "Go back"
+      },
+      "toast": {
+        "saved": "Manual entry saved.",
+        "reversed": "Entry reversed.",
+        "alreadyReversed": "This entry was already reversed."
+      },
+      "warnings": {
+        "title": "Saved. Please note:",
+        "PRIOR_FY": "This day is in an earlier financial year, so it changes the profit of earlier years.",
+        "MONTH_CLOSED": "This day is in a month you already closed. The books changed, but the closed month on the Reports page stays as it was.",
+        "dismiss": "OK"
+      },
+      "errors": {
+        "pickAccount": "Choose an account.",
+        "amountRequired": "Enter an amount in Debit or Credit.",
+        "oneSide": "A line can have a debit or a credit, not both.",
+        "amountFormat": "Enter a number with up to 2 decimals.",
+        "amountPositive": "The amount must be more than 0.",
+        "amountMax": "That amount is too large.",
+        "dayRequired": "Choose the day.",
+        "dayFuture": "The day cannot be in the future.",
+        "dayBeforeStart": "The day cannot be before your ledger started.",
+        "reasonRequired": "Write a reason (at least 3 characters).",
+        "reasonLong": "The reason can be {{max}} characters at most.",
+        "referenceLong": "The reference can be {{max}} characters at most.",
+        "fixLines": "Please fix the marked lines.",
+        "needTwo": "Add at least two lines with an account and an amount.",
+        "unbalanced": "Debit and credit must be equal.",
+        "JOURNAL_UNBALANCED": "Debit and credit are not equal. The difference is {{difference}}.",
+        "CONTROLLED": "This account is changed by sales, stock, customer, supplier or day-close records, not by hand. Use the matching screen.",
+        "INACTIVE": "This account is turned off. Choose another one.",
+        "NOT_FOUND": "This account was not found. Choose another one.",
+        "HEAD_ONLY": "This account belongs to the Head office only.",
+        "LEDGER_NOT_STARTED": "The ledger has not started yet. Start it first.",
+        "LEDGER_OPENING_PENDING": "The ledger is still starting. Try again in a minute.",
+        "LEDGER_PAUSED": "The books are paused right now, so entries cannot be saved. Try again later.",
+        "LEDGER_ENTRY_MISSING": "The books are missing the entry for this record. Ask support to run repost, then try again.",
+        "LEDGER_JOURNAL_FAILED": "The entry could not be posted and nothing was saved. Please try again.",
+        "JOURNAL_REVERSED": "This entry was already reversed.",
+        "IDEMPOTENCY_KEY_REUSED": "That did not go through. Please check the details and save again."
+      },
+      "export": {
+        "capped": "Only the newest {{count}} of {{total}} entries were exported. Narrow the dates to get the rest.",
+        "failed": "Could not prepare the file. Please try again.",
+        "allBranches": "All branches",
+        "start": "Start",
+        "today": "Today",
+        "allDates": "All dates",
+        "columns": {
+          "date": "Date",
+          "reason": "Reason",
+          "reference": "Reference",
+          "debitAccounts": "Debit accounts",
+          "creditAccounts": "Credit accounts",
+          "amount": "Amount",
+          "status": "Status",
           "reversalReason": "Reversal reason",
           "by": "Recorded by"
         }

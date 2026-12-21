@@ -278,6 +278,7 @@ export const NAV_SECTIONS = [
         ledgerNotStarted: true,
       },
       { to: '/accounts/moves', labelKey: 'nav.items.moneyMoves', icon: 'cash', roles: OWNER },
+      { to: '/accounts/journal', labelKey: 'nav.items.journal', icon: 'book', roles: OWNER },
       { to: '/accounts/trial-balance', labelKey: 'nav.items.trialBalance', icon: 'scale', roles: OWNER },
       { to: '/accounts/ledger', labelKey: 'nav.items.generalLedger', icon: 'book', roles: OWNER },
       { to: '/accounts/balance-sheet', labelKey: 'nav.items.balanceSheet', icon: 'scale', roles: OWNER },

@@ -43,6 +43,7 @@ export default function LedgerFrame({
   hideExport,
   csv,
   onPrint,
+  actions,
   children,
 }) {
   const { t, i18n } = useTranslation();
@@ -86,6 +87,7 @@ export default function LedgerFrame({
           </div>
           {!hideExport && (
           <div className="flex flex-wrap gap-2" role="group" aria-label={t('reports.export.label')}>
+            {actions}
             <Button variant="secondary" disabled={!canExport} onClick={download}>
               {t('ledger.export.csv')}
             </Button>

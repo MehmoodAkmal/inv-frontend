@@ -8,6 +8,10 @@ import {
   getLedgerProfitLoss,
   getLedgerStatus,
   getMove,
+  getJournalAccounts,
+  listJournals,
+  createJournal,
+  reverseJournal,
   listMoves,
   createMove,
   reverseMove,
@@ -189,6 +193,61 @@ export async function fetchAllMoves({ from, to, kind, status, accountId } = {}, 
       if (!seen.has(m._id) && items.length < cap) {
         seen.add(m._id);
         items.push(m);
+      }
+    }
+    if (page >= (data?.pages ?? 1) || items.length >= cap || !(data?.items?.length > 0)) break;
+  }
+  return { items, total, capped: total > items.length && items.length >= cap };
+}
+
+/** Accounts a manual entry may use (owner). Changes rarely: 5 minutes. A shop not started gets []. */
+export const journalAccountsQuery = () => ({
+  queryKey: ['ledger', 'journal-accounts'],
+  queryFn: () => getJournalAccounts().then((res) => (Array.isArray(res?.data?.data) ? res.data.data : [])),
+  staleTime: 5 * 60_000,
+});
+export const useJournalAccounts = ({ enabled = true } = {}) => useQuery({ ...journalAccountsQuery(), enabled });
+
+/** Manual journal entries, newest first, one page at a time. The old rows stay while a filter changes. */
+export const journalsQuery = ({ from, to, status, accountId, page, limit } = {}) => ({
+  queryKey: ['ledger', 'journal', from || '', to || '', status || '', accountId || '', page || 1, limit || 50],
+  queryFn: () => listJournals(clean({ from, to, status, accountId, page, limit })).then(unwrap),
+  staleTime: 15_000,
+  placeholderData: keepPreviousData,
+});
+export const useJournals = (args) => useQuery(journalsQuery(args));
+
+/** Post a manual entry. variables: { body, idempotencyKey }. The caller shows errors inline. */
+export const useCreateJournal = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ body, idempotencyKey }) => createJournal(body, idempotencyKey).then(unwrap),
+    onSuccess: () => refreshAfterMove(qc),
+  });
+};
+
+/** Reverse a manual entry. variables: { id, reason }. */
+export const useReverseJournal = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, reason }) => reverseJournal(id, reason).then(unwrap),
+    onSuccess: () => refreshAfterMove(qc),
+  });
+};
+
+/** All manual entries for the current filters (newest first), 100 a page, up to `cap` rows. */
+export async function fetchAllJournals({ from, to, status, accountId } = {}, cap = 1000) {
+  const limit = 100;
+  const seen = new Set();
+  const items = [];
+  let total = 0;
+  for (let page = 1; ; page += 1) {
+    const data = await listJournals(clean({ from, to, status, accountId, page, limit })).then(unwrap);
+    total = data?.total ?? items.length;
+    for (const j of data?.items ?? []) {
+      if (!seen.has(j._id) && items.length < cap) {
+        seen.add(j._id);
+        items.push(j);
       }
     }
     if (page >= (data?.pages ?? 1) || items.length >= cap || !(data?.items?.length > 0)) break;

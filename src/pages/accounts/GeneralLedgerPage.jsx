@@ -7,7 +7,9 @@ import { printLedger } from '../../utils/printLedger';
 import { useCurrency } from '../../utils/currency';
 import EntryDialog from './EntryDialog';
 import LedgerFrame, { Amount, LedgerNotStarted } from './LedgerFrame';
-import { useAccountLines, useLedgerAccounts, useLedgerStatus } from './ledgerQueries';
+import toast from 'react-hot-toast';
+import JournalDialog from './JournalDialog';
+import { useAccountLines, useJournalAccounts, useLedgerAccounts, useLedgerStatus } from './ledgerQueries';
 import { accountLedgerSpec, accountName, branchName, branchOptions, formatDay, groupByType, shownCode, sourceLink } from './ledgerRules';
 
 /** The picker: every account, grouped by type. */
@@ -83,7 +85,13 @@ function AccountView({ accountId }) {
   const [to, setTo] = useState(() => dayParam(params.get('to')));
   const [branch, setBranch] = useState(() => branchParam(params.get('branch')));
   const [openEntry, setOpenEntry] = useState(null);
+  const [adding, setAdding] = useState(false);
   const q = useAccountLines({ accountId, from, to, branch });
+  // "Add manual entry" only for an account the server allows (a drawer, customer dues, stock... are not)
+  const status = useLedgerStatus();
+  const postable = useJournalAccounts();
+  const journalAccounts = Array.isArray(postable.data) ? postable.data : [];
+  const canAddEntry = journalAccounts.some((a) => String(a.accountId) === String(accountId)) && status.data?.openingPending !== true;
 
   const pages = q.data?.pages ?? [];
   const first = pages[0];
@@ -128,6 +136,11 @@ function AccountView({ accountId }) {
       back={{ to: '/accounts/ledger', label: t('ledger.gl.allAccounts') }}
       error={q.error}
       onRetry={() => q.refetch()}
+      actions={
+        canAddEntry ? (
+          <Button onClick={() => setAdding(true)}>{t('ledger.journal.addForAccount')}</Button>
+        ) : null
+      }
       canExport={ready}
       csv={ready ? csv : undefined}
       onPrint={ready ? print : undefined}
@@ -223,6 +236,17 @@ function AccountView({ accountId }) {
         </section>
       ) : null}
       <EntryDialog entryId={openEntry} onClose={() => setOpenEntry(null)} />
+      <JournalDialog
+        open={adding}
+        onOpenChange={setAdding}
+        accounts={journalAccounts}
+        startDate={status.data?.startDate ?? ''}
+        prefill={{ lines: [{ accountId }] }}
+        onSaved={() => {
+          setAdding(false);
+          toast.success(t('ledger.journal.toast.saved'));
+        }}
+      />
     </LedgerFrame>
   );
 }
