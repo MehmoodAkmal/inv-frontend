@@ -98,6 +98,21 @@
     "cashier": "کیشیئر",
     "superAdmin": "پلیٹ فارم ایڈمن"
   },
+  "datePicker": {
+    "open": "کیلنڈر کھولیں",
+    "dialog": "کیلنڈر",
+    "previousMonth": "پچھلا مہینہ",
+    "nextMonth": "اگلا مہینہ",
+    "previousYear": "پچھلا سال",
+    "nextYear": "اگلا سال",
+    "chooseMonth": "مہینہ چنیں",
+    "placeholderDate": "دن/مہینہ/سال",
+    "placeholderMonth": "مہینہ/سال",
+    "useDate": "تاریخ دن/مہینہ/سال کی شکل میں لکھیں",
+    "useMonth": "مہینہ/سال کی شکل میں لکھیں",
+    "afterMax": "{{date}} کے بعد کی تاریخ نہیں ہو سکتی",
+    "beforeMin": "{{date}} سے پہلے کی تاریخ نہیں ہو سکتی"
+  },
   "period": {
     "label": "دورانیہ",
     "today": "آج",

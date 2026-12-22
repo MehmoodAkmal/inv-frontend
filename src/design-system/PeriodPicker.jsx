@@ -1,7 +1,6 @@
-import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn, focusRing } from './cn';
-import { controlClasses } from './controlClasses';
+import DateInput from './DateInput';
 import Select from './Select';
 import { PERIOD_TYPES, fromISODate, getPeriod, shiftPeriod, startOfDay, toISODate } from './period';
 import { formatPeriod } from './formatPeriod';
@@ -50,7 +49,6 @@ export default function PeriodPicker({
   today = new Date(),
 }) {
   const { t, i18n } = useTranslation();
-  const uid = useId();
   const period = value ?? getPeriod('month', today);
   const next = shiftPeriod(period, 1);
   const nextIsFuture = next.start > startOfDay(today);
@@ -79,31 +77,25 @@ export default function PeriodPicker({
         triggerClassName="w-36"
       />
       {period.type === 'custom' ? (
-        <div className="flex items-center gap-2">
-          <label className="sr-only" htmlFor={`${uid}-from`}>
-            {t('period.from')}
-          </label>
-          <input
-            id={`${uid}-from`}
-            type="date"
-            className={cn(controlClasses, 'w-40')}
+        <div className="flex items-start gap-2">
+          <DateInput
+            label={t('period.from')}
+            labelHidden
+            className="w-44"
             value={toISODate(period.start)}
             max={toISODate(period.end)}
-            onChange={(e) => changeCustom('start', e.target.value)}
+            onChange={(iso) => changeCustom('start', iso)}
           />
-          <span className="text-body-sm text-muted" aria-hidden="true">
+          <span className="flex h-11 items-center text-body-sm text-muted" aria-hidden="true">
             –
           </span>
-          <label className="sr-only" htmlFor={`${uid}-to`}>
-            {t('period.to')}
-          </label>
-          <input
-            id={`${uid}-to`}
-            type="date"
-            className={cn(controlClasses, 'w-40')}
+          <DateInput
+            label={t('period.to')}
+            labelHidden
+            className="w-44"
             value={toISODate(period.end)}
             min={toISODate(period.start)}
-            onChange={(e) => changeCustom('end', e.target.value)}
+            onChange={(iso) => changeCustom('end', iso)}
           />
         </div>
       ) : (

@@ -98,6 +98,21 @@
     "cashier": "Cashier",
     "superAdmin": "Platform admin"
   },
+  "datePicker": {
+    "open": "Open calendar",
+    "dialog": "Calendar",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
+    "previousYear": "Previous year",
+    "nextYear": "Next year",
+    "chooseMonth": "Choose month",
+    "placeholderDate": "dd/mm/yyyy",
+    "placeholderMonth": "mm/yyyy",
+    "useDate": "Use dd/mm/yyyy",
+    "useMonth": "Use mm/yyyy",
+    "afterMax": "Cannot be after {{date}}",
+    "beforeMin": "Cannot be before {{date}}"
+  },
   "period": {
     "label": "Period",
     "today": "Today",

@@ -209,7 +209,7 @@ describe('Closed day: edit expense', () => {
     // 03:00 on 10 Dec in Karachi is still 9 Dec (22:00) in UTC
     rows = [{ ...rent, date: '2026-12-09T22:00:00.000Z' }];
     const d = await openEdit();
-    expect(d.getByLabelText(/^Date Incurred/)).toHaveValue('2026-12-10');
+    expect(d.getByLabelText(/^Date Incurred/)).toHaveValue('10/12/2026');
   });
 });
 

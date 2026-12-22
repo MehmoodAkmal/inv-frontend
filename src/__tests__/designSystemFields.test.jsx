@@ -143,7 +143,7 @@ describe('design system form fields', () => {
     expect(refs[0].current.tagName).toBe('INPUT');
     expect(refs[1].current.tagName).toBe('INPUT');
     expect(refs[2].current).toHaveAttribute('role', 'combobox');
-    expect(refs[3].current).toHaveAttribute('type', 'date');
+    expect(refs[3].current).toHaveAttribute('inputmode', 'numeric');
     expect(refs[4].current).toHaveAttribute('type', 'password');
     expect(refs[5].current).toHaveAttribute('role', 'combobox');
   });

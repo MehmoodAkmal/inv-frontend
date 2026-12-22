@@ -245,8 +245,8 @@ describe('New client form', () => {
     expect(screen.getByLabelText('Plan')).toHaveValue('basic');
     expect(screen.getByLabelText(/Branches allowed/)).toHaveValue('1');
     expect(screen.getByRole('radio', { name: /^Trial/ })).toBeChecked();
-    expect(field('Start date')).toHaveValue('2026-12-16');
-    expect(field('Trial ends on')).toHaveValue('2026-12-30');
+    expect(field('Start date')).toHaveValue('16/12/2026');
+    expect(field('Trial ends on')).toHaveValue('30/12/2026');
     expect(field('Grace days')).toHaveValue('3');
     expect(optionNames(screen.getByLabelText('Grace days'))).toHaveLength(4);
   });
@@ -254,10 +254,10 @@ describe('New client form', () => {
   it('moves the trial end with the start date until the end date is picked by hand', () => {
     renderForm();
     type('Start date', '2026-12-20');
-    expect(field('Trial ends on')).toHaveValue('2027-01-03');
+    expect(field('Trial ends on')).toHaveValue('03/01/2027');
     type('Trial ends on', '2027-01-10');
     type('Start date', '2026-12-22');
-    expect(field('Trial ends on')).toHaveValue('2027-01-10');
+    expect(field('Trial ends on')).toHaveValue('10/01/2027');
   });
 
   it('Paid starts with an empty, required date; Unlimited hides the dates and grace days', () => {
@@ -275,7 +275,7 @@ describe('New client form', () => {
 
     // Back to Trial (date never typed): start + 14 again
     fireEvent.click(screen.getByRole('radio', { name: /^Trial/ }));
-    expect(field('Trial ends on')).toHaveValue('2026-12-30');
+    expect(field('Trial ends on')).toHaveValue('30/12/2026');
   });
 
   it('refuses an end date in the past or not after the start', () => {
@@ -545,8 +545,8 @@ describe('Plan editor', () => {
     const onSaved = vi.fn();
     render(<PlanEditor organization={org} onSaved={onSaved} />);
     expect(screen.getByTestId('branches-in-use')).toHaveTextContent('3 branches in use');
-    expect(field('Paid until')).toHaveValue('2027-01-31');
-    expect(field('Start date')).toHaveValue('2026-01-01');
+    expect(field('Paid until')).toHaveValue('31/01/2027');
+    expect(field('Start date')).toHaveValue('01/01/2026');
     expect(screen.getByRole('radio', { name: 'Paid' })).toBeChecked();
     expect(screen.queryByText(/can't add new ones/)).toBeNull();
 
