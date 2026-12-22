@@ -5159,5 +5159,8 @@
       "toggleFailed": "حالت نہیں بدل سکی",
       "archiveFailed": "ملازم بند نہیں ہو سکا"
     }
+  },
+  "print": {
+    "developedBy": "تیار کردہ: دکان پلس"
   }
 }

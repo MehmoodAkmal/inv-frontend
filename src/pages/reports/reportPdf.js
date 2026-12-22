@@ -34,8 +34,12 @@ export function buildReportPdf(spec, meta) {
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(15);
   doc.setTextColor(15, 23, 42);
-  doc.text(ascii(meta.businessName) || 'Business', margin, y);
-  y += 7;
+  // An Urdu name has no letters in these fonts: leave the line out then
+  const business = ascii(meta.businessName);
+  if (business) {
+    doc.text(business, margin, y);
+    y += 7;
+  }
   doc.setFontSize(12);
   doc.setTextColor(79, 70, 229);
   doc.text(ascii(meta.title), margin, y);
@@ -90,6 +94,7 @@ export function buildReportPdf(spec, meta) {
     doc.setPage(i);
     doc.setFontSize(7.5);
     doc.setTextColor(148, 163, 184);
+    doc.text('Developed by Dukaan Plus', margin, doc.internal.pageSize.getHeight() - 8);
     doc.text(`${i} / ${pages}`, pageWidth - margin, doc.internal.pageSize.getHeight() - 8, { align: 'right' });
   }
   return doc;

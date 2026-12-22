@@ -15,9 +15,10 @@ function rowHtml(r) {
 
 /**
  * Builds the 80mm slip of a day close. rows: closeSummaryRows(); every value
- * is escaped. Urdu prints right to left in an Urdu font.
+ * is escaped. Urdu prints right to left in an Urdu font. footer: an optional
+ * last line.
  */
-export function dayCloseHtml({ rows = [], lang = 'en', title = '' }) {
+export function dayCloseHtml({ rows = [], lang = 'en', title = '', footer = '' }) {
   const ur = lang === 'ur';
   return `<!DOCTYPE html>
 <html lang="${ur ? 'ur' : 'en'}" dir="${ur ? 'rtl' : 'ltr'}">
@@ -43,7 +44,7 @@ export function dayCloseHtml({ rows = [], lang = 'en', title = '' }) {
     .value { text-align: end; font-weight: 700; overflow-wrap: anywhere; }
     .total { font-size: 13px; font-weight: 900; }
     .text { margin-top: 2px; overflow-wrap: anywhere; }
-    hr { border: none; border-top: 1px dashed #666; margin: 6px 0; }
+${footer ? '    .footer { text-align: center; margin-top: 8px; }\n' : ''}    hr { border: none; border-top: 1px dashed #666; margin: 6px 0; }
     @media print {
       body { padding: 4px 0; }
       @page { margin: 0; size: auto; }
@@ -51,12 +52,12 @@ export function dayCloseHtml({ rows = [], lang = 'en', title = '' }) {
   </style>
 </head>
 <body>
-  ${rows.map(rowHtml).join('\n  ')}
+  ${rows.map(rowHtml).join('\n  ')}${footer ? `\n  <div class="footer">${escapeHtml(footer)}</div>` : ''}
 </body>
 </html>`;
 }
 
 /** Prints a day close on an 80mm thermal slip. */
-export function printDayClose({ rows, lang, title }) {
-  openPrintWindow(dayCloseHtml({ rows, lang, title }));
+export function printDayClose({ rows, lang, title, footer }) {
+  openPrintWindow(dayCloseHtml({ rows, lang, title, footer }));
 }

@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { Badge, Button, DateInput, EmptyState, NativeSelect, Skeleton, Tooltip, cn, focusRing, todayKarachi } from '../../design-system';
 import { useBranchCount, useBranchSelection } from '../../navigation/branchSelection';
 import { printLedger } from '../../utils/printLedger';
+import { useBusinessName } from '../../utils/useBusinessName';
+import { useAuth } from '../../context/AuthContext';
 import { useCurrency } from '../../utils/currency';
 import LedgerFrame, { Amount, BeforeStart } from './LedgerFrame';
 import { useBalanceSheet } from './ledgerQueries';
@@ -191,6 +193,8 @@ function SheetSkeleton() {
  */
 export default function BalanceSheetPage() {
   const { t, i18n } = useTranslation();
+  const { user } = useAuth();
+  const business = useBusinessName({ organizationId: user?.organizationId });
   const lang = i18n.language;
   const { fmtCurr } = useCurrency();
   const { branches } = useBranchSelection();
@@ -209,6 +213,8 @@ export default function BalanceSheetPage() {
   const print = () => {
     printLedger({
       lang,
+      business,
+      footer: t('print.developedBy'),
       title: t('ledger.bs.title'),
       lines: [asOfText(d, t, lang), `${t('reports.export.branch')}: ${branchLabel}`, t('ledger.bs.openingNote')],
       printedOn: t('ledger.bs.printedOn', { time: when(new Date().toISOString(), lang) }),

@@ -5,6 +5,7 @@ import { Badge, Card, EmptyState, Skeleton, cn, focusRing, toISODate } from '../
 import { useAuth } from '../../context/AuthContext';
 import { getSales } from '../../services/saleService';
 import { useCurrency } from '../../utils/currency';
+import { useBusinessName } from '../../utils/useBusinessName';
 import { ReturnBadge } from '../sales/SaleReturns';
 import { formatDateTime, unwrap } from '../stock/stockShared';
 import CounterLayout from './CounterLayout';
@@ -30,6 +31,7 @@ function TodaySales({ branchId, branchName }) {
   const { user } = useAuth();
   const { fmtCurr, symbol } = useCurrency();
   const online = useOnline();
+  const businessName = useBusinessName({ organizationId: user?.organizationId, online });
   const { queue } = useSaleSync();
   const [openId, setOpenId] = useState(null);
   const today = toISODate(new Date());
@@ -50,7 +52,7 @@ function TodaySales({ branchId, branchName }) {
 
   const print = (row) =>
     printCounterReceipt(row.receipt, {
-      businessName: user?.organizationName || user?.businessName || 'Dukaan Plus',
+      businessName,
       currencySymbol: symbol,
       queuedNotice: t('counter.done.queuedReceipt'),
     });

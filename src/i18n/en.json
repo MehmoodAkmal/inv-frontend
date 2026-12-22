@@ -5159,5 +5159,8 @@
       "toggleFailed": "Failed to update status",
       "archiveFailed": "Failed to archive employee"
     }
+  },
+  "print": {
+    "developedBy": "Developed by Dukaan Plus"
   }
 }

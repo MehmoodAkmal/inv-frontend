@@ -14,6 +14,7 @@ import {
 } from 'recharts';
 
 import { useAuth } from '../context/AuthContext';
+import { useBusinessName } from '../utils/useBusinessName';
 import { getCustomerLedger, recordPayment } from '../services/paymentService';
 import MoneyAccountPicker from './accounts/MoneyAccountPicker';
 import { accountField } from '../services/moneyAccountService';
@@ -237,6 +238,7 @@ export default function CustomerStatement() {
   const { id: customerId } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
+  const businessName = useBusinessName({ organizationId: user?.organizationId });
   const { symbol: currencySymbol, formatCurrency: fmtCurr } = useCurrency();
 
   const isAdmin = user?.role === 'admin';
@@ -537,7 +539,14 @@ export default function CustomerStatement() {
   const currentBal = customer?.currentBalance ?? 0;
 
   return (
-    <div className="space-y-6">
+    <div>
+      {/* Printed paper only: a div, because the print styles hide <header> */}
+      {businessName && (
+        <div className="mb-4 hidden text-center text-title font-bold print:block" dir="auto">
+          {businessName}
+        </div>
+      )}
+      <div className="space-y-6">
         {/* ── Breadcrumb & Nav Header ───────────────────────────────── */}
         <div className="flex items-center justify-between pb-2 border-b border-neutral-200/80 dark:border-neutral-800">
           <div className="flex items-center gap-3">
@@ -865,5 +874,7 @@ export default function CustomerStatement() {
           />
         </Modal>
       </div>
+      <div className="mt-6 hidden text-center text-caption print:block">{t('print.developedBy')}</div>
+    </div>
   );
 }

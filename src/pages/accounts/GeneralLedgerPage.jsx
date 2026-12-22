@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { Badge, Button, DateInput, NativeSelect, Skeleton, cn, focusRing } from '../../design-system';
 import { useBranchSelection } from '../../navigation/branchSelection';
 import { printLedger } from '../../utils/printLedger';
+import { useBusinessName } from '../../utils/useBusinessName';
+import { useAuth } from '../../context/AuthContext';
 import { useCurrency } from '../../utils/currency';
 import EntryDialog from './EntryDialog';
 import LedgerFrame, { Amount, LedgerNotStarted } from './LedgerFrame';
@@ -76,6 +78,8 @@ const branchParam = (v) => (v === 'head' || /^[a-f0-9]{24}$/i.test(v ?? '') ? v 
 /** One account: opening balance, the lines (50 at a time), closing balance. */
 function AccountView({ accountId }) {
   const { t, i18n } = useTranslation();
+  const { user } = useAuth();
+  const business = useBusinessName({ organizationId: user?.organizationId });
   const lang = i18n.language;
   const { fmtCurr } = useCurrency();
   const { branches } = useBranchSelection();
@@ -113,6 +117,8 @@ function AccountView({ accountId }) {
     const num = (v) => (v === '' ? '' : fmtCurr(v, 2));
     printLedger({
       lang,
+      business,
+      footer: t('print.developedBy'),
       title: `${t('ledger.gl.title')}: ${[shownCode(view.account), name].filter(Boolean).join(' ')}`,
       lines: [range, `${t('reports.export.branch')}: ${branchLabel}`, hasMore ? t('ledger.gl.printPartial') : ''],
       columns: spec.columns.map((c, i) => ({ label: c.label, end: i >= 3 })),

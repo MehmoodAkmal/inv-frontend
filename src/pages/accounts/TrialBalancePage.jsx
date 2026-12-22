@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { Badge, DateInput, NativeSelect, Skeleton, cn, focusRing, todayKarachi } from '../../design-system';
 import { useBranchSelection } from '../../navigation/branchSelection';
 import { printLedger } from '../../utils/printLedger';
+import { useBusinessName } from '../../utils/useBusinessName';
+import { useAuth } from '../../context/AuthContext';
 import { useCurrency } from '../../utils/currency';
 import LedgerFrame, { Amount, BeforeStart, LedgerNotStarted } from './LedgerFrame';
 import { useTrialBalance } from './ledgerQueries';
@@ -15,6 +17,8 @@ import { accountName, branchOptions, difference, formatDay, shownCode, trialBala
  */
 export default function TrialBalancePage() {
   const { t, i18n } = useTranslation();
+  const { user } = useAuth();
+  const business = useBusinessName({ organizationId: user?.organizationId });
   const lang = i18n.language;
   const { fmtCurr } = useCurrency();
   const { branches } = useBranchSelection();
@@ -33,6 +37,8 @@ export default function TrialBalancePage() {
     const spec = trialBalanceSpec(d, { t, lang }).sections[0];
     printLedger({
       lang,
+      business,
+      footer: t('print.developedBy'),
       title: t('ledger.tb.title'),
       lines: [t('ledger.tb.asOf', { date: asOfLabel }), `${t('reports.export.branch')}: ${branchLabel}`, t('ledger.tb.cumulative')],
       columns: [{ label: spec.columns[0].label }, { label: spec.columns[1].label }, { label: spec.columns[2].label, end: true }, { label: spec.columns[3].label, end: true }],

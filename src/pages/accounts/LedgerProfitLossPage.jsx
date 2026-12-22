@@ -5,6 +5,8 @@ import { useTranslation } from 'react-i18next';
 import { Button, EmptyState, NativeSelect, PeriodPicker, Skeleton, cn, focusRing } from '../../design-system';
 import { useBranchCount, useBranchSelection } from '../../navigation/branchSelection';
 import { printLedger } from '../../utils/printLedger';
+import { useBusinessName } from '../../utils/useBusinessName';
+import { useAuth } from '../../context/AuthContext';
 import { useCurrency } from '../../utils/currency';
 import { TONE_CLASS, formatPct, periodText } from '../reports/reportUtils';
 import LedgerFrame, { Amount, BeforeStart } from './LedgerFrame';
@@ -166,6 +168,8 @@ function PlSkeleton() {
  */
 export default function LedgerProfitLossPage() {
   const { t, i18n } = useTranslation();
+  const { user } = useAuth();
+  const business = useBusinessName({ organizationId: user?.organizationId });
   const lang = i18n.language;
   const { fmtCurr } = useCurrency();
   const { branches } = useBranchSelection();
@@ -211,6 +215,8 @@ export default function LedgerProfitLossPage() {
     if (hasCompare) columns.push({ label: t('ledger.pl.previous'), end: true }, { label: t('ledger.pl.change'), end: true });
     printLedger({
       lang,
+      business,
+      footer: t('print.developedBy'),
       title: t('ledger.pl.title'),
       lines: [
         periodLabel,

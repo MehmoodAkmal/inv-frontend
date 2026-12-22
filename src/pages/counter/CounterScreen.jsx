@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Button, EmptyState } from '../../design-system';
 import { useAuth } from '../../context/AuthContext';
 import { useSubscription } from '../../navigation/useSubscription';
+import { useBusinessName } from '../../utils/useBusinessName';
 import { useCurrency } from '../../utils/currency';
 import { floorQty, fmtQty, minQty, qtyStep, roundQty } from '../../utils/quantity';
 import { cartTotals } from './cartMath';
@@ -32,6 +33,7 @@ export default function CounterScreen({ branchId, branchName }) {
   const { user, permissions } = useAuth();
   const { symbol, fmtCurr } = useCurrency();
   const online = useOnline();
+  const businessName = useBusinessName({ organizationId: user?.organizationId, online });
   const sync = useSaleSync();
   const catalog = useCounterCatalog({ organizationId: user?.organizationId, branchId, syncVersion: sync.syncVersion });
   const [cart, dispatch] = useCart(user?.id ? `counter-cart:${user.id}:${branchId}` : null);
@@ -152,7 +154,7 @@ export default function CounterScreen({ branchId, branchName }) {
 
   const print = () =>
     printCounterReceipt(checkout.done.receipt, {
-      businessName: user?.organizationName || user?.businessName || 'Dukaan Plus',
+      businessName,
       currencySymbol: symbol,
       queuedNotice: t('counter.done.queuedReceipt'),
     });

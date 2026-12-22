@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useContext } from 'react';
+import { QueryClientContext } from '@tanstack/react-query';
 import { useNavigate, useLocation } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
@@ -13,6 +14,7 @@ import Spinner from '../components/ui/Spinner';
 import { FormError } from '../design-system';
 import { ChangePasswordForm, DiscountLimitsForm, OrganizationForm, ProfileForm } from './account/AccountForms';
 import { formatDate } from '../utils/dates';
+import { writeCachedBusinessName } from '../utils/useBusinessName';
 
 const CURRENCY_PRESETS = [
   { code: 'PKR', symbol: 'Rs.',  },
@@ -50,6 +52,7 @@ export default function AccountSettings() {
   const { user, updateUser, permissions } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const queryClient = useContext(QueryClientContext);
 
   const isAdmin = user?.role === 'admin';
   const isManager = user?.role === 'manager';
@@ -156,6 +159,9 @@ export default function AccountSettings() {
 
   const handleOrgSaved = (res) => {
     toast.success(t('accountPage.saved.organization'));
+    // Printed papers and exports show the new shop name
+    writeCachedBusinessName(user?.organizationId, res.data?.organization?.name);
+    queryClient?.invalidateQueries({ queryKey: ['account', 'profile'] });
     // Update user context currency
     updateUser((prev) => ({
       ...prev,

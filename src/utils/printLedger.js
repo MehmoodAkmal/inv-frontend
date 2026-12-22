@@ -15,9 +15,10 @@ const LATIN_FONTS = "'Segoe UI', Arial, Helvetica, sans-serif";
  *      kind "subtotal" (bold, a thin rule above)
  *      kind "total"    (bold, a thick rule above)
  *  - printedOn: an optional "Printed on <time>" line after `lines`
+ *  - business: an optional shop name above the title; footer: an optional last line
  * Every value is escaped. Urdu prints right to left in an Urdu font.
  */
-export function ledgerPrintHtml({ title = '', lines = [], columns = [], rows = [], footRows = [], lang = 'en', printedOn = '' }) {
+export function ledgerPrintHtml({ title = '', lines = [], columns = [], rows = [], footRows = [], lang = 'en', printedOn = '', business = '', footer = '' }) {
   const ur = lang === 'ur';
   const cell = (tag, c, i) =>
     `<${tag}${columns[i]?.end ? ' class="num"' : ''}>${escapeHtml(c ?? '')}</${tag}>`;
@@ -51,11 +52,11 @@ export function ledgerPrintHtml({ title = '', lines = [], columns = [], rows = [
 ${kinded ? `    tr.h td { font-weight: 700; background: #eee; border-bottom: 1px solid #000; padding-top: 6px; }
     tr.line td:first-child { padding-inline-start: 16px; }
     tr.sub td { font-weight: 700; border-top: 1px solid #000; }
-` : ''}    @media print { @page { size: A4; margin: 12mm; } body { padding: 0; } }
+` : ''}${business ? '    .business { font-size: 15px; font-weight: 700; margin: 0 0 4px; }\n' : ''}${footer ? '    .footer { text-align: center; margin-top: 16px; color: #333; }\n' : ''}    @media print { @page { size: A4; margin: 12mm; } body { padding: 0; } }
   </style>
 </head>
 <body>
-  <h1>${escapeHtml(title)}</h1>
+  ${business ? `<div class="business" dir="auto">${escapeHtml(business)}</div>\n  ` : ''}<h1>${escapeHtml(title)}</h1>
   ${lines.filter(Boolean).map((l) => `<p class="meta">${escapeHtml(l)}</p>`).join('\n  ')}${printedOn ? `\n  <p class="meta">${escapeHtml(printedOn)}</p>` : ''}
   <table>
     <thead><tr>${columns.map((c, i) => cell('th', c.label, i)).join('')}</tr></thead>
@@ -63,7 +64,7 @@ ${kinded ? `    tr.h td { font-weight: 700; background: #eee; border-bottom: 1px
       ${rows.map((r) => kindRow(r)).join('\n      ')}
       ${footRows.map((r) => tr(r, 'foot')).join('\n      ')}
     </tbody>
-  </table>
+  </table>${footer ? `\n  <div class="footer">${escapeHtml(footer)}</div>` : ''}
 </body>
 </html>`;
 }

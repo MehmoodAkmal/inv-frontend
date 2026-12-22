@@ -19,12 +19,12 @@ export function escapeHtml(str) {
  * Generates and triggers an 80mm thermal receipt print window.
  *
  * @param {Object} options
- * @param {string} options.businessName - Business name to display on receipt header
+ * @param {string} options.businessName - The shop's own name; without it the branch name is the title
  * @param {Object} options.sale - Sale transaction object
  * @param {string} options.currencySymbol - Currency symbol (e.g. 'Rs.', '$')
  */
 export function printThermalReceipt({
-  businessName = 'Dukaan Plus',
+  businessName = '',
   sale,
   currencySymbol = 'Rs.',
 }) {
@@ -39,6 +39,10 @@ export function printThermalReceipt({
     (typeof sale.customerId === 'object' ? sale.customerId?.name : null) ||
     '';
 
+  const branchName = sale.branchName || '';
+  const headerTitle = businessName || branchName;
+  const branchLine = businessName && branchName !== businessName ? branchName : '';
+
   const rowsHtml = items
     .map((it) => {
       const qty = it.quantity || 0;
@@ -51,7 +55,7 @@ export function printThermalReceipt({
 
       return `
         <tr>
-          <td class="col-item">${escapeHtml(it.itemName || 'Item')}</td>
+          <td class="col-item" dir="auto">${escapeHtml(it.itemName || 'Item')}</td>
           <td class="col-qty">${fmtQty(qty)}${escapeHtml(unitLabel)}</td>
           <td class="col-price">${formatCurrency(unitPrice, currencySymbol)}</td>
           <td class="col-total">${formatCurrency(lineTotal, currencySymbol)}</td>
@@ -125,7 +129,7 @@ export function printThermalReceipt({
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body {
-      font-family: 'Courier New', Courier, monospace;
+      font-family: 'Courier New', Courier, 'Noto Nastaliq Urdu', 'Noto Naskh Arabic', monospace;
       font-size: 11px;
       line-height: 1.35;
       color: #000;
@@ -189,14 +193,14 @@ export function printThermalReceipt({
 </head>
 <body>
   <div class="receipt-header">
-    <h1>${escapeHtml(businessName)}</h1>
+    ${headerTitle ? `<h1 dir="auto">${escapeHtml(headerTitle)}</h1>` : ''}${branchLine ? `\n    <p dir="auto">${escapeHtml(branchLine)}</p>` : ''}
     <p>${saleDate}</p>
   </div>
   <hr class="divider" />
   <div class="badge-wrap">
     <span class="badge">${isCash ? 'CASH SALE' : 'CREDIT SALE'}</span>
   </div>
-  ${customerName ? `<div class="customer-info">Customer: <strong>${escapeHtml(customerName)}</strong></div>` : ''}
+  ${customerName ? `<div class="customer-info">Customer: <strong dir="auto">${escapeHtml(customerName)}</strong></div>` : ''}
   <hr class="divider" />
 
   <table class="receipt-table">
@@ -229,6 +233,7 @@ export function printThermalReceipt({
   <div class="footer">
     <p>Thank you for your business!</p>
     <p style="margin-top: 3px;">Receipt #${receiptNumber}</p>
+    <p style="margin-top: 6px;">Developed by Dukaan Plus</p>
   </div>
 </body>
 </html>`;

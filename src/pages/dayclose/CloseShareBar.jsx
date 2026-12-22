@@ -41,7 +41,7 @@ export default function CloseShareBar({ close, dayLabel, branchName, handedToNam
   return (
     <div className="mt-4 border-t border-border pt-4" data-testid="close-share">
       <div className="flex flex-wrap gap-2">
-        <Button variant="secondary" size="sm" onClick={() => printDayClose({ rows, lang, title: t('dayClose.share.heading') })}>
+        <Button variant="secondary" size="sm" onClick={() => printDayClose({ rows, lang, title: t('dayClose.share.heading'), footer: t('print.developedBy') })}>
           {t('dayClose.share.print')}
         </Button>
         <Button variant="secondary" size="sm" onClick={copy}>
