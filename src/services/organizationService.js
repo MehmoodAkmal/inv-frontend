@@ -24,6 +24,9 @@ export const updateOrganizationPlan = (id, data) =>
 // data: { months: 1 | 3 | 6 | 12, expectedPaidUntil: 'YYYY-MM-DD' | null }.
 // A trial becomes paid. 409 when the client's date changed meanwhile.
 export const renewOrganization = (id, data) => api.post(`/admin/organizations/${id}/renew`, data);
+// data: { features: string[] | null } (null = all features).
+export const updateOrganizationFeatures = (id, data) =>
+  api.put(`/admin/organizations/${id}/features`, data);
 export const getSignupTrend = (params = {}) => api.get('/admin/signup-trend', { params });
 export const getMostActiveOrgs = (params = {}) =>
   api.get('/admin/active-organizations', { params });

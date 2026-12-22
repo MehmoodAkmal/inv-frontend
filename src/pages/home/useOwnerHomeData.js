@@ -1,5 +1,6 @@
 import { useQueries } from '@tanstack/react-query';
 import { useAuth } from '../../context/AuthContext';
+import { can as canDo, hasFeature } from '../../utils/features';
 import { getDashboardSummary, getProfitLoss, getLowStock, getBranchComparison, getMonthCloseStatus } from '../../services/reportService';
 import { getOutstandingBalance } from '../../services/paymentService';
 import { branchesListQuery } from '../../navigation/branchesQuery';
@@ -77,7 +78,7 @@ export function incomingTransfers(list = [], branchId = 'all') {
 export function useOwnerHomeData() {
   const { user, permissions } = useAuth();
   const isOwner = user?.role === 'admin';
-  const can = (module, action) => isOwner || Boolean(permissions?.[module]?.[action]);
+  const can = (module, action) => canDo(user, permissions, module, action);
   const { selectedBranchId, ownBranch } = useBranchSelection();
   // "Branches today" only for shops with 2+ open branches (not while loading).
   const { isMultiBranch } = useBranchCount();
@@ -111,15 +112,15 @@ export function useOwnerHomeData() {
       {
         queryKey: ['home', 'pendingAdjustments', branchId],
         queryFn: () => getAdjustments({ status: 'pending', limit: 1, ...b }).then((res) => res?.data?.pagination?.total ?? 0),
-        enabled: isOwner,
+        enabled: isOwner && hasFeature(user, 'adjustments'),
       },
       {
         queryKey: ['home', 'pendingCounts', branchId],
         queryFn: () => getStockCounts({ status: 'submitted', limit: 1, ...b }).then((res) => res?.data?.pagination?.total ?? 0),
-        enabled: isOwner,
+        enabled: isOwner && hasFeature(user, 'stockCounts'),
       },
       // Same key as the Reports home banner, so closing a month there updates Home too
-      { queryKey: ['monthClose', 'status'], queryFn: () => getMonthCloseStatus().then(unwrap), enabled: isOwner },
+      { queryKey: ['monthClose', 'status'], queryFn: () => getMonthCloseStatus().then(unwrap), enabled: isOwner && hasFeature(user, 'profitReports') },
       // Sales waiting for review (sold more than in stock, a price not allowed,
       // or after the day was closed). The first few are enough to word the
       // row by reason; the count gives the total.
@@ -140,7 +141,7 @@ export function useOwnerHomeData() {
         enabled: can('dayClose', 'view'),
       },
       // Manager / cashier closes waiting for the owner's OK (every branch, oldest first)
-      pendingQuery({ enabled: isOwner }),
+      pendingQuery({ enabled: isOwner && hasFeature(user, 'dayClose') }),
     ],
   });
 
@@ -163,6 +164,10 @@ export function useOwnerHomeData() {
     pendingDayCloses,
   ] = queries;
 
+  // A feature that was just switched off must not show what was loaded before
+  const only = (on, query) => (on ? query : { ...query, data: undefined, isLoading: false });
+  const owner = (feature) => isOwner && hasFeature(user, feature);
+
   return {
     isOwner,
     can,
@@ -170,20 +175,20 @@ export function useOwnerHomeData() {
     oneBranch,
     isMultiBranch,
     summary,
-    monthPnl,
-    prevMonthPnl,
+    monthPnl: only(can('reports', 'profitLoss'), monthPnl),
+    prevMonthPnl: only(can('reports', 'profitLoss'), prevMonthPnl),
     lowStock,
-    dues,
+    dues: only(can('payments', 'viewLedger'), dues),
     branches,
     branchesToday,
     branchesMonth,
     recentSales,
-    incoming,
-    pendingAdjustments,
-    pendingCounts,
-    monthClose,
+    incoming: only(can('transfers', 'receive'), incoming),
+    pendingAdjustments: only(owner('adjustments'), pendingAdjustments),
+    pendingCounts: only(owner('stockCounts'), pendingCounts),
+    monthClose: only(owner('profitReports'), monthClose),
     salesReview,
-    recentDayCloses,
-    pendingDayCloses,
+    recentDayCloses: only(can('dayClose', 'view'), recentDayCloses),
+    pendingDayCloses: only(owner('dayClose'), pendingDayCloses),
   };
 }

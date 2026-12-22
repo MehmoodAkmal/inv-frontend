@@ -11,6 +11,7 @@ import MonthLedger from './MonthLedger';
 import WeekBars from './WeekBars';
 import RecentSales from './RecentSales';
 import SetupCard from './SetupCard';
+import { hasFeature } from '../../utils/features';
 
 /**
  * Owner Home (new design). Reads top to bottom the way an owner thinks:
@@ -21,6 +22,9 @@ export default function OwnerHome() {
   const { t, i18n } = useTranslation();
   const { user } = useAuth();
   const d = useOwnerHomeData();
+  const on = (key) => hasFeature(user, key);
+  const udhaar = on('udhaar');
+  const profit = on('profitReports');
   const now = new Date();
   const dateLabel = new Intl.DateTimeFormat(i18n.language === 'ur' ? 'ur-PK' : 'en-GB', {
     weekday: 'long',
@@ -60,11 +64,17 @@ export default function OwnerHome() {
 
       {/* Today: the till and the to-do list */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-        <TillCard summary={d.summary.data} loading={d.summary.isLoading} />
+        <TillCard
+          summary={d.summary.data}
+          loading={d.summary.isLoading}
+          showCredit={udhaar}
+          showAccounts={on('moneyAccounts')}
+        />
         <AttentionList
           lowStock={d.lowStock.data}
           dues={d.dues.data}
-          summary={d.summary.data}
+          summary={udhaar || !d.summary.data ? d.summary.data : { ...d.summary.data, outstandingCreditTotal: 0 }}
+          compareLink={on('reports')}
           branchesToday={d.oneBranch || !d.isMultiBranch ? null : d.branchesToday.data}
           incoming={d.incoming.data}
           pendingAdjustments={d.pendingAdjustments.data}
@@ -86,18 +96,23 @@ export default function OwnerHome() {
           todayRows={d.branchesToday.data?.branches}
           monthRows={d.branchesMonth.data?.branches}
           loading={d.branches.isLoading || d.branchesToday.isLoading}
+          showCompare={on('reports')}
+          showProfit={profit}
         />
       )}
 
       {/* The month and the week */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <MonthLedger
-          pnl={d.monthPnl.data}
-          prev={d.prevMonthPnl.data}
-          loading={d.monthPnl.isLoading}
-          unavailable={!d.can('reports', 'profitLoss') || d.monthPnl.isError}
-        />
-        <WeekBars trend={d.summary.data?.trend7Days} loading={d.summary.isLoading} />
+        {profit && (
+          <MonthLedger
+            pnl={d.monthPnl.data}
+            prev={d.prevMonthPnl.data}
+            loading={d.monthPnl.isLoading}
+            unavailable={!d.can('reports', 'profitLoss') || d.monthPnl.isError}
+            alwaysShowCosts={on('expenses') || on('salaries')}
+          />
+        )}
+        <WeekBars trend={d.summary.data?.trend7Days} loading={d.summary.isLoading} showCredit={udhaar} />
       </div>
 
       <RecentSales sales={d.recentSales.data} branches={d.branches.data} loading={d.recentSales.isLoading} />

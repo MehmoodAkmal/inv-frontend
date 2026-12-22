@@ -11,6 +11,7 @@ import ConfirmDialog from '../stock/parts/ConfirmDialog';
 import { useSaleSync } from '../counter/offline/saleSyncContext';
 import { pickerAccountsQuery } from '../accounts/moneyAccountQueries';
 import { useLedgerStatus } from '../accounts/ledgerQueries';
+import { hasFeature } from '../../utils/features';
 import ExpectedCard from './ExpectedCard';
 import CashInput from './CashInput';
 import NoteCounter from './NoteCounter';
@@ -115,8 +116,9 @@ function CountForm({ data, branchId, branchName, date, dayLabel, onClosed }) {
   const [handedTo, setHandedTo] = useState('');
   const { user } = useAuth();
   const isOwner = user?.role === 'admin';
-  const ledger = useLedgerStatus({ enabled: isOwner });
-  const ledgerOn = ledger.data?.started === true;
+  const accounting = hasFeature(user, 'accounting');
+  const ledger = useLedgerStatus({ enabled: isOwner && accounting });
+  const ledgerOn = accounting && ledger.data?.started === true;
 
   const net = Number(data.expectedCash) || 0;
   const suggested = hasNumber(data.openingSuggested) ? Number(data.openingSuggested) : null;

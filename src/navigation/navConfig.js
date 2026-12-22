@@ -7,12 +7,15 @@
  *  - permission: [module, action] that managers/cashiers must have.
  *  - anyPermission: [[module, action], …] — at least one of them.
  *    Owners (admin) and superAdmin skip permission checks, like RoleRoute does.
+ *  - feature: hidden when the shop doesn't have it (utils/features), the owner too.
  *  - multiBranchOnly: hidden unless the shop has 2+ active branches.
  *  - ledgerNotStarted: shown only until the ledger has started (filterNav's ledgerStarted).
  *
  * The Counter (/pos) is not in the rail: it opens from the top bar's
  * "New sale" button (ShellTopBar), which uses COUNTER_LINK below.
  */
+
+import { hasFeature } from '../utils/features';
 
 const ALL_STAFF = ['admin', 'manager', 'cashier'];
 const OWNER_AND_MANAGER = ['admin', 'manager'];
@@ -60,7 +63,7 @@ export const NAV_SECTIONS = [
         permission: ['sales', 'review'],
       },
       {
-        to: '/customers',
+        to: '/customers', feature: 'udhaar',
         labelKey: 'nav.items.customers',
         icon: 'people',
         roles: ALL_STAFF,
@@ -68,20 +71,20 @@ export const NAV_SECTIONS = [
       },
       {
         // Customer balances the owner gave up on (bad debt): owner only
-        to: '/customers/write-offs',
+        to: '/customers/write-offs', feature: 'udhaar',
         labelKey: 'nav.items.writeOffs',
         icon: 'dues',
         roles: OWNER,
       },
       {
-        to: '/payments',
+        to: '/payments', feature: 'udhaar',
         labelKey: 'nav.items.receivePayment',
         icon: 'cash',
         roles: ALL_STAFF,
         permission: ['payments', 'viewLedger'],
       },
       {
-        to: '/customer-ledgers',
+        to: '/customer-ledgers', feature: 'udhaar',
         labelKey: 'nav.items.customerDues',
         icon: 'dues',
         roles: ALL_STAFF,
@@ -89,7 +92,7 @@ export const NAV_SECTIONS = [
       },
       {
         // Count the cash drawer at the end of the day (staff: their own branch)
-        to: '/day-close',
+        to: '/day-close', feature: 'dayClose',
         labelKey: 'nav.items.dayClose',
         icon: 'drawer',
         roles: ALL_STAFF,
@@ -128,7 +131,7 @@ export const NAV_SECTIONS = [
         end: true,
       },
       {
-        to: '/stock/transfers',
+        to: '/stock/transfers', feature: 'transfers',
         labelKey: 'nav.items.transfers',
         icon: 'transfer',
         roles: ALL_STAFF,
@@ -137,14 +140,14 @@ export const NAV_SECTIONS = [
         multiBranchOnly: true,
       },
       {
-        to: '/stock/adjustments',
+        to: '/stock/adjustments', feature: 'adjustments',
         labelKey: 'nav.items.adjustments',
         icon: 'adjust',
         roles: ALL_STAFF,
         permission: ['adjustments', 'view'],
       },
       {
-        to: '/stock/counts',
+        to: '/stock/counts', feature: 'stockCounts',
         labelKey: 'nav.items.stockCounts',
         icon: 'count',
         roles: ALL_STAFF,
@@ -159,7 +162,7 @@ export const NAV_SECTIONS = [
         permission: ['stock', 'addPurchase'],
       },
       {
-        to: '/suppliers',
+        to: '/suppliers', feature: 'suppliers',
         labelKey: 'nav.items.suppliers',
         icon: 'truck',
         roles: ALL_STAFF,
@@ -173,22 +176,22 @@ export const NAV_SECTIONS = [
     icon: 'cash',
     items: [
       {
-        to: '/expenses',
+        to: '/expenses', feature: 'expenses',
         labelKey: 'nav.items.expenses',
         icon: 'expense',
         roles: OWNER_AND_MANAGER,
         permission: ['expenses', 'view'],
       },
       {
-        to: '/salary',
+        to: '/salary', feature: 'salaries',
         labelKey: 'nav.items.salaries',
         icon: 'salary',
         roles: OWNER_AND_MANAGER,
         permission: ['salary', 'view'],
       },
-      { to: '/employees', labelKey: 'nav.items.employees', icon: 'person', roles: OWNER },
+      { to: '/employees', feature: 'salaries', labelKey: 'nav.items.employees', icon: 'person', roles: OWNER },
       {
-        to: '/day-close/history',
+        to: '/day-close/history', feature: 'dayClose',
         labelKey: 'nav.items.dayCloseHistory',
         icon: 'calendar',
         roles: OWNER_AND_MANAGER,
@@ -203,49 +206,49 @@ export const NAV_SECTIONS = [
     // Report screens (Phase 4).
     items: [
       {
-        to: '/reports/business-summary',
+        to: '/reports/business-summary', feature: 'reports',
         labelKey: 'nav.items.businessSummary',
         icon: 'summary',
         roles: ALL_STAFF,
         permission: ['reports', 'dashboard'],
       },
       {
-        to: '/reports/branches',
+        to: '/reports/branches', feature: 'reports',
         labelKey: 'nav.items.branchResults',
         icon: 'compare',
         roles: OWNER,
         multiBranchOnly: true,
       },
       {
-        to: '/reports/profit-loss',
+        to: '/reports/profit-loss', feature: 'profitReports',
         labelKey: 'nav.items.profitLoss',
         icon: 'trend',
         roles: ALL_STAFF,
         permission: ['reports', 'profitLoss'],
       },
       {
-        to: '/reports/stock',
+        to: '/reports/stock', feature: 'reports',
         labelKey: 'nav.items.stockReport',
         icon: 'box',
         roles: ALL_STAFF,
         permission: ['reports', 'lowStock'],
       },
       {
-        to: '/reports/products',
+        to: '/reports/products', feature: 'reports',
         labelKey: 'nav.items.productSales',
         icon: 'tag',
         roles: ALL_STAFF,
         permission: ['reports', 'dashboard'],
       },
       {
-        to: '/reports/customer-dues',
+        to: '/reports/customer-dues', feature: 'udhaar',
         labelKey: 'nav.items.duesReport',
         icon: 'dues',
         roles: ALL_STAFF,
         permission: ['payments', 'viewLedger'],
       },
       {
-        to: '/reports/supplier-dues',
+        to: '/reports/supplier-dues', feature: 'suppliers',
         labelKey: 'nav.items.supplierDues',
         icon: 'truck',
         roles: ALL_STAFF,
@@ -257,12 +260,13 @@ export const NAV_SECTIONS = [
         icon: 'reports',
         roles: ALL_STAFF,
         // Shown when the person may open at least one report
+        // [module, action, the report's feature]
         anyPermission: [
-          ['reports', 'dashboard'],
-          ['reports', 'profitLoss'],
-          ['reports', 'lowStock'],
-          ['payments', 'viewLedger'],
-          ['suppliers', 'view'],
+          ['reports', 'dashboard', 'reports'],
+          ['reports', 'profitLoss', 'profitReports'],
+          ['reports', 'lowStock', 'reports'],
+          ['payments', 'viewLedger', 'udhaar'],
+          ['suppliers', 'view', 'suppliers'],
         ],
         end: true,
       },
@@ -275,22 +279,22 @@ export const NAV_SECTIONS = [
     icon: 'book',
     ownerOnly: true,
     items: [
-      { to: '/accounts/money', labelKey: 'nav.items.moneyAccounts', icon: 'cash', roles: OWNER },
+      { to: '/accounts/money', feature: 'moneyAccounts', labelKey: 'nav.items.moneyAccounts', icon: 'cash', roles: OWNER },
       {
         // Go-live of the books; gone once the ledger has started
-        to: '/accounts/start',
+        to: '/accounts/start', feature: 'accounting',
         labelKey: 'nav.items.startLedger',
         icon: 'checklist',
         roles: OWNER,
         ledgerNotStarted: true,
       },
-      { to: '/accounts/moves', labelKey: 'nav.items.moneyMoves', icon: 'cash', roles: OWNER },
-      { to: '/accounts/journal', labelKey: 'nav.items.journal', icon: 'book', roles: OWNER },
-      { to: '/accounts/trial-balance', labelKey: 'nav.items.trialBalance', icon: 'scale', roles: OWNER },
-      { to: '/accounts/ledger', labelKey: 'nav.items.generalLedger', icon: 'book', roles: OWNER },
-      { to: '/accounts/balance-sheet', labelKey: 'nav.items.balanceSheet', icon: 'scale', roles: OWNER },
-      { to: '/accounts/profit-loss', labelKey: 'nav.items.ledgerProfitLoss', icon: 'trend', roles: OWNER },
-      { to: '/accounts/checks', labelKey: 'nav.items.checks', icon: 'checklist', roles: OWNER },
+      { to: '/accounts/moves', feature: 'accounting', labelKey: 'nav.items.moneyMoves', icon: 'cash', roles: OWNER },
+      { to: '/accounts/journal', feature: 'accounting', labelKey: 'nav.items.journal', icon: 'book', roles: OWNER },
+      { to: '/accounts/trial-balance', feature: 'accounting', labelKey: 'nav.items.trialBalance', icon: 'scale', roles: OWNER },
+      { to: '/accounts/ledger', feature: 'accounting', labelKey: 'nav.items.generalLedger', icon: 'book', roles: OWNER },
+      { to: '/accounts/balance-sheet', feature: 'accounting', labelKey: 'nav.items.balanceSheet', icon: 'scale', roles: OWNER },
+      { to: '/accounts/profit-loss', feature: 'accounting', labelKey: 'nav.items.ledgerProfitLoss', icon: 'trend', roles: OWNER },
+      { to: '/accounts/checks', feature: 'accounting', labelKey: 'nav.items.checks', icon: 'checklist', roles: OWNER },
     ],
   },
   {
@@ -357,11 +361,15 @@ const PERMISSION_EXEMPT_ROLES = ['admin', 'superAdmin'];
 /** Same check as RoleRoute / old Sidebar for a single nav item. */
 export function canSeeItem(item, user, permissions, permissionsLoading = false) {
   const role = user?.role;
-  if (!role || !item.roles.includes(role)) return false;
-  if ((!item.permission && !item.anyPermission) || PERMISSION_EXEMPT_ROLES.includes(role)) return true;
+  if (!role || !item.roles.includes(role) || !hasFeature(user, item.feature)) return false;
+  const exempt = PERMISSION_EXEMPT_ROLES.includes(role);
+  if (!item.permission && !item.anyPermission) return true;
+  const any = item.anyPermission?.filter(([, , feature]) => hasFeature(user, feature));
+  if (any && !any.length) return false;
+  if (exempt) return true;
   if (permissionsLoading) return false;
   const has = ([module, action]) => Boolean(permissions?.[module]?.[action]);
-  if (item.anyPermission) return item.anyPermission.some(has);
+  if (any) return any.some(has);
   return has(item.permission);
 }
 

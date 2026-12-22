@@ -110,8 +110,8 @@ describe('English and Urdu translations', () => {
 
   it('have an explicit, translated ⋮ menu label for every row action', () => {
     const keys = [...enKeys.keys()].filter((k) => k.startsWith('rowActions.'));
-    // one key per thing and action, e.g. rowActions.category.edit (no bare "Edit"); 27 = 24 + customer.writeoff + writeoff.ledger + writeoff.reverse; 29 = 27 + customer.reactivate + supplier.reactivate
-    expect(keys.length).toBe(29);
+    // one key per thing and action, e.g. rowActions.category.edit (no bare "Edit"); 27 = 24 + customer.writeoff + writeoff.ledger + writeoff.reverse; 29 = 27 + customer.reactivate + supplier.reactivate; 30 = 29 + user.access
+    expect(keys.length).toBe(30);
     for (const key of keys) {
       expect(key.split('.'), key).toHaveLength(3);
       expect(urKeys.get(key), `ur ${key}`).toBeTruthy();

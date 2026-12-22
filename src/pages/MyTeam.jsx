@@ -4,6 +4,7 @@ import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../context/AuthContext';
 import { useCurrency } from '../utils/currency';
+import { hasFeature } from '../utils/features';
 
 import {
   getEmployees,
@@ -57,6 +58,7 @@ export default function MyTeam() {
   const { user } = useAuth();
   const { fmtCurr } = useCurrency();
   const isAdmin = user?.role === 'admin' || user?.role === 'superAdmin';
+  const salaries = hasFeature(user, 'salaries');
 
   // Data
   const [employeeList, setEmployeeList] = useState([]);
@@ -114,11 +116,11 @@ export default function MyTeam() {
   }, []);
 
   useEffect(() => {
-    if (isAdmin) {
+    if (isAdmin && salaries) {
       fetchEmployeesData();
       fetchBranchesData();
     }
-  }, [isAdmin, fetchEmployeesData, fetchBranchesData]);
+  }, [isAdmin, salaries, fetchEmployeesData, fetchBranchesData]);
 
   // Metrics
   const metrics = useMemo(() => {

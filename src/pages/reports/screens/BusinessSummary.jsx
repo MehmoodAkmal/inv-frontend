@@ -9,6 +9,7 @@ import { useReportFrame } from '../useReportFrame';
 import { useReport } from '../useReport';
 import { changePct, countCell, formatPct, hasProfit, moneyCell, pctCell, periodText } from '../reportUtils';
 import { summaryRows } from '../reportData';
+import { hasFeature } from '../../../utils/features';
 
 function BranchCallout({ kind, branch, branches }) {
   const { t } = useTranslation();
@@ -40,11 +41,24 @@ export default function BusinessSummary() {
   const d = res?.data;
   const c = frame.compare !== 'none' ? res?.compare : null;
   const loading = q.isLoading || !d;
-  const profit = hasProfit(d);
+  const on = (key) => hasFeature(frame.user, key);
+  const profit = hasProfit(d) && on('profitReports');
   const compareLabel = c && res?.compareTo ? periodText(res.compareTo, i18n.language) : null;
   const vs = compareLabel ? t('reports.vs', { label: compareLabel }) : undefined;
   const money = (v) => fmtCurr(v, 0);
-  const rows = summaryRows(d, c);
+  // Figures of features this shop doesn't have. Expenses and salaries stay while they are not zero.
+  const hidden = new Set(
+    [
+      !on('udhaar') && 'moneyOwedNow',
+      !on('profitReports') && ['grossProfit', 'netProfit', 'grossMarginPct', 'netMarginPct'],
+      !on('expenses') && !d?.expenses && 'expenses',
+      !on('salaries') && !d?.salaries && 'salaries',
+      !on('expenses') && !on('salaries') && !d?.expenses && !d?.salaries && 'expensesSalaries',
+    ]
+      .flat()
+      .filter(Boolean)
+  );
+  const rows = summaryRows(d, c).filter((r) => !hidden.has(r.key));
   const row = (key) => rows.find((r) => r.key === key) ?? {};
   const pct = (key) => (c ? changePct(row(key).value, row(key).prev) : null);
 
@@ -67,13 +81,15 @@ export default function BusinessSummary() {
     },
     { key: 'moneyOwedNow', goodWhenUp: false, noChange: true, detail: t('reports.kpi.owedDetail') },
     // What the business owes its suppliers now (whole business; only sent to the owner / profit-and-loss viewers)
-    typeof d?.owedToSuppliers === 'number' && {
+    on('suppliers') && typeof d?.owedToSuppliers === 'number' && {
       key: 'owedToSuppliers',
       value: d.owedToSuppliers,
       noChange: true,
       detail: t('reports.kpi.owedToSuppliersDetail'),
     },
-  ].filter(Boolean);
+  ]
+    .filter(Boolean)
+    .filter((card) => !hidden.has(card.key));
 
   const getExport = (tr) => ({
     sections: [
@@ -94,7 +110,7 @@ export default function BusinessSummary() {
             ];
           }),
           // A snapshot of now: the same in both columns, so no change
-          ...(typeof d?.owedToSuppliers === 'number'
+          ...(on('suppliers') && typeof d?.owedToSuppliers === 'number'
             ? [[tr('reports.figures.owedToSuppliers'), moneyCell(d.owedToSuppliers), ...(c ? [null, null] : [])]]
             : []),
         ],

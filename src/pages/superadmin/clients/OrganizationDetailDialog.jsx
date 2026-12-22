@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Badge, Button, Dialog, DialogContent, Spinner } from '../../../design-system';
 import PlanEditor from './PlanEditor';
+import FeatureEditor from './FeatureEditor';
 import RenewDialog from './RenewDialog';
 import ResetOwnerPassword from './ResetOwnerPassword';
 import SubscriptionBadge from './SubscriptionBadge';
@@ -173,6 +174,15 @@ export default function OrganizationDetailDialog({
                 />
               )}
             </div>
+            {!loading && (
+              <div className="border-t border-border pt-4">
+                <FeatureEditor
+                  key={`${detail._id}:${JSON.stringify(detail.enabledFeatures ?? null)}`}
+                  organization={detail}
+                  onSaved={onPlanSaved}
+                />
+              </div>
+            )}
             <RenewDialog
               organization={detail}
               open={renewOpen}

@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { useAuth } from '../../context/AuthContext';
+import { can as canDo } from '../../utils/features';
 import { useBranchSelection } from '../../navigation/branchSelection';
 import { roundQty } from '../../utils/quantity';
 import { formatDate as formatDateIn, formatDateTime as formatDateTimeIn } from '../../utils/dates';
@@ -53,7 +54,7 @@ export function useStockAccess() {
   const { user, permissions } = useAuth();
   const { branches, selectedBranchId, ownBranch } = useBranchSelection();
   const isOwner = user?.role === 'admin';
-  const can = (module, action) => isOwner || Boolean(permissions?.[module]?.[action]);
+  const can = (module, action) => canDo(user, permissions, module, action);
   const branchId = isOwner ? selectedBranchId : (ownBranch?.id ?? 'all');
   const activeBranches = useMemo(() => (branches ?? []).filter((b) => b.isActive !== false), [branches]);
   return { user, isOwner, can, branchId, branches: branches ?? [], activeBranches, ownBranch };

@@ -10,6 +10,8 @@ import SalesPage from '../pages/Sales.jsx?raw';
 import ExpensesPage from '../pages/Expenses.jsx?raw';
 import SalaryPayrollPage from '../pages/SalaryPayroll.jsx?raw';
 import AppUsersStaffPage from '../pages/AppUsersStaff.jsx?raw';
+import StaffPermissionsPage from '../pages/StaffPermissions.jsx?raw';
+import PermissionCard from '../pages/permissions/PermissionCard.jsx?raw';
 import AppUsersPage from '../pages/AppUsers.jsx?raw';
 import MyTeamPage from '../pages/MyTeam.jsx?raw';
 import ItemsCatalogPage from '../pages/ItemsCatalog.jsx?raw';
@@ -120,6 +122,8 @@ const THEMED = {
   'Expenses.jsx': ExpensesPage,
   'SalaryPayroll.jsx': SalaryPayrollPage,
   'AppUsersStaff.jsx': AppUsersStaffPage,
+  'StaffPermissions.jsx': StaffPermissionsPage,
+  'PermissionCard.jsx': PermissionCard,
   'AppUsers.jsx': AppUsersPage,
   'MyTeam.jsx': MyTeamPage,
   'ItemsCatalog.jsx': ItemsCatalogPage,

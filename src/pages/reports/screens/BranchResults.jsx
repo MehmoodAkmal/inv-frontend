@@ -12,6 +12,7 @@ import ReportIcon from '../parts/ReportIcon';
 import { useReportFrame } from '../useReportFrame';
 import { useReport } from '../useReport';
 import { formatPct, periodText } from '../reportUtils';
+import { hasFeature } from '../../../utils/features';
 
 function ShareBar({ pct, colorClass }) {
   const v = Math.max(0, Math.min(100, Number(pct) || 0));
@@ -53,6 +54,8 @@ export default function BranchResults() {
   const { fmtCurr } = useCurrency();
   const { isSingleBranch, isMultiBranch } = useBranchCount();
   const frame = useReportFrame();
+  const profit = hasFeature(frame.user, 'profitReports');
+  const udhaar = hasFeature(frame.user, 'udhaar');
   // Every branch side by side, so the branch choice does not apply here
   const { branchId: _ignored, ...params } = frame.apiParams;
   // Not loaded until the shop is known to have 2+ branches (skeleton meanwhile).
@@ -104,7 +107,7 @@ export default function BranchResults() {
           },
         ]
       : []),
-  ];
+  ].filter((col) => profit || !['grossProfit', 'netProfit'].includes(col.key));
 
   const total = d?.total;
   const footer = total && {
@@ -154,6 +157,28 @@ export default function BranchResults() {
     ],
   });
 
+  // The export leaves out the same columns (by position in its column list)
+  const exportData = (tr) => {
+    const { sections } = getExport(tr);
+    const hidden = [
+      !profit && ['reports.figures.grossProfit', 'reports.figures.netProfit'],
+      !udhaar && ['reports.figures.moneyOwedNow'],
+    ]
+      .flat()
+      .filter(Boolean)
+      .map((key) => tr(key));
+    return {
+      sections: sections.map((section) => {
+        const keep = section.columns.map((column) => !hidden.includes(column.label));
+        return {
+          ...section,
+          columns: section.columns.filter((_, i) => keep[i]),
+          rows: section.rows.map((row) => row.filter((_, i) => keep[i])),
+        };
+      }),
+    };
+  };
+
   if (isSingleBranch) return <SingleBranchView />;
 
   return (
@@ -167,7 +192,7 @@ export default function BranchResults() {
       fetching={q.isFetching}
       error={q.error}
       onRetry={() => q.refetch()}
-      getExport={d ? getExport : null}
+      getExport={d ? exportData : null}
       showBranch={false}
     >
       {q.isLoading || !d ? (
@@ -183,7 +208,7 @@ export default function BranchResults() {
             rows={rows}
             rowKey={(r) => r.branchId}
             rowHref={(r) => `/branches/${r.branchId}`}
-            defaultSort={{ key: 'netProfit', dir: 'desc' }}
+            defaultSort={{ key: profit ? 'netProfit' : 'netSales', dir: 'desc' }}
             footer={footer}
           />
           <p className="text-caption text-muted">{t('reports.branches.hint')}</p>

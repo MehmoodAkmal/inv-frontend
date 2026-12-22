@@ -4,6 +4,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { useAuth } from '../../../context/AuthContext';
+import { can } from '../../../utils/features';
 import { useOptionalTheme } from '../../../context/themeContextValue';
 import { cn, focusRing } from '../../../design-system';
 import { setLanguage } from '../../../i18n';
@@ -25,9 +26,8 @@ export default function CounterUserMenu() {
   const { waitingCount, attentionCount } = useSaleSync();
   const [confirmOut, setConfirmOut] = useState(false);
   const name = [user?.firstName, user?.lastName].filter(Boolean).join(' ') || user?.email || '';
-  const isOwner = user?.role === 'admin';
-  const canReview = isOwner || Boolean(permissions?.sales?.review);
-  const canCloseDay = isOwner || Boolean(permissions?.dayClose?.view);
+  const canReview = can(user, permissions, 'sales', 'review');
+  const canCloseDay = can(user, permissions, 'dayClose', 'view');
   const onSales = pathname.startsWith('/pos/sales');
 
   const signOut = () => {

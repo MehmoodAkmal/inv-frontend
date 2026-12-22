@@ -3,6 +3,8 @@ import { QueryClientContext } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { RadioGroup } from '../../design-system';
 import { hasChoice, usePickerAccounts } from './moneyAccountQueries';
+import { useAuth } from '../../context/AuthContext';
+import { hasFeature } from '../../utils/features';
 
 /**
  * Where the money went, as chips: the branch's cash drawer (value '') and
@@ -65,6 +67,9 @@ export default function MoneyAccountPicker({ showWhenEmpty, ...props }) {
   // Without a query client (a page mounted on its own) there is nothing to
   // read: the money goes to the drawer, as before.
   const qc = useContext(QueryClientContext);
+  const { user } = useAuth();
+  // Shop without bank / wallet accounts: everything goes to the drawer
+  if (!hasFeature(user, 'moneyAccounts')) return null;
   if (!props.branchId && showWhenEmpty) return <ChooseBranchFirst label={props.label} className={props.className} />;
   if (!qc || !props.branchId) return null;
   return <LoadedPicker {...props} />;

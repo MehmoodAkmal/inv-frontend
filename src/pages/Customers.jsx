@@ -35,6 +35,7 @@ import {
 import { getBranches } from '../services/branchService';
 import { recordPayment, getCustomerLedger } from '../services/paymentService';
 import MoneyAccountPicker from './accounts/MoneyAccountPicker';
+import { can as canDo } from '../utils/features';
 import { accountField } from '../services/moneyAccountService';
 import Modal from '../components/ui/Modal';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
@@ -372,7 +373,7 @@ export default function Customers() {
   const { fmtCurr } = useCurrency();
   const isAdmin = user?.role === 'admin';
   // What the person may do comes from their access rights (the owner can change them), not from the role name
-  const can = (action) => isAdmin || Boolean(permissions?.customers?.[action]);
+  const can = (action) => canDo(user, permissions, 'customers', action);
   const canCreate = can('create');
   const canEdit = can('edit');
   const canDeactivate = can('deactivate');

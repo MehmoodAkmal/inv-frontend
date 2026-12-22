@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { can as canDo } from '../../utils/features';
 import { useBranchSelection } from '../../navigation/branchSelection';
 import { readReportState, toApiParams, writeReportState } from './reportState';
 
@@ -13,7 +14,7 @@ import { readReportState, toApiParams, writeReportState } from './reportState';
 export function useReportFrame({ withPeriod = true } = {}) {
   const { user, permissions } = useAuth();
   const isOwner = user?.role === 'admin';
-  const can = (module, action) => isOwner || Boolean(permissions?.[module]?.[action]);
+  const can = (module, action) => canDo(user, permissions, module, action);
   const { branches, selectedBranchId, setSelectedBranchId, ownBranch } = useBranchSelection();
   const [searchParams, setSearchParams] = useSearchParams();
 

@@ -29,15 +29,15 @@ function ChangeChip({ value }) {
  * today's sales were paid (cash in the drawer, another account, on credit);
  * it is never called "the till".
  */
-export default function TillCard({ summary, loading }) {
+export default function TillCard({ summary, loading, showCredit = true, showAccounts = true }) {
   const { t } = useTranslation();
   const { fmtCurr } = useCurrency();
   const today = summary?.today ?? {};
   const till = today.till ?? null;
   const sales = Number(till?.salesToday ?? today.totalAmount) || 0;
   const inDrawer = Number(till?.cashInDrawerNow) || 0;
-  const other = Number(till?.otherAccounts) || 0;
-  const owed = Number(till?.owedFromToday) || 0;
+  const other = showAccounts ? Number(till?.otherAccounts) || 0 : 0;
+  const owed = showCredit ? Number(till?.owedFromToday) || 0 : 0;
   const drawerSales = Number(till?.cashSalesInDrawer) || 0;
   const [drawerShare, otherShare, creditShare] = salesSplit({ drawer: drawerSales, other, credit: owed });
   const hasSplit = drawerShare + otherShare + creditShare > 0;
@@ -79,7 +79,7 @@ export default function TillCard({ summary, loading }) {
             </dd>
           </div>
         )}
-        {(loading || other > 0) && (
+        {showAccounts && (loading || other > 0) && (
           <div>
             <dt className="text-hero-muted">{t('home.till.otherAccounts')}</dt>
             <dd className="money mt-1 font-semibold text-white" data-testid="till-other">
@@ -87,12 +87,14 @@ export default function TillCard({ summary, loading }) {
             </dd>
           </div>
         )}
-        <div>
-          <dt className="text-hero-muted">{t('home.till.owedToday')}</dt>
-          <dd className="money mt-1 font-semibold text-white" data-testid="till-owed">
-            {loading ? '…' : fmtCurr(till ? owed : Number(today.creditSales) || 0, 0)}
-          </dd>
-        </div>
+        {showCredit && (
+          <div>
+            <dt className="text-hero-muted">{t('home.till.owedToday')}</dt>
+            <dd className="money mt-1 font-semibold text-white" data-testid="till-owed">
+              {loading ? '…' : fmtCurr(till ? owed : Number(today.creditSales) || 0, 0)}
+            </dd>
+          </div>
+        )}
         <div>
           <dt className="text-hero-muted">{t('home.till.sales')}</dt>
           <dd className="money mt-1 font-semibold text-white">{loading ? '…' : today.saleCount ?? 0}</dd>

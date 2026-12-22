@@ -60,9 +60,21 @@ export function blockedInfo(error) {
   };
 }
 
+// A screen still showed a feature the shop no longer has: ask again, not too often
+const FEATURE_REFRESH_MS = 30_000;
+let featureRefreshAt = 0;
+
+function onFeatureRefused(error) {
+  if (error.response?.status !== 403 || error.response.data?.code !== 'FEATURE_NOT_AVAILABLE') return;
+  if (Date.now() - featureRefreshAt < FEATURE_REFRESH_MS) return;
+  featureRefreshAt = Date.now();
+  window.dispatchEvent(new CustomEvent('features:refresh'));
+}
+
 api.interceptors.response.use(
   (res) => res,
   (error) => {
+    onFeatureRefused(error);
     const blocked = blockedInfo(error);
     if (blocked && localStorage.getItem('token')) {
       // The token is KEPT: offline sales made before the plan ended still sync

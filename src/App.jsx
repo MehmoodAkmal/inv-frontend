@@ -64,6 +64,7 @@ const PeoplePage = lazy(() => import('./pages/superadmin/people/PeoplePage'));
 const NewClientsPage = lazy(() => import('./pages/superadmin/growth/NewClientsPage'));
 const BusiestClientsPage = lazy(() => import('./pages/superadmin/growth/BusiestClientsPage'));
 const Permissions = lazy(() => import('./pages/Permissions'));
+const StaffPermissions = lazy(() => import('./pages/StaffPermissions'));
 const CashierStockLookup = lazy(() => import('./pages/CashierStockLookup'));
 const CounterPage = lazy(() => import('./pages/counter/CounterPage'));
 const TodaySalesPage = lazy(() => import('./pages/counter/TodaySalesPage'));
@@ -185,22 +186,39 @@ export function AppContent() {
               <Route element={<RoleRoute allowedRoles={['admin']} />}>
                 <Route path="/branches" element={<BranchesPage />} />
                 <Route path="/staff" element={<AppUsersStaff />} />
+                <Route path="/staff/:id/permissions" element={<StaffPermissions />} />
                 <Route path="/app-users" element={<AppUsers />} />
-                <Route path="/my-team" element={<MyTeam />} />
+                <Route element={<RoleRoute feature="salaries" />}>
+                  <Route path="/my-team" element={<MyTeam />} />
+                </Route>
                 <Route path="/permissions" element={<Permissions />} />
-                <Route path="/employees" element={<AppUsersStaff />} />
-                <Route path="/reports/branches" element={<BranchResultsReport />} />
-                <Route path="/accounts/money" element={<MoneyAccountsPage />} />
-                <Route path="/accounts/start" element={<StartLedgerPage />} />
-                <Route path="/accounts/trial-balance" element={<TrialBalancePage />} />
-                <Route path="/accounts/ledger" element={<GeneralLedgerPage />} />
-                <Route path="/accounts/ledger/:accountId" element={<GeneralLedgerPage />} />
-                <Route path="/accounts/balance-sheet" element={<BalanceSheetPage />} />
-                <Route path="/accounts/profit-loss" element={<LedgerProfitLossPage />} />
-                <Route path="/accounts/moves" element={<MoneyMovesPage />} />
-                <Route path="/accounts/journal" element={<JournalPage />} />
-                <Route path="/accounts/checks" element={<ChecksPage />} />
-                <Route path="/customers/write-offs" element={<WriteOffsPage />} />
+                <Route element={<RoleRoute feature="salaries" />}>
+                  <Route path="/employees" element={<AppUsersStaff />} />
+                </Route>
+                <Route element={<RoleRoute feature="reports" />}>
+                  <Route path="/reports/branches" element={<BranchResultsReport />} />
+                </Route>
+                <Route element={<RoleRoute feature="moneyAccounts" />}>
+                  <Route path="/accounts/money" element={<MoneyAccountsPage />} />
+                </Route>
+                <Route element={<RoleRoute feature="udhaar" />}>
+                  <Route path="/customers/write-offs" element={<WriteOffsPage />} />
+                </Route>
+              </Route>
+
+              {/* The books: owner only, and only for shops that have Accounting */}
+              <Route element={<RoleRoute feature="accounting" />}>
+                <Route element={<RoleRoute allowedRoles={['admin']} />}>
+                  <Route path="/accounts/start" element={<StartLedgerPage />} />
+                  <Route path="/accounts/trial-balance" element={<TrialBalancePage />} />
+                  <Route path="/accounts/ledger" element={<GeneralLedgerPage />} />
+                  <Route path="/accounts/ledger/:accountId" element={<GeneralLedgerPage />} />
+                  <Route path="/accounts/balance-sheet" element={<BalanceSheetPage />} />
+                  <Route path="/accounts/profit-loss" element={<LedgerProfitLossPage />} />
+                  <Route path="/accounts/moves" element={<MoneyMovesPage />} />
+                  <Route path="/accounts/journal" element={<JournalPage />} />
+                  <Route path="/accounts/checks" element={<ChecksPage />} />
+                </Route>
               </Route>
 
               <Route element={<RoleRoute allowedRoles={['admin', 'manager']} />}>
@@ -236,7 +254,9 @@ export function AppContent() {
                     />
                   }
                 >
-                  <Route path="/expenses" element={<Expenses />} />
+                  <Route element={<RoleRoute feature="expenses" />}>
+                    <Route path="/expenses" element={<Expenses />} />
+                  </Route>
                 </Route>
                 <Route
                   element={
@@ -246,7 +266,9 @@ export function AppContent() {
                     />
                   }
                 >
-                  <Route path="/salary" element={<SalaryPayroll />} />
+                  <Route element={<RoleRoute feature="salaries" />}>
+                    <Route path="/salary" element={<SalaryPayroll />} />
+                  </Route>
                 </Route>
                 {/* Reports home lists only the reports each person may open */}
                 <Route path="/reports" element={<ReportsHome />} />
@@ -259,8 +281,12 @@ export function AppContent() {
                     />
                   }
                 >
-                  <Route path="/reports/business-summary" element={<BusinessSummaryReport />} />
-                  <Route path="/reports/products" element={<ProductSalesReport />} />
+                  <Route element={<RoleRoute feature="reports" />}>
+                    <Route path="/reports/business-summary" element={<BusinessSummaryReport />} />
+                  </Route>
+                  <Route element={<RoleRoute feature="reports" />}>
+                    <Route path="/reports/products" element={<ProductSalesReport />} />
+                  </Route>
                 </Route>
                 <Route
                   element={
@@ -270,7 +296,9 @@ export function AppContent() {
                     />
                   }
                 >
-                  <Route path="/reports/profit-loss" element={<ProfitLossReport />} />
+                  <Route element={<RoleRoute feature="profitReports" />}>
+                    <Route path="/reports/profit-loss" element={<ProfitLossReport />} />
+                  </Route>
                 </Route>
                 <Route
                   element={
@@ -280,7 +308,9 @@ export function AppContent() {
                     />
                   }
                 >
-                  <Route path="/reports/stock" element={<StockReport />} />
+                  <Route element={<RoleRoute feature="reports" />}>
+                    <Route path="/reports/stock" element={<StockReport />} />
+                  </Route>
                 </Route>
                 <Route
                   element={
@@ -290,7 +320,9 @@ export function AppContent() {
                     />
                   }
                 >
-                  <Route path="/reports/customer-dues" element={<CustomerDuesReport />} />
+                  <Route element={<RoleRoute feature="udhaar" />}>
+                    <Route path="/reports/customer-dues" element={<CustomerDuesReport />} />
+                  </Route>
                 </Route>
                 <Route
                   element={
@@ -300,20 +332,69 @@ export function AppContent() {
                     />
                   }
                 >
-                  <Route path="/reports/supplier-dues" element={<SupplierDuesReport />} />
+                  <Route element={<RoleRoute feature="suppliers" />}>
+                    <Route path="/reports/supplier-dues" element={<SupplierDuesReport />} />
+                  </Route>
                   {/* Suppliers and what is owed to them (Phase 5C) */}
-                  <Route path="/suppliers" element={<SuppliersPage />} />
-                  <Route path="/suppliers/:id" element={<SupplierPage />} />
+                  <Route element={<RoleRoute feature="suppliers" />}>
+                    <Route path="/suppliers" element={<SuppliersPage />} />
+                  </Route>
+                  <Route element={<RoleRoute feature="suppliers" />}>
+                    <Route path="/suppliers/:id" element={<SupplierPage />} />
+                  </Route>
                 </Route>
               </Route>
 
-              <Route element={<RoleRoute allowedRoles={['admin', 'manager', 'cashier']} />}>
+              {/* Same permission as each page's menu item (the Counter stays open: it works offline) */}
+              <Route
+                element={
+                  <RoleRoute
+                    allowedRoles={['admin', 'manager', 'cashier']}
+                    permission={['stock', 'view']}
+                  />
+                }
+              >
                 <Route path="/stock" element={<StockPage />} />
+              </Route>
+              <Route
+                element={
+                  <RoleRoute
+                    allowedRoles={['admin', 'manager', 'cashier']}
+                    permission={['sales', 'view']}
+                  />
+                }
+              >
                 <Route path="/sales" element={<Sales />} />
-                <Route path="/customers" element={<Customers />} />
-                <Route path="/customer-ledgers" element={<CustomerLedgers />} />
-                <Route path="/customers/:id/ledger" element={<CustomerStatement />} />
-                <Route path="/payments" element={<Payments />} />
+              </Route>
+              <Route
+                element={
+                  <RoleRoute
+                    allowedRoles={['admin', 'manager', 'cashier']}
+                    permission={['customers', 'view']}
+                  />
+                }
+              >
+                <Route element={<RoleRoute feature="udhaar" />}>
+                  <Route path="/customers" element={<Customers />} />
+                </Route>
+              </Route>
+              <Route
+                element={
+                  <RoleRoute
+                    allowedRoles={['admin', 'manager', 'cashier']}
+                    permission={['payments', 'viewLedger']}
+                  />
+                }
+              >
+                <Route element={<RoleRoute feature="udhaar" />}>
+                  <Route path="/customer-ledgers" element={<CustomerLedgers />} />
+                </Route>
+                <Route element={<RoleRoute feature="udhaar" />}>
+                  <Route path="/customers/:id/ledger" element={<CustomerStatement />} />
+                </Route>
+                <Route element={<RoleRoute feature="udhaar" />}>
+                  <Route path="/payments" element={<Payments />} />
+                </Route>
               </Route>
 
               {/* Stock in with an optional supplier (Phase 5C) */}
@@ -337,12 +418,16 @@ export function AppContent() {
                   />
                 }
               >
-                <Route path="/day-close" element={<DayClosePage />} />
+                <Route element={<RoleRoute feature="dayClose" />}>
+                  <Route path="/day-close" element={<DayClosePage />} />
+                </Route>
               </Route>
               <Route
                 element={<RoleRoute allowedRoles={['admin', 'manager']} permission={['dayClose', 'view']} />}
               >
-                <Route path="/day-close/history" element={<DayCloseHistoryPage />} />
+                <Route element={<RoleRoute feature="dayClose" />}>
+                  <Route path="/day-close/history" element={<DayCloseHistoryPage />} />
+                </Route>
               </Route>
 
               {/* Offline Counter sales that sold more than the branch had (Phase 5) */}
@@ -366,7 +451,9 @@ export function AppContent() {
                   />
                 }
               >
-                <Route path="/stock/transfers" element={<TransfersPage />} />
+                <Route element={<RoleRoute feature="transfers" />}>
+                  <Route path="/stock/transfers" element={<TransfersPage />} />
+                </Route>
               </Route>
               <Route
                 element={
@@ -376,7 +463,9 @@ export function AppContent() {
                   />
                 }
               >
-                <Route path="/stock/adjustments" element={<AdjustmentsPage />} />
+                <Route element={<RoleRoute feature="adjustments" />}>
+                  <Route path="/stock/adjustments" element={<AdjustmentsPage />} />
+                </Route>
               </Route>
               <Route
                 element={
@@ -386,8 +475,12 @@ export function AppContent() {
                   />
                 }
               >
-                <Route path="/stock/counts" element={<CountsPage />} />
-                <Route path="/stock/counts/:id" element={<CountScreen />} />
+                <Route element={<RoleRoute feature="stockCounts" />}>
+                  <Route path="/stock/counts" element={<CountsPage />} />
+                </Route>
+                <Route element={<RoleRoute feature="stockCounts" />}>
+                  <Route path="/stock/counts/:id" element={<CountScreen />} />
+                </Route>
               </Route>
 
               <Route element={<RoleRoute allowedRoles={['admin', 'manager', 'cashier', 'superAdmin']} />}>

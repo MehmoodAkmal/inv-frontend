@@ -6,6 +6,7 @@ import { useBranchCount } from '../../navigation/branchSelection';
 import ReportIcon from './parts/ReportIcon';
 import MonthCloseBanner from './MonthCloseBanner';
 import { reportsFor } from './reportCatalog';
+import { hasFeature } from '../../utils/features';
 
 /** Reports home: the reports this person may open, each with the question it answers. */
 export default function ReportsHome() {
@@ -22,7 +23,7 @@ export default function ReportsHome() {
         <p className="mt-1 text-body-sm text-muted">{t('reports.home.subtitle')}</p>
       </header>
 
-      {isOwner && <MonthCloseBanner />}
+      {isOwner && hasFeature(user, 'profitReports') && <MonthCloseBanner />}
 
       {reports.length === 0 ? (
         <EmptyState icon={<ReportIcon name="reports" />} title={t('reports.home.noneTitle')} message={t('reports.home.noneDetail')} />

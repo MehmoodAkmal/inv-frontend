@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useCallback, useEffect } from 'react';
+import { createContext, useContext, useState, useCallback, useEffect, useRef } from 'react';
 import { QueryClientContext } from '@tanstack/react-query';
 import { login as loginApi } from '../services/authService';
 import { getSubscription } from '../services/accountService';
@@ -15,6 +15,9 @@ function blockedFromSummary(summary) {
     graceEndsOn: summary.graceEndsOn ?? null,
   };
 }
+
+/** Coming back to the app asks for permissions again, at most this often. */
+const PERMISSIONS_REFRESH_MS = 60 * 1000;
 
 const AuthContext = createContext(null);
 
@@ -39,6 +42,8 @@ export function AuthProvider({ children }) {
   const [blocked, setBlocked] = useState(null);
   // Null without a QueryClientProvider (some tests): then there is no cache to update.
   const qc = useContext(QueryClientContext);
+  // When permissions were last asked for
+  const permissionsAskedAt = useRef(0);
 
   useEffect(() => {
     if (!token || !user || ['admin', 'superAdmin'].includes(user.role)) {
@@ -48,6 +53,7 @@ export function AuthProvider({ children }) {
     }
     let active = true;
     setPermissionsLoading(true);
+    permissionsAskedAt.current = Date.now();
     getMyPermissions()
       .then(({ data }) => {
         if (active) setPermissions(data.data.permissions);
@@ -58,8 +64,29 @@ export function AuthProvider({ children }) {
       .finally(() => {
         if (active) setPermissionsLoading(false);
       });
+    // The owner may have changed this person's access: ask again when the app is
+    // opened again. A failed try keeps what we have.
+    const onVisible = () => {
+      if (document.visibilityState !== 'visible') return;
+      if (Date.now() - permissionsAskedAt.current < PERMISSIONS_REFRESH_MS) return;
+      permissionsAskedAt.current = Date.now();
+      getMyPermissions()
+        .then(({ data }) => {
+          if (active && data.data.permissions) setPermissions(data.data.permissions);
+        })
+        .catch(() => {});
+    };
+    // A refused feature: the menu permissions changed too (already throttled)
+    const onRefresh = () => {
+      permissionsAskedAt.current = 0;
+      onVisible();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('features:refresh', onRefresh);
     return () => {
       active = false;
+      window.removeEventListener('features:refresh', onRefresh);
+      document.removeEventListener('visibilitychange', onVisible);
     };
   }, [token, user?.id, user?.role]);
 
@@ -122,6 +149,40 @@ export function AuthProvider({ children }) {
     window.addEventListener('subscription:blocked', onBlocked);
     return () => window.removeEventListener('subscription:blocked', onBlocked);
   }, []);
+
+  /** Store which features are off for this shop, when the server says something new. */
+  const applyDisabledFeatures = useCallback((list) => {
+    if (!Array.isArray(list)) return;
+    setUser((prev) => {
+      if (!prev || JSON.stringify(prev.disabledFeatures ?? []) === JSON.stringify(list)) return prev;
+      const updated = { ...prev, disabledFeatures: list };
+      localStorage.setItem('user', JSON.stringify(updated));
+      return updated;
+    });
+  }, []);
+
+  // 'features:disabled': a fresh subscription summary (useSubscription).
+  // 'features:refresh': the server refused a feature this screen still showed.
+  useEffect(() => {
+    const onDisabled = (event) => applyDisabledFeatures(event.detail);
+    const onRefresh = () => {
+      if (!localStorage.getItem('token')) return;
+      getSubscription()
+        .then((res) => {
+          const summary = res?.data?.data;
+          if (!summary) return;
+          qc?.setQueryData(SUBSCRIPTION_KEY, summary);
+          applyDisabledFeatures(summary.disabledFeatures);
+        })
+        .catch(() => {});
+    };
+    window.addEventListener('features:disabled', onDisabled);
+    window.addEventListener('features:refresh', onRefresh);
+    return () => {
+      window.removeEventListener('features:disabled', onDisabled);
+      window.removeEventListener('features:refresh', onRefresh);
+    };
+  }, [applyDisabledFeatures, qc]);
 
   const clearAuthNotice = useCallback(() => setAuthNotice(null), []);
 

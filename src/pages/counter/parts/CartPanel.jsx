@@ -57,6 +57,8 @@ export default function CartPanel({
   moneyAccounts = [],
   discountLimit = null,
   flash = null,
+  showCredit = true,
+  showDiscount = true,
 }) {
   const { t } = useTranslation();
   const { fmtCurr } = useCurrency();
@@ -131,9 +133,11 @@ export default function CartPanel({
             data-testid="payment-block"
           >
             <div className="flex items-stretch gap-2">
-              <div className="min-w-0 flex-1">
-                <PaymentToggle value={payment.type} onChange={(type) => dispatch({ type: 'payment', patch: { type } })} />
-              </div>
+              {showCredit && (
+                <div className="min-w-0 flex-1">
+                  <PaymentToggle value={payment.type} onChange={(type) => dispatch({ type: 'payment', patch: { type } })} />
+                </div>
+              )}
               <button
                 type="button"
                 aria-expanded={extrasOpen}
@@ -141,24 +145,27 @@ export default function CartPanel({
                 onClick={() => setExtrasChoice(!extrasOpen)}
                 className={cn(
                   'w-24 shrink-0 rounded-lg border px-2 text-caption font-semibold leading-tight',
+                  !showCredit && 'h-12 w-full',
                   extrasOpen ? 'border-primary bg-primary/5 text-primary' : 'border-border bg-surface-raised text-fg hover:bg-fg/5',
                   focusRing
                 )}
               >
-                {t('counter.cart.discountNote')}
+                {t(showDiscount ? 'counter.cart.discountNote' : 'counter.cart.noteOnly')}
               </button>
             </div>
             {extrasOpen && (
               <div id="counter-extras" className="flex flex-col gap-2">
-              <DiscountField
-                discount={cart.discount}
-                amount={totals.discount}
-                subtotal={totals.subtotal}
-                total={totals.total}
-                limit={discountLimit}
-                online={online}
-                onChange={(patch) => dispatch({ type: 'discount', patch })}
-              />
+              {showDiscount && (
+                <DiscountField
+                  discount={cart.discount}
+                  amount={totals.discount}
+                  subtotal={totals.subtotal}
+                  total={totals.total}
+                  limit={discountLimit}
+                  online={online}
+                  onChange={(patch) => dispatch({ type: 'discount', patch })}
+                />
+              )}
               <div className="flex items-center gap-2">
                 <label htmlFor="counter-note" className="shrink-0 text-body-sm font-medium text-fg">
                   {t('counter.cart.note')}
@@ -177,7 +184,7 @@ export default function CartPanel({
               </div>
               </div>
             )}
-            {payment.type === 'cash' ? (
+            {payment.type === 'cash' || !showCredit ? (
               <CashPayment
                 total={totals.total}
                 given={payment.given}

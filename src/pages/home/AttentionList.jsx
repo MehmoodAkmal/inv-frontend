@@ -80,6 +80,7 @@ export default function AttentionList({
   pendingDayCloses,
   isOwner,
   loading,
+  compareLink = true,
 }) {
   const { t, i18n } = useTranslation();
   const { fmtCurr } = useCurrency();
@@ -264,7 +265,7 @@ export default function AttentionList({
   }
 
   const todayRows = branchesToday?.branches ?? [];
-  if (isOwner && todayRows.length > 1) {
+  if (isOwner && compareLink && todayRows.length > 1) {
     const quiet = todayRows.filter((b) => !b.saleCount);
     if (quiet.length > 0 && quiet.length < todayRows.length) {
       rows.push({

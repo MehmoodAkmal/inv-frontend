@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { SUBSCRIPTION_KEY } from '../context/subscriptionKey';
 import { getSubscription } from '../services/accountService';
 
-export const SUBSCRIPTION_STALE_MS = 10 * 60 * 1000;
+export const SUBSCRIPTION_STALE_MS = 2 * 60 * 1000;
 
 // Screens rendered without a QueryClientProvider (some tests) get an idle
 // client: the query is off and the data is the sign in copy, if any.
@@ -27,6 +27,10 @@ async function fetchSubscription() {
       })
     );
   }
+  // AuthContext copies this onto the signed-in user, so it also works offline
+  if (Array.isArray(summary?.disabledFeatures)) {
+    window.dispatchEvent(new CustomEvent('features:disabled', { detail: summary.disabledFeatures }));
+  }
   return summary;
 }
 
@@ -35,7 +39,7 @@ async function fetchSubscription() {
  * { type, status, subscriptionStart, paidUntil, graceDays, graceEndsOn,
  *   accessEndsAt, daysLeft, graceDaysLeft, blocked }.
  * Starts from the copy the sign in answer brought (user.subscription), then
- * re-checks when the window gets focus (at most every 10 minutes). Never asked for
+ * re-checks when the window gets focus (at most every 2 minutes). Never asked for
  * the Super Admin (no organization). The status rules live on the server only.
  */
 export function useSubscription() {

@@ -11,6 +11,7 @@ import { useLedgerStatus } from '../pages/accounts/ledgerQueries';
 import { filterNav, navSectionsFor } from './navConfig';
 import ShellTopBar from './ShellTopBar';
 import RailNav from './RailNav';
+import { hasFeature } from '../utils/features';
 import SubscriptionBanner from './SubscriptionBanner';
 
 /** New app shell (Phase 2): side menu, top bar, mobile drawer, main area. */
@@ -30,7 +31,7 @@ export default function AppShell({ children }) {
  */
 function ShellWithLedger({ children }) {
   const { user } = useAuth();
-  const status = useLedgerStatus({ enabled: user?.role === 'admin' }).data;
+  const status = useLedgerStatus({ enabled: user?.role === 'admin' && hasFeature(user, 'accounting') }).data;
   const ledgerStarted = status ? status.started === true && !status.openingPending : true;
   return <ShellLayout ledgerStarted={ledgerStarted}>{children}</ShellLayout>;
 }

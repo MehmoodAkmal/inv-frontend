@@ -26,6 +26,7 @@ import {
   paidUntilForApi,
   trialEndFor,
 } from './clientUtils';
+import FeatureChecklist from './FeatureChecklist';
 
 /** Empty form; a new client starts as a 14-day trial from today (Pakistan time). */
 function initialValues(now = new Date()) {
@@ -43,6 +44,8 @@ function initialValues(now = new Date()) {
     subscriptionStart: start,
     paidUntil: trialEndFor(start),
     graceDays: String(DEFAULT_GRACE_DAYS),
+    // null = all features
+    features: null,
   };
 }
 
@@ -102,6 +105,7 @@ function toPayload(form) {
     payload.paidUntil = paidUntilForApi(form.paidUntil);
     payload.graceDays = Number(form.graceDays);
   }
+  if (form.features !== null) payload.features = form.features;
   if (form.ownerPhone.trim()) payload.ownerPhone = form.ownerPhone.trim();
   return payload;
 }
@@ -256,6 +260,11 @@ function NewClientForm({ onCancel, onCreated }) {
           />
         </>
       )}
+      <FeatureChecklist
+        value={values.features}
+        onChange={(next) => setValue('features', next)}
+        error={field('features').error}
+      />
       <FormError ref={formErrorRef} message={formError} />
       <DialogFooter>
         <Button variant="secondary" onClick={onCancel}>

@@ -1,3 +1,5 @@
+import { hasFeature } from '../../utils/features';
+
 /**
  * The reports: where they live, who may open them and the plain question
  * each one answers. The Reports home, routes and menu follow the same rules.
@@ -5,6 +7,7 @@
 export const REPORTS = [
   {
     id: 'business-summary',
+    feature: 'reports',
     path: '/reports/business-summary',
     icon: 'summary',
     titleKey: 'nav.items.businessSummary',
@@ -13,6 +16,7 @@ export const REPORTS = [
   },
   {
     id: 'branches',
+    feature: 'reports',
     path: '/reports/branches',
     icon: 'compare',
     titleKey: 'nav.items.branchResults',
@@ -23,6 +27,7 @@ export const REPORTS = [
   },
   {
     id: 'profit-loss',
+    feature: 'profitReports',
     path: '/reports/profit-loss',
     icon: 'trend',
     titleKey: 'nav.items.profitLoss',
@@ -31,6 +36,7 @@ export const REPORTS = [
   },
   {
     id: 'stock',
+    feature: 'reports',
     path: '/reports/stock',
     icon: 'box',
     titleKey: 'nav.items.stockReport',
@@ -39,6 +45,7 @@ export const REPORTS = [
   },
   {
     id: 'products',
+    feature: 'reports',
     path: '/reports/products',
     icon: 'tag',
     titleKey: 'nav.items.productSales',
@@ -47,6 +54,7 @@ export const REPORTS = [
   },
   {
     id: 'customer-dues',
+    feature: 'udhaar',
     path: '/reports/customer-dues',
     icon: 'dues',
     titleKey: 'nav.items.duesReport',
@@ -56,6 +64,7 @@ export const REPORTS = [
   {
     // Whole business, as of now (suppliers are not tied to a branch)
     id: 'supplier-dues',
+    feature: 'suppliers',
     path: '/reports/supplier-dues',
     icon: 'truck',
     titleKey: 'nav.items.supplierDues',
@@ -70,7 +79,7 @@ export const REPORTS = [
  */
 export function canOpenReport(report, user, permissions, { multiBranch = true } = {}) {
   const role = user?.role;
-  if (!role || role === 'superAdmin') return false;
+  if (!role || role === 'superAdmin' || !hasFeature(user, report.feature)) return false;
   if (report.multiBranchOnly && !multiBranch) return false;
   if (role === 'admin') return true;
   if (report.ownerOnly) return false;

@@ -18,7 +18,8 @@ import SearchBar from './parts/SearchBar';
 import SuccessPanel from './parts/SuccessPanel';
 import { printCounterReceipt } from './receipt';
 import { filterItems } from './scanner';
-import { repricedLines, useCart } from './useCart';
+import { emptyCart, repricedLines, useCart } from './useCart';
+import { can, hasFeature } from '../../utils/features';
 import { useCheckout } from './useCheckout';
 import { useDiscountLimit } from './useDiscountLimit';
 import { useCounterMoneyAccounts } from './useCounterMoneyAccounts';
@@ -26,6 +27,8 @@ import { useCounterKeys } from './useCounterKeys';
 import { SIDE_CART_QUERY, useMediaQuery } from './useMediaQuery';
 import { minutesBetween, useNow } from './useNow';
 import { useScanSearch } from './useScanSearch';
+
+const NO_ACCOUNTS = [];
 
 /** The Counter for one branch: products on the left (or full screen on phones), cart on the right. */
 export default function CounterScreen({ branchId, branchName }) {
@@ -37,7 +40,16 @@ export default function CounterScreen({ branchId, branchName }) {
   const sync = useSaleSync();
   const catalog = useCounterCatalog({ organizationId: user?.organizationId, branchId, syncVersion: sync.syncVersion });
   const [cart, dispatch] = useCart(user?.id ? `counter-cart:${user.id}:${branchId}` : null);
-  const { accounts: moneyAccounts } = useCounterMoneyAccounts({ organizationId: user?.organizationId, branchId, online });
+  const udhaar = hasFeature(user, 'udhaar');
+  const discounts = hasFeature(user, 'discounts');
+  const accountsOn = hasFeature(user, 'moneyAccounts');
+  const { accounts: savedAccounts } = useCounterMoneyAccounts({
+    organizationId: user?.organizationId,
+    branchId,
+    online: online && accountsOn,
+  });
+  // The saved list would keep the chips alive: a shop without accounts gets none
+  const moneyAccounts = accountsOn ? savedAccounts : NO_ACCOUNTS;
   const [categoryId, setCategoryId] = useState('all');
   const [sheetOpen, setSheetOpen] = useState(false);
   const [flash, setFlash] = useState(null); // the item just added: its cart line lights up for a second
@@ -47,11 +59,11 @@ export default function CounterScreen({ branchId, branchName }) {
   const now = useNow();
   const subscription = useSubscription();
 
-  const totals = cartTotals(cart.lines, cart.discount);
+  const totals = cartTotals(cart.lines, discounts ? cart.discount : emptyCart().discount);
   const itemsById = catalog.catalog?.items ?? {};
   const stockOf = (id) => (itemsById[id] ? Number(itemsById[id].stock ?? 0) : null);
   const cartQty = Object.fromEntries(cart.lines.map((l) => [l.itemId, l.qty]));
-  const canAddCustomer = user?.role === 'admin' || Boolean(permissions?.customers?.create);
+  const canAddCustomer = can(user, permissions, 'customers', 'create');
   const focusSearch = () => finePointer && searchRef.current?.focus();
 
   useEffect(() => {
@@ -103,6 +115,14 @@ export default function CounterScreen({ branchId, branchName }) {
   useEffect(() => {
     if (accountGone) dispatch({ type: 'payment', patch: { moneyAccountId: null } });
   }, [accountGone, dispatch]);
+
+  // A saved cart may hold credit or a discount the shop no longer has
+  const staleCredit = !udhaar && cart.payment.type === 'credit';
+  const staleDiscount = !discounts && Boolean(cart.discount?.value);
+  useEffect(() => {
+    if (staleCredit) dispatch({ type: 'payment', patch: { type: 'cash', customerId: null, paidNow: '' } });
+    if (staleDiscount) dispatch({ type: 'discount', patch: { value: '' } });
+  }, [staleCredit, staleDiscount, dispatch]);
 
   // Online, the cart can't hold more than the branch has (offline it can, with a warning).
   const cartDispatch = (action) => {
@@ -210,6 +230,8 @@ export default function CounterScreen({ branchId, branchName }) {
       moneyAccounts={moneyAccounts}
       discountLimit={discountLimit}
       flash={flash}
+      showCredit={udhaar}
+      showDiscount={discounts}
     />
   );
 

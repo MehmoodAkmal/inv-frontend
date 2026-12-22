@@ -128,6 +128,8 @@ export default function NewSaleForm({
   onSave,
   onSaved,
   onCancel,
+  showCredit = true,
+  showDiscount = true,
 }) {
   const { t } = useTranslation();
   const { fmtCurr } = useCurrency();
@@ -235,32 +237,36 @@ export default function NewSaleForm({
         />
       )}
 
-      <RadioGroup
-        label={t('saleForm.form.paymentType')}
-        required
-        orientation="horizontal"
-        options={[
-          { value: 'cash', label: t('filters.cash') },
-          { value: 'credit', label: t('filters.credit') },
-        ]}
-        {...paymentField}
-        onChange={(type) => {
-          paymentField.onChange(type);
-          // Credit starts from the total; the customer is picked again
-          setValues(type === 'credit' ? { customerId: '', amountPaid: String(totalAmount) } : { customerId: '' });
-        }}
-      />
+      {showCredit && (
+        <>
+          <RadioGroup
+            label={t('saleForm.form.paymentType')}
+            required
+            orientation="horizontal"
+            options={[
+              { value: 'cash', label: t('filters.cash') },
+              { value: 'credit', label: t('filters.credit') },
+            ]}
+            {...paymentField}
+            onChange={(type) => {
+              paymentField.onChange(type);
+              // Credit starts from the total; the customer is picked again
+              setValues(type === 'credit' ? { customerId: '', amountPaid: String(totalAmount) } : { customerId: '' });
+            }}
+          />
 
-      <NativeSelect
-        label={t('saleForm.form.customer')}
-        required={credit}
-        placeholder={credit ? t('saleForm.form.selectCustomer') : t('saleForm.form.noCustomer')}
-        options={customers.map((c) => ({
-          value: c._id,
-          label: `${c.name}${c.phone ? ` — ${c.phone}` : ''}`,
-        }))}
-        {...field('customerId')}
-      />
+          <NativeSelect
+            label={t('saleForm.form.customer')}
+            required={credit}
+            placeholder={credit ? t('saleForm.form.selectCustomer') : t('saleForm.form.noCustomer')}
+            options={customers.map((c) => ({
+              value: c._id,
+              label: `${c.name}${c.phone ? ` — ${c.phone}` : ''}`,
+            }))}
+            {...field('customerId')}
+          />
+        </>
+      )}
 
       <fieldset>
         <legend className="mb-1.5 text-body-sm font-medium text-fg">
@@ -300,12 +306,14 @@ export default function NewSaleForm({
           <span>{t('saleForm.form.subtotal')}</span>
           <span className="font-medium" dir="ltr">{fmtCurr(subtotal)}</span>
         </div>
-        <MoneyInput
-          label={t('saleForm.form.discount')}
-          placeholder="0.00"
-          className="sm:max-w-xs sm:ms-auto"
-          {...field('discount')}
-        />
+        {showDiscount && (
+          <MoneyInput
+            label={t('saleForm.form.discount')}
+            placeholder="0.00"
+            className="sm:max-w-xs sm:ms-auto"
+            {...field('discount')}
+          />
+        )}
         <div className="flex justify-between border-t border-gray-200 pt-1.5 font-semibold text-gray-900 dark:border-border dark:text-fg">
           <span>{t('saleForm.form.total')}</span>
           <span dir="ltr">{fmtCurr(totalAmount)}</span>

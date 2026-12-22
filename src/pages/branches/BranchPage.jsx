@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { EmptyState, buttonVariants } from '../../design-system';
 import { useAuth } from '../../context/AuthContext';
 import { useCanSeeCost } from '../../utils/useCanSeeCost';
+import { hasFeature } from '../../utils/features';
 import { useBranchSelection } from '../../navigation/branchSelection';
 import NavIcon from '../../navigation/navIcons';
 import TillCard from '../home/TillCard';
@@ -28,6 +29,8 @@ function BranchView({ id }) {
   const d = useBranchPageData(id);
   const { isOwner, can } = d;
   const showValue = useCanSeeCost();
+  const { user } = useAuth();
+  const on = (key) => hasFeature(user, key);
 
   // Owner: this page chooses the branch in the top bar...
   const choose = useRef(setSelectedBranchId);
@@ -81,13 +84,19 @@ function BranchView({ id }) {
       />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        {showMoney && <TillCard summary={d.summary.data} loading={d.summary.isLoading} />}
-        {(showPnl || showMoney) && (
+        {showMoney && <TillCard
+            summary={d.summary.data}
+            loading={d.summary.isLoading}
+            showCredit={on('udhaar')}
+            showAccounts={on('moneyAccounts')}
+          />}
+        {on('profitReports') && (showPnl || showMoney) && (
           <MonthLedger
             pnl={d.monthPnl.data}
             prev={d.prevMonthPnl.data}
             loading={d.monthPnl.isLoading}
             unavailable={!showPnl || d.monthPnl.isError}
+            alwaysShowCosts={on('expenses') || on('salaries')}
           />
         )}
       </div>

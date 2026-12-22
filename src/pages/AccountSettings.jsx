@@ -14,6 +14,7 @@ import Spinner from '../components/ui/Spinner';
 import { Button, FormError } from '../design-system';
 import { ChangePasswordForm, DiscountLimitsForm, OrganizationForm, ProfileForm } from './account/AccountForms';
 import { formatDate } from '../utils/dates';
+import { hasFeature } from '../utils/features';
 import { writeCachedBusinessName } from '../utils/useBusinessName';
 
 const CURRENCY_PRESETS = [
@@ -469,14 +470,16 @@ export default function AccountSettings() {
                 )}
               </OrganizationForm>
 
-              <div className="mt-8 border-t border-neutral-100 pt-6 dark:border-neutral-800/80">
-                <DiscountLimitsForm
-                  initialValues={limitValues}
-                  orgName={orgValues.name}
-                  onSave={updateOrganizationSettings}
-                  onSaved={handleLimitsSaved}
-                />
-              </div>
+              {hasFeature(user, 'discounts') && (
+                <div className="mt-8 border-t border-neutral-100 pt-6 dark:border-neutral-800/80">
+                  <DiscountLimitsForm
+                    initialValues={limitValues}
+                    orgName={orgValues.name}
+                    onSave={updateOrganizationSettings}
+                    onSaved={handleLimitsSaved}
+                  />
+                </div>
+              )}
             </div>
           )}
 

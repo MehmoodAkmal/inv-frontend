@@ -22,6 +22,7 @@ import { formatDate, formatDateTime } from '../utils/dates';
 import { leftOnCredit } from './sales/saleCredit';
 import { paymentLabel } from './sales/paymentLabel';
 import { useBusinessName } from '../utils/useBusinessName';
+import { hasFeature } from '../utils/features';
 import { printCounterReceipt, receiptFromSale } from './counter/receipt';
 
 // ── Badges ────────────────────────────────────────────────────────────────
@@ -71,7 +72,7 @@ const COLS = ['date', 'customer', 'type', 'total', 'paid', 'credit', 'by', ''];
 const customerIdOf = (sale) => (typeof sale?.customerId === 'object' ? sale.customerId?._id : sale?.customerId) || null;
 
 // ── Sale detail modal ─────────────────────────────────────────────────────
-export function SaleDetail({ sale, onClose, onReturn, businessName = '', branchName = '' }) {
+export function SaleDetail({ sale, onClose, onReturn, businessName = '', branchName = '', showLedger = true }) {
   const { t } = useTranslation();
   const { fmtCurr, currencySymbol } = useCurrency();
   // Cost and batch numbers are only for people allowed to see them; the server leaves them out for everyone else
@@ -201,7 +202,7 @@ export function SaleDetail({ sale, onClose, onReturn, businessName = '', branchN
               <span>{t('salesPage.leftOnCredit')}</span>
               <span>{fmtCurr(leftOnCredit(sale))}</span>
             </div>
-            {customerIdOf(sale) && (
+            {showLedger && customerIdOf(sale) && (
               <Link
                 to={`/customers/${customerIdOf(sale)}/ledger`}
                 className="text-xs font-medium text-primary underline"
@@ -233,6 +234,7 @@ export default function Sales() {
   const { user } = useAuth();
   const { fmtCurr } = useCurrency();
   const isAdmin = user?.role === 'admin';
+  const udhaar = hasFeature(user, 'udhaar');
   const businessName = useBusinessName({ organizationId: user?.organizationId });
 
   // Reference data
@@ -278,11 +280,13 @@ export default function Sales() {
     getItems()
       .then((r) => setItems(r.data.data))
       .catch(failed);
-    api
-      .get('/customers')
-      .then((r) => setCustomers(r.data.data ?? []))
-      .catch(failed);
-  }, []);
+    if (udhaar) {
+      api
+        .get('/customers')
+        .then((r) => setCustomers(r.data.data ?? []))
+        .catch(failed);
+    }
+  }, [udhaar]);
 
   useEffect(() => {
     loadLists();
@@ -502,7 +506,7 @@ export default function Sales() {
                         {leftOnCredit(sale) > 0 ? (
                           <span className="font-medium text-warning">
                             <bdi dir="ltr">{fmtCurr(leftOnCredit(sale))}</bdi>
-                            {customerIdOf(sale) && (
+                            {udhaar && customerIdOf(sale) && (
                               <Link
                                 to={`/customers/${customerIdOf(sale)}/ledger`}
                                 className="ms-2 text-xs font-medium text-primary underline"
@@ -546,6 +550,8 @@ export default function Sales() {
       >
         <div className="max-h-[75vh] overflow-y-auto pe-1">
           <NewSaleForm
+            showCredit={udhaar}
+            showDiscount={hasFeature(user, 'discounts')}
             branches={branches}
             items={items}
             customers={customers}
@@ -581,6 +587,7 @@ export default function Sales() {
           />
         ) : (
           <SaleDetail
+            showLedger={udhaar}
             sale={detailSale}
             businessName={businessName}
             branchName={branches.find((b) => b._id === (detailSale?.branchId?._id ?? detailSale?.branchId))?.name ?? ''}

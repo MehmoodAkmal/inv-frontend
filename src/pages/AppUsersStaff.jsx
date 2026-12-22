@@ -4,6 +4,7 @@ import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../context/AuthContext';
 import { useCurrency } from '../utils/currency';
+import { hasFeature } from '../utils/features';
 
 import {
   getStaff,
@@ -71,6 +72,7 @@ export default function AppUsersStaff() {
   const { user } = useAuth();
   const { currencySymbol, fmtCurr } = useCurrency();
   const isAdmin = user?.role === 'admin' || user?.role === 'superAdmin';
+  const salaries = hasFeature(user, 'salaries');
 
   // Active Tab
   const [activeTab, setActiveTab] = useState('appUsers'); // 'appUsers' | 'employees'
@@ -160,9 +162,9 @@ export default function AppUsersStaff() {
 
   useEffect(() => {
     fetchStaffData();
-    fetchEmployeeData();
+    if (salaries) fetchEmployeeData();
     fetchBranchesData();
-  }, [fetchStaffData, fetchEmployeeData, fetchBranchesData]);
+  }, [salaries, fetchStaffData, fetchEmployeeData, fetchBranchesData]);
 
   // ── Overall Metric Calculations ───────────────────────────────────────────
   const metrics = useMemo(() => {
@@ -252,11 +254,14 @@ export default function AppUsersStaff() {
   // Form problems show inside the forms; only success is a toast.
   const handleStaffCreated = (_res, body) => {
     // Guided toast: salary must be set on the Employees tab
-    toast.success(t('staffPage.toast.staffCreated', { name: body.firstName }), { duration: 6000 });
+    toast.success(
+      t(salaries ? 'staffPage.toast.staffCreated' : 'staffPage.toast.staffCreatedNoPay', { name: body.firstName }),
+      { duration: 6000 }
+    );
     setAddStaffOpen(false);
     fetchStaffData();
     // Refresh employee list so the auto-created record is visible immediately
-    fetchEmployeeData();
+    if (salaries) fetchEmployeeData();
   };
 
   const handleStaffUpdated = () => {
@@ -395,8 +400,11 @@ export default function AppUsersStaff() {
               {initials}
             </div>
             <div>
-              <div className="font-semibold text-fg">
+              <div className="flex flex-wrap items-center gap-2 font-semibold text-fg">
                 {fullName}
+                {row.hasCustomPermissions && (
+                  <Badge variant="info">{t('staffPage.customAccess')}</Badge>
+                )}
               </div>
               <div className="text-xs text-muted capitalize">
                 {t('staffPage.accountOf', { role: t(`roles.${row.role}`, { defaultValue: row.role }) })}
@@ -491,6 +499,12 @@ export default function AppUsersStaff() {
             name={`${row.firstName || ''} ${row.lastName || ''}`.trim() || row.email}
             actions={[
               { id: 'edit', label: t('rowActions.user.edit'), icon: 'edit', onSelect: () => setEditStaffTarget(row) },
+              {
+                id: 'access',
+                label: t('rowActions.user.access'),
+                icon: 'lock',
+                href: `/staff/${row._id}/permissions`,
+              },
               {
                 // Reactivate runs at once (optimistic)
                 id: 'reactivate',
@@ -686,7 +700,7 @@ export default function AppUsersStaff() {
               </span>
             </div>
             <p className="text-xs text-muted mt-1 max-w-2xl">
-              {t('staffPage.subtitle')}
+              {t(salaries ? 'staffPage.subtitle' : 'staffPage.subtitleNoPay')}
             </p>
           </div>
 
@@ -733,27 +747,31 @@ export default function AppUsersStaff() {
             }
           />
 
-          <StatCard
-            title={t('staffPage.stats.salaried')}
-            value={fmtNumber(metrics.activeEmployeeCount)}
-            subtitle={t('staffPage.stats.totalOnRoll', { total: metrics.totalEmployees })}
-            icon={
-              <svg className="w-5 h-5 text-success" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
-              </svg>
-            }
-          />
+          {salaries && (
+            <StatCard
+              title={t('staffPage.stats.salaried')}
+              value={fmtNumber(metrics.activeEmployeeCount)}
+              subtitle={t('staffPage.stats.totalOnRoll', { total: metrics.totalEmployees })}
+              icon={
+                <svg className="w-5 h-5 text-success" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+              }
+            />
+          )}
 
-          <StatCard
-            title={t('staffPage.stats.payroll')}
-            value={<bdi dir="ltr">{fmtCurr(metrics.totalMonthlyPayroll)}</bdi>}
-            subtitle={t('staffPage.stats.activeWorkforce')}
-            icon={
-              <svg className="w-5 h-5 text-sky-600 dark:text-sky-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
-            }
-          />
+          {salaries && (
+            <StatCard
+              title={t('staffPage.stats.payroll')}
+              value={<bdi dir="ltr">{fmtCurr(metrics.totalMonthlyPayroll)}</bdi>}
+              subtitle={t('staffPage.stats.activeWorkforce')}
+              icon={
+                <svg className="w-5 h-5 text-sky-600 dark:text-sky-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+              }
+            />
+          )}
         </div>
 
         {/* ── Tabs Navigation ─────────────────────────────────────────── */}
@@ -776,22 +794,24 @@ export default function AppUsersStaff() {
               </span>
             </button>
 
-            <button
-              onClick={() => setActiveTab('employees')}
-              className={`flex items-center gap-2 py-3 px-4 text-sm font-semibold border-b-2 transition-colors ${
-                activeTab === 'employees'
-                  ? 'border-primary text-primary'
-                  : 'border-transparent text-muted hover:text-fg'
-              }`}
-            >
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
-              </svg>
-              <span>{t('staffPage.tabs.employees')}</span>
-              <span className="ms-1 px-2 py-0.5 text-xs rounded-full bg-fg/5 text-fg">
-                {employeeList.length}
-              </span>
-            </button>
+            {salaries && (
+              <button
+                onClick={() => setActiveTab('employees')}
+                className={`flex items-center gap-2 py-3 px-4 text-sm font-semibold border-b-2 transition-colors ${
+                  activeTab === 'employees'
+                    ? 'border-primary text-primary'
+                    : 'border-transparent text-muted hover:text-fg'
+                }`}
+              >
+                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+                <span>{t('staffPage.tabs.employees')}</span>
+                <span className="ms-1 px-2 py-0.5 text-xs rounded-full bg-fg/5 text-fg">
+                  {employeeList.length}
+                </span>
+              </button>
+            )}
           </div>
 
           <div className="text-xs text-muted">

@@ -9,6 +9,7 @@ import { useReportFrame } from '../useReportFrame';
 import { useReport } from '../useReport';
 import { changePct, formatPct, periodText } from '../reportUtils';
 import { statementLines } from '../reportData';
+import { hasFeature } from '../../../utils/features';
 
 /** "Am I making money?" — sales down to net profit, with the compare period and branches. */
 export default function ProfitLoss() {
@@ -22,7 +23,14 @@ export default function ProfitLoss() {
   const ct = frame.compare !== 'none' ? res?.compare?.total : null;
   const compareLabel = ct ? periodText(res?.compareTo, i18n.language) : '';
   const branchCols = frame.allBranches && (d?.branches?.length ?? 0) > 1 ? d.branches : [];
-  const lines = statementLines(total, ct);
+  // Expense and salary lines of a shop without them show only when there is an amount
+  const nothing = (line) => [total, ct, ...branchCols].every((x) => !line.get(x));
+  const lines = statementLines(total, ct).filter((line) => {
+    const feature = line.category || line.key.startsWith('expenses') ? 'expenses' : line.key === 'salaries' ? 'salaries' : null;
+    if (!feature || hasFeature(frame.user, feature)) return true;
+    if (line.kind === 'header') return Boolean(total?.expenses || ct?.expenses);
+    return !nothing(line);
+  });
   const label = (line) =>
     line.category ? t(`reports.expenseCategory.${line.category}`, { defaultValue: line.category }) : t(`reports.pl.${line.key}`);
   const amount = (line, x) => {

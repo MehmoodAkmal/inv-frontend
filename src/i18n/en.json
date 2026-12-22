@@ -2188,6 +2188,7 @@
     "moreItems": "Showing {{shown}} of {{total}}. Type to find the rest.",
     "noMatch": "No product matches. Try another name or code.",
     "cart": {
+      "noteOnly": "Note",
       "discountNote": "Discount / note",
       "title": "Cart",
       "items_one": "{{count}} item",
@@ -3244,6 +3245,72 @@
     }
   },
   "clients": {
+    "features": {
+      "title": "Features",
+      "help": "Unticked features are hidden from this client.",
+      "all": "All features",
+      "save": "Save features",
+      "saved": "Features saved",
+      "warning": "Their data is kept, but they cannot see or finish anything in the features you untick.",
+      "items": {
+        "udhaar": {
+          "name": "Customers and udhaar",
+          "desc": "Customer list, credit sales and payments received."
+        },
+        "suppliers": {
+          "name": "Suppliers",
+          "desc": "Who you buy from and what you have to pay them."
+        },
+        "discounts": {
+          "name": "Discounts",
+          "desc": "Giving money off on a sale."
+        },
+        "returns": {
+          "name": "Sales returns",
+          "desc": "Taking sold goods back."
+        },
+        "expenses": {
+          "name": "Expenses",
+          "desc": "Rent, bills and other shop costs."
+        },
+        "salaries": {
+          "name": "Salaries and employees",
+          "desc": "Employee records and salary payments."
+        },
+        "transfers": {
+          "name": "Stock transfers",
+          "desc": "Sending stock from one branch to another."
+        },
+        "adjustments": {
+          "name": "Stock corrections",
+          "desc": "Fixing stock for damage, loss or mistakes."
+        },
+        "stockCounts": {
+          "name": "Stock counts",
+          "desc": "Counting the shelves and matching the records."
+        },
+        "dayClose": {
+          "name": "Day close",
+          "desc": "Counting the cash drawer at the end of the day."
+        },
+        "reports": {
+          "name": "Business reports",
+          "desc": "Sales, product, stock and branch reports."
+        },
+        "profitReports": {
+          "name": "Profit, loss and month close",
+          "desc": "Profit figures and closing a finished month."
+        },
+        "moneyAccounts": {
+          "name": "Bank and wallet accounts",
+          "desc": "Money received or paid through bank, JazzCash and so on."
+        },
+        "accounting": {
+          "name": "Accounting (general ledger)",
+          "desc": "Full books. Needs bank and wallet accounts."
+        }
+      }
+    },
     "cancel": "Cancel",
     "plans": {
       "free": "Free",
@@ -4028,7 +4095,23 @@
     "afterClose": "After close",
     "savedLate": "Saved after today's close — the owner will see it on the close"
   },
+  "staffAccess": {
+    "title": "Access rights: {{name}}",
+    "titlePlain": "Access rights",
+    "subtitle": "Changes here are only for this person.",
+    "delayNote": "Changes can take about a minute to apply.",
+    "back": "Back to staff",
+    "reset": "Reset to shop setting",
+    "resetTitle": "Reset to shop setting?",
+    "resetBody": "{{name}} will get the same access as the shop setting. Their custom settings will be removed.",
+    "resetDone": "Now using the shop setting",
+    "hasCustom": "Has some custom settings",
+    "followsShop": "Follows the shop setting"
+  },
   "permissions": {
+    "shopSetting": "Shop setting",
+    "custom": "Custom",
+    "keepCustom": "People you gave their own settings keep them.",
     "subtitle": "Set default access for managers and cashiers.",
     "unsaved_one": "{{count}} unsaved change",
     "unsaved_other": "{{count}} unsaved changes",
@@ -4102,6 +4185,7 @@
       "archive": "Archive employee"
     },
     "user": {
+      "access": "Access rights",
       "edit": "Edit user",
       "reactivate": "Reactivate user",
       "deactivate": "Deactivate user"
@@ -4609,6 +4693,8 @@
     "deactivateBody": "Are you sure you want to deactivate \"{{name}}\"? Items in this category will not be affected, but new items cannot be added to it."
   },
   "staffPage": {
+    "subtitleNoPay": "Manage the branch managers and cashiers who sign in.",
+    "customAccess": "Custom access",
     "title": "Staff & User Management",
     "adminOnly": "Admin Only",
     "subtitle": "Manage system portal accounts (branch managers and cashiers with secure login) alongside on-roll salaried employees.",
@@ -4679,6 +4765,7 @@
       "employeeBody": "Are you sure you want to deactivate employee {{name}}? They will be marked inactive in payroll rosters."
     },
     "toast": {
+      "staffCreatedNoPay": "Account created for {{name}}.",
       "staffCreated": "Account created for {{name}}. An employee record was added — go to the Employees tab to set their salary.",
       "staffUpdated": "App user updated successfully",
       "staffReactivated": "Account for {{name}} reactivated",

@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { useAuth } from '../../context/AuthContext';
+import { can as canDo } from '../../utils/features';
 import { useBranchSelection } from '../../navigation/branchSelection';
 
 /**
@@ -11,7 +12,7 @@ export function useDayCloseAccess() {
   const { user, permissions } = useAuth();
   const { branches, selectedBranchId, ownBranch } = useBranchSelection();
   const isOwner = user?.role === 'admin';
-  const can = (module, action) => isOwner || Boolean(permissions?.[module]?.[action]);
+  const can = (module, action) => canDo(user, permissions, module, action);
   const activeBranches = useMemo(() => (branches ?? []).filter((b) => b.isActive !== false), [branches]);
   const defaultBranchId = isOwner
     ? selectedBranchId !== 'all' && activeBranches.some((b) => String(b._id) === selectedBranchId)

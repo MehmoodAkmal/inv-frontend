@@ -30,6 +30,8 @@ import { useStockInSave } from './useStockInSave';
 import { noticeIfSavedLate } from '../../dayclose/afterCloseNotice';
 import MoneyAccountPicker from '../../accounts/MoneyAccountPicker';
 import { useLedgerStatus } from '../../accounts/ledgerQueries';
+import { hasFeature } from '../../../utils/features';
+import { useAuth } from '../../../context/AuthContext';
 import { NOTE_MAX, addedToBalance, buildStockInRequests, hasErrors, spreadPaid, stockInTotal, validateStockIn } from './stockInUtils';
 
 // POST /stock/add body keys (one request per line) → where the message shows.
@@ -52,6 +54,7 @@ export default function StockInPage() {
   const { t } = useTranslation();
   const money = useMoney();
   const { isOwner, can, branchId: topBranch, branches, activeBranches, ownBranch } = useStockAccess();
+  const { user } = useAuth();
   const [params] = useSearchParams();
   const canSuppliers = can('suppliers', 'view');
   // Changing a selling price needs the Items: Edit right (the owner always has it)
@@ -84,12 +87,15 @@ export default function StockInPage() {
   const items = useQuery({ queryKey: ['items', 'active'], queryFn: () => getItems().then(unwrap) });
   const suppliers = useQuery({ ...suppliersQuery(), enabled: canSuppliers });
   const itemById = new Map((items.data ?? []).map((it) => [idOf(it), it]));
-  const supplier =
-    (suppliers.data ?? []).find((s) => s._id === supplierId && s.isActive !== false) ??
+  const supplier = !canSuppliers
+    ? null
+    : (suppliers.data ?? []).find((s) => s._id === supplierId && s.isActive !== false) ??
     (newSupplier && newSupplier._id === supplierId ? newSupplier : null);
 
   // After go-live, stock with no supplier and not paid from a bank/wallet is the owner's own money put in
-  const ledgerOn = useLedgerStatus({ enabled: isOwner }).data?.started === true;
+  const accounting = hasFeature(user, 'accounting');
+  const ledgerStatus = useLedgerStatus({ enabled: isOwner && accounting });
+  const ledgerOn = accounting && ledgerStatus.data?.started === true;
   const ownerMoneyIn = ledgerOn && !supplier;
 
   const total = stockInTotal(lines);

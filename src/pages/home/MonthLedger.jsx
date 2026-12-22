@@ -34,7 +34,7 @@ function Line({ label, value, previous, strong, negative, costLine = false, fmt 
  * Month so far as a short receipt: sales, cost, expenses, and what is left.
  * Each line compares with the same days of last month.
  */
-export default function MonthLedger({ pnl, prev, loading, unavailable }) {
+export default function MonthLedger({ pnl, prev, loading, unavailable, alwaysShowCosts = true }) {
   const { t } = useTranslation();
   const { fmtCurr } = useCurrency();
   const fmt = (v) => fmtCurr(v, 0);
@@ -60,7 +60,9 @@ export default function MonthLedger({ pnl, prev, loading, unavailable }) {
             <Line label={t('home.month.sales')} value={pnl?.totalRevenue ?? 0} previous={prev?.totalRevenue} fmt={fmt} />
             <Line costLine label={t('home.month.cost')} value={pnl?.totalCOGS ?? 0} previous={prev?.totalCOGS} fmt={fmt} />
             <Line label={t('home.month.grossProfit')} value={pnl?.grossProfit ?? 0} previous={prev?.grossProfit} fmt={fmt} />
-            <Line costLine label={t('home.month.expenses')} value={costs(pnl)} previous={costs(prev)} fmt={fmt} />
+            {(alwaysShowCosts || costs(pnl) !== 0) && (
+              <Line costLine label={t('home.month.expenses')} value={costs(pnl)} previous={costs(prev)} fmt={fmt} />
+            )}
             <Line
               strong
               label={t('home.month.netProfit')}

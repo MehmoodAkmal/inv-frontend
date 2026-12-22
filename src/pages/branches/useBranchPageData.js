@@ -1,5 +1,6 @@
 import { useQueries } from '@tanstack/react-query';
 import { useAuth } from '../../context/AuthContext';
+import { can as canDo } from '../../utils/features';
 import { useBranchCount } from '../../navigation/branchSelection';
 import { getBranchById } from '../../services/branchService';
 import { getDashboardSummary, getLowStock, getProfitLoss } from '../../services/reportService';
@@ -19,7 +20,7 @@ const unwrap = (res) => res?.data?.data;
 export function useBranchPageData(branchId) {
   const { user, permissions } = useAuth();
   const isOwner = user?.role === 'admin';
-  const can = (module, action) => isOwner || Boolean(permissions?.[module]?.[action]);
+  const can = (module, action) => canDo(user, permissions, module, action);
   const r = monthToDateRanges();
   const b = { branchId };
   const on = Boolean(branchId);

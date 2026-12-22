@@ -1,4 +1,5 @@
 import { useAuth } from '../../context/AuthContext';
+import { can as canDo } from '../../utils/features';
 import { useBranchSelection } from '../../navigation/branchSelection';
 
 /** What the signed-in person may do with suppliers (owner: everything). */
@@ -6,7 +7,7 @@ export function useSupplierAccess() {
   const { user, permissions } = useAuth();
   const { branches, selectedBranchId, ownBranch } = useBranchSelection();
   const isOwner = user?.role === 'admin';
-  const can = (action) => isOwner || Boolean(permissions?.suppliers?.[action]);
+  const can = (action) => canDo(user, permissions, 'suppliers', action);
   return {
     isOwner,
     canView: can('view'),

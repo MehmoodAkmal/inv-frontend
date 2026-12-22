@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Badge, Button } from '../../design-system';
 import { useAuth } from '../../context/AuthContext';
+import { can, hasFeature } from '../../utils/features';
 import { useCurrency } from '../../utils/currency';
 import { getSaleReturns } from '../../services/saleService';
 import { formatDateTime, unwrap } from '../stock/stockShared';
@@ -23,17 +24,18 @@ export default function SaleReturns({ sale, onReturn }) {
   const { t, i18n } = useTranslation();
   const { fmtCurr } = useCurrency();
   const { user, permissions } = useAuth();
-  const canReturn = user?.role === 'admin' || Boolean(permissions?.returns?.create);
+  const returnsOn = hasFeature(user, 'returns');
+  const canReturn = can(user, permissions, 'returns', 'create');
   const hasReturns = returnStatusOf(sale) !== 'none';
   const q = useQuery({
     queryKey: ['sale', sale._id, 'returns'],
     queryFn: () => getSaleReturns(sale._id).then(unwrap),
-    enabled: hasReturns,
+    enabled: hasReturns && returnsOn,
   });
   const list = q.data ?? [];
   const canStillReturn = canReturn && !fullyReturned(sale);
 
-  if (!hasReturns && !canStillReturn) return null;
+  if (!returnsOn || (!hasReturns && !canStillReturn)) return null;
   return (
     <section className="space-y-2 rounded-lg border border-border bg-surface-raised p-3 text-fg">
       <div className="flex flex-wrap items-center justify-between gap-2">

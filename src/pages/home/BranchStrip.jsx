@@ -8,7 +8,7 @@ import { useCurrency } from '../../utils/currency';
  * share of today's sales in its own colour, the tiles below give today, the
  * month so far and the month's net profit.
  */
-export default function BranchStrip({ branches, todayRows, monthRows, loading }) {
+export default function BranchStrip({ branches, todayRows, monthRows, loading, showCompare = true, showProfit = true }) {
   const { t } = useTranslation();
   const { fmtCurr } = useCurrency();
   const list = (Array.isArray(branches) ? branches : []).filter((b) => b.isActive !== false);
@@ -24,9 +24,11 @@ export default function BranchStrip({ branches, todayRows, monthRows, loading })
         <h2 id="branches-title" className="text-title-sm font-bold text-fg">
           {t('home.branches.title')}
         </h2>
-        <Link to="/reports/branches" className={cn('rounded text-body-sm font-semibold text-primary hover:underline', focusRing)}>
-          {t('home.branches.compare')}
-        </Link>
+        {showCompare && (
+          <Link to="/reports/branches" className={cn('rounded text-body-sm font-semibold text-primary hover:underline', focusRing)}>
+            {t('home.branches.compare')}
+          </Link>
+        )}
       </div>
 
       {loading ? (
@@ -68,12 +70,14 @@ export default function BranchStrip({ branches, todayRows, monthRows, loading })
                       <dt className="text-muted">{t('home.branches.month')}</dt>
                       <dd className="money font-semibold text-fg">{fmtCurr(m?.totalRevenue ?? 0, 0)}</dd>
                     </div>
-                    <div>
-                      <dt className="text-muted">{t('home.branches.netProfit')}</dt>
-                      <dd className={cn('money font-semibold', net < 0 ? 'text-danger' : 'text-success')}>
-                        {fmtCurr(net, 0)}
-                      </dd>
-                    </div>
+                    {showProfit && (
+                      <div>
+                        <dt className="text-muted">{t('home.branches.netProfit')}</dt>
+                        <dd className={cn('money font-semibold', net < 0 ? 'text-danger' : 'text-success')}>
+                          {fmtCurr(net, 0)}
+                        </dd>
+                      </div>
+                    )}
                   </dl>
                 </li>
               );

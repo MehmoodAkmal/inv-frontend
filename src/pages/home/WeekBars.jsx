@@ -6,7 +6,7 @@ import { useCurrency } from '../../utils/currency';
  * Last 7 days as simple stacked bars (cash below, credit on top). Today's bar
  * is solid; earlier days are lighter, so the eye lands on today first.
  */
-export default function WeekBars({ trend, loading }) {
+export default function WeekBars({ trend, loading, showCredit = true }) {
   const { t, i18n } = useTranslation();
   const { fmtCurr } = useCurrency();
   const days = Array.isArray(trend) ? trend : [];
@@ -60,10 +60,12 @@ export default function WeekBars({ trend, loading }) {
                 <span className="h-2 w-2 rounded-sm bg-primary" aria-hidden="true" />
                 {t('home.till.cash')}
               </span>
-              <span className="flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-sm bg-primary/40" aria-hidden="true" />
-                {t('home.till.credit')}
-              </span>
+              {showCredit && (
+                <span className="flex items-center gap-1.5">
+                  <span className="h-2 w-2 rounded-sm bg-primary/40" aria-hidden="true" />
+                  {t('home.till.credit')}
+                </span>
+              )}
             </div>
           </>
         )}
