@@ -1,7 +1,9 @@
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { useTranslation } from 'react-i18next';
 
 export default function Modal({ isOpen, onClose, title, children, maxWidth = 'max-w-md' }) {
+  const { t } = useTranslation();
   const panelRef = useRef(null);
 
   // Move keyboard focus into the dialog when it opens (a field with autoFocus keeps it)
@@ -45,7 +47,7 @@ export default function Modal({ isOpen, onClose, title, children, maxWidth = 'ma
           <button
             onClick={onClose}
             className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 hover:bg-slate-100 dark:hover:bg-neutral-800 transition-colors"
-            aria-label="Close modal"
+            aria-label={t('common.closeModal')}
           >
             <svg
               className="h-4 w-4"

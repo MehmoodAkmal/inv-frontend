@@ -321,5 +321,10 @@ describe('Setup: opening stock step', () => {
     expect(addStock).toHaveBeenCalledTimes(2);
     expect(toast.success).toHaveBeenCalledWith('Stock saved for 1 product');
     expect(toast.error).not.toHaveBeenCalled();
+    // Opening stock is flagged so the stock report shows "Opening stock", and every row has its own key
+    expect(addStock.mock.calls.every(([body]) => body.opening === true)).toBe(true);
+    const keys = addStock.mock.calls.map(([, opts]) => opts?.idempotencyKey);
+    expect(keys.every(Boolean)).toBe(true);
+    expect(new Set(keys).size).toBe(2);
   });
 });

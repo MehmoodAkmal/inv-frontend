@@ -54,6 +54,8 @@ export default function StockInPage() {
   const { isOwner, can, branchId: topBranch, branches, activeBranches, ownBranch } = useStockAccess();
   const [params] = useSearchParams();
   const canSuppliers = can('suppliers', 'view');
+  // Changing a selling price needs the Items: Edit right (the owner always has it)
+  const canSetPrice = can('items', 'edit');
   const { run, progress, saving } = useStockInSave();
 
   const [branchId, setBranchId] = useState(() =>
@@ -92,7 +94,7 @@ export default function StockInPage() {
 
   const total = stockInTotal(lines);
   const paidNum = supplier ? Number(paid) || 0 : 0;
-  const errors = validateStockIn({ branchId, lines, paid, withSupplier: Boolean(supplier) });
+  const errors = validateStockIn({ branchId, lines, paid, withSupplier: Boolean(supplier), canSetPrice });
   // Where the money came from: with a supplier only when something is paid now
   const showPaidFrom = Boolean(branchId) && (!supplier || paidNum > 0);
   const branchName = isOwner
@@ -115,6 +117,7 @@ export default function StockInPage() {
       return;
     }
     const requests = buildStockInRequests({
+      canSetPrice,
       branchId,
       supplierId: supplier?._id,
       lines,
@@ -273,6 +276,7 @@ export default function StockInPage() {
                           : undefined
                       }
                       disabled={saving}
+                      canSetPrice={canSetPrice}
                       onChange={edited((next) => setLines((ls) => ls.map((x) => (x.key === l.key ? next : x))))}
                       onRemove={edited(() => setLines((ls) => ls.filter((x) => x.key !== l.key)))}
                     />

@@ -5,10 +5,12 @@ import toast from 'react-hot-toast';
 import { BranchDot, Button, Drawer, DrawerContent, FormError, Select, branchColorClass } from '../../../design-system';
 import { messageText, parseServerError, useFocusOnError } from '../../../forms';
 import { useCurrency } from '../../../utils/currency';
+import { useCanSeeCost } from '../../../utils/useCanSeeCost';
+import { qtyDecimals, roundQty } from '../../../utils/quantity';
 import { getStock } from '../../../services/stockService';
 import { getItems } from '../../../services/itemService';
 import { createAdjustment } from '../../../services/adjustmentService';
-import { formatQty, idOf, toWholeNumber, unwrap, useStockAccess } from '../stockShared';
+import { formatQty, idOf, toQty, unwrap, useStockAccess } from '../stockShared';
 import { REASONS_FOR, adjustmentValue, needsApproval, validateAdjustment } from './adjustmentUtils';
 import { useApprovalLimit } from './useApprovalLimit';
 import ItemPicker from '../parts/ItemPicker';
@@ -26,6 +28,8 @@ function AdjustForm({ presetItemId, onDone }) {
   const qc = useQueryClient();
   const { isOwner, branchId: chosen, branches, activeBranches, ownBranch } = useStockAccess();
   const limit = useApprovalLimit();
+  // Without the cost the value of a change is unknown here: the server decides if it needs approval
+  const canSeeCost = useCanSeeCost();
   const [branchId, setBranchId] = useState(() => (isOwner ? (chosen !== 'all' ? chosen : '') : (ownBranch?.id ?? '')));
   const [itemId, setItemId] = useState(presetItemId ?? '');
   const [direction, setDirection] = useState('remove');
@@ -54,7 +58,7 @@ function AdjustForm({ presetItemId, onDone }) {
   }, [stock.data, branchId]);
 
   const item = (items.data ?? []).find((it) => idOf(it) === itemId);
-  const quantity = toWholeNumber(qtyRaw);
+  const quantity = toQty(qtyRaw);
   const inStock = branchId && itemId ? (available.get(itemId) ?? 0) : undefined;
   const value = adjustmentValue(quantity, item?.costPrice);
   const approval = needsApproval({ isOwner, value, limit });
@@ -104,7 +108,7 @@ function AdjustForm({ presetItemId, onDone }) {
     available: branchId ? (available.get(idOf(it)) ?? 0) : undefined,
   }));
   const reasonOptions = REASONS_FOR[direction].map((r) => ({ value: r, label: t(`adjustments.reasons.${r}`) }));
-  const after = typeof inStock === 'number' && quantity ? inStock + (direction === 'add' ? quantity : -quantity) : null;
+  const after = typeof inStock === 'number' && quantity ? roundQty(inStock + (direction === 'add' ? quantity : -quantity)) : null;
 
   return (
     <form ref={formRef} onSubmit={submit} noValidate className="flex flex-col gap-4 px-4 pb-4">
@@ -174,6 +178,7 @@ function AdjustForm({ presetItemId, onDone }) {
         label={t('adjustments.form.quantity')}
         required
         value={qtyRaw}
+        decimals={qtyDecimals(item?.unit)}
         onChange={edit(setQtyRaw)}
         hint={after !== null ? t('adjustments.form.after', { qty: formatQty(after) }) : undefined}
         error={err('quantity')}
@@ -197,7 +202,7 @@ function AdjustForm({ presetItemId, onDone }) {
         error={err('note')}
       />
 
-      {item && quantity ? (
+      {canSeeCost && item && quantity ? (
         <div
           role="status"
           className={

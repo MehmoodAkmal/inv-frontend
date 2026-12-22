@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import Pagination from './Pagination';
 
 export default function DataTable({
@@ -6,14 +7,17 @@ export default function DataTable({
   data = [],
   onRowClick,
   loading = false,
-  emptyMessage = 'No records found',
-  emptySubMessage = 'Get started by creating your first entry or adjust your filters.',
+  emptyMessage,
+  emptySubMessage,
   className = '',
   tableClassName = '',
   rowClassName,
   pagination,
   onPageChange,
 }) {
+  const { t } = useTranslation();
+  const emptyTitle = emptyMessage ?? t('common.noRecords');
+  const emptyHint = emptySubMessage === undefined ? t('common.noRecordsHint') : emptySubMessage;
   const [sortKey, setSortKey] = useState(null);
   const [sortDir, setSortDir] = useState('asc');
 
@@ -66,9 +70,9 @@ export default function DataTable({
             <path strokeLinecap="round" strokeLinejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10" />
           </svg>
         </div>
-        <h4 className="text-sm font-semibold text-neutral-800 dark:text-neutral-200">{emptyMessage}</h4>
-        {emptySubMessage && (
-          <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-1 max-w-sm mx-auto">{emptySubMessage}</p>
+        <h4 className="text-sm font-semibold text-neutral-800 dark:text-neutral-200">{emptyTitle}</h4>
+        {emptyHint && (
+          <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-1 max-w-sm mx-auto">{emptyHint}</p>
         )}
       </div>
     );
@@ -77,13 +81,13 @@ export default function DataTable({
   return (
     <div className={`bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-card shadow-card overflow-hidden ${className}`}>
       <div className="overflow-x-auto">
-        <table className={`min-w-full divide-y divide-neutral-200 dark:divide-neutral-800 text-left ${tableClassName}`}>
+        <table className={`min-w-full divide-y divide-neutral-200 dark:divide-neutral-800 text-start ${tableClassName}`}>
           <thead className="bg-neutral-50 dark:bg-neutral-800/60">
             <tr>
               {columns.map((col) => {
                 const isNumeric = col.type === 'number' || col.type === 'currency' || col.align === 'right';
                 const isCenter = col.align === 'center';
-                const alignClass = isNumeric ? 'text-right justify-end' : isCenter ? 'text-center justify-center' : 'text-left justify-start';
+                const alignClass = isNumeric ? 'text-end justify-end' : isCenter ? 'text-center justify-center' : 'text-start justify-start';
 
                 return (
                   <th
@@ -123,7 +127,7 @@ export default function DataTable({
                   const isNumeric = col.type === 'number' || col.type === 'currency' || col.align === 'right';
                   const isCenter = col.align === 'center';
 
-                  const alignClass = isNumeric ? 'text-right' : isCenter ? 'text-center' : 'text-left';
+                  const alignClass = isNumeric ? 'text-end' : isCenter ? 'text-center' : 'text-start';
                   const fontClass = isNumeric ? 'font-mono' : '';
 
                   return (

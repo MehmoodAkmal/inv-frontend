@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { Button, Drawer, DrawerContent, FormError, Input } from '../../design-system';
-import { useForm } from '../../forms';
+import { duplicateInfo, useForm } from '../../forms';
 import { createBranch, updateBranch } from '../../services/branchService';
 import { assertOk } from '../customers/customerFormRules';
 import { unwrap } from '../stock/stockShared';
@@ -18,13 +18,21 @@ function BranchForm({ branch, onSaved }) {
   const { field, handleSubmit, formError, formErrorRef, submitting } = useForm({
     initialValues: { name: branch?.name ?? '', address: branch?.address ?? '' },
     validate: branchSchema,
-    onSubmit: async (values) => {
+    onSubmit: async (values, { setFieldError }) => {
       const body = { name: values.name.trim(), address: values.address.trim() };
       let saved;
-      if (editing) saved = unwrap(assertOk(await updateBranch(branch._id, body)));
-      else {
-        if (!body.address) delete body.address;
-        saved = unwrap(assertOk(await createBranch(body)));
+      try {
+        if (editing) saved = unwrap(assertOk(await updateBranch(branch._id, body)));
+        else {
+          if (!body.address) delete body.address;
+          saved = unwrap(assertOk(await createBranch(body)));
+        }
+      } catch (err) {
+        // The name is taken (a closed branch counts too: it can be reopened)
+        const dup = duplicateInfo(err);
+        if (!dup) throw err;
+        setFieldError('name', dup.reason === 'exists_inactive' ? 'branches.form.nameTakenClosed' : 'branches.form.nameTaken');
+        return;
       }
       toast.success(
         t(editing ? 'branches.toast.updated' : 'branches.toast.added', { name: saved?.name ?? body.name })

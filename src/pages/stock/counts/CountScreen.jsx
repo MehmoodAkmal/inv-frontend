@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { BranchDot, EmptyState, PageHeader, branchColorClass, buttonVariants } from '../../../design-system';
 import { getStockCountById } from '../../../services/stockCountService';
+import { useCanSeeCost } from '../../../utils/useCanSeeCost';
 import { formatDateTime, idOf, nameOf, unwrap, useStockAccess } from '../stockShared';
 import StatusBadge from '../parts/StatusBadge';
 import ListSkeleton from '../parts/ListSkeleton';
@@ -15,6 +16,7 @@ export default function CountScreen() {
   const { id } = useParams();
   const { t, i18n } = useTranslation();
   const { isOwner, can, branches } = useStockAccess();
+  const showValue = useCanSeeCost();
   const q = useQuery({ queryKey: ['stockCount', id], queryFn: () => getStockCountById(id).then(unwrap) });
   const count = q.data;
 
@@ -65,7 +67,7 @@ export default function CountScreen() {
       ) : isDraft ? (
         <p className="text-body-sm text-muted">{t('counts.errors.cannotCount')}</p>
       ) : (
-        <CountReview count={count} canApprove={isOwner && can('stockCounts', 'approve')} showValue={isOwner || can('stock', 'addPurchase')} />
+        <CountReview count={count} canApprove={isOwner && can('stockCounts', 'approve')} showValue={showValue} />
       )}
     </div>
   );

@@ -126,7 +126,9 @@ export default function ProductDrawer({ row, columns, branchId, canSeeCost, canV
                   {lots.map((b) => (
                     <li key={b._id} className="flex items-center justify-between gap-3 py-2 text-body-sm">
                       <div className="min-w-0">
-                        <p className="font-medium text-fg">{t('stock.drawer.lotName', { name: b.batchNumber })}</p>
+                        <p className="font-medium text-fg">
+                          {canSeeCost ? t('stock.drawer.lotName', { name: b.batchNumber }) : t('stock.drawer.lotOn', { date: formatDate(b.createdAt, i18n.language) })}
+                        </p>
                         <p className="text-caption text-muted">
                           {formatDate(b.createdAt, i18n.language)}
                           {columns.length > 1 && b.branchId?.name ? ` · ${b.branchId.name}` : ''}

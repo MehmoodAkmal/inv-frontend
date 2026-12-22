@@ -7,6 +7,7 @@ import {
   MoneyInput,
   NativeSelect,
   PhoneInput,
+  Textarea,
 } from '../../design-system';
 import { useForm } from '../../forms';
 import { useCurrency } from '../../utils/currency';
@@ -18,7 +19,9 @@ import {
   employeeBranchId,
   employeeSchema,
   salaryPaymentBody,
-  salaryPaymentSchema,
+  salaryPaymentValidate,
+  salaryReverseSchema,
+  salarySummary,
 } from './salaryFormRules';
 import { latestSalaryPayout, noticeIfSavedLate } from '../dayclose/afterCloseNotice';
 
@@ -30,17 +33,12 @@ import { latestSalaryPayout, noticeIfSavedLate } from '../dayclose/afterCloseNot
  * onSave(body) does the request and returns the axios response.
  */
 
-const STATUS_OPTIONS = [
-  { value: 'paid', label: 'Paid (Full Wage)' },
-  { value: 'partial', label: 'Partial Payment' },
-  { value: 'pending', label: 'Pending' },
-];
-
 function Actions({ submitting, onCancel, label }) {
+  const { t } = useTranslation();
   return (
     <div className="flex flex-wrap items-center justify-end gap-2 border-t border-neutral-100 pt-3 dark:border-neutral-800">
       <Button variant="secondary" onClick={onCancel} disabled={submitting}>
-        Cancel
+        {t('common.cancel')}
       </Button>
       <Button type="submit" loading={submitting}>
         {label}
@@ -52,13 +50,21 @@ function Actions({ submitting, onCancel, label }) {
 /**
  * Record salary payment. `employees` are the ones that can be paid (active,
  * in scope); `initialValues` come from the row that was clicked, if any.
+ * `paidSoFar(employeeId, month)` says what was already paid that month
+ * (null when this page does not know, e.g. another month).
+ * Paid or Partial is worked out by the server from the agreed salary.
+ * Paying more than the salary needs the Bonus tick and a note.
  */
-export function SalaryPaymentForm({ employees, initialValues, onSave, onSaved, onCancel }) {
+export function SalaryPaymentForm({ employees, initialValues, paidSoFar, onSave, onSaved, onCancel }) {
   const { t } = useTranslation();
   const { fmtCurr } = useCurrency();
+  const lookup = (vals) => {
+    const emp = employees.find((x) => x._id === vals.employeeId);
+    return { salary: emp?.monthlySalary ?? 0, paid: emp ? (paidSoFar?.(emp._id, vals.month) ?? null) : null };
+  };
   const { values, field, setValue, handleSubmit, formError, formErrorRef, submitting } = useForm({
-    initialValues: { moneyAccountId: '', ...initialValues },
-    validate: salaryPaymentSchema,
+    initialValues: { moneyAccountId: '', isBonus: false, ...initialValues },
+    validate: salaryPaymentValidate(lookup, (n) => fmtCurr(n)),
     onSubmit: async (values) => {
       const res = assertOk(await onSave(salaryPaymentBody(values)));
       await onSaved?.(res);
@@ -68,12 +74,14 @@ export function SalaryPaymentForm({ employees, initialValues, onSave, onSaved, o
   });
 
   const employeeField = field('employeeId');
+  const { salary, paid } = lookup(values);
+  const sum = salarySummary({ salary, paid, amount: values.amount });
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-4">
       <NativeSelect
-        label="Employee"
+        label={t('salaryForms.employee')}
         required
-        placeholder="Select Employee"
+        placeholder={t('salaryForms.chooseEmployee')}
         options={employees.map((e) => ({
           value: e._id,
           label: `${e.name} ${e.designation ? `— ${e.designation}` : ''} (${fmtCurr(e.monthlySalary)})`,
@@ -81,36 +89,105 @@ export function SalaryPaymentForm({ employees, initialValues, onSave, onSaved, o
         {...employeeField}
         onChange={(id) => {
           employeeField.onChange(id);
-          // Suggest the agreed salary for the chosen person
+          // Suggest what is left of the agreed salary for the chosen person
           const emp = employees.find((x) => x._id === id);
-          if (emp) setValue('amount', String(emp.monthlySalary || ''));
+          if (emp) {
+            const left = salarySummary({ salary: emp.monthlySalary, paid: paidSoFar?.(emp._id, values.month) ?? 0, amount: 0 }).left;
+            setValue('amount', String(left || emp.monthlySalary || ''));
+          }
           // Another employee may work at another branch: start again from its drawer
           setValue('moneyAccountId', '');
         }}
       />
       <DateInput
         type="month"
-        label="Payroll Month"
+        label={t('salaryForms.month')}
         required
-        hint="If an earlier partial payment exists for this month, new amounts will be added to it."
+        hint={t('salaryForms.monthHint')}
         {...field('month')}
       />
-      <MoneyInput label="Amount Paid" required placeholder="0.00" {...field('amount')} />
-      <NativeSelect label="Payment Status" required options={STATUS_OPTIONS} {...field('status')} />
+      <MoneyInput label={t('salaryForms.amount')} required placeholder="0.00" {...field('amount')} />
+      {sum.salary > 0 && (
+        <dl
+          className="grid grid-cols-2 gap-x-3 gap-y-1 rounded-md border border-border bg-surface p-3 text-body-sm"
+          data-testid="salary-summary"
+          aria-label={t('salaryForms.summary.title')}
+        >
+          <dt className="text-muted">{t('salaryForms.summary.salary')}</dt>
+          <dd className="money text-end font-semibold text-fg">{fmtCurr(sum.salary)}</dd>
+          {sum.paid !== null && (
+            <>
+              <dt className="text-muted">{t('salaryForms.summary.paid')}</dt>
+              <dd className="money text-end font-semibold text-fg">{fmtCurr(sum.paid)}</dd>
+            </>
+          )}
+          <dt className="text-muted">{t('salaryForms.summary.now')}</dt>
+          <dd className="money text-end font-semibold text-fg">{fmtCurr(sum.now)}</dd>
+          <dt className="text-muted">{t('salaryForms.summary.left')}</dt>
+          <dd className="money text-end font-semibold text-fg">{fmtCurr(sum.left)}</dd>
+        </dl>
+      )}
+      <Checkbox
+        label={t('salaryForms.bonus')}
+        hint={t('salaryForms.bonusHint')}
+        checked={Boolean(values.isBonus)}
+        onChange={(v) => setValue('isBonus', Boolean(v))}
+      />
       <MoneyAccountPicker
         branchId={employeeBranchId(employees.find((e) => e._id === values.employeeId))}
         label={t('moneyAccounts.picker.paidFrom')}
         {...field('moneyAccountId')}
       />
       <Input
-        label="Note / Memo"
+        label={values.isBonus ? t('salaryForms.bonusNote') : t('salaryForms.note')}
+        required={Boolean(values.isBonus)}
         maxLength={300}
-        hint="Optional"
-        placeholder="e.g. Regular monthly salary, bonus, overtime inclusion"
+        hint={values.isBonus ? undefined : t('salaryForms.optional')}
+        placeholder={t('salaryForms.notePlaceholder')}
         {...field('note')}
       />
       <FormError ref={formErrorRef} message={formError} />
-      <Actions submitting={submitting} onCancel={onCancel} label="Record Payment" />
+      <Actions submitting={submitting} onCancel={onCancel} label={t('salaryForms.record')} />
+    </form>
+  );
+}
+
+/**
+ * Reverse one payout: why, then confirm. The money goes back to where it came
+ * from and the month's total drops. Problems show under Reason or above the buttons.
+ * onSave({ reason }) does the request and returns the axios response.
+ */
+export function SalaryReverseForm({ payout, onSave, onSaved, onCancel }) {
+  const { t } = useTranslation();
+  const { fmtCurr } = useCurrency();
+  const { field, handleSubmit, formError, formErrorRef, submitting } = useForm({
+    initialValues: { reason: '' },
+    validate: salaryReverseSchema,
+    onSubmit: async (values) => {
+      const res = assertOk(await onSave({ reason: values.reason.trim() }));
+      await onSaved?.(res);
+    },
+  });
+  return (
+    <form onSubmit={handleSubmit} noValidate className="space-y-4">
+      <p className="text-body-sm text-fg">{t('salaryForms.reverse.intro', { amount: fmtCurr(payout?.amount ?? 0) })}</p>
+      <Textarea
+        label={t('salaryForms.reverse.reason')}
+        required
+        autoFocus
+        maxLength={300}
+        hint={t('salaryForms.reverse.reasonHint')}
+        {...field('reason')}
+      />
+      <FormError ref={formErrorRef} message={formError} />
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        <Button variant="secondary" onClick={onCancel} disabled={submitting}>
+          {t('salaryForms.reverse.back')}
+        </Button>
+        <Button type="submit" variant="danger" loading={submitting}>
+          {t('salaryForms.reverse.confirm')}
+        </Button>
+      </div>
     </form>
   );
 }
@@ -134,6 +211,7 @@ export function EmployeeForm({
   onSaved,
   onCancel,
 }) {
+  const { t } = useTranslation();
   const withActive = mode === 'edit' && Boolean(activeLabel);
   const { field, handleSubmit, formError, formErrorRef, submitting } = useForm({
     initialValues:
@@ -146,7 +224,7 @@ export function EmployeeForm({
             monthlySalary: String(employee?.monthlySalary ?? ''),
             ...(withActive ? { isActive: employee?.isActive ?? true } : {}),
           },
-    validate: employeeSchema(mode),
+    validate: employeeSchema(mode, employee?.phone),
     onSubmit: async (values) => {
       const body = employeeBody(values, mode);
       const res = assertOk(await onSave(body));
@@ -159,18 +237,18 @@ export function EmployeeForm({
     <form onSubmit={handleSubmit} noValidate className="space-y-4">
       {intro && <p className="text-xs text-neutral-500 dark:text-neutral-400">{intro}</p>}
       <Input
-        label="Full Name"
+        label={t('staffPage.form.fullName')}
         required
         maxLength={100}
         autoComplete="off"
-        placeholder="e.g. John Doe"
+        placeholder={t('staffPage.form.fullNamePh')}
         {...field('name')}
       />
       {mode === 'create' && (
         <NativeSelect
-          label="Branch"
+          label={t('staffPage.form.employeeBranch')}
           required
-          placeholder="Select Branch"
+          placeholder={t('staffPage.form.employeeSelectBranch')}
           options={branches
             .filter((b) => b.isActive)
             .map((b) => ({ value: b._id, label: b.name }))}
@@ -178,21 +256,21 @@ export function EmployeeForm({
         />
       )}
       <Input
-        label="Designation / Job Role"
+        label={t('staffPage.form.designation')}
         maxLength={100}
-        placeholder="e.g. Sales Associate, Inventory Clerk, Helper"
+        placeholder={t('staffPage.form.designationPh')}
         {...field('designation')}
       />
       <MoneyInput
-        label="Agreed Monthly Salary"
+        label={t('staffPage.form.salary')}
         placeholder="0.00"
-        hint="Leave empty for 0."
+        hint={t('staffPage.form.salaryHint')}
         {...field('monthlySalary')}
       />
       <PhoneInput
-        label="Phone Number"
+        label={t('staffPage.form.phone')}
         maxLength={20}
-        hint="Optional"
+        hint={t('staffPage.form.phoneHint')}
         placeholder="03001234567"
         {...field('phone')}
       />
@@ -201,7 +279,7 @@ export function EmployeeForm({
       <Actions
         submitting={submitting}
         onCancel={onCancel}
-        label={submitLabel ?? (mode === 'create' ? 'Create Employee' : 'Save Changes')}
+        label={submitLabel ?? (mode === 'create' ? t('staffPage.form.createEmployee') : t('staffPage.form.save'))}
       />
     </form>
   );

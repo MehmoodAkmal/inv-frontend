@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+
 export default function StatCard({
   label,
   title,
@@ -8,6 +10,7 @@ export default function StatCard({
   secondaryStats,
   className = '',
 }) {
+  const { t } = useTranslation();
   const cardLabel = label || title;
   // Map accent colors to tinted background and icon text colors
   const accentClasses = {
@@ -52,7 +55,7 @@ export default function StatCard({
             </p>
             <div className="mt-2 flex items-baseline gap-2 flex-wrap">
               <span className="font-mono text-2xl lg:text-3xl font-bold tracking-tight text-neutral-900 dark:text-neutral-50">
-                {value}
+                <bdi>{value}</bdi>
               </span>
             </div>
           </div>
@@ -75,7 +78,7 @@ export default function StatCard({
                 <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M5 10l7-7m0 0l7 7m-7-7v18" />
                 </svg>
-                {trendData.value}
+                <bdi dir="ltr">{trendData.value}</bdi>
               </span>
             )}
             {trendData.direction === 'down' && (
@@ -83,16 +86,16 @@ export default function StatCard({
                 <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M19 14l-7 7m0 0l-7-7m7 7V3" />
                 </svg>
-                {trendData.value}
+                <bdi dir="ltr">{trendData.value}</bdi>
               </span>
             )}
             {trendData.direction === 'neutral' && (
               <span className="inline-flex items-center gap-1 font-medium text-neutral-600 dark:text-neutral-400 bg-neutral-100 dark:bg-neutral-800 px-1.5 py-0.5 rounded text-[11px]">
                 <span>•</span>
-                {trendData.value}
+                <bdi dir="ltr">{trendData.value}</bdi>
               </span>
             )}
-            <span className="text-[11px] text-neutral-400 dark:text-neutral-500">vs last period</span>
+            <span className="text-[11px] text-neutral-400 dark:text-neutral-500">{t('common.vsLastPeriod')}</span>
           </div>
         )}
       </div>
@@ -106,7 +109,7 @@ export default function StatCard({
                 {stat.label}
               </span>
               <span className="font-mono font-semibold text-neutral-800 dark:text-neutral-200 block truncate mt-0.5">
-                {stat.value}
+                <bdi>{stat.value}</bdi>
               </span>
             </div>
           ))}

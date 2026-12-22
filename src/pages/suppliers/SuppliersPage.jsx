@@ -1,15 +1,16 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Badge, Button, Card, EmptyState, PageHeader, SearchInput, cn, focusRing } from '../../design-system';
+import { Badge, Button, Card, EmptyState, PageHeader, RowActions, SearchInput, cn, focusRing } from '../../design-system';
 import ListSkeleton from '../stock/parts/ListSkeleton';
 import QuickFilter from '../stock/parts/QuickFilter';
 import StockIcon from '../stock/parts/StockIcon';
 import StockSubnav from '../stock/parts/StockSubnav';
 import { useMoney } from '../dayclose/useMoney';
 import { useSupplierAccess } from './useSupplierAccess';
-import { suppliersQuery } from './supplierQueries';
+import { refreshSuppliers, suppliersQuery } from './supplierQueries';
+import TurnOnDialog from '../customers/TurnOnDialog';
 import { filterSuppliers, sortSuppliers, totalOwed } from './supplierUtils';
 import SupplierFormDrawer from './SupplierFormDrawer';
 import BalanceText from './BalanceText';
@@ -22,6 +23,8 @@ export default function SuppliersPage() {
   const [search, setSearch] = useState('');
   const [show, setShow] = useState('active');
   const [adding, setAdding] = useState(false);
+  const [turningOn, setTurningOn] = useState(null);
+  const qc = useQueryClient();
   const q = useQuery(suppliersQuery());
 
   const all = q.data ?? [];
@@ -67,11 +70,11 @@ export default function SuppliersPage() {
     body = (
       <ul className="flex flex-col gap-2" data-testid="supplier-list">
         {shown.map((s) => (
-          <li key={s._id}>
+          <li key={s._id} className="flex items-center gap-1">
             <Link
               to={`/suppliers/${s._id}`}
               className={cn(
-                'flex min-h-16 items-center gap-3 rounded-lg border border-border bg-surface-raised px-4 py-3 shadow-sm hover:bg-surface',
+                'flex min-h-16 min-w-0 flex-1 items-center gap-3 rounded-lg border border-border bg-surface-raised px-4 py-3 shadow-sm hover:bg-surface',
                 focusRing
               )}
             >
@@ -88,6 +91,19 @@ export default function SuppliersPage() {
               </span>
               <BalanceText balance={s.currentBalance} />
             </Link>
+            {access.canEdit && s.isActive === false && (
+              <RowActions
+                name={s.name}
+                actions={[
+                  {
+                    id: 'reactivate',
+                    label: t('rowActions.supplier.reactivate'),
+                    icon: 'reactivate',
+                    onSelect: () => setTurningOn(s),
+                  },
+                ]}
+              />
+            )}
           </li>
         ))}
       </ul>
@@ -129,6 +145,15 @@ export default function SuppliersPage() {
       {body}
 
       {access.canCreate && <SupplierFormDrawer open={adding} onOpenChange={setAdding} supplier={null} />}
+      <TurnOnDialog
+        kind="supplier"
+        customer={turningOn}
+        onOpenChange={(o) => !o && setTurningOn(null)}
+        onDone={() => {
+          setTurningOn(null);
+          refreshSuppliers(qc);
+        }}
+      />
     </div>
   );
 }

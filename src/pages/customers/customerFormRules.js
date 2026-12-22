@@ -1,4 +1,4 @@
-import { maxLen, minLen, money, required } from '../../forms';
+import { maxLen, minLen, money, pkPhone, required } from '../../forms';
 
 /**
  * Rules for the customer and customer-payment forms. Same limits as the server
@@ -7,23 +7,24 @@ import { maxLen, minLen, money, required } from '../../forms';
  */
 
 const nameRule = [required(), minLen(2), maxLen(100)];
-const phoneRule = [maxLen(20)]; // the server only checks the length (no phone format)
+// Pakistani mobile (03 + 9 digits). On edit, a number that was not changed is not checked.
+const phoneRule = (original) => [maxLen(20), pkPhone(original)];
 const addressRule = [maxLen(200)];
 
 /** Add customer. The branch is only picked by the owner (staff use their own). */
 export const customerCreateSchema = (isAdmin) => ({
   ...(isAdmin ? { branchId: [required()] } : {}),
   name: nameRule,
-  phone: phoneRule,
+  phone: phoneRule(),
   address: addressRule,
   openingBalance: [money({ min: 0 })],
 });
 
-export const customerEditSchema = {
+export const customerEditSchema = (originalPhone = '') => ({
   name: nameRule,
-  phone: phoneRule,
+  phone: phoneRule(originalPhone ?? ''),
   address: addressRule,
-};
+});
 
 export const noteRule = maxLen(500);
 

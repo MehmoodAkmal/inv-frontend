@@ -1,10 +1,12 @@
 import { useEffect, useReducer } from 'react';
+import { minQty, qtyStep, roundQty, unitAllowsDecimals } from '../../utils/quantity';
 import { round2 } from './cartMath';
 
 /**
  * The sale being rung up. Saved to localStorage on every change, so a reload
  * or a crash in the middle of a sale brings the cart back.
  *
+ * qty is a whole number, or up to 3 decimals for kg and litre (see utils/quantity).
  * line: { itemId, name, sku, unit, listPrice, price, qty }
  */
 
@@ -46,7 +48,7 @@ export function cartReducer(state, action) {
       const { item } = action;
       const found = state.lines.find((l) => l.itemId === item.id);
       const lines = found
-        ? state.lines.map((l) => (l.itemId === item.id ? { ...l, qty: l.qty + 1 } : l))
+        ? state.lines.map((l) => (l.itemId === item.id ? { ...l, qty: roundQty(l.qty + 1) } : l))
         : [
             ...state.lines,
             {
@@ -62,8 +64,12 @@ export function cartReducer(state, action) {
       return { ...state, lines, selectedId: item.id };
     }
     case 'setQty': {
-      const qty = Math.floor(Number(action.qty));
-      if (!(qty >= 1)) return state;
+      // kg and litre take up to 3 decimals; piece, bag and box stay whole
+      const line = state.lines.find((l) => l.itemId === action.itemId);
+      const decimal = unitAllowsDecimals(line?.unit);
+      const typed = Number(action.qty);
+      const qty = decimal ? roundQty(typed) : Math.floor(typed);
+      if (!line || !(qty >= minQty(line.unit))) return state;
       return {
         ...state,
         lines: state.lines.map((l) => (l.itemId === action.itemId ? { ...l, qty } : l)),
@@ -71,9 +77,10 @@ export function cartReducer(state, action) {
       };
     }
     case 'step': {
+      // + and - move by 1 (0.5 for kg and litre); a line that reaches 0 is removed
       const lines = state.lines
-        .map((l) => (l.itemId === action.itemId ? { ...l, qty: l.qty + action.delta } : l))
-        .filter((l) => l.qty >= 1);
+        .map((l) => (l.itemId === action.itemId ? { ...l, qty: roundQty(l.qty + action.delta * qtyStep(l.unit)) } : l))
+        .filter((l) => l.qty >= minQty(l.unit));
       const stillThere = lines.some((l) => l.itemId === action.itemId);
       return { ...state, lines, selectedId: stillThere ? action.itemId : (lines.at(-1)?.itemId ?? null) };
     }

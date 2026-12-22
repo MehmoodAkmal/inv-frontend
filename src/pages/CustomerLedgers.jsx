@@ -14,15 +14,12 @@ import {
   SkeletonCard,
 } from '../components/ui';
 import { useCurrency } from '../utils/currency';
+import { formatDate, formatMonthYear } from '../utils/dates';
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
 const fmtd = (d) => {
   if (!d) return '—';
-  return new Date(d).toLocaleDateString('en-US', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  });
+  return formatDate(d);
 };
 
 const getDaysSince = (d) => {
@@ -209,16 +206,16 @@ export default function CustomerLedgers() {
   // Locked branch name for managers / cashiers
   const userBranchName = useMemo(() => {
     const branchId = user?.branchId;
-    if (!branchId) return 'Assigned Branch';
+    if (!branchId) return t('ledgersPage.assignedBranch');
     const b = branches.find((item) => item._id === branchId);
-    return b?.name || 'Assigned Branch';
-  }, [user, branches]);
+    return b?.name || t('ledgersPage.assignedBranch');
+  }, [user, branches, t]);
 
   // Table Columns
   const columns = [
     {
       key: 'name',
-      label: 'Customer Name',
+      label: t('ledgersPage.cols.name'),
       sortable: true,
       render: (val, row) => (
         <div className="flex items-center gap-3">
@@ -240,7 +237,7 @@ export default function CustomerLedgers() {
     },
     {
       key: 'branchName',
-      label: 'Branch',
+      label: t('ledgersPage.cols.branch'),
       render: (val) => (
         <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-fg/5 text-muted">
           {val}
@@ -249,16 +246,16 @@ export default function CustomerLedgers() {
     },
     {
       key: 'phone',
-      label: 'Phone',
+      label: t('ledgersPage.cols.phone'),
       render: (val) => (
-        <span className="font-mono text-xs text-muted">
+        <span className="font-mono text-xs text-muted" dir="ltr">
           {val || '—'}
         </span>
       ),
     },
     {
       key: 'currentBalance',
-      label: 'Current Balance',
+      label: t('ledgersPage.cols.balance'),
       type: 'currency',
       align: 'right',
       sortable: true,
@@ -277,11 +274,11 @@ export default function CustomerLedgers() {
                     : 'text-success'
               }`}
             >
-              {fmtCurr(balance)}
+              <bdi dir="ltr">{fmtCurr(balance)}</bdi>
             </span>
             {isOverdue && (
               <span className="inline-flex items-center px-1.5 py-0.2 text-[10px] font-semibold bg-danger/10 text-danger border border-danger/25 rounded mt-0.5">
-                Overdue
+                {t('ledgersPage.overdue')}
               </span>
             )}
           </div>
@@ -290,7 +287,7 @@ export default function CustomerLedgers() {
     },
     {
       key: 'lastTransactionDate',
-      label: 'Last Transaction Date',
+      label: t('ledgersPage.cols.last'),
       render: (val, row) => (
         <div>
           <span className="text-xs text-fg block">
@@ -305,10 +302,10 @@ export default function CustomerLedgers() {
               }`}
             >
               {row.daysSince === 0
-                ? 'Today'
+                ? t('ledgersPage.today')
                 : row.daysSince === 1
-                  ? '1 day ago'
-                  : `${row.daysSince} days ago`}
+                  ? t('ledgersPage.dayAgo')
+                  : t('ledgersPage.daysAgo', { count: row.daysSince })}
             </span>
           )}
         </div>
@@ -316,14 +313,14 @@ export default function CustomerLedgers() {
     },
     {
       key: 'actions',
-      label: 'Action',
+      label: t('ledgersPage.cols.action'),
       align: 'center',
       render: (_, row) => (
         <Link
           to={`/customers/${row._id}/ledger`}
           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold bg-surface text-fg border border-border hover:bg-fg/5 transition-colors shadow-sm"
         >
-          <span>View History</span>
+          <span>{t('ledgersPage.view')}</span>
           <svg
             className="w-3.5 h-3.5"
             fill="none"
@@ -345,14 +342,14 @@ export default function CustomerLedgers() {
           <div>
             <div className="flex items-center gap-2.5">
               <h1 className="text-2xl font-bold tracking-tight text-fg">
-                Money Owed to Me
+                {t('ledgersPage.title')}
               </h1>
               <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-fg/5 text-fg border border-border">
-                Credit Tracking
+                {t('ledgersPage.badge')}
               </span>
             </div>
             <p className="text-xs text-muted mt-1">
-              See how much each customer owes you and their full payment history.
+              {t('ledgersPage.subtitle')}
             </p>
           </div>
 
@@ -361,7 +358,7 @@ export default function CustomerLedgers() {
               onClick={fetchData}
               disabled={loading}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-surface-raised border border-border text-xs font-semibold text-fg hover:bg-fg/5 transition-colors shadow-sm"
-              title="Refresh ledger data"
+              title={t('ledgersPage.refreshTitle')}
             >
               <svg
                 className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`}
@@ -376,7 +373,7 @@ export default function CustomerLedgers() {
                   d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
                 />
               </svg>
-              <span>Refresh</span>
+              <span>{t('ledgersPage.refresh')}</span>
             </button>
           </div>
         </div>
@@ -387,8 +384,8 @@ export default function CustomerLedgers() {
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <StatCard
-            label="Total Outstanding Across Customers"
-            value={fmtCurr(totalOutstandingCalc)}
+            label={t('ledgersPage.stats.totalOutstanding')}
+            value={<bdi dir="ltr">{fmtCurr(totalOutstandingCalc)}</bdi>}
             accentColor="warning"
             icon={
               <svg
@@ -407,18 +404,18 @@ export default function CustomerLedgers() {
             }
             secondaryStats={[
               {
-                label: 'Active Debtors',
+                label: t('ledgersPage.stats.activeDebtors'),
                 value: customersWithOverdueStatus.filter((c) => c.currentBalance > 0).length,
               },
               {
-                label: 'Total Accounts',
+                label: t('ledgersPage.stats.totalAccounts'),
                 value: customers.length,
               },
             ]}
           />
 
           <StatCard
-            label="Accounts Overdue >30 Days"
+            label={t('ledgersPage.stats.overdueTitle')}
             value={overdueCount}
             accentColor="danger"
             icon={
@@ -438,19 +435,19 @@ export default function CustomerLedgers() {
             }
             secondaryStats={[
               {
-                label: 'Status',
-                value: overdueCount > 0 ? 'Requires Follow-up' : 'All Current',
+                label: t('ledgersPage.stats.status'),
+                value: overdueCount > 0 ? t('ledgersPage.stats.followUp') : t('ledgersPage.stats.allCurrent'),
               },
               {
-                label: 'Aging Threshold',
-                value: '> 30 Days',
+                label: t('ledgersPage.stats.threshold'),
+                value: t('ledgersPage.stats.thresholdValue'),
               },
             ]}
           />
 
           <StatCard
-            label="Total Collected This Month"
-            value={fmtCurr(summaryData.totalCollectedThisMonth)}
+            label={t('ledgersPage.stats.collected')}
+            value={<bdi dir="ltr">{fmtCurr(summaryData.totalCollectedThisMonth)}</bdi>}
             accentColor="success"
             icon={
               <svg
@@ -469,12 +466,12 @@ export default function CustomerLedgers() {
             }
             secondaryStats={[
               {
-                label: 'Period',
-                value: new Date().toLocaleDateString('en-US', { month: 'short', year: 'numeric' }),
+                label: t('ledgersPage.stats.period'),
+                value: formatMonthYear(new Date()),
               },
               {
-                label: 'Cash Inflow',
-                value: 'Recovered Dues',
+                label: t('ledgersPage.stats.inflow'),
+                value: t('ledgersPage.stats.recovered'),
               },
             ]}
           />
@@ -535,7 +532,7 @@ export default function CustomerLedgers() {
                       : 'text-muted hover:text-fg'
                   }`}
                 >
-                  All ({customers.length})
+                  {t('ledgersPage.filters.all', { count: customers.length })}
                 </button>
                 <button
                   type="button"
@@ -546,7 +543,7 @@ export default function CustomerLedgers() {
                       : 'text-muted hover:text-fg'
                   }`}
                 >
-                  Has Balance
+                  {t('ledgersPage.filters.balance')}
                 </button>
                 <button
                   type="button"
@@ -557,9 +554,9 @@ export default function CustomerLedgers() {
                       : 'text-muted hover:text-fg'
                   }`}
                 >
-                  Overdue &gt;30d
+                  {t('ledgersPage.filters.overdue')}
                   {overdueCount > 0 && (
-                    <span className="ml-1 px-1 py-0.2 bg-danger/10 text-danger rounded text-[10px] font-bold">
+                    <span className="ms-1 px-1 py-0.2 bg-danger/10 text-danger rounded text-[10px] font-bold">
                       {overdueCount}
                     </span>
                   )}
@@ -573,7 +570,7 @@ export default function CustomerLedgers() {
                       : 'text-muted hover:text-fg'
                   }`}
                 >
-                  Settled
+                  {t('ledgersPage.filters.settled')}
                 </button>
               </div>
             </div>
@@ -588,7 +585,7 @@ export default function CustomerLedgers() {
                     ? 'bg-primary/10 text-primary border-primary/25 shadow-sm'
                     : 'bg-surface-raised text-fg border-border hover:bg-fg/5'
                 }`}
-                title="Toggle sort order"
+                title={t('ledgersPage.filters.sortTitle')}
               >
                 <svg
                   className="w-3.5 h-3.5"
@@ -603,7 +600,7 @@ export default function CustomerLedgers() {
                     d="M3 4h13M3 8h9m-9 4h6m4 0l4-4m0 0l4 4m-4-4v12"
                   />
                 </svg>
-                <span>{highestFirst ? 'Highest Balance First' : 'Alphabetical (A–Z)'}</span>
+                <span>{highestFirst ? t('ledgersPage.filters.sortHigh') : t('ledgersPage.filters.sortAlpha')}</span>
               </button>
             </div>
           </div>
@@ -617,8 +614,8 @@ export default function CustomerLedgers() {
           columns={columns}
           data={filteredCustomers}
           loading={loading}
-          emptyMessage="No customer accounts match criteria"
-          emptySubMessage="Try clearing your search query or switching your balance filter."
+          emptyMessage={t('ledgersPage.empty')}
+          emptySubMessage={t('ledgersPage.emptyHint')}
           onRowClick={(row) => navigate(`/customers/${row._id}/ledger`)}
         />
         )}

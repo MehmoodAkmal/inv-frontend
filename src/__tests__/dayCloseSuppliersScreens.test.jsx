@@ -561,7 +561,8 @@ describe('Stock in with a supplier', () => {
 
   it('warns when the cost is above the selling price, but still saves', async () => {
     mockUser = { id: 'm1', role: 'manager', branchId: 'b1' };
-    mockPermissions = { stock: { addPurchase: true }, suppliers: { view: false } };
+    // Items: Edit lets a manager set a new selling price from Stock in
+    mockPermissions = { stock: { addPurchase: true }, items: { edit: true }, suppliers: { view: false } };
     renderWith(<StockInPage />, { ownBranch: { id: 'b1', name: 'Lahore' }, path: '/stock/in' });
 
     const search = await screen.findByRole('searchbox', { name: 'Find a product to add' });

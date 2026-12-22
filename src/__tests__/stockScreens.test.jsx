@@ -38,7 +38,7 @@ const ITEMS = [
 const STOCK = [
   { branchId: { _id: 'b1', name: 'Lahore' }, itemId: ITEMS[0], quantity: 30 },
   { branchId: { _id: 'b2', name: 'Multan' }, itemId: ITEMS[0], quantity: 4 },
-  { branchId: { _id: 'b1', name: 'Lahore' }, itemId: ITEMS[1], quantity: 20 },
+  { branchId: { _id: 'b1', name: 'Lahore' }, itemId: ITEMS[1], quantity: 0 },
   { branchId: { _id: 'b2', name: 'Multan' }, itemId: ITEMS[1], quantity: 0 },
   { branchId: { _id: 'b1', name: 'Lahore' }, itemId: ITEMS[2], quantity: 9 },
   { branchId: { _id: 'b2', name: 'Multan' }, itemId: ITEMS[2], quantity: 8 },
@@ -136,10 +136,17 @@ describe('Stock screen', () => {
     const urea = within(table).getByText('Urea 50kg').closest('tr');
     expect(within(urea).getByText('34')).toBeInTheDocument(); // 30 + 4
 
-    // Low: Urea (4 at Multan) and Cotton (0 at Multan); Spray is fine everywhere
+    // The status comes from the TOTAL: Urea has 4 at Multan (under its level of 10) but 34 in all, so
+    // it is not Low. The short Multan cell is only tinted amber.
+    expect(within(urea).getByText('4').className).toContain('text-warning');
+    expect(within(urea).queryByText('Low')).not.toBeInTheDocument();
+    expect(within(urea).getByText('In stock')).toBeInTheDocument();
+
+    // Low (the chip counts Cotton Seed only: nothing left anywhere); Urea and Spray are fine
     fireEvent.click(screen.getByRole('button', { name: /^Low/ }));
     expect(within(table).queryByText('Spray 1L')).not.toBeInTheDocument();
-    expect(within(table).getByText('Urea 50kg')).toBeInTheDocument();
+    expect(within(table).queryByText('Urea 50kg')).not.toBeInTheDocument();
+    expect(within(table).getByText('Cotton Seed')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /^Out of stock/ }));
     expect(within(table).getAllByRole('row')).toHaveLength(2); // header + Cotton
@@ -166,9 +173,9 @@ describe('Stock screen', () => {
   it('builds rows and levels from items and stock', () => {
     const rows = buildStockRows(ITEMS, STOCK, ['b1', 'b2']);
     expect(rows.map((r) => [r.name, r.total, r.isLow, r.isOut])).toEqual([
-      ['Cotton Seed', 20, true, true],
+      ['Cotton Seed', 0, true, true],
       ['Spray 1L', 17, false, false],
-      ['Urea 50kg', 34, true, false],
+      ['Urea 50kg', 34, false, false],
     ]);
     expect(filterStockRows(rows, { categoryId: 'c1' }).map((r) => r.name)).toEqual(['Urea 50kg']);
     expect([stockLevel(0, 5), stockLevel(5, 5), stockLevel(6, 5)]).toEqual(['out', 'low', 'ok']);
@@ -261,7 +268,8 @@ describe('Stock corrections', () => {
 
   it("tells a manager up front when the correction will wait for the owner's approval", async () => {
     mockUser = { id: 'u2', role: 'manager', branchId: 'b2' };
-    mockPermissions = { adjustments: { create: true } };
+    // A manager can see costs by default (Stock in right), so the value of a correction is known
+    mockPermissions = { adjustments: { create: true }, stock: { addPurchase: true } };
     renderWith(<AdjustDrawer open onOpenChange={() => {}} presetItemId="i1" />, { ownBranch: { id: 'b2', name: 'Multan' } });
 
     expect(await screen.findByText('In stock now: 4')).toBeInTheDocument();
@@ -273,6 +281,18 @@ describe('Stock corrections', () => {
     fireEvent.change(qty, { target: { value: '3' } });
     expect(screen.getByText(/needs the owner's approval/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Send for approval' })).toBeInTheDocument();
+  });
+
+  it('shows no value or approval line to someone who may not see costs (the server decides)', async () => {
+    mockUser = { id: 'u3', role: 'manager', branchId: 'b2' };
+    mockPermissions = { adjustments: { create: true }, stock: { addPurchase: false }, reports: { profitLoss: false } };
+    renderWith(<AdjustDrawer open onOpenChange={() => {}} presetItemId="i1" />, { ownBranch: { id: 'b2', name: 'Multan' } });
+
+    expect(await screen.findByText('In stock now: 4')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/Quantity/), { target: { value: '3' } });
+    expect(screen.queryByText(/^Value:/)).not.toBeInTheDocument();
+    expect(screen.queryByText('Stock changes right away.')).not.toBeInTheDocument();
+    expect(screen.queryByText(/needs the owner's approval/)).not.toBeInTheDocument();
   });
 });
 
@@ -472,7 +492,7 @@ describe('Transfers for a shop with one open branch', () => {
     getAccountProfile.mockResolvedValueOnce({ data: { data: { organization: { maxBranches: 1 } } } });
     renderWith(<TransfersPage />, { branches: ONE_BRANCH });
 
-    expect(await screen.findByText(/Your plan allows 1 branch\(es\)\. To add another, contact the Dukaan Plus team\./)).toBeInTheDocument();
+    expect(await screen.findByText(/Your plan allows 1 branch\. To add another, contact the Dukaan Plus team\./)).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Add branch' })).not.toBeInTheDocument();
   });
 

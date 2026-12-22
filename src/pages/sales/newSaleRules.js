@@ -1,10 +1,12 @@
-import { maxLen, money, required, validateWith, wholeNumber } from '../../forms';
+import { maxLen, money, required, validateWith } from '../../forms';
+import { qtyProblem } from '../../utils/quantity';
 import { accountField } from '../../services/moneyAccountService';
 
 /**
  * Rules for the manual "Record new sale" form on the Sales page. Same limits as
  * createSaleSchema and the sale service on the server, never stricter:
- * quantity a whole number of 1 or more, price 0 or more, discount not over the
+ * quantity above 0 (3 decimals for kg and litre, a whole number for other
+ * units, like the Counter), price 0 or more, discount not over the
  * subtotal, a customer for credit, amount paid not over the total, note up to 500.
  */
 
@@ -31,7 +33,8 @@ export function saleTotals(values, lines) {
 
 const lineRules = {
   itemId: [required()],
-  quantity: [required(), wholeNumber({ min: 1 })],
+  // quantity is checked against the item's unit in newSaleErrors
+  quantity: [required()],
   sellingPrice: [required(), money({ min: 0 })],
 };
 
@@ -39,7 +42,7 @@ const lineRules = {
  * All problems with the form: header fields by name, line fields by
  * lineFieldName(line.key, field). fmtCurr formats amounts in messages.
  */
-export function newSaleErrors(values, lines, { isAdmin, fmtCurr = String }) {
+export function newSaleErrors(values, lines, { isAdmin, fmtCurr = String, items = [] }) {
   const credit = values.paymentType === 'credit';
   const errors = validateWith({
     ...(isAdmin ? { branchId: [required()] } : {}),
@@ -54,6 +57,12 @@ export function newSaleErrors(values, lines, { isAdmin, fmtCurr = String }) {
     for (const field of LINE_FIELDS) {
       const problem = validateWith({ [field]: lineRules[field] })(line)[field];
       if (problem) errors[lineFieldName(line.key, field)] = problem;
+    }
+    const qtyName = lineFieldName(line.key, 'quantity');
+    if (!errors[qtyName]) {
+      const unit = items.find((i) => String(i._id) === String(line.itemId))?.unit;
+      const bad = qtyProblem(line.quantity, unit);
+      if (bad) errors[qtyName] = `validation.${bad}`;
     }
   }
 

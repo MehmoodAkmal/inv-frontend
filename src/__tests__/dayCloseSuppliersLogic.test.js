@@ -311,7 +311,7 @@ describe('stock in: paid now spread over the lines', () => {
   });
 
   it('builds one POST /stock/add body per line, with the supplier only when chosen', () => {
-    const withSupplier = buildStockInRequests({ branchId: 'b1', supplierId: 's1', lines, paid: 3000 });
+    const withSupplier = buildStockInRequests({ branchId: 'b1', supplierId: 's1', lines, paid: 3000, canSetPrice: true });
     expect(withSupplier).toEqual([
       { itemId: 'i1', branchId: 'b1', quantity: 2, costPrice: 850, supplierId: 's1', paidAmount: 1700 },
       { itemId: 'i2', branchId: 'b1', quantity: 5, costPrice: 1100, sellingPrice: 1400, batchNumber: 'lot-7', supplierId: 's1', paidAmount: 1300 },

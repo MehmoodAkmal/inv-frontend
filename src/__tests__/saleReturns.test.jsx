@@ -108,7 +108,7 @@ describe('ReturnDialog', () => {
 
     expect(saleService.createSaleReturn).toHaveBeenCalledTimes(2);
     const [first, second] = saleService.createSaleReturn.mock.calls;
-    expect(first[1]).toEqual({ items: [{ itemId: 'i2', quantity: 1 }] });
+    expect(first[1]).toEqual({ items: [{ itemId: 'i2', quantity: 1 }], restock: true });
     expect(first[2]).toEqual(expect.any(String));
     expect(second[2]).toBe(first[2]);
   });

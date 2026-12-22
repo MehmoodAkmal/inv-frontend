@@ -68,6 +68,12 @@ export default function SuccessPanel({ done, onPrint, onNewSale }) {
               </div>
             )}
 
+            {done.afterDayClose && (
+              <p className="rounded-md bg-warning/10 p-3 text-body-sm font-medium text-warning" role="status" data-testid="done-after-close">
+                {t('counter.done.afterClose')}
+              </p>
+            )}
+
             {done.queued && (
               <p className="rounded-md bg-warning/10 p-3 text-body-sm font-medium text-warning" role="status">
                 {t('counter.done.queuedNote')}

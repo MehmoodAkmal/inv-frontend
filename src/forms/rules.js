@@ -10,6 +10,8 @@
  * Keep rules no stricter than the server's joi schemas (backend/src/validation).
  */
 
+import { isValidPkMobile } from '../utils/phone';
+
 export const isEmpty = (value) =>
   value === undefined ||
   value === null ||
@@ -52,6 +54,18 @@ export const phonePk = (message) => (value) => {
   const digits = raw.replace(/\D/g, '');
   const ok = /^\+?[\d\s\-()]+$/.test(raw) && digits.length >= 10 && digits.length <= 15;
   return ok ? undefined : msg(message, 'validation.phone');
+};
+
+/**
+ * Pakistani mobile number: 03 plus 9 digits, also typed as +92 300 1234567 or
+ * 0300-1234567. Landlines are not accepted. Same rule as the server.
+ * `original` (for edit forms): a number that has not been changed is not
+ * checked, so an old saved number never blocks other edits.
+ */
+export const pkPhone = (original, message) => (value) => {
+  if (isEmpty(value)) return undefined;
+  if (original !== undefined && text(value) === text(original)) return undefined;
+  return isValidPkMobile(value) ? undefined : msg(message, 'validation.phoneFormat');
 };
 
 const toNumber = (value) => {

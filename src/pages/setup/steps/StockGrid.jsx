@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { MoneyInput } from '../../../design-system';
+import { qtyDecimals } from '../../../utils/quantity';
 import NumberInput from '../../stock/parts/NumberInput';
 import { formatQty } from '../../stock/stockShared';
 import { cellFor } from '../openingStockUtils';
@@ -38,6 +39,7 @@ export default function StockGrid({ items, grid, branchId, inStock, onChange, di
                 <NumberInput
                   aria-label={t('setup.stock.quantityFor', { name: item.name })}
                   value={cell.qty}
+                  decimals={qtyDecimals(item.unit)}
                   onChange={(v) => onChange(id, { qty: v })}
                   placeholder="0"
                   disabled={disabled}

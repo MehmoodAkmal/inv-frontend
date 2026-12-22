@@ -15,6 +15,7 @@ import { fetchAllMoves, useLedgerStatus, useMoves } from './ledgerQueries';
 import { formatDay } from './ledgerRules';
 import { allAccountsQuery } from './moneyAccountQueries';
 import { EXPORT_CAP, KINDS, accountLabel, isReversed, moveTitleKey, movesCsvFilename, movesCsvSpec, sideLabel } from './moveRules';
+import { formatDateTime } from '../../utils/dates';
 
 const PAGE_SIZE = 25;
 
@@ -120,7 +121,7 @@ export default function MoneyMovesPage() {
         title: t('ledger.moves.title'),
         periodLabel,
         branchLabel: t('ledger.moves.export.allBranches'),
-        generatedAt: new Date().toLocaleString(lang === 'ur' ? 'ur-PK' : 'en-GB'),
+        generatedAt: formatDateTime(new Date(), lang),
         currency: `${code} (${symbol})`,
         labels: {
           period: t('reports.export.period'),

@@ -4,6 +4,7 @@ import { Button, EmptyState } from '../../design-system';
 import { useAuth } from '../../context/AuthContext';
 import { useSubscription } from '../../navigation/useSubscription';
 import { useCurrency } from '../../utils/currency';
+import { floorQty, fmtQty, minQty, qtyStep, roundQty } from '../../utils/quantity';
 import { cartTotals } from './cartMath';
 import { useOnline } from './offline/connectivity';
 import { useSaleSync } from './offline/saleSyncContext';
@@ -18,6 +19,7 @@ import { printCounterReceipt } from './receipt';
 import { filterItems } from './scanner';
 import { repricedLines, useCart } from './useCart';
 import { useCheckout } from './useCheckout';
+import { useDiscountLimit } from './useDiscountLimit';
 import { useCounterMoneyAccounts } from './useCounterMoneyAccounts';
 import { useCounterKeys } from './useCounterKeys';
 import { SIDE_CART_QUERY, useMediaQuery } from './useMediaQuery';
@@ -55,7 +57,7 @@ export default function CounterScreen({ branchId, branchName }) {
     if (online && next > stock) {
       return stock <= 0
         ? { tone: 'danger', text: t('counter.msg.outOfStock', { name: item.name }) }
-        : { tone: 'danger', text: t('counter.msg.onlyLeft', { name: item.name, count: Math.floor(stock) }) };
+        : { tone: 'danger', text: t('counter.msg.onlyLeft', { name: item.name, count: floorQty(stock, item.unit) }) };
     }
     dispatch({ type: 'add', item });
     if (next > stock) return { tone: 'warning', text: t('counter.msg.offlineOverStock', { name: item.name }) };
@@ -97,17 +99,19 @@ export default function CounterScreen({ branchId, branchName }) {
     const growing = (action.type === 'step' && action.delta > 0) || action.type === 'setQty';
     const line = growing && cart.lines.find((l) => l.itemId === action.itemId);
     if (online && line) {
-      const next = action.type === 'step' ? line.qty + action.delta : Number(action.qty);
+      const next = action.type === 'step' ? line.qty + action.delta * qtyStep(line.unit) : Number(action.qty);
       const stock = stockOf(action.itemId);
-      if (stock !== null && next > stock) {
-        search.show({ tone: 'danger', text: t('counter.msg.onlyLeft', { name: line.name, count: Math.max(0, Math.floor(stock)) }) });
-        if (action.type === 'setQty' && stock >= 1) dispatch({ type: 'setQty', itemId: action.itemId, qty: Math.floor(stock) });
+      if (stock !== null && roundQty(next) > roundQty(stock)) {
+        const left = Math.max(0, floorQty(stock, line.unit));
+        search.show({ tone: 'danger', text: t('counter.msg.onlyLeft', { name: line.name, count: left }) });
+        if (action.type === 'setQty' && left >= minQty(line.unit)) dispatch({ type: 'setQty', itemId: action.itemId, qty: left });
         return;
       }
     }
     dispatch(action);
   };
 
+  const discountLimit = useDiscountLimit({ user, online });
   const checkout = useCheckout({
     user,
     branchId,
@@ -122,6 +126,8 @@ export default function CounterScreen({ branchId, branchName }) {
     subscription: subscription.data,
     onAccessEnded: () => subscription.refetch?.(),
     moneyAccounts,
+    discountLimit,
+    online,
   });
 
   // F4 on a phone with a keyboard: if the sale is refused, open the cart so the reason is seen.
@@ -173,6 +179,7 @@ export default function CounterScreen({ branchId, branchName }) {
       busy={checkout.busy}
       onLineAction={focusSearch}
       moneyAccounts={moneyAccounts}
+      discountLimit={discountLimit}
     />
   );
 
@@ -223,7 +230,7 @@ export default function CounterScreen({ branchId, branchName }) {
       </div>
       {!sideCart && (
         <>
-          <CartBar count={totals.count} total={totals.total} onOpen={() => setSheetOpen(true)} />
+          <CartBar count={Number(fmtQty(totals.count))} total={totals.total} onOpen={() => setSheetOpen(true)} />
           <CartSheet open={sheetOpen} onOpenChange={setSheetOpen}>
             {panel}
           </CartSheet>

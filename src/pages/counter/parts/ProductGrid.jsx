@@ -1,13 +1,14 @@
 import { useTranslation } from 'react-i18next';
 import { Skeleton, cn, focusRing } from '../../../design-system';
 import { useCurrency } from '../../../utils/currency';
+import { floorQty } from '../../../utils/quantity';
 
 export const LOW_STOCK = 5;
 const MAX_TILES = 120;
 
-function StockLabel({ stock, online }) {
+function StockLabel({ stock, unit, online }) {
   const { t } = useTranslation();
-  const left = Math.max(0, Math.floor(Number(stock) || 0));
+  const left = Math.max(0, floorQty(stock, unit));
   if (left <= 0) {
     return (
       <span className={cn('text-caption font-semibold', online ? 'text-danger' : 'text-warning')}>
@@ -28,10 +29,20 @@ export function ProductTile({ item, inCart, online, onAdd }) {
   const { t } = useTranslation();
   const out = Number(item.stock) <= 0;
   const blocked = out && online;
+  // The button's name: "Urea 50kg, Rs. 4,500, 12 left" (+ how many are in the cart)
+  const left = Math.max(0, floorQty(item.stock, item.unit));
+  const stockText = left <= 0 ? t('counter.tile.out') : t('counter.tile.left', { count: left });
+  const label = [
+    t('counter.tile.label', { name: item.name, price: fmtCurr(item.sellingPrice), stock: stockText }),
+    inCart > 0 ? t('counter.tile.inCart', { count: inCart }) : null,
+  ]
+    .filter(Boolean)
+    .join(', ');
   return (
     <button
       type="button"
       onClick={() => onAdd(item)}
+      aria-label={label}
       aria-disabled={blocked || undefined}
       data-testid="product-tile"
       className={cn(
@@ -46,7 +57,7 @@ export function ProductTile({ item, inCart, online, onAdd }) {
       <span className="ds-name line-clamp-2 pe-7 text-body-sm font-semibold leading-snug text-fg">{item.name}</span>
       <span className="flex flex-wrap items-end justify-between gap-x-2 gap-y-0.5">
         <span className="money text-body font-bold text-fg">{fmtCurr(item.sellingPrice)}</span>
-        <StockLabel stock={item.stock} online={online} />
+        <StockLabel stock={item.stock} unit={item.unit} online={online} />
       </span>
       {inCart > 0 && (
         <span

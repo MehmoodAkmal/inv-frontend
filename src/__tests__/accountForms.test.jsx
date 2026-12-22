@@ -316,7 +316,7 @@ describe('Permissions page', () => {
         </Routes>
       </BrowserRouter>
     );
-    const sections = await screen.findAllByRole('button', { name: /Sales/ });
+    const sections = await screen.findAllByRole('button', { name: /Sales|فروخت/ });
     return sections;
   };
   const leaveDialog = () => screen.findByRole('dialog', { name: 'Leave without saving?' });
@@ -326,8 +326,8 @@ describe('Permissions page', () => {
     const card = sections[index].closest('section');
     return {
       card,
-      view: within(card).getByRole('checkbox', { name: 'View' }),
-      create: within(card).getByRole('checkbox', { name: 'Create' }),
+      view: within(card).getByRole('checkbox', { name: /^(View|دیکھنا)$/ }),
+      create: within(card).getByRole('checkbox', { name: /^(Create|شامل کرنا)$/ }),
     };
   };
   const bar = () => screen.queryByRole('region', { name: 'Unsaved changes' });
@@ -590,7 +590,7 @@ describe('Permissions page', () => {
     // The sentinel was replaced: Back → /permissions (saved, nothing to ask), Back → /start
     back();
     await waitFor(() => expect(where()).toBe('/permissions'));
-    await screen.findAllByRole('button', { name: /Sales/ });
+    await screen.findAllByRole('button', { name: /Sales|فروخت/ });
     expect(screen.queryByRole('dialog')).toBeNull();
     back();
     await waitFor(() => expect(where()).toBe('/start'));

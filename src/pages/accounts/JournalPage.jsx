@@ -13,6 +13,7 @@ import ReverseJournalDialog from './ReverseJournalDialog';
 import { fetchAllJournals, useJournalAccounts, useJournals, useLedgerStatus } from './ledgerQueries';
 import { EXPORT_CAP, isReversed, journalCsvFilename, journalCsvSpec, accountOptions, sideNames, warningKeys } from './journalRules';
 import { formatDay } from './ledgerRules';
+import { formatDateTime } from '../../utils/dates';
 
 const PAGE_SIZE = 25;
 const SHOWN_NAMES = 3;
@@ -119,7 +120,7 @@ export default function JournalPage() {
         title: t('ledger.journal.title'),
         periodLabel,
         branchLabel: t('ledger.journal.export.allBranches'),
-        generatedAt: new Date().toLocaleString(lang === 'ur' ? 'ur-PK' : 'en-GB'),
+        generatedAt: formatDateTime(new Date(), lang),
         currency: `${code} (${symbol})`,
         labels: {
           period: t('reports.export.period'),

@@ -10,6 +10,8 @@ export function stockLevel(qty, reorderLevel) {
 
 /**
  * One row per product, with a quantity for each shown branch and a total.
+ * Status (isLow / isOut) is from the total; branchLow[branchId] is true when that
+ * branch is at or below the product's reorder level.
  * items: GET /items, stock: GET /stock docs ({ branchId, itemId, quantity }),
  * branchIds: the branch columns to show.
  */
@@ -36,7 +38,12 @@ export function buildStockRows(items = [], stock = [], branchIds = []) {
         byBranch[b] = q;
         total += q;
       }
-      const levels = branchIds.map((b) => stockLevel(byBranch[b], reorderLevel));
+      // The status of a product comes from its TOTAL over the shown branches (Out only when
+      // nothing is left anywhere). A branch that is short while the total is fine only gets a tint.
+      total = Math.round(total * 1000) / 1000;
+      const totalLevel = stockLevel(total, reorderLevel);
+      const branchLow = {};
+      for (const b of branchIds) branchLow[b] = stockLevel(byBranch[b], reorderLevel) !== 'ok';
       return {
         id,
         name: it.name ?? '',
@@ -48,8 +55,10 @@ export function buildStockRows(items = [], stock = [], branchIds = []) {
         costPrice: Number(it.costPrice) || 0,
         byBranch,
         total,
-        isLow: levels.some((l) => l !== 'ok'),
-        isOut: levels.some((l) => l === 'out'),
+        totalLevel,
+        branchLow,
+        isLow: totalLevel !== 'ok',
+        isOut: totalLevel === 'out',
       };
     })
     .sort((a, b) => a.name.localeCompare(b.name));

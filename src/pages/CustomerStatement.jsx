@@ -44,6 +44,7 @@ import WriteOffDialog from './customers/WriteOffDialog';
 import { canWriteOff } from './customers/writeOffRules';
 import { useCurrency, getCurrencySymbol } from '../utils/currency';
 import { exportToCsv } from '../utils/exportCsv';
+import { formatDate, formatDateTime } from '../utils/dates';
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
 const fmt = (n) =>
@@ -54,25 +55,17 @@ const fmt = (n) =>
 
 const fmtd = (d) => {
   if (!d) return '—';
-  return new Date(d).toLocaleDateString('en-US', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+  return formatDateTime(d);
 };
 
 const fmtdShort = (d) => {
   if (!d) return '';
-  return new Date(d).toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-  });
+  return formatDate(d);
 };
 
 // ── Custom Tooltip for Recharts ─────────────────────────────────────────────
 function StatementChartTooltip({ active, payload }) {
+  const { t } = useTranslation();
   if (!active || !payload || !payload.length) return null;
   const data = payload[0]?.payload;
   if (!data) return null;
@@ -101,15 +94,15 @@ function StatementChartTooltip({ active, payload }) {
       </div>
       {data.amount !== undefined && (
         <div className="flex items-center justify-between gap-4 text-neutral-600 dark:text-neutral-400">
-          <span>Amount:</span>
-          <span className="font-mono font-medium text-neutral-900 dark:text-neutral-100">
+          <span>{t('statementPage.chart.tooltipAmount')}</span>
+          <span className="font-mono font-medium text-neutral-900 dark:text-neutral-100" dir="ltr">
             {getCurrencySymbol()} {fmt(data.amount)}
           </span>
         </div>
       )}
       <div className="flex items-center justify-between gap-4 text-neutral-600 dark:text-neutral-400">
-        <span>Running Balance:</span>
-        <span className="font-mono font-bold text-brand-800 dark:text-brand-accent">
+        <span>{t('statementPage.chart.tooltipBalance')}</span>
+        <span className="font-mono font-bold text-brand-800 dark:text-brand-accent" dir="ltr">
           {getCurrencySymbol()} {fmt(data.balanceAfter)}
         </span>
       </div>
@@ -171,24 +164,24 @@ function StatementPaymentForm({
       <div className="p-3 bg-neutral-50 dark:bg-neutral-800/60 border border-neutral-200 dark:border-neutral-700/60 rounded-lg flex items-center justify-between">
         <div>
           <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400 dark:text-neutral-500">
-            Current Outstanding
+            {t('statementPage.form.outstanding')}
           </span>
           <p className="font-mono text-lg font-bold text-rose-600 dark:text-rose-400">
-            {fmtCurr(balance)}
+            <bdi dir="ltr">{fmtCurr(balance)}</bdi>
           </p>
         </div>
-        <div className="text-right">
+        <div className="text-end">
           <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400 dark:text-neutral-500">
-            Branch
+            {t('statementPage.form.branch')}
           </span>
           <p className="text-xs font-semibold text-neutral-700 dark:text-neutral-300">
-            {branchName || 'Assigned Branch'}
+            {branchName || t('statementPage.assignedBranch')}
           </p>
         </div>
       </div>
 
       <MoneyInput
-        label={`Payment Amount (${currencySymbol})`}
+        label={t('statementPage.form.amount', { symbol: currencySymbol })}
         required
         autoFocus
         placeholder="0.00"
@@ -198,13 +191,13 @@ function StatementPaymentForm({
       {loadingSales ? (
         <div className="flex items-center gap-2 text-xs text-neutral-400 py-1">
           <Spinner size="sm" />
-          <span>Loading sales...</span>
+          <span>{t('statementPage.form.loadingSales')}</span>
         </div>
       ) : (
         <NativeSelect
-          label="Reference Sale / Invoice (Optional)"
-          hint="Optionally link this payment to settle a specific credit sale invoice."
-          placeholder="No specific invoice (General Credit Payment)"
+          label={t('statementPage.form.reference')}
+          hint={t('statementPage.form.referenceHint')}
+          placeholder={t('statementPage.form.referencePh')}
           options={customerSales.map((sale) => ({
             value: sale._id,
             label: `#INV-${sale._id.slice(-6).toUpperCase()} — ${fmtCurr(sale.totalAmount)} (${fmtdShort(sale.createdAt)})`,
@@ -220,19 +213,19 @@ function StatementPaymentForm({
       />
 
       <DsInput
-        label="Payment Note / Reference (Optional)"
+        label={t('statementPage.form.note')}
         maxLength={500}
-        placeholder="e.g. Bank transfer ref #1234, cash at counter"
+        placeholder={t('statementPage.form.notePh')}
         {...field('note')}
       />
 
       <FormError ref={formErrorRef} message={formError} />
       <div className="flex flex-wrap items-center justify-end gap-2 pt-3 border-t border-neutral-100 dark:border-neutral-800">
         <Button variant="secondary" onClick={onCancel} disabled={submitting}>
-          Cancel
+          {t('statementPage.form.cancel')}
         </Button>
         <Button type="submit" loading={submitting}>
-          Record Payment
+          {t('statementPage.form.record')}
         </Button>
       </div>
     </form>
@@ -318,7 +311,7 @@ export default function CustomerStatement() {
     : user?.branchId;
 
   const afterPayment = (entry) => {
-    toast.success('Payment recorded successfully');
+    toast.success(t('statementPage.paymentRecorded'));
     noticeIfSavedLate(entry);
     setPayModalOpen(false);
     // Refresh customer ledger and balance
@@ -334,7 +327,7 @@ export default function CustomerStatement() {
             index: 0,
             date: customer.createdAt || new Date().toISOString(),
             formattedDate: fmtdShort(customer.createdAt),
-            type: 'Opening',
+            type: t('statementPage.opening'),
             amount: 0,
             balanceAfter: customer.openingBalance || 0,
           },
@@ -356,7 +349,7 @@ export default function CustomerStatement() {
         index: 0,
         date: customer.createdAt || chronological[0]?.createdAt,
         formattedDate: fmtdShort(customer.createdAt || chronological[0]?.createdAt),
-        type: 'Opening',
+        type: t('statementPage.opening'),
         amount: customer.openingBalance,
         balanceAfter: customer.openingBalance,
       });
@@ -376,7 +369,7 @@ export default function CustomerStatement() {
     });
 
     return points;
-  }, [entries, customer]);
+  }, [entries, customer, t]);
 
   // Sorted entries for data table display
   const displayEntries = useMemo(() => {
@@ -391,27 +384,16 @@ export default function CustomerStatement() {
   const handleExportStatement = () => {
     // The button is disabled when there is nothing to export
     if (!displayEntries || displayEntries.length === 0) return;
-    const headers = [
-      'Date & Time',
-      'Transaction Type',
-      'Reference / Invoice #',
-      'Amount',
-      'Running Balance',
-      'Note / Recorded By',
-    ];
+    const headers = ['date', 'type', 'reference', 'amount', 'balance', 'note'].map((k) => t(`statementPage.csv.${k}`));
     const rows = displayEntries.map((r) => {
-      let ref = r.type === 'writeoff' || r.type === 'writeoff_reversal' ? '—' : 'Direct Payment';
+      let ref = r.type === 'writeoff' || r.type === 'writeoff_reversal' ? '—' : t('statementPage.csv.direct');
       if (r.referenceSaleId) {
         const saleId = r.referenceSaleId?._id || r.referenceSaleId;
         ref = `INV-${String(saleId).slice(-6).toUpperCase()}`;
       }
       return [
-        r.createdAt ? new Date(r.createdAt).toLocaleString() : '—',
-        r.type === 'return' || r.type === 'writeoff' || r.type === 'writeoff_reversal'
-          ? ledgerTypeLabel(r.type)
-          : r.type
-            ? r.type.toUpperCase()
-            : '—',
+        r.createdAt ? formatDateTime(r.createdAt) : '—',
+        r.type ? ledgerTypeLabel(r.type) : '—',
         ref,
         `${lowersBalance(r.type) ? '-' : '+'}${r.amount || 0}`,
         r.balanceAfter !== undefined ? r.balanceAfter : 0,
@@ -423,7 +405,7 @@ export default function CustomerStatement() {
       headers,
       rows,
     });
-    toast.success('Statement exported to CSV');
+    toast.success(t('statementPage.exported'));
   };
 
   const handlePrintStatement = () => {
@@ -434,7 +416,7 @@ export default function CustomerStatement() {
   const tableColumns = [
     {
       key: 'createdAt',
-      label: 'Date & Time',
+      label: t('statementPage.cols.date'),
       render: (val) => (
         <span className="text-xs text-neutral-800 dark:text-neutral-200">
           {fmtd(val)}
@@ -443,7 +425,7 @@ export default function CustomerStatement() {
     },
     {
       key: 'type',
-      label: 'Type',
+      label: t('statementPage.cols.type'),
       align: 'center',
       render: (val) => {
         const isPayment = val === 'payment';
@@ -456,7 +438,7 @@ export default function CustomerStatement() {
         return (
           <Badge
             variant={isPayment ? 'success' : 'info'}
-            label={isPayment ? 'Payment' : 'Sale'}
+            label={ledgerTypeLabel(isPayment ? 'payment' : 'sale')}
             dot
           />
         );
@@ -464,7 +446,7 @@ export default function CustomerStatement() {
     },
     {
       key: 'reference',
-      label: 'Reference Invoice #',
+      label: t('statementPage.cols.reference'),
       render: (_, row) => {
         if (row.referenceSaleId) {
           const saleId = row.referenceSaleId?._id || row.referenceSaleId;
@@ -472,7 +454,7 @@ export default function CustomerStatement() {
           return (
             <span
               className="inline-flex items-center gap-1 font-mono text-xs text-brand-800 dark:text-brand-accent font-semibold"
-              title={`Sale Reference: ${saleId}`}
+              title={t('statementPage.saleRef', { id: saleId })}
             >
               #INV-{shortId}
             </span>
@@ -481,7 +463,7 @@ export default function CustomerStatement() {
         if (row.type === 'payment') {
           return (
             <span className="text-xs text-neutral-400 dark:text-neutral-500 italic">
-              Direct Payment
+              {t('statementPage.direct')}
             </span>
           );
         }
@@ -490,7 +472,7 @@ export default function CustomerStatement() {
     },
     {
       key: 'amount',
-      label: 'Amount',
+      label: t('statementPage.cols.amount'),
       type: 'currency',
       align: 'right',
       render: (val, row) => {
@@ -504,15 +486,15 @@ export default function CustomerStatement() {
                 ? 'text-emerald-600 dark:text-emerald-400'
                 : 'text-neutral-900 dark:text-neutral-100';
         return (
-          <span className={`font-mono text-sm font-bold ${tone}`}>
-            {isPayment ? '− ' : '+ '}{fmtCurr(val)}
+          <span className={`font-mono text-sm font-bold ${tone}`} dir="ltr">
+            {isPayment ? '−' : '+'}{fmtCurr(val)}
           </span>
         );
       },
     },
     {
       key: 'balanceAfter',
-      label: 'Running Balance After',
+      label: t('statementPage.cols.balance'),
       type: 'currency',
       align: 'right',
       render: (val) => {
@@ -525,14 +507,14 @@ export default function CustomerStatement() {
                 : 'text-emerald-600 dark:text-emerald-400'
             }`}
           >
-            {fmtCurr(bal)}
+            <bdi dir="ltr">{fmtCurr(bal)}</bdi>
           </span>
         );
       },
     },
     {
       key: 'note',
-      label: 'Note / Recorded By',
+      label: t('statementPage.cols.note'),
       render: (val, row) => (
         <div className="max-w-[180px] truncate text-xs">
           {val ? (
@@ -544,7 +526,7 @@ export default function CustomerStatement() {
           )}
           {row.createdBy && (
             <span className="text-[10px] text-neutral-400 dark:text-neutral-500 block">
-              by {row.createdBy.firstName} {row.createdBy.lastName}
+              {t('statementPage.by', { name: `${row.createdBy.firstName} ${row.createdBy.lastName}` })}
             </span>
           )}
         </div>
@@ -562,8 +544,8 @@ export default function CustomerStatement() {
             <button
               onClick={() => navigate('/customer-ledgers')}
               className="inline-flex items-center justify-center p-2 rounded-lg text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
-              aria-label="Back to customer ledgers"
-              title="Back to Customer Ledgers"
+              aria-label={t('statementPage.back')}
+              title={t('statementPage.back')}
             >
               <svg
                 className="w-5 h-5"
@@ -581,15 +563,15 @@ export default function CustomerStatement() {
                   to="/customer-ledgers"
                   className="text-xs font-medium text-neutral-500 hover:text-brand-800 dark:hover:text-brand-accent transition-colors"
                 >
-                  Customer Ledgers
+                  {t('statementPage.breadcrumb')}
                 </Link>
                 <span className="text-neutral-400 text-xs">/</span>
                 <span className="text-xs font-semibold text-neutral-800 dark:text-neutral-200">
-                  {customer?.name || 'Statement'}
+                  {customer?.name || t('statementPage.defaultName')}
                 </span>
               </div>
               <h1 className="text-xl font-bold tracking-tight text-neutral-900 dark:text-white mt-0.5">
-                Customer Ledger Statement
+                {t('statementPage.title')}
               </h1>
             </div>
           </div>
@@ -599,12 +581,12 @@ export default function CustomerStatement() {
               type="button"
               onClick={handlePrintStatement}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 text-xs font-semibold text-neutral-700 dark:text-neutral-200 hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors shadow-sm"
-              title="Print Customer Statement"
+              title={t('statementPage.printTitle')}
             >
               <svg className="w-3.5 h-3.5 text-neutral-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
               </svg>
-              <span>Print Statement</span>
+              <span>{t('statementPage.print')}</span>
             </button>
 
             <button
@@ -612,19 +594,19 @@ export default function CustomerStatement() {
               onClick={handleExportStatement}
               disabled={loading || displayEntries.length === 0}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 text-xs font-semibold text-neutral-700 dark:text-neutral-200 hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors shadow-sm disabled:opacity-50"
-              title="Export Statement as CSV"
+              title={t('statementPage.exportTitle')}
             >
               <svg className="w-4 h-4 text-brand-700 dark:text-brand-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
               </svg>
-              <span>Export CSV</span>
+              <span>{t('statementPage.exportCsv')}</span>
             </button>
 
             <button
               onClick={fetchLedger}
               disabled={loading}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 text-xs font-semibold text-neutral-700 dark:text-neutral-200 hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors shadow-sm"
-              title="Refresh ledger entries"
+              title={t('statementPage.refreshTitle')}
             >
               <svg
                 className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`}
@@ -639,7 +621,7 @@ export default function CustomerStatement() {
                   d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
                 />
               </svg>
-              <span>Refresh</span>
+              <span>{t('statementPage.refresh')}</span>
             </button>
           </div>
         </div>
@@ -669,7 +651,7 @@ export default function CustomerStatement() {
                     </h2>
                     <Badge
                       variant={customer?.isActive !== false ? 'success' : 'neutral'}
-                      label={customer?.isActive !== false ? 'Active Account' : 'Inactive'}
+                      label={customer?.isActive !== false ? t('statementPage.header.active') : t('statementPage.header.inactive')}
                       dot
                     />
                     {customer?.branch && (
@@ -683,7 +665,7 @@ export default function CustomerStatement() {
                       <svg className="w-3.5 h-3.5 text-neutral-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
                       </svg>
-                      <span className="font-mono">{customer?.phone || 'No phone'}</span>
+                      <span className="font-mono" dir="ltr">{customer?.phone || t('statementPage.header.noPhone')}</span>
                     </span>
                     {customer?.address && (
                       <span className="flex items-center gap-1">
@@ -695,7 +677,7 @@ export default function CustomerStatement() {
                       </span>
                     )}
                     <span className="text-neutral-400">
-                      Opening: <span className="font-mono font-medium">{fmtCurr(customer?.openingBalance || 0)}</span>
+                      {t('statementPage.header.opening')} <span className="font-mono font-medium" dir="ltr">{fmtCurr(customer?.openingBalance || 0)}</span>
                     </span>
                   </div>
                 </div>
@@ -703,9 +685,9 @@ export default function CustomerStatement() {
 
               {/* Right: Current Balance + Record Payment CTA */}
               <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5 border-t lg:border-t-0 pt-4 lg:pt-0 border-neutral-100 dark:border-neutral-800">
-                <div className="text-left sm:text-right">
+                <div className="text-start sm:text-end">
                   <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-400 dark:text-neutral-500 block">
-                    Current Balance
+                    {t('statementPage.header.currentBalance')}
                   </span>
                   <div className="mt-0.5">
                     <span
@@ -715,11 +697,11 @@ export default function CustomerStatement() {
                           : 'text-emerald-600 dark:text-emerald-400'
                       }`}
                     >
-                      {fmtCurr(currentBal)}
+                      <bdi dir="ltr">{fmtCurr(currentBal)}</bdi>
                     </span>
                   </div>
                   <span className="text-[11px] text-neutral-400 dark:text-neutral-500 block mt-0.5">
-                    {currentBal > 0 ? 'Outstanding balance owed' : 'Account is fully settled'}
+                    {currentBal > 0 ? t('statementPage.header.owed') : t('statementPage.header.settled')}
                   </span>
                 </div>
 
@@ -745,7 +727,7 @@ export default function CustomerStatement() {
                     >
                       <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
                     </svg>
-                    <span>Record Payment</span>
+                    <span>{t('statementPage.header.recordPayment')}</span>
                   </button>
                 )}
               </div>
@@ -758,15 +740,15 @@ export default function CustomerStatement() {
           <div className="flex items-center justify-between mb-4">
             <div>
               <h3 className="text-sm font-bold text-neutral-900 dark:text-neutral-100 tracking-tight">
-                Balance Progression Over Time
+                {t('statementPage.chart.title')}
               </h3>
               <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
-                Historical point-in-time running balance after each credit sale and payment received.
+                {t('statementPage.chart.subtitle')}
               </p>
             </div>
             {chartData.length > 0 && (
               <span className="text-xs font-mono text-neutral-400 dark:text-neutral-500">
-                {chartData.length} records
+                {t('statementPage.chart.records', { count: chartData.length })}
               </span>
             )}
           </div>
@@ -780,7 +762,7 @@ export default function CustomerStatement() {
               <svg className="w-10 h-10 mb-2 opacity-50" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z" />
               </svg>
-              <p className="text-xs">No historical balance entries recorded yet</p>
+              <p className="text-xs">{t('statementPage.chart.empty')}</p>
             </div>
           ) : (
             <div className="h-64 w-full">
@@ -825,10 +807,10 @@ export default function CustomerStatement() {
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <h3 className="text-sm font-bold text-neutral-900 dark:text-neutral-100 tracking-tight">
-                Ledger Transactions
+                {t('statementPage.list.title')}
               </h3>
               <span className="text-xs text-neutral-400 font-mono">
-                ({entries.length} {entries.length === 1 ? 'entry' : 'entries'})
+                ({t('statementPage.list.entries', { count: entries.length })})
               </span>
             </div>
 
@@ -841,7 +823,7 @@ export default function CustomerStatement() {
               <svg className="w-3.5 h-3.5 text-neutral-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" />
               </svg>
-              <span>{chronologicalOrder ? 'Chronological (Oldest First)' : 'Newest First'}</span>
+              <span>{chronologicalOrder ? t('statementPage.list.oldest') : t('statementPage.list.newest')}</span>
             </button>
           </div>
 
@@ -849,8 +831,8 @@ export default function CustomerStatement() {
             columns={tableColumns}
             data={displayEntries}
             loading={loading}
-            emptyMessage="No ledger transactions found"
-            emptySubMessage="When credit sales or payments occur, they will appear chronologically here."
+            emptyMessage={t('statementPage.list.empty')}
+            emptySubMessage={t('statementPage.list.emptyHint')}
           />
         </div>
 
@@ -868,7 +850,7 @@ export default function CustomerStatement() {
         <Modal
           isOpen={payModalOpen}
           onClose={() => setPayModalOpen(false)}
-          title={`Record Payment — ${customer?.name || 'Customer'}`}
+          title={t('statementPage.paymentTitle', { name: customer?.name || t('statementPage.defaultCustomer') })}
         >
           <StatementPaymentForm
             customerId={customerId}

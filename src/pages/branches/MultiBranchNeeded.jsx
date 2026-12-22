@@ -30,7 +30,7 @@ function OwnerAction() {
   if (full) {
     return (
       <p className="max-w-sm text-body-sm text-muted" data-testid="multi-branch-plan-full">
-        {t('multiBranch.planFull', { max })}
+        {t('multiBranch.planFull', { max, count: max })}
       </p>
     );
   }

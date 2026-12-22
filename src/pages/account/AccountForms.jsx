@@ -1,14 +1,17 @@
-import { Button, FormError, Input, PasswordInput, PhoneInput } from '../../design-system';
+import { useTranslation } from 'react-i18next';
+import { Button, FormError, Input, NumberInput, PasswordInput, PhoneInput } from '../../design-system';
 import { useForm, validateWith } from '../../forms';
 import { assertOk } from '../customers/customerFormRules';
 import {
   changePasswordSchema,
+  discountLimitsBody,
+  discountLimitsSchema,
   organizationBody,
   organizationFieldMap,
   organizationSchema,
   passwordsMatch,
   profileBody,
-  profileSchema,
+  profileSchemaFor,
 } from './accountFormRules';
 
 /**
@@ -33,9 +36,10 @@ function SaveRow({ submitting, children, className = 'flex justify-end pt-2' }) 
 
 /** Personal profile: name, email, phone. `children` sit above the button (read-only info). */
 export function ProfileForm({ initialValues, onSave, onSaved, children }) {
+  const { t } = useTranslation();
   const { field, handleSubmit, formError, formErrorRef, submitting } = useForm({
     initialValues,
-    validate: profileSchema,
+    validate: profileSchemaFor(initialValues?.phone),
     onSubmit: async (values) => {
       const res = assertOk(await onSave(profileBody(values)));
       await onSaved?.(res);
@@ -46,69 +50,71 @@ export function ProfileForm({ initialValues, onSave, onSaved, children }) {
     <form onSubmit={handleSubmit} noValidate className="space-y-5">
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Input
-          label="First Name"
+          label={t('accountForms.profile.firstName')}
           required
           maxLength={50}
           autoComplete="given-name"
-          placeholder="First name"
+          placeholder={t('accountForms.profile.firstNamePh')}
           {...field('firstName')}
         />
         <Input
-          label="Last Name"
+          label={t('accountForms.profile.lastName')}
           required
           maxLength={50}
           autoComplete="family-name"
-          placeholder="Last name"
+          placeholder={t('accountForms.profile.lastNamePh')}
           {...field('lastName')}
         />
       </div>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Input
-          label="Email Address"
+          label={t('accountForms.profile.email')}
           required
           type="email"
+          dir="ltr"
           inputMode="email"
           autoComplete="email"
           placeholder="name@company.com"
-          hint="Used for signing in to your account."
+          hint={t('accountForms.profile.emailHint')}
           {...field('email')}
         />
         <PhoneInput
-          label="Phone Number"
+          label={t('accountForms.profile.phone')}
           maxLength={25}
           placeholder="+92 300 1234567"
-          hint="Direct contact phone for official notifications."
+          hint={t('accountForms.profile.phoneHint')}
           {...field('phone')}
         />
       </div>
       {children}
       <FormError ref={formErrorRef} message={formError} />
-      <SaveRow submitting={submitting}>Save Profile Changes</SaveRow>
+      <SaveRow submitting={submitting}>{t('accountForms.profile.save')}</SaveRow>
     </form>
   );
 }
 
 function strengthOf(pwd) {
-  if (!pwd) return { score: 0, label: '', color: '' };
+  if (!pwd) return { score: 0, labelKey: '', color: '' };
   let score = 0;
   if (pwd.length >= 6) score += 1;
   if (pwd.length >= 8) score += 1;
   if (/[A-Z]/.test(pwd)) score += 1;
   if (/[0-9]/.test(pwd)) score += 1;
   if (/[^A-Za-z0-9]/.test(pwd)) score += 1;
-  if (score <= 2) return { score: 1, label: 'Weak', color: 'bg-rose-500' };
-  if (score <= 3) return { score: 2, label: 'Fair', color: 'bg-amber-500' };
-  return { score: 3, label: 'Strong', color: 'bg-emerald-500' };
+  if (score <= 2) return { score: 1, labelKey: 'accountForms.password.weak', color: 'bg-rose-500' };
+  if (score <= 3) return { score: 2, labelKey: 'accountForms.password.fair', color: 'bg-amber-500' };
+  return { score: 3, labelKey: 'accountForms.password.strong', color: 'bg-emerald-500' };
 }
 
 function StrengthMeter({ password }) {
+  const { t } = useTranslation();
   if (!password) return null;
   const s = strengthOf(password);
   return (
     <div className="mt-2 space-y-1">
       <div className="flex items-center justify-between text-[11px]">
-        <span className="text-neutral-400">Strength:</span>
-        <span className="font-semibold text-neutral-700 dark:text-neutral-300">{s.label}</span>
+        <span className="text-neutral-400">{t('accountForms.password.strength')}</span>
+        <span className="font-semibold text-neutral-700 dark:text-neutral-300">{t(s.labelKey)}</span>
       </div>
       <div className="flex h-1.5 w-full gap-1 overflow-hidden rounded-full bg-neutral-200 dark:bg-neutral-700">
         {[1, 2, 3].map((n) => (
@@ -126,6 +132,7 @@ const EMPTY_PASSWORDS = { currentPassword: '', newPassword: '', confirmPassword:
 
 /** Change password: current, new and confirm (must match). The fields empty after a save. */
 export function ChangePasswordForm({ onSave, onSaved }) {
+  const { t } = useTranslation();
   const { field, values, handleSubmit, formError, formErrorRef, submitting } = useForm({
     initialValues: EMPTY_PASSWORDS,
     validate: validatePassword,
@@ -145,31 +152,31 @@ export function ChangePasswordForm({ onSave, onSaved }) {
   return (
     <form onSubmit={handleSubmit} noValidate className="max-w-xl space-y-5">
       <PasswordInput
-        label="Current Password"
+        label={t('accountForms.password.current')}
         required
         autoComplete="current-password"
-        placeholder="Enter your current password"
+        placeholder={t('accountForms.password.currentPh')}
         {...field('currentPassword')}
       />
       <PasswordInput
-        label="New Password"
+        label={t('accountForms.password.new')}
         required
         autoComplete="new-password"
-        placeholder="Minimum 6 characters"
+        placeholder={t('accountForms.password.newPh')}
         {...field('newPassword')}
       >
         <StrengthMeter password={values.newPassword} />
       </PasswordInput>
       <PasswordInput
-        label="Confirm New Password"
+        label={t('accountForms.password.confirm')}
         required
         autoComplete="new-password"
-        placeholder="Repeat new password"
+        placeholder={t('accountForms.password.confirmPh')}
         {...field('confirmPassword')}
       />
       <FormError ref={formErrorRef} message={formError} />
       <SaveRow submitting={submitting} className="pt-2">
-        Update Password
+        {t('accountForms.password.update')}
       </SaveRow>
     </form>
   );
@@ -180,6 +187,7 @@ export function ChangePasswordForm({ onSave, onSaved }) {
  * ({ code, symbol, label }); `children` sit above the button (plan info).
  */
 export function OrganizationForm({ initialValues, presets, onSave, onSaved, children }) {
+  const { t } = useTranslation();
   const { field, values, setValue, handleSubmit, formError, formErrorRef, submitting } = useForm({
     initialValues,
     validate: organizationSchema,
@@ -194,17 +202,17 @@ export function OrganizationForm({ initialValues, presets, onSave, onSaved, chil
   return (
     <form onSubmit={handleSubmit} noValidate className="max-w-2xl space-y-6">
       <Input
-        label="Organization / Store Name"
+        label={t('accountForms.org.name')}
         required
         maxLength={100}
-        placeholder="e.g. Metro Retailers Pvt Ltd"
-        hint="This business name appears on customer receipts, invoices, and executive reports."
+        placeholder={t('accountForms.org.namePh')}
+        hint={t('accountForms.org.nameHint')}
         {...field('name')}
       />
 
       <fieldset>
         <legend className="mb-2 block text-xs font-semibold text-neutral-700 dark:text-neutral-300">
-          Default Currency Preset
+          {t('accountForms.org.preset')}
         </legend>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           {presets.map((p) => {
@@ -224,8 +232,8 @@ export function OrganizationForm({ initialValues, presets, onSave, onSaved, chil
                     : 'border-neutral-200 bg-neutral-50 text-neutral-600 hover:bg-neutral-100 dark:border-neutral-700 dark:bg-neutral-800/40 dark:text-neutral-400 dark:hover:bg-neutral-800'
                 }`}
               >
-                <div className="font-mono text-sm font-bold">
-                  {p.symbol} {p.code}
+                <div className="font-mono text-sm font-bold" dir="ltr">
+                  <bdi>{p.symbol} {p.code}</bdi>
                 </div>
                 <div className="truncate text-[10px] text-neutral-400">{p.label}</div>
               </button>
@@ -236,19 +244,21 @@ export function OrganizationForm({ initialValues, presets, onSave, onSaved, chil
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Input
-          label="Currency Code"
+          label={t('accountForms.org.code')}
           required
           maxLength={10}
-          placeholder="e.g. PKR"
+          dir="ltr"
+          placeholder={t('accountForms.org.codePh')}
           inputClassName="font-mono uppercase"
           {...codeField}
           onChange={(e) => codeField.onChange(e.target.value.toUpperCase())}
         />
         <Input
-          label="Currency Symbol"
+          label={t('accountForms.org.symbol')}
           required
           maxLength={10}
-          placeholder="e.g. Rs."
+          dir="ltr"
+          placeholder={t('accountForms.org.symbolPh')}
           inputClassName="font-mono"
           {...field('currencySymbol')}
         />
@@ -256,7 +266,50 @@ export function OrganizationForm({ initialValues, presets, onSave, onSaved, chil
 
       {children}
       <FormError ref={formErrorRef} message={formError} />
-      <SaveRow submitting={submitting}>Save Organization Settings</SaveRow>
+      <SaveRow submitting={submitting}>{t('accountForms.org.save')}</SaveRow>
+    </form>
+  );
+}
+
+/**
+ * Owner only: the most a manager and a cashier may discount, in percent of a
+ * sale. Saved through PUT /account/organization (which also needs the
+ * business name, so `orgName` is sent along unchanged).
+ */
+export function DiscountLimitsForm({ initialValues, orgName, onSave, onSaved }) {
+  const { t } = useTranslation();
+  const { field, handleSubmit, formError, formErrorRef, submitting } = useForm({
+    initialValues,
+    validate: discountLimitsSchema,
+    onSubmit: async (vals) => {
+      const res = assertOk(await onSave(discountLimitsBody(vals, orgName)));
+      await onSaved?.(res);
+    },
+  });
+  return (
+    <form onSubmit={handleSubmit} noValidate className="max-w-2xl space-y-4" aria-label={t('accountForms.discount.title')}>
+      <div>
+        <h3 className="text-sm font-bold text-fg">{t('accountForms.discount.title')}</h3>
+        <p className="mt-0.5 text-xs text-muted">{t('accountForms.discount.help')}</p>
+      </div>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <NumberInput
+          label={t('accountForms.discount.manager')}
+          hint={t('accountForms.discount.managerHint')}
+          decimals={2}
+          required
+          {...field('discountLimitManager')}
+        />
+        <NumberInput
+          label={t('accountForms.discount.cashier')}
+          hint={t('accountForms.discount.cashierHint')}
+          decimals={2}
+          required
+          {...field('discountLimitCashier')}
+        />
+      </div>
+      <FormError ref={formErrorRef} message={formError} />
+      <SaveRow submitting={submitting}>{t('accountForms.discount.save')}</SaveRow>
     </form>
   );
 }

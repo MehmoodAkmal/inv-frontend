@@ -16,6 +16,7 @@ import StockTable from './StockTable';
 import ProductDrawer from './ProductDrawer';
 import QuickFilter from './parts/QuickFilter';
 import ListSkeleton from './parts/ListSkeleton';
+import { useCanSeeCost } from '../../utils/useCanSeeCost';
 import StockIcon from './parts/StockIcon';
 import StockSubnav from './parts/StockSubnav';
 import NewTransferDrawer from './transfers/NewTransferDrawer';
@@ -45,6 +46,7 @@ export default function StockPage() {
   const loading = stock.isLoading || items.isLoading;
   const failed = stock.isError || items.isError;
   const canStockIn = isOwner || can('stock', 'addPurchase');
+  const canSeeCost = useCanSeeCost();
   const canTransfer = can('transfers', 'send');
   const canAdjust = can('adjustments', 'create');
   const canCount = can('stockCounts', 'create');
@@ -171,7 +173,7 @@ export default function StockPage() {
         row={openRow}
         columns={columns}
         branchId={branchId}
-        canSeeCost={canStockIn}
+        canSeeCost={canSeeCost}
         canViewTransfers={can('transfers', 'view')}
         onOpenChange={(o) => !o && setOpenRow(null)}
         actions={

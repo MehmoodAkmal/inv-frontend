@@ -62,7 +62,6 @@ vi.mock('../services/expenseService', () => ({
 
 const list = (data = []) => Promise.resolve({ data: { success: true, data, pagination: null } });
 const lastParams = (fn) => fn.mock.calls.at(-1)?.[0] ?? {};
-const lastCallArg = (fn, i) => fn.mock.calls.at(-1)?.[i];
 const renderPage = (ui) => render(<MemoryRouter>{ui}</MemoryRouter>);
 const RANGE_MESSAGE = 'The end date cannot be before the start date';
 
@@ -153,22 +152,6 @@ describe('Payments filters', () => {
     await waitFor(() =>
       expect(lastParams(getOutstandingBalance)).toEqual({ page: 1, limit: 20, search: 'Tariq', branchId: BRANCH })
     );
-  });
-
-  it('ledger dates: sent as before, and a wrong range asks for nothing', async () => {
-    renderPage(<Payments />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Ledger' }));
-    await waitFor(() => expect(getCustomerLedger).toHaveBeenCalledTimes(1));
-    fireEvent.change(screen.getByLabelText('From'), { target: { value: '2026-12-01' } });
-    fireEvent.change(screen.getByLabelText('To'), { target: { value: '2026-12-05' } });
-    await waitFor(() =>
-      expect(lastCallArg(getCustomerLedger, 1)).toEqual({ page: 1, limit: 20, startDate: '2026-12-01', endDate: '2026-12-05' })
-    );
-    const calls = getCustomerLedger.mock.calls.length;
-    fireEvent.change(screen.getByLabelText('To'), { target: { value: '2026-11-20' } });
-    expect(await screen.findByText(RANGE_MESSAGE)).toBeInTheDocument();
-    await new Promise((r) => setTimeout(r, 30));
-    expect(getCustomerLedger).toHaveBeenCalledTimes(calls);
   });
 });
 

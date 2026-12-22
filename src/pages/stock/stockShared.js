@@ -1,6 +1,8 @@
 import { useMemo } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useBranchSelection } from '../../navigation/branchSelection';
+import { roundQty } from '../../utils/quantity';
+import { formatDate as formatDateIn, formatDateTime as formatDateTimeIn } from '../../utils/dates';
 
 /** `res.data.data` from an axios response. */
 export const unwrap = (res) => res?.data?.data;
@@ -34,6 +36,14 @@ export function toWholeNumber(raw) {
   return n;
 }
 
+/** Quantity >= 0 from an input string (up to 3 decimals), or null when empty / not a number. */
+export function toQty(raw) {
+  if (raw === '' || raw === null || raw === undefined) return null;
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n < 0 || Math.abs(n * 1000 - Math.round(n * 1000)) > 1e-6) return null;
+  return roundQty(n);
+}
+
 /**
  * Who is looking and what they may do, plus the branch the page should show:
  * - owner: the top-bar choice ('all' or a branch id)
@@ -52,25 +62,11 @@ export function useStockAccess() {
 /** Query params for a list filtered by the chosen branch. */
 export const branchParam = (branchId) => (branchId && branchId !== 'all' ? { branchId } : {});
 
-/** Short date + time in the current language. */
-export function formatDateTime(iso, lang) {
-  if (!iso) return '';
-  return new Intl.DateTimeFormat(lang === 'ur' ? 'ur-PK' : 'en-GB', {
-    day: 'numeric',
-    month: 'short',
-    hour: 'numeric',
-    minute: '2-digit',
-  }).format(new Date(iso));
-}
+/** Date + time in the business time zone (Karachi), e.g. "22 Dec 2026, 15:23". */
+export const formatDateTime = (iso, lang) => formatDateTimeIn(iso, lang);
 
-export function formatDate(iso, lang) {
-  if (!iso) return '';
-  return new Intl.DateTimeFormat(lang === 'ur' ? 'ur-PK' : 'en-GB', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  }).format(new Date(iso));
-}
+/** Date in the business time zone, e.g. "22 Dec 2026". */
+export const formatDate = (iso, lang) => formatDateIn(iso, lang);
 
 /** Number with thousands separators, sign shown when asked. */
 export function formatQty(n, { sign = false } = {}) {

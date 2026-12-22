@@ -1,13 +1,13 @@
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { Button, Dialog, DialogContent, DialogFooter, FormError, Input, PhoneInput } from '../../../design-system';
-import { maxLen, minLen, required, useForm, validateWith } from '../../../forms';
-import { createCustomer } from '../../../services/customerService';
+import { DuplicateNotice, duplicateKey, maxLen, minLen, pkPhone, required, useDuplicateFlow, useForm, validateWith } from '../../../forms';
+import { createCustomer, reactivateCustomer } from '../../../services/customerService';
 
 // Same limits as the server (backend validation/customer.js).
 const validate = validateWith({
   name: [required('counter.customer.nameRequired'), minLen(2), maxLen(100)],
-  phone: maxLen(20),
+  phone: [maxLen(20), pkPhone()],
 });
 
 /**
@@ -17,21 +17,37 @@ const validate = validateWith({
 export default function AddCustomerDialog({ open, onOpenChange, branchId, initialName = '', onAdded }) {
   const { t } = useTranslation();
 
-  const { field, handleSubmit, formError, formErrorRef, submitting } = useForm({
+  const pick = (c) => {
+    onAdded({ id: String(c._id ?? c.id), name: c.name, phone: c.phone ?? null, balance: Number(c.currentBalance ?? 0) });
+    onOpenChange(false);
+  };
+  // The same name is already in the list: offer "Save anyway" or turn the old one back on
+  const flow = useDuplicateFlow({ reactivateFn: (id) => reactivateCustomer(id), onReactivated: (c) => c && pick(c) });
+
+  const { values, field, handleSubmit, formError, formErrorRef, submitting, setServerError } = useForm({
     initialValues: { name: initialName, phone: '' },
     validate,
-    onSubmit: async (values) => {
-      const res = await createCustomer({
-        name: values.name.trim(),
-        phone: values.phone.trim() || undefined,
-        branchId: branchId || undefined,
-      });
-      const c = res?.data?.data ?? {};
-      onAdded({ id: String(c._id ?? c.id), name: c.name, phone: c.phone ?? null, balance: Number(c.currentBalance ?? 0) });
-      toast.success(t('counter.customer.added', { name: c.name }));
-      onOpenChange(false);
+    onSubmit: async (vals, { setFieldError }) => {
+      let created = null;
+      const ok = await flow.guard(
+        vals,
+        async (v) => {
+          const res = await createCustomer({
+            name: v.name.trim(),
+            phone: v.phone.trim() || undefined,
+            branchId: branchId || undefined,
+            ...(v.confirmDuplicate ? { confirmDuplicate: true } : {}),
+          });
+          created = res?.data?.data ?? {};
+        },
+        setFieldError
+      );
+      if (!ok) return;
+      toast.success(t('counter.customer.added', { name: created.name }));
+      pick(created);
     },
   });
+  const dup = flow.dupBox.forKey(duplicateKey(values));
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -51,6 +67,13 @@ export default function AddCustomerDialog({ open, onOpenChange, branchId, initia
             maxLength={20}
             inputClassName="h-12"
             {...field('phone')}
+          />
+          <DuplicateNotice
+            kind="customer"
+            info={dup}
+            onSaveAnyway={() => flow.saveAnyway(handleSubmit)}
+            onReactivate={() => flow.reactivate(dup, setServerError)}
+            busy={flow.reactivating || submitting}
           />
           <FormError ref={formErrorRef} message={formError} />
           <DialogFooter>

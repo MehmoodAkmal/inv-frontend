@@ -3,7 +3,7 @@ import { Badge, Button, Card } from '../../../design-system';
 import { useCurrency } from '../../../utils/currency';
 import { formatDateTime } from '../../stock/stockShared';
 import { formatDay } from '../../dayclose/dayCloseUtils';
-import { canCorrectStock, personName, priceLines, resolutionKey, saleDay, shortLines, soldAfterDayClose, soldTime } from './reviewUtils';
+import { canCorrectStock, moneyReasons, personName, priceLines, resolutionKey, saleDay, shortLines, soldAfterDayClose, soldTime } from './reviewUtils';
 
 /**
  * One flagged sale: where, when, who, what was wrong (short stock, a price
@@ -17,6 +17,7 @@ export default function ReviewCard({ sale, onDecide }) {
   const seller = personName(sale.createdBy);
   const shorts = shortLines(sale);
   const prices = priceLines(sale);
+  const money = moneyReasons(sale);
   const afterClose = soldAfterDayClose(sale);
   const day = saleDay(sale);
 
@@ -45,6 +46,11 @@ export default function ReviewCard({ sale, onDecide }) {
               : t('salesReview.dayClosedLineNoDay')}
           </li>
         )}
+        {money.map((r) => (
+          <li key={r} className="text-body-sm font-semibold text-fg" data-testid={`review-${r}`}>
+            {t(`salesReview.reasons.${r}`)}
+          </li>
+        ))}
         {shorts.map((l, i) => (
           <li key={`${l.itemName}-${i}`} className="text-body-sm text-fg">
             <span className="font-semibold">{l.itemName}</span>

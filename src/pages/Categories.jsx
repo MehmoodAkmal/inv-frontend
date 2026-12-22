@@ -14,6 +14,7 @@ import { Checkbox, FormError, RowActions } from '../design-system';
 import { useAuth } from '../context/AuthContext';
 import { formatCategoryName } from '../utils/formatters';
 import CategoryForm from './categories/CategoryForm';
+import { formatDate } from '../utils/dates';
 
 export default function Categories() {
   const { t } = useTranslation();
@@ -78,7 +79,7 @@ export default function Categories() {
   // Edit renames one category; Add takes several names separated by commas.
   const saveCategory = (name) => updateCategory(editing._id, { name: formatCategoryName(name) });
   const afterSave = () => {
-    toast.success('Category updated');
+    toast.success(t('categoriesPage.updated'));
     closeModal();
     fetchCategories();
   };
@@ -107,12 +108,14 @@ export default function Categories() {
     setDeactivating(true);
     try {
       await deactivateCategory(target._id);
-      toast.success('Category deactivated');
+      toast.success(t('categoriesPage.deactivated'));
       setConfirmOpen(false);
       setTarget(null);
       fetchCategories();
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to deactivate');
+      setConfirmOpen(false);
+      setTarget(null);
+      setActionError(err.response?.data?.message || t('categoriesPage.deactivateFailed'));
     } finally {
       setDeactivating(false);
     }
@@ -123,8 +126,8 @@ export default function Categories() {
       {/* Page header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-fg">Categories</h1>
-          <p className="text-sm text-gray-500 mt-0.5 dark:text-muted">Group your inventory items into categories</p>
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-fg">{t('categoriesPage.title')}</h1>
+          <p className="text-sm text-gray-500 mt-0.5 dark:text-muted">{t('categoriesPage.subtitle')}</p>
         </div>
         <div className="flex items-center gap-3">
           {(canEdit || canDeactivate) && (
@@ -132,7 +135,7 @@ export default function Categories() {
           )}
           {canCreate && (
             <button className="btn-primary" onClick={openCreate}>
-              <svg className="w-4 h-4 mr-1.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <svg className="w-4 h-4 me-1.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -140,7 +143,7 @@ export default function Categories() {
                   d="M12 4v16m8-8H4"
                 />
               </svg>
-              Add category
+              {t('categoriesPage.add')}
             </button>
           )}
         </div>
@@ -177,7 +180,7 @@ export default function Categories() {
                 d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"
               />
             </svg>
-            <p className="text-sm">No categories found. Add your first one.</p>
+            <p className="text-sm">{t('categoriesPage.empty')}</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -185,14 +188,14 @@ export default function Categories() {
               <thead className="bg-gray-50 dark:bg-surface">
                 <tr>
                   {[
-                    'Name',
-                    'Status',
-                    'Created',
-                    ...(canEdit || canDeactivate ? ['Actions'] : []),
+                    t('categoriesPage.cols.name'),
+                    t('categoriesPage.cols.status'),
+                    t('categoriesPage.cols.created'),
+                    ...(canEdit || canDeactivate ? [t('categoriesPage.cols.actions')] : []),
                   ].map((h) => (
                     <th
                       key={h}
-                      className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider dark:text-muted"
+                      className="px-5 py-3 text-start text-xs font-semibold text-gray-500 uppercase tracking-wider dark:text-muted"
                     >
                       {h}
                     </th>
@@ -207,11 +210,11 @@ export default function Categories() {
                     </td>
                     <td className="px-5 py-4">
                       <span className={cat.isActive ? 'badge-active' : 'badge-inactive'}>
-                        {cat.isActive ? 'Active' : 'Inactive'}
+                        {cat.isActive ? t('common.active') : t('common.inactive')}
                       </span>
                     </td>
                     <td className="px-5 py-4 text-sm text-gray-500 dark:text-muted">
-                      {new Date(cat.createdAt).toLocaleDateString()}
+                      {formatDate(cat.createdAt)}
                     </td>
                     {(canEdit || canDeactivate) && (
                       <td className="px-3 py-1 text-end">
@@ -283,8 +286,8 @@ export default function Categories() {
         }}
         onConfirm={handleDeactivate}
         loading={deactivating}
-        title="Deactivate category"
-        message={`Are you sure you want to deactivate "${target?.name}"? Items in this category will not be affected, but new items cannot be added to it.`}
+        title={t('categoriesPage.deactivateTitle')}
+        message={t('categoriesPage.deactivateBody', { name: target ? formatCategoryName(target.name) : '' })}
       />
     </div>
   );

@@ -72,7 +72,7 @@ describe('ExpectedCard "Not in drawer" line', () => {
 
   it('shows a minus total when more was paid out from other accounts', () => {
     render(<ExpectedCard data={{ ...EXPECTED, breakdown: { ...EXPECTED.breakdown, notInDrawer: { expenses: 900 } } }} />);
-    expect(screen.getByTestId('not-in-drawer-total')).toHaveTextContent('− Rs. 900');
+    expect(screen.getByTestId('not-in-drawer-total')).toHaveTextContent('−Rs. 900');
   });
 
   it('is hidden for old servers and for days with nothing outside the drawer', () => {

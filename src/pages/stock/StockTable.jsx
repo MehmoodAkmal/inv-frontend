@@ -12,8 +12,14 @@ function RowBadge({ row }) {
   return <Badge variant="success">{t('stock.level.ok')}</Badge>;
 }
 
-function Qty({ qty, reorderLevel, className }) {
-  const level = stockLevel(qty, reorderLevel);
+/**
+ * A branch quantity. When the product's total is fine, a short branch is only
+ * tinted as a warning (it is not "out" of the product). Otherwise the red / amber
+ * follows that branch's own level.
+ */
+function Qty({ qty, reorderLevel, totalLevel, className }) {
+  const own = stockLevel(qty, reorderLevel);
+  const level = totalLevel === 'ok' && own !== 'ok' ? 'low' : own;
   return <span className={cn('money', QTY_TONE[level], className)}>{formatQty(qty)}</span>;
 }
 
@@ -66,7 +72,7 @@ export default function StockTable({ rows, columns, onOpen }) {
                 </td>
                 {columns.map((c) => (
                   <td key={c.id} className="px-4 py-2 text-end">
-                    <Qty qty={r.byBranch[c.id]} reorderLevel={r.reorderLevel} />
+                    <Qty qty={r.byBranch[c.id]} reorderLevel={r.reorderLevel} totalLevel={r.totalLevel} />
                   </td>
                 ))}
                 {showTotal && (
@@ -109,7 +115,7 @@ export default function StockTable({ rows, columns, onOpen }) {
                   <span key={c.id} className="inline-flex items-center gap-1.5">
                     <BranchDot colorClass={c.colorClass} />
                     <span className="text-muted">{c.name}</span>
-                    <Qty qty={r.byBranch[c.id]} reorderLevel={r.reorderLevel} />
+                    <Qty qty={r.byBranch[c.id]} reorderLevel={r.reorderLevel} totalLevel={r.totalLevel} />
                   </span>
                 ))}
                 {showTotal && (

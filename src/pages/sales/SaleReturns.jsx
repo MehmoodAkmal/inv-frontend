@@ -61,13 +61,18 @@ export default function SaleReturns({ sale, onReturn }) {
                   <div className="flex items-start justify-between gap-2">
                     <span className="min-w-0">
                       {(r.items ?? []).map((i) => `${i.itemName} × ${i.quantity}`).join(', ')}
+                      {r.restocked === false && (
+                        <Badge variant="warning" className="ms-2 align-middle" data-testid="written-off-badge">
+                          {t('returns.writtenOff')}
+                        </Badge>
+                      )}
                     </span>
                     <span className="money shrink-0 font-semibold">{fmtCurr(r.totalRefund)}</span>
                   </div>
                   <p className="text-caption text-muted">
                     {formatDateTime(r.createdAt, i18n.language)}
                     {r.createdBy ? ` · ${[r.createdBy.firstName, r.createdBy.lastName].filter(Boolean).join(' ')}` : ''}
-                    {r.reason ? ` · ${r.reason}` : ''}
+                    {r.reason ? ` · ${r.reasonCode ? t(`returns.reasons.${r.reasonCode}`, { defaultValue: r.reason }) : r.reason}` : ''}
                   </p>
                   <p className="text-caption text-muted">
                     {r.creditApplied > 0 && t('returns.balanceLowered', { amount: fmtCurr(r.creditApplied) })}

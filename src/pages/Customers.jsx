@@ -38,12 +38,13 @@ import MoneyAccountPicker from './accounts/MoneyAccountPicker';
 import { accountField } from '../services/moneyAccountService';
 import Modal from '../components/ui/Modal';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
+import TurnOnDialog from './customers/TurnOnDialog';
 import Spinner from '../components/ui/Spinner';
 import Pagination from '../components/ui/Pagination';
+import { formatDate } from '../utils/dates';
 
 // ── Helpers ───────────────────────────────────────────────────────────────
-const fmtd = (d) =>
-  new Date(d).toLocaleDateString('en-US', { day: '2-digit', month: 'short', year: 'numeric' });
+const fmtd = (d) => formatDate(d);
 
 // ── Skeleton row ──────────────────────────────────────────────────────────
 function SkeletonRow() {
@@ -95,10 +96,10 @@ function QuickPaymentForm({ customerId, branchId, balance, onDone, onCancel }) {
       noValidate
       className="px-6 py-4 bg-surface-raised border-b border-border space-y-3"
     >
-      <p className="text-xs font-bold text-fg uppercase tracking-wider">Quick Payment</p>
+      <p className="text-xs font-bold text-fg uppercase tracking-wider">{t('customers.page.quick.title')}</p>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <MoneyInput label="Amount" required autoFocus placeholder="0.00" {...field('amount')} />
-        <DsInput label="Note" maxLength={500} placeholder="Optional" {...field('note')} />
+        <MoneyInput label={t('customers.page.quick.amount')} required autoFocus placeholder="0.00" {...field('amount')} />
+        <DsInput label={t('customers.page.quick.note')} maxLength={500} placeholder={t('customers.page.quick.optional')} {...field('note')} />
       </div>
       <MoneyAccountPicker
         branchId={branchId}
@@ -108,10 +109,10 @@ function QuickPaymentForm({ customerId, branchId, balance, onDone, onCancel }) {
       <FormError ref={formErrorRef} message={formError} />
       <div className="flex justify-end gap-2">
         <Button variant="secondary" size="sm" onClick={onCancel} disabled={submitting}>
-          Cancel
+          {t('customers.page.quick.cancel')}
         </Button>
         <Button type="submit" size="sm" loading={submitting}>
-          Record
+          {t('customers.page.quick.record')}
         </Button>
       </div>
     </form>
@@ -162,7 +163,7 @@ function CustomerDetailDrawer({
     userRole === 'admin' ? (customer.branchId?._id ?? customer.branchId) : allowedBranchId;
 
   const afterPayment = (entry) => {
-    toast.success('Payment recorded');
+    toast.success(t('customers.page.toast.paymentRecorded'));
     noticeIfSavedLate(entry);
     setShowPay(false);
     setPage(1);
@@ -187,12 +188,13 @@ function CustomerDetailDrawer({
             </div>
             <div>
               <h2 className="text-base font-bold text-fg">{customer.name}</h2>
-              <p className="text-xs text-muted mt-0.5">{customer.phone || 'No phone'}</p>
+              <p className="text-xs text-muted mt-0.5"><bdi dir="ltr">{customer.phone || t('customers.page.drawer.noPhone')}</bdi></p>
               {customer.address && <p className="text-xs text-muted">{customer.address}</p>}
             </div>
           </div>
           <button
             onClick={onClose}
+            aria-label={t('customers.page.drawer.close')}
             className="p-1.5 rounded-lg text-muted hover:bg-fg/5 transition-colors"
           >
             <svg
@@ -213,14 +215,14 @@ function CustomerDetailDrawer({
         >
           <div>
             <p className="text-xs font-bold uppercase tracking-wider text-muted">
-              Current Balance
+              {t('customers.page.drawer.currentBalance')}
             </p>
             <p
               className={`text-3xl font-extrabold tracking-tight mt-0.5 ${balance > 0 ? 'text-warning' : 'text-success'}`}
             >
-              {fmtCurr(balance)}
+              <bdi dir="ltr">{fmtCurr(balance)}</bdi>
             </p>
-            <p className="text-xs text-muted mt-0.5">Opening: {fmtCurr(customer.openingBalance)}</p>
+            <p className="text-xs text-muted mt-0.5">{t('customers.page.drawer.opening', { amount: fmtCurr(customer.openingBalance) })}</p>
           </div>
           <div className="flex flex-col gap-2 items-end">
             {balance > 0 && (
@@ -228,13 +230,13 @@ function CustomerDetailDrawer({
                 onClick={() => setShowPay(!showPay)}
                 className="btn-primary py-2 px-4 text-sm"
               >
-                {showPay ? 'Cancel' : 'Record Payment'}
+                {showPay ? t('customers.page.drawer.cancel') : t('customers.page.drawer.recordPayment')}
               </button>
             )}
             <span
               className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold ${customer.isActive ? 'badge-active' : 'badge-inactive'}`}
             >
-              {customer.isActive ? 'Active' : 'Inactive'}
+              {customer.isActive ? t('common.active') : t('common.inactive')}
             </span>
           </div>
         </div>
@@ -254,9 +256,9 @@ function CustomerDetailDrawer({
         <div className="flex-1 overflow-y-auto">
           <div className="px-6 py-3 flex items-center justify-between sticky top-0 bg-surface-raised border-b border-border z-10">
             <h3 className="text-xs font-bold text-fg uppercase tracking-wider">
-              Ledger History
+              {t('customers.page.drawer.history')}
               {ledgerPag && (
-                <span className="ml-2 font-normal text-muted">({ledgerPag.total} entries)</span>
+                <span className="ms-2 font-normal text-muted">({t('customers.page.drawer.entries', { count: ledgerPag.total })})</span>
               )}
             </h3>
           </div>
@@ -284,8 +286,8 @@ function CustomerDetailDrawer({
                   d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"
                 />
               </svg>
-              <p className="empty-state-title">No ledger entries yet</p>
-              <p className="empty-state-desc">Transactions will appear here</p>
+              <p className="empty-state-title">{t('customers.page.drawer.noEntries')}</p>
+              <p className="empty-state-desc">{t('customers.page.drawer.noEntriesHint')}</p>
             </div>
           ) : (
             <div className="px-6 py-4 space-y-2">
@@ -308,12 +310,14 @@ function CustomerDetailDrawer({
                       <span
                         className={`text-sm font-bold ${entryTone(entry.type).text}`}
                       >
-                        {lowersBalance(entry.type) ? '− ' : '+ '}
-                        {fmtCurr(entry.amount)}
+                        <bdi dir="ltr">
+                          {lowersBalance(entry.type) ? '−' : '+'}
+                          {fmtCurr(entry.amount)}
+                        </bdi>
                       </span>
                       <span className="text-xs text-muted">
-                        Balance:{' '}
-                        <span className="font-semibold text-fg">
+                        {t('customers.page.drawer.balance')}{' '}
+                        <span className="font-semibold text-fg" dir="ltr">
                           {fmtCurr(entry.balanceAfter)}
                         </span>
                       </span>
@@ -323,7 +327,7 @@ function CustomerDetailDrawer({
                     )}
                     {entry.createdBy && (
                       <p className="text-[10px] text-muted mt-0.5">
-                        by {entry.createdBy.firstName} {entry.createdBy.lastName}
+                        {t('customers.page.drawer.by', { name: `${entry.createdBy.firstName} ${entry.createdBy.lastName}` })}
                       </p>
                     )}
                   </div>
@@ -334,7 +338,7 @@ function CustomerDetailDrawer({
               {ledgerPag && ledgerPag.totalPages > 1 && (
                 <div className="flex items-center justify-between pt-3 text-xs text-muted">
                   <span>
-                    Page {page} of {ledgerPag.totalPages}
+                    {t('customers.page.drawer.pageOf', { page, pages: ledgerPag.totalPages })}
                   </span>
                   <div className="flex gap-2">
                     <button
@@ -342,14 +346,14 @@ function CustomerDetailDrawer({
                       disabled={page <= 1}
                       onClick={() => setPage((p) => p - 1)}
                     >
-                      Prev
+                      {t('customers.page.drawer.prev')}
                     </button>
                     <button
                       className="btn-secondary py-1 px-3 text-xs"
                       disabled={page >= ledgerPag.totalPages}
                       onClick={() => setPage((p) => p + 1)}
                     >
-                      Next
+                      {t('customers.page.drawer.next')}
                     </button>
                   </div>
                 </div>
@@ -367,10 +371,14 @@ function CustomerDetailDrawer({
 // Main Customers page
 // ══════════════════════════════════════════════════════════════════════════
 export default function Customers() {
-  const { user } = useAuth();
+  const { user, permissions } = useAuth();
   const { fmtCurr } = useCurrency();
   const isAdmin = user?.role === 'admin';
-  const canWrite = user?.role === 'admin' || user?.role === 'manager';
+  // What the person may do comes from their access rights (the owner can change them), not from the role name
+  const can = (action) => isAdmin || Boolean(permissions?.customers?.[action]);
+  const canCreate = can('create');
+  const canEdit = can('edit');
+  const canDeactivate = can('deactivate');
 
   const { t } = useTranslation();
   const [customers, setCustomers] = useState([]);
@@ -405,6 +413,8 @@ export default function Customers() {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [deactivating, setDeactivating] = useState(false);
   const [deactivateTarget, setDeactivateTarget] = useState(null);
+  const [actionError, setActionError] = useState(null);
+  const [reactivateTarget, setReactivateTarget] = useState(null);
 
   useEffect(() => {
     getBranches()
@@ -451,7 +461,12 @@ export default function Customers() {
       branchId: isAdmin ? values.branchId : user?.branchId,
     });
   const afterCreate = () => {
-    toast.success('Customer added');
+    toast.success(t('customers.page.toast.added'));
+    setCreateOpen(false);
+    fetchCustomers();
+  };
+  // An old customer turned back on from the Add form (the form already said so in a message)
+  const afterReactivateFromForm = () => {
     setCreateOpen(false);
     fetchCustomers();
   };
@@ -463,7 +478,7 @@ export default function Customers() {
   };
   const saveEdit = (values) => updateCustomer(editTarget._id, values);
   const afterEdit = (values) => {
-    toast.success('Customer updated');
+    toast.success(t('customers.page.toast.updated'));
     setEditOpen(false);
     if (selectedCustomer?._id === editTarget._id) {
       setSelectedCustomer((prev) => ({ ...prev, ...values }));
@@ -473,15 +488,18 @@ export default function Customers() {
 
   const handleDeactivate = async () => {
     setDeactivating(true);
+    setActionError(null);
     try {
       await deactivateCustomer(deactivateTarget._id);
-      toast.success('Customer deactivated');
+      toast.success(t('customers.page.toast.deactivated'));
       setConfirmOpen(false);
       setDeactivateTarget(null);
       if (selectedCustomer?._id === deactivateTarget._id) setSelectedCustomer(null);
       fetchCustomers();
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to deactivate');
+      setConfirmOpen(false);
+      setDeactivateTarget(null);
+      setActionError(err.response?.data?.message || t('customers.page.errors.deactivate'));
     } finally {
       setDeactivating(false);
     }
@@ -493,8 +511,8 @@ export default function Customers() {
       {/* ── Header ──────────────────────────────────────────────────── */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="page-title">Customers</h1>
-          <p className="page-subtitle">Credit accounts and ledger management</p>
+          <h1 className="page-title">{t('customers.page.title')}</h1>
+          <p className="page-subtitle">{t('customers.page.subtitle')}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
         {isAdmin && (
@@ -502,7 +520,7 @@ export default function Customers() {
             {t('customers.writeOffs.link')}
           </Link>
         )}
-        {canWrite && (
+        {canCreate && (
           <button className="btn-primary" onClick={() => setCreateOpen(true)}>
             <svg
               className="w-4 h-4"
@@ -513,7 +531,7 @@ export default function Customers() {
             >
               <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
             </svg>
-            Add customer
+            {t('customers.page.add')}
           </button>
         )}
         </div>
@@ -523,26 +541,28 @@ export default function Customers() {
       {!loading && !loadFailed && customers.length > 0 && (
         <div className="grid grid-cols-3 gap-3">
           {[
-            { label: 'Total Customers', value: customers.length, color: 'bg-primary' },
-            { label: 'With Balance', value: withBalance, color: 'bg-warning' },
+            { label: t('customers.page.stats.total'), value: customers.length, color: 'bg-primary' },
+            { label: t('customers.page.stats.withBalance'), value: withBalance, color: 'bg-warning' },
             {
-              label: 'Outstanding',
+              label: t('customers.page.stats.outstanding'),
               value: `${Number(totalOutstanding).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`,
               color: 'bg-danger',
             },
           ].map((s) => (
             <div key={s.label} className="card p-4 relative overflow-hidden">
-              <div className={`absolute left-0 top-3 bottom-3 w-1 rounded-r-full ${s.color}`} />
-              <p className="text-[10px] font-bold text-muted uppercase tracking-wider pl-3">
+              <div className={`absolute start-0 top-3 bottom-3 w-1 rounded-e-full ${s.color}`} />
+              <p className="text-[10px] font-bold text-muted uppercase tracking-wider ps-3">
                 {s.label}
               </p>
-              <p className="text-2xl font-extrabold text-fg tracking-tight pl-3 mt-0.5">
+              <p className="text-2xl font-extrabold text-fg tracking-tight ps-3 mt-0.5">
                 {s.value}
               </p>
             </div>
           ))}
         </div>
       )}
+
+      {actionError && <FormError message={actionError} />}
 
       {/* ── Filters ───────────────────────────────────────────────────── */}
       <div className="flex flex-wrap items-end gap-3">
@@ -575,9 +595,9 @@ export default function Customers() {
                 d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"
               />
             </svg>
-            <p className="empty-state-title">No customers found</p>
+            <p className="empty-state-title">{t('customers.page.empty.title')}</p>
             <p className="empty-state-desc">
-              {search ? `No results for "${search}"` : 'Add your first credit customer'}
+              {search ? t('customers.page.empty.noResults', { q: search }) : t('customers.page.empty.addFirst')}
             </p>
           </div>
         ) : (
@@ -585,8 +605,8 @@ export default function Customers() {
             <table className="min-w-full divide-y divide-border">
               <thead>
                 <tr>
-                  {['Customer', 'Phone', 'Address', 'Opening', 'Balance', 'Status', ''].map((h) => (
-                    <th key={h} className="table-th">
+                  {[t('customers.page.cols.customer'), t('customers.page.cols.phone'), t('customers.page.cols.address'), t('customers.page.cols.opening'), t('customers.page.cols.balance'), t('customers.page.cols.status'), ''].map((h, i) => (
+                    <th key={i} className="table-th">
                       {h}
                     </th>
                   ))}
@@ -607,21 +627,21 @@ export default function Customers() {
                         <span className="font-semibold text-fg text-sm">{c.name}</span>
                       </div>
                     </td>
-                    <td className="table-td">{c.phone || '—'}</td>
+                    <td className="table-td"><bdi dir="ltr">{c.phone || '—'}</bdi></td>
                     <td className="table-td max-w-[140px] truncate text-muted">
                       {c.address || '—'}
                     </td>
-                    <td className="table-td text-muted">{fmtCurr(c.openingBalance)}</td>
+                    <td className="table-td text-muted"><bdi dir="ltr">{fmtCurr(c.openingBalance)}</bdi></td>
                     <td className="table-td">
                       <span
                         className={`font-bold text-sm ${c.currentBalance > 0 ? 'text-warning' : 'text-success'}`}
                       >
-                        {fmtCurr(c.currentBalance)}
+                        <bdi dir="ltr">{fmtCurr(c.currentBalance)}</bdi>
                       </span>
                     </td>
                     <td className="table-td">
                       <span className={c.isActive ? 'badge-active' : 'badge-inactive'}>
-                        {c.isActive ? 'Active' : 'Inactive'}
+                        {c.isActive ? t('common.active') : t('common.inactive')}
                       </span>
                     </td>
                     <td className="table-td py-1 text-end">
@@ -638,7 +658,7 @@ export default function Customers() {
                             id: 'edit',
                             label: t('rowActions.customer.edit'),
                             icon: 'edit',
-                            hidden: !canWrite,
+                            hidden: !canEdit,
                             onSelect: () => openEdit(c),
                           },
                           {
@@ -654,11 +674,18 @@ export default function Customers() {
                             label: t('rowActions.customer.deactivate'),
                             icon: 'deactivate',
                             danger: true,
-                            hidden: !(c.isActive && canWrite),
+                            hidden: !(c.isActive && canDeactivate),
                             onSelect: () => {
                               setDeactivateTarget(c);
                               setConfirmOpen(true);
                             },
+                          },
+                          {
+                            id: 'reactivate',
+                            label: t('rowActions.customer.reactivate'),
+                            icon: 'reactivate',
+                            hidden: !(!c.isActive && canDeactivate),
+                            onSelect: () => setReactivateTarget(c),
                           },
                         ]}
                       />
@@ -687,18 +714,19 @@ export default function Customers() {
       )}
 
       {/* ── Modals ────────────────────────────────────────────────────── */}
-      <Modal isOpen={createOpen} onClose={() => setCreateOpen(false)} title="Add customer">
+      <Modal isOpen={createOpen} onClose={() => setCreateOpen(false)} title={t('customers.page.addTitle')}>
         <CustomerCreateForm
           branches={branches}
           isAdmin={isAdmin}
           allowedBranchId={user?.branchId}
           onSave={saveNewCustomer}
           onSaved={afterCreate}
+          onReactivated={afterReactivateFromForm}
           onCancel={() => setCreateOpen(false)}
         />
       </Modal>
 
-      <Modal isOpen={editOpen} onClose={() => setEditOpen(false)} title="Edit customer">
+      <Modal isOpen={editOpen} onClose={() => setEditOpen(false)} title={t('customers.page.editTitle')}>
         <CustomerEditForm
           customer={editTarget}
           onSave={saveEdit}
@@ -706,6 +734,15 @@ export default function Customers() {
           onCancel={() => setEditOpen(false)}
         />
       </Modal>
+
+      <TurnOnDialog
+        customer={reactivateTarget}
+        onOpenChange={(o) => !o && setReactivateTarget(null)}
+        onDone={() => {
+          setReactivateTarget(null);
+          fetchCustomers();
+        }}
+      />
 
       <WriteOffDialog
         customer={isAdmin ? writeOffTarget : null}
@@ -725,8 +762,8 @@ export default function Customers() {
         }}
         onConfirm={handleDeactivate}
         loading={deactivating}
-        title="Deactivate customer"
-        message={`Deactivate "${deactivateTarget?.name}"? They won't appear in credit sale or payment forms.`}
+        title={t('customers.page.confirm.title')}
+        message={t('customers.page.confirm.body', { name: deactivateTarget?.name ?? '' })}
       />
     </div>
   );

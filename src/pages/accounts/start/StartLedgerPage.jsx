@@ -15,6 +15,7 @@ import {
   currentValues,
   liveCapital,
   newStartKey,
+  reviewRows,
   startAmounts,
   startFailure,
   typedTotal,
@@ -199,8 +200,10 @@ function TypedStep({ proposal, values, onEdit, errors, showErrors, touched }) {
 
 /** Step 4: the live capital figure, what will happen, the confirm box. */
 function ReviewStep({ proposal, values, confirm, onConfirm }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const money = useMoney();
+  const label = useBranchLabel();
+  const rows = reviewRows(proposal, values);
   const cap = proposal.ownerCapital ?? {};
   const capital = liveCapital(proposal, values);
   const money_ = typedTotal(proposal, values);
@@ -226,6 +229,33 @@ function ReviewStep({ proposal, values, confirm, onConfirm }) {
             <dd><Amount className="font-semibold text-fg">{money(cap.supplierDues)}</Amount></dd>
           </div>
         </dl>
+      </Card>
+
+      <Card data-testid="review-accounts">
+        <CardHeader
+          title={t('accounts.start.review.accountsTitle')}
+          description={t('accounts.start.review.accountsHint')}
+          action={<Amount className="text-body font-bold text-fg">{money(money_)}</Amount>}
+        />
+        {rows.length === 0 ? (
+          <p className="px-4 py-3 text-body-sm text-muted">{t('accounts.start.review.noAccounts')}</p>
+        ) : (
+          <ul className="divide-y divide-border">
+            {rows.map((r) => (
+              <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2" data-testid={`review-row-${r.id}`}>
+                <div className="min-w-0">
+                  <p className="text-body-sm font-medium text-fg">{accountName({ systemKey: r.systemKey, name: r.name }, t, i18n.language)}</p>
+                  <p className="text-caption text-muted">
+                    {label(r.branchName)}
+                    {r.moneyKind ? ` · ${t(`moneyAccounts.kinds.${r.moneyKind}`, { defaultValue: '' })}` : ''}
+                    {r.zero ? ` · ${t('accounts.start.review.zeroNote')}` : ''}
+                  </p>
+                </div>
+                <Amount className="text-body-sm font-semibold text-fg">{r.amount === null ? '—' : money(r.amount)}</Amount>
+              </li>
+            ))}
+          </ul>
+        )}
       </Card>
 
       <div className="rounded-md bg-fg/5 p-3">

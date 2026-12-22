@@ -131,7 +131,27 @@
       "leave": "Leave without saving",
       "stay": "Stay on this page",
       "save": "Save changes"
-    }
+    },
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "closeModal": "Close modal",
+    "active": "Active",
+    "inactive": "Inactive",
+    "loading": "Loading…",
+    "showing": "Showing {{from}} to {{to}} of {{total}} results",
+    "prev": "Prev",
+    "next": "Next",
+    "page": "Page {{page}}",
+    "tryAgain": "Try again",
+    "none": "None",
+    "all": "All",
+    "yes": "Yes",
+    "no": "No",
+    "noRecords": "No records found",
+    "noRecordsHint": "Get started by creating your first entry or adjust your filters.",
+    "prevPage": "Previous page",
+    "nextPage": "Next page",
+    "vsLastPeriod": "vs last period"
   },
   "home": {
     "greeting": {
@@ -150,7 +170,12 @@
       "cash": "Cash",
       "credit": "On credit",
       "sales": "Sales",
-      "splitLabel": "Cash {{cash}}%, on credit {{credit}}%"
+      "splitLabel": "Today's sales: cash in drawer {{cash}}%, other accounts {{other}}%, on credit {{credit}}%",
+      "salesToday": "Sales today",
+      "cashInDrawer": "Cash in drawer now",
+      "otherAccounts": "In other accounts (JazzCash, bank)",
+      "owedToday": "Left on credit today",
+      "splitTitle": "How today's sales were paid"
     },
     "attention": {
       "title": "Needs your attention",
@@ -522,7 +547,7 @@
       "compareBeforeStart": "Not available: the books start on {{date}}.",
       "comparePartial": "The comparison is counted from {{date}}, when the books start.",
       "salaryNote": "Salaries are counted on the day you pay them.",
-      "differencesNote": "Lost, damaged, short or found stock, and cash short or over at day close, are shown here. Reports do not show them.",
+      "differencesNote": "Lost, damaged, short or found stock, and cash short or over at day close, are shown here. Reports show lost and found stock too, but not cash short or over.",
       "reportsNote": "These figures can differ from Reports for the same dates. For older figures, use Reports.",
       "reportsLink": "Open Reports",
       "generated": "Figures as of the time you opened this page ({{time}}).",
@@ -695,7 +720,7 @@
         },
         "why": {
           "salaryBasis": "The books count salary on the day you pay it. Reports count it in the month it is for.",
-          "stockDifferences": "Lost, damaged, short or found stock is an expense in the books. Reports do not show it.",
+          "stockDifferences": "Lost, damaged, short or found stock is in both the books and Reports. A small difference can remain, for example stock found that had no cost before the books started.",
           "cashShortOver": "Cash that was short or over at day close is an expense (or a gain) in the books.",
           "frozenMonths": "You closed this month. Items added after closing show in the books but not in the frozen report.",
           "cogsRounding": "Cost of goods can differ by a few paisa (rounding).",
@@ -1092,7 +1117,8 @@
       "lotLeft": "{{left}} of {{total}} left",
       "recent": "Recent changes",
       "noMoves": "Nothing has happened to this product yet.",
-      "leftAfter": "{{qty}} left"
+      "leftAfter": "{{qty}} left",
+      "lotOn": "Stock received {{date}}"
     },
     "moves": {
       "stockIn": "Stock in",
@@ -1460,7 +1486,11 @@
     "toast": {
       "done": "Return saved: {{amount}}",
       "failed": "Could not save the return"
-    }
+    },
+    "restock": "Put the goods back on the shelf",
+    "restockHint": "Not put back: the goods are written off, and their cost shows as stock lost in your reports.",
+    "restockHintOn": "Stock goes up by the quantity returned.",
+    "writtenOff": "Written off"
   },
   "setup": {
     "title": "Set up your shop",
@@ -1539,7 +1569,8 @@
       "add": "Add branch",
       "added": "{{name}} added",
       "fullTitle": "You have used all branches on your plan",
-      "fullBody": "Your plan allows {{max}} branch(es). To add another, close one on the Branches page or upgrade your plan.",
+      "fullBody_one": "Your plan allows {{max}} branch. To add another, close one on the Branches page or upgrade your plan.",
+      "fullBody_other": "Your plan allows {{max}} branches. To add another, close one on the Branches page or upgrade your plan.",
       "needOne": "Add at least one branch to continue."
     },
     "products": {
@@ -1727,7 +1758,8 @@
     "add": "Add branch",
     "planUsed": "{{used}} of {{max}} branches used",
     "fullTitle": "You have used all branches on your plan",
-    "fullBody": "Your plan allows {{max}} branch(es). Close a branch or upgrade your plan to add another.",
+    "fullBody_one": "Your plan allows {{max}} branch. Close a branch or upgrade your plan to add another.",
+    "fullBody_other": "Your plan allows {{max}} branches. Close a branch or upgrade your plan to add another.",
     "loadError": "We couldn't load your branches. Please try again.",
     "noAddress": "No address added",
     "status": {
@@ -1748,7 +1780,8 @@
       "lowStockValue_other": "{{count}} items",
       "staffValue_one": "{{count}} person",
       "staffValue_other": "{{count}} people",
-      "open": "Open"
+      "open": "Open",
+      "reopen": "Reopen"
     },
     "form": {
       "addTitle": "Add a branch",
@@ -1759,19 +1792,43 @@
       "address": "Address (optional)",
       "addressHint": "Street and city.",
       "add": "Add branch",
-      "save": "Save changes"
+      "save": "Save changes",
+      "nameTaken": "You already have a branch with this name. Use a different name.",
+      "nameTakenClosed": "A closed branch has this name. Reopen it from Closed branches, or use a different name."
     },
     "toast": {
       "added": "{{name}} added",
       "updated": "{{name}} saved",
       "saveFailed": "Couldn't save the branch.",
       "closed": "{{name}} closed",
-      "closeFailed": "Couldn't close the branch."
+      "closeFailed": "Couldn't close the branch.",
+      "reopened": "{{name}} is open again",
+      "reopenFailed": "Couldn't reopen the branch."
     },
     "confirmClose": {
       "title": "Close {{name}}?",
-      "body": "It will no longer show in the Counter, stock screens or branch lists. Its past sales stay in your reports. You can't reopen it from the app yet.",
+      "body": "It will no longer show in the Counter, stock screens or branch lists. Its past sales stay in your reports. You can open it again later from Closed branches.",
       "confirm": "Close branch"
+    },
+    "closeCheck": {
+      "loadFailed": "We couldn't check this branch. Please try again.",
+      "blockedTitle": "Fix these first",
+      "warnTitle": "Good to know",
+      "allClear": "Nothing is left in this branch. You can close it.",
+      "LAST_BRANCH": "This is your only open branch. Add or keep another branch open first.",
+      "STOCK": "Stock is still here: {{count}} products ({{quantity}} items in total). Move it to another branch or correct it.",
+      "TRANSFERS_IN_TRANSIT": "{{count}} transfers are still on the road to or from this branch. Receive or cancel them.",
+      "PENDING_DAY_CLOSE": "{{count}} day close is waiting for the owner. Approve or send it back.",
+      "CASH_IN_DRAWER": "There is {{amount}} in the cash drawer. Take the cash out first.",
+      "MONEY_ACCOUNTS": "Other money accounts of this branch still hold {{amount}}. Move the money out first.",
+      "CUSTOMER_DUES": "{{count}} customers of this branch still owe {{amount}}. They stay in your customer list.",
+      "fix": {
+        "STOCK": "Open stock",
+        "TRANSFERS_IN_TRANSIT": "Open transfers",
+        "PENDING_DAY_CLOSE": "Open Close the day",
+        "CASH_IN_DRAWER": "Open Close the day",
+        "MONEY_ACCOUNTS": "Open money moves"
+      }
     }
   },
   "branchPage": {
@@ -1814,7 +1871,8 @@
     "transfersTitle": "Transfers need at least 2 branches",
     "branchResultsTitle": "Branch results need at least 2 branches",
     "body": "Once you open a second shop or godown, you can move stock and compare branches here.",
-    "planFull": "Your plan allows {{max}} branch(es). To add another, contact the Dukaan Plus team.",
+    "planFull_one": "Your plan allows {{max}} branch. To add another, contact the Dukaan Plus team.",
+    "planFull_other": "Your plan allows {{max}} branches. To add another, contact the Dukaan Plus team.",
     "askOwner": "Ask the shop owner to add another branch."
   },
   "reports": {
@@ -1890,7 +1948,9 @@
       "netMarginPct": "Net margin",
       "cashCollected": "Cash collected",
       "moneyOwedNow": "Money owed to you now",
-      "owedToSuppliers": "Owed to suppliers now"
+      "owedToSuppliers": "Owed to suppliers now",
+      "stockLost": "Stock lost or damaged",
+      "stockFound": "Stock found"
     },
     "kpi": {
       "salesCount_one": "{{count}} sale",
@@ -1929,7 +1989,9 @@
       "expenses": "Total expenses",
       "salaries": "Salaries",
       "netProfit": "Net profit",
-      "byBranch": "By branch"
+      "byBranch": "By branch",
+      "stockLost": "Stock lost or damaged",
+      "stockFound": "Stock found"
     },
     "expenseCategory": {
       "rent": "Rent",
@@ -1972,6 +2034,7 @@
       "movementsHint": "Units in and out during the period",
       "moves": {
         "purchased": "Bought in",
+        "openingStock": "Opening stock",
         "sold": "Sold",
         "returnedByCustomers": "Returned by customers",
         "transferredIn": "Received from other branches",
@@ -2103,7 +2166,8 @@
       "left_one": "{{count}} left",
       "left_other": "{{count}} left",
       "inCart_one": "{{count}} in the cart",
-      "inCart_other": "{{count}} in the cart"
+      "inCart_other": "{{count}} in the cart",
+      "label": "{{name}}, {{price}}, {{stock}}"
     },
     "moreItems": "Showing {{shown}} of {{total}}. Type to find the rest.",
     "noMatch": "No product matches. Try another name or code.",
@@ -2162,12 +2226,19 @@
     "errors": {
       "noBranch": "Choose a branch first.",
       "emptyCart": "Add a product first.",
-      "badQuantity": "Every quantity must be 1 or more.",
+      "badQuantity": "Check the quantities. Pieces, bags and boxes are whole numbers; kg and litre can have up to 3 decimals.",
       "needCustomer": "Choose the customer for a credit sale.",
       "paidTooMuch": "Paid now can't be more than the total.",
       "notEnoughCash": "Amount given is less than the total.",
       "saleFailed": "The sale was not saved. Please try again.",
-      "couldNotSave": "Could not save the sale on this device. Please try again."
+      "couldNotSave": "Could not save the sale on this device. Please try again.",
+      "over100": "Discount can't be more than 100%.",
+      "overSubtotal": "Discount can't be more than the bill.",
+      "freeSale": "A sale can't be free. Reduce the discount.",
+      "overLimit": "Your discount limit is {{limit}}%. Ask the owner.",
+      "overLimitServer": "This discount is more than you are allowed. Ask the owner.",
+      "overLimitOffline": "More than your limit of {{limit}}%. The sale will be saved and the owner will review it.",
+      "belowCost": "This sale is below cost. Ask the owner."
     },
     "msg": {
       "added": "Added {{name}}",
@@ -2221,7 +2292,8 @@
       "queuedNote": "Saved offline — will send when online.",
       "queuedReceipt": "Saved offline - will send when online",
       "print": "Print receipt",
-      "newSale": "New sale"
+      "newSale": "New sale",
+      "afterClose": "Today is closed. This sale needs the owner's review."
     },
     "today": {
       "title": "Today's sales",
@@ -2241,11 +2313,14 @@
       "returnLater": "Returns are possible once this sale is sent.",
       "reprint": "Print receipt",
       "limit": "Showing the latest 200 sales (back to {{time}})."
+    },
+    "discount": {
+      "limit": "Your discount limit: {{limit}}%"
     }
   },
   "salesReview": {
     "title": "Sales to review",
-    "description": "Sales made offline that sold more than the branch had in stock, at a price the seller may not set, or after the day was closed. Check, then decide.",
+    "description": "Sales that need your check: more than the branch had in stock, a price the seller may not set, a big discount, sold below cost, or made after the day was closed. Check, then decide.",
     "tabs": {
       "pending": "Waiting",
       "reviewed": "Done"
@@ -2288,7 +2363,11 @@
     "emptyReviewed": "No reviewed sales yet",
     "priceLine": "Charged {{charged}} but the price is {{price}} (price changed or set without the right)",
     "dayClosedLine": "Sold after {{day}} was closed",
-    "dayClosedLineNoDay": "Sold after the day was closed"
+    "dayClosedLineNoDay": "Sold after the day was closed",
+    "reasons": {
+      "discount_high": "Discount was more than the seller is allowed",
+      "below_cost": "Sold for less than it cost"
+    }
   },
   "dayClose": {
     "title": "Close the day",
@@ -2355,12 +2434,16 @@
         "refunds": "Refunds",
         "expenses": "Expenses",
         "supplierPayments": "Paid to suppliers",
-        "salary": "Salary"
+        "salary": "Salary",
+        "otherPaidOut": "Other payments"
       },
       "movesIn": "Money moved in",
       "movesOut": "Money moved out",
       "movesInDetail": "Owner money put into the drawer (capital, bank withdrawal, transfer in)",
-      "movesOutDetail": "Owner money taken out of the drawer (bank deposit, drawings, transfer out)"
+      "movesOutDetail": "Owner money taken out of the drawer (bank deposit, drawings, transfer out)",
+      "otherPaidOut": "Other payments from the drawer",
+      "otherPaidOutDetail_one": "{{count}} payment",
+      "otherPaidOutDetail_other": "{{count}} payments"
     },
     "counted": {
       "label": "Cash in the drawer",
@@ -2549,7 +2632,8 @@
         "stock_in_payment": "Stock-in payment",
         "salary": "Salary",
         "return": "Return",
-        "other": "Entry"
+        "other": "Entry",
+        "other_paid_out": "Other payment"
       },
       "actions": {
         "create": "added",
@@ -2593,7 +2677,8 @@
       "edit": "Edit",
       "deactivate": "Deactivate",
       "pay": "Pay supplier",
-      "stockIn": "Stock in from this supplier"
+      "stockIn": "Stock in from this supplier",
+      "reactivate": "Reactivate"
     },
     "empty": {
       "title": "No suppliers yet",
@@ -3519,7 +3604,11 @@
       "month": "A payment for this employee and month was just saved. Reload the page to see it, then add more if needed."
     },
     "passwordMismatch": "The two passwords do not match",
-    "priceBelowCost": "Selling price can't be lower than cost price"
+    "priceBelowCost": "Selling price can't be lower than cost price",
+    "phoneFormat": "Enter a mobile number like 0300 1234567 (11 digits starting with 03).",
+    "qtyUnit": "Pieces, bags and boxes must be whole numbers. Only kg and litre can have decimals.",
+    "qtyMin": "Enter a quantity above 0.",
+    "qtyDecimals": "At most 3 decimal places."
   },
   "categoryForm": {
     "name": "Category name",
@@ -3551,7 +3640,56 @@
   },
   "catalog": {
     "loadCategoriesFailed": "Could not load the categories.",
-    "loadItemsFailed": "Could not load the products."
+    "loadItemsFailed": "Could not load the products.",
+    "title": "Items Catalog",
+    "badge": "Master Directory",
+    "subtitle": "Browse organization product items, organize category hierarchies, monitor unit pricing, and calculate profit margins.",
+    "addCategory": "+ Add Category",
+    "unitPiece": "Piece",
+    "noSku": "NO SKU",
+    "cols": {
+      "name": "Item Name",
+      "category": "Category",
+      "unit": "Unit",
+      "cost": "Cost Price",
+      "price": "Selling Price",
+      "margin": "Margin",
+      "reorder": "Reorder Level",
+      "actions": "Actions"
+    },
+    "general": "General",
+    "statTotal": "Total Products Tracked",
+    "statCategories": "Categories",
+    "statFilter": "Active Filter",
+    "filterAll": "All Items",
+    "filterSome": "Filtered",
+    "statMargin": "Average Catalog Margin",
+    "statMarginCalc": "(Sell - Cost) / Sell",
+    "statBreakdown": "Category Breakdown",
+    "breakdownValue": "{{count}} Active",
+    "statAccess": "Inventory Roles",
+    "accessFull": "Full Management",
+    "accessCreate": "Create & View",
+    "accessRead": "Read-Only Catalog",
+    "tabAll": "All Items",
+    "viewGrid": "Grid",
+    "viewTable": "Table",
+    "gridTitle": "Grid cards view",
+    "tableTitle": "Table data view",
+    "emptyTitle": "No items found",
+    "emptySearch": "No products matched your search \"{{q}}\".",
+    "emptyCategory": "No items found in this category.",
+    "emptyAll": "Your catalog is currently empty.",
+    "emptyTable": "No items match your filter criteria",
+    "unitLine": "Unit:",
+    "archiveTitle": "Archive Catalog Item",
+    "archiveBody": "Are you sure you want to archive \"{{name}}\"? It will no longer appear in new transactions.",
+    "archived": "\"{{name}}\" archived",
+    "archiveFailed": "Failed to archive item",
+    "categoryAdded": "Category \"{{name}}\" added",
+    "count_one": "{{count}} item",
+    "count_other": "{{count}} items",
+    "statMarginHow": "Calculation"
   },
   "customerForms": {
     "loadCustomersFailed": "Could not load the customers.",
@@ -3560,15 +3698,83 @@
     "loadStatementFailed": "Could not load the statement.",
     "overBalance": "This is more than the customer owes ({{balance}}).",
     "overpaidNow": "The customer now owes only {{balance}}. Enter that amount or less.",
-    "noBranch": "Could not find the branch for this payment. Reload the page and try again."
+    "noBranch": "Could not find the branch for this payment. Reload the page and try again.",
+    "form": {
+      "branch": "Branch",
+      "selectBranch": "Select branch",
+      "name": "Name",
+      "namePh": "Customer full name",
+      "phone": "Phone",
+      "opening": "Opening balance",
+      "openingHint": "Set if migrating an existing customer with prior dues.",
+      "address": "Address",
+      "optional": "Optional",
+      "cancel": "Cancel",
+      "add": "Add customer",
+      "save": "Save changes"
+    }
   },
   "expenseForms": {
     "loadFailed": "Could not load the expenses.",
-    "noBranch": "Your account has no branch. Ask the owner to set one, then try again."
+    "noBranch": "Your account has no branch. Ask the owner to set one, then try again.",
+    "branch": "Branch",
+    "selectBranch": "Select Branch",
+    "category": "Expense Category",
+    "amount": "Amount",
+    "date": "Date Incurred",
+    "description": "Description / Memo",
+    "descriptionPh": "e.g. Electric bill for warehouse, office stationery",
+    "optional": "Optional",
+    "record": "Record Expense",
+    "save": "Save Changes"
   },
   "salaryForms": {
     "loadPaymentsFailed": "Could not load the salary payments for this month.",
-    "loadEmployeesFailed": "Could not load the staff list."
+    "loadEmployeesFailed": "Could not load the staff list.",
+    "employee": "Employee",
+    "chooseEmployee": "Select Employee",
+    "month": "Payroll Month",
+    "monthHint": "If an earlier partial payment exists for this month, new amounts will be added to it.",
+    "amount": "Amount Paid",
+    "note": "Note / Memo",
+    "notePlaceholder": "e.g. Regular monthly salary, overtime",
+    "optional": "Optional",
+    "record": "Record Payment",
+    "bonus": "This is a bonus or extra pay",
+    "bonusHint": "Tick this to pay more than the monthly salary. A note is needed.",
+    "bonusNote": "Why is this extra pay?",
+    "bonusNoteRequired": "Write a short note for the bonus.",
+    "overpay": "This is {{over}} more than the monthly salary of {{salary}}. Tick \"bonus\" to pay extra.",
+    "summary": {
+      "title": "Salary for this month",
+      "salary": "Agreed salary",
+      "paid": "Paid so far",
+      "now": "This payment",
+      "left": "Left to pay"
+    },
+    "reverse": {
+      "intro": "This will cancel the payment of {{amount}}. The money goes back where it came from.",
+      "reason": "Why are you cancelling it?",
+      "reasonHint": "For example: wrong amount typed.",
+      "back": "Go back",
+      "confirm": "Cancel this payment",
+      "done": "Payment cancelled"
+    },
+    "correct": {
+      "button": "Correct payment",
+      "title": "Correct payment: {{name}}",
+      "help": "To fix a wrong payment, cancel it here, then record the right amount.",
+      "none": "No payments this month.",
+      "close": "Close",
+      "recordNew": "Record payment",
+      "reverse": "Cancel",
+      "reverseFor": "Cancel the payment of {{amount}}",
+      "bonus": "Bonus",
+      "reversal": "Cancelled payment",
+      "reversed": "Cancelled",
+      "old": "Old payment",
+      "oldHelp": "Made before payments were tracked one by one. It cannot be cancelled here."
+    }
   },
   "staffForms": {
     "loadStaffFailed": "Could not load the staff accounts.",
@@ -3578,9 +3784,125 @@
     "passwordShort": "Use at least {{min}} characters",
     "passwordLong": "Use {{max}} characters or fewer"
   },
+  "accountPage": {
+    "title": "Account Settings",
+    "subtitle": "Manage your personal profile, security credentials, and system preferences.",
+    "backToPos": "Back to POS Register",
+    "memberSince": "Member since {{date}}",
+    "loading": "Loading settings...",
+    "user": "User",
+    "allBranches": "All Branches (Owner)",
+    "assignedBranch": "Assigned Branch",
+    "roleBadge": {
+      "superAdmin": "Super Admin",
+      "admin": "Store Owner / Admin",
+      "manager": "Branch Manager",
+      "cashier": "Cashier / POS Operator"
+    },
+    "tabs": {
+      "profile": "Personal Profile",
+      "security": "Security & Password",
+      "organization": "Organization & Business",
+      "work": "Work & Employment"
+    },
+    "saved": {
+      "profile": "Account profile updated successfully",
+      "password": "Password changed successfully",
+      "organization": "Organization settings updated successfully"
+    },
+    "profile": {
+      "title": "Personal Information",
+      "help": "Update your display name, contact phone, and login email address.",
+      "metadata": "Account Metadata (Managed by Administrator)",
+      "role": "System Role",
+      "location": "Assigned Location",
+      "status": "Account Status",
+      "active": "Active"
+    },
+    "security": {
+      "title": "Change Account Password",
+      "help": "Protect your account with a secure password. You must verify your current password."
+    },
+    "org": {
+      "title": "Organization & Business Preferences",
+      "help": "Configure your company brand name and official operating currency for POS, sales, and reports.",
+      "plan": "Subscription Plan Status",
+      "activePlan": "Active Plan",
+      "standard": "Standard",
+      "maxBranches": "Allowed Branches"
+    },
+    "work": {
+      "title": "Store Employment Details",
+      "help": "Information regarding your branch assignment, role designation, and workstation privileges.",
+      "branch": "Assigned Branch",
+      "branchTel": "Branch Tel",
+      "designation": "Designation",
+      "compensation": "Monthly Compensation",
+      "contactAdmin": "Contact Administrator",
+      "returnTitle": "Need to return to sales counter?",
+      "returnHelp": "Your active cash register shift is open and ready.",
+      "openPos": "Open POS Register →"
+    },
+    "currency": {
+      "PKR": "Pakistani Rupee",
+      "USD": "US Dollar",
+      "EUR": "Euro",
+      "GBP": "British Pound",
+      "SAR": "Saudi Riyal",
+      "AED": "UAE Dirham",
+      "INR": "Indian Rupee",
+      "CAD": "Canadian Dollar",
+      "AUD": "Australian Dollar"
+    }
+  },
   "accountForms": {
     "loadFailed": "Could not load your account details. The form shows what this device remembers.",
-    "loadPermissionsFailed": "Could not load the role permissions."
+    "loadPermissionsFailed": "Could not load the role permissions.",
+    "profile": {
+      "firstName": "First Name",
+      "firstNamePh": "First name",
+      "lastName": "Last Name",
+      "lastNamePh": "Last name",
+      "email": "Email Address",
+      "emailHint": "Used for signing in to your account.",
+      "phone": "Phone Number",
+      "phoneHint": "Direct contact phone for official notifications.",
+      "save": "Save Profile Changes"
+    },
+    "password": {
+      "current": "Current Password",
+      "currentPh": "Enter your current password",
+      "new": "New Password",
+      "newPh": "Minimum 6 characters",
+      "confirm": "Confirm New Password",
+      "confirmPh": "Repeat new password",
+      "update": "Update Password",
+      "strength": "Strength:",
+      "weak": "Weak",
+      "fair": "Fair",
+      "strong": "Strong"
+    },
+    "org": {
+      "name": "Organization / Store Name",
+      "namePh": "e.g. Metro Retailers Pvt Ltd",
+      "nameHint": "This business name appears on customer receipts, invoices, and executive reports.",
+      "preset": "Default Currency Preset",
+      "code": "Currency Code",
+      "codePh": "e.g. PKR",
+      "symbol": "Currency Symbol",
+      "symbolPh": "e.g. Rs.",
+      "save": "Save Organization Settings"
+    },
+    "discount": {
+      "title": "Discount limits",
+      "help": "The most a manager and a cashier can discount on one sale, as a percent of the bill. Above the limit they must ask you. You have no limit, but nobody can give more than 100%.",
+      "manager": "Manager limit (%)",
+      "managerHint": "Example: 10 means 10% of the bill.",
+      "cashier": "Cashier limit (%)",
+      "cashierHint": "Use 0 for no discount at all.",
+      "save": "Save discount limits",
+      "saved": "Discount limits saved"
+    }
   },
   "saleForm": {
     "loadSalesFailed": "Could not load the sales.",
@@ -3588,7 +3910,36 @@
     "loadListsFailed": "Could not load the branches, products or customers.",
     "customerForCredit": "Choose a customer for a credit sale.",
     "discountOverSubtotal": "The discount cannot be more than the subtotal ({{subtotal}}).",
-    "paidOverTotal": "The amount paid cannot be more than the total ({{total}})."
+    "paidOverTotal": "The amount paid cannot be more than the total ({{total}}).",
+    "form": {
+      "item": "Item",
+      "itemN": "Item {{n}}",
+      "selectItem": "Select item",
+      "qty": "Qty",
+      "qtyN": "Qty {{n}}",
+      "price": "Unit Price",
+      "priceN": "Unit Price {{n}}",
+      "lineTotal": "Total",
+      "removeLine": "Remove line {{n}}",
+      "branch": "Branch",
+      "selectBranch": "Select branch",
+      "paymentType": "Payment type",
+      "customer": "Customer",
+      "selectCustomer": "Select customer",
+      "noCustomer": "No customer (optional)",
+      "items": "Items",
+      "addItem": "Add item",
+      "subtotal": "Subtotal",
+      "discount": "Discount",
+      "total": "Total",
+      "amountPaid": "Amount paid",
+      "amountPaidCash": "Amount paid (auto-filled for cash)",
+      "balanceDue": "Balance due after sale: {{amount}}",
+      "note": "Note",
+      "notePh": "Optional note",
+      "cancel": "Cancel",
+      "record": "Record sale"
+    }
   },
   "filters": {
     "search": "Search",
@@ -3655,7 +4006,48 @@
     "save": "Save changes",
     "discard": "Discard",
     "saved": "Access saved",
-    "barLabel": "Unsaved changes"
+    "barLabel": "Unsaved changes",
+    "title": "Roles & Access",
+    "customDefaults": "Custom organization defaults",
+    "systemDefaults": "Built-in system defaults",
+    "enabledCount": "{{enabled}}/{{total}} enabled",
+    "modules": {
+      "sales": "Sales",
+      "stock": "Stock",
+      "customers": "Customers",
+      "payments": "Payments",
+      "expenses": "Expenses",
+      "salary": "Salary",
+      "reports": "Reports",
+      "categories": "Categories",
+      "items": "Items",
+      "branches": "Branches",
+      "transfers": "Send stock between branches",
+      "adjustments": "Stock corrections",
+      "stockCounts": "Stock counts",
+      "returns": "Customer returns",
+      "dayClose": "Close the day (cash count)",
+      "suppliers": "Suppliers"
+    },
+    "actions": {
+      "view": "View",
+      "editPrice": "Change prices on manual sales (Sales page)",
+      "create": "Create",
+      "edit": "Edit",
+      "deactivate": "Deactivate",
+      "addPurchase": "Add purchase",
+      "record": "Record",
+      "viewLedger": "View ledger",
+      "dashboard": "Dashboard",
+      "profitLoss": "Profit & loss",
+      "lowStock": "Low stock",
+      "send": "Send",
+      "receive": "Receive",
+      "approve": "Approve",
+      "review": "Review",
+      "close": "Close the day",
+      "pay": "Pay"
+    }
   },
   "rowActions": {
     "product": {
@@ -3686,7 +4078,8 @@
       "ledger": "View ledger",
       "edit": "Edit customer",
       "deactivate": "Deactivate customer",
-      "writeoff": "Write off balance"
+      "writeoff": "Write off balance",
+      "reactivate": "Reactivate customer"
     },
     "branch": {
       "edit": "Edit branch",
@@ -3702,6 +4095,9 @@
     "writeoff": {
       "ledger": "View ledger",
       "reverse": "Reverse write-off"
+    },
+    "supplier": {
+      "reactivate": "Reactivate supplier"
     }
   },
   "subscription": {
@@ -3832,7 +4228,11 @@
         "p1": "Your books start today with these opening figures.",
         "p2": "From now on every sale, payment, expense and stock change is also written in the ledger.",
         "p3": "This cannot be undone.",
-        "confirm": "I understand this cannot be undone"
+        "confirm": "I understand this cannot be undone",
+        "accountsTitle": "Money you typed",
+        "accountsHint": "Every account and the amount you typed. Check each one.",
+        "noAccounts": "There are no money accounts to type.",
+        "zeroNote": "left at 0"
       },
       "done": {
         "title": "Your ledger has started",
@@ -4020,6 +4420,740 @@
           "WRITEOFF_REVERSED": "This write-off was already reversed."
         }
       }
+    },
+    "page": {
+      "title": "Customers",
+      "subtitle": "Credit accounts and ledger management",
+      "add": "Add customer",
+      "addTitle": "Add customer",
+      "editTitle": "Edit customer",
+      "stats": {
+        "total": "Total Customers",
+        "withBalance": "With Balance",
+        "outstanding": "Outstanding"
+      },
+      "cols": {
+        "customer": "Customer",
+        "phone": "Phone",
+        "address": "Address",
+        "opening": "Opening",
+        "balance": "Balance",
+        "status": "Status"
+      },
+      "empty": {
+        "title": "No customers found",
+        "noResults": "No results for \"{{q}}\"",
+        "addFirst": "Add your first credit customer"
+      },
+      "toast": {
+        "added": "Customer added",
+        "updated": "Customer updated",
+        "deactivated": "Customer deactivated",
+        "paymentRecorded": "Payment recorded"
+      },
+      "errors": {
+        "deactivate": "Failed to deactivate"
+      },
+      "confirm": {
+        "title": "Deactivate customer",
+        "body": "Deactivate \"{{name}}\"? They won't appear in credit sale or payment forms."
+      },
+      "drawer": {
+        "noPhone": "No phone",
+        "close": "Close",
+        "currentBalance": "Current Balance",
+        "opening": "Opening: {{amount}}",
+        "recordPayment": "Record Payment",
+        "cancel": "Cancel",
+        "history": "Ledger History",
+        "entries_one": "{{count}} entry",
+        "entries_other": "{{count}} entries",
+        "noEntries": "No ledger entries yet",
+        "noEntriesHint": "Transactions will appear here",
+        "balance": "Balance:",
+        "by": "by {{name}}",
+        "pageOf": "Page {{page}} of {{pages}}",
+        "prev": "Prev",
+        "next": "Next"
+      },
+      "quick": {
+        "title": "Quick Payment",
+        "amount": "Amount",
+        "note": "Note",
+        "optional": "Optional",
+        "cancel": "Cancel",
+        "record": "Record"
+      }
+    }
+  },
+  "duplicates": {
+    "nameField": "This name is already in your list.",
+    "reactivate": "Turn it back on",
+    "saveAnyway": "Save anyway",
+    "turnOnAnyway": "Turn on anyway",
+    "reactivated": "{{name}} is turned on again",
+    "customer": {
+      "exact": "{{name}} with this phone number is already in your customers. You cannot add the same customer twice.",
+      "sameName": "A customer named {{name}} is already in your list. If this is a different person, tap Save anyway.",
+      "inactive": "{{name}} is already in your list but is turned off. Turn it back on instead of adding again.",
+      "sameNameActive": "A customer named {{name}} is already in your list. If this is a different person, tap Turn on anyway.",
+      "turnOnTitle": "Turn {{name}} back on?",
+      "turnOnBody": "This customer will show again in credit sales and payments. Their old balance and history are kept."
+    },
+    "supplier": {
+      "exact": "{{name}} with this phone number is already in your suppliers. You cannot add the same supplier twice.",
+      "sameName": "A supplier named {{name}} is already in your list. If this is a different supplier, tap Save anyway.",
+      "inactive": "{{name}} is already in your list but is turned off. Turn it back on instead of adding again.",
+      "sameNameActive": "A supplier named {{name}} is already in your list. If this is a different supplier, tap Turn on anyway.",
+      "turnOnTitle": "Turn {{name}} back on?",
+      "turnOnBody": "This supplier will show again for stock in and payments. What you owe them and their history are kept."
+    }
+  },
+  "salesPage": {
+    "leftOnCredit": "Left on credit at sale",
+    "customerLedger": "Customer ledger",
+    "title": "Sales",
+    "subtitle": "Record and review cash and credit sales",
+    "openPos": "Open POS Register",
+    "manualForm": "Manual Form",
+    "view": "View",
+    "emptyTitle": "No sales recorded yet",
+    "emptyBody": "No transactions match your current filter. Try a different date range or click \"New Sale\" to record your first transaction.",
+    "recorded": "Sale recorded",
+    "newTitle": "Record new sale",
+    "detailsTitle": "Sale details",
+    "close": "Close",
+    "pageOfTotal": "Page {{page}} of {{pages}} · {{total}} total",
+    "prev": "Previous",
+    "next": "Next",
+    "cols": {
+      "date": "Date",
+      "customer": "Customer",
+      "type": "Type",
+      "total": "Total",
+      "paid": "Paid",
+      "by": "By"
+    },
+    "detail": {
+      "date": "Date",
+      "paymentType": "Payment type",
+      "customer": "Customer",
+      "recordedBy": "Recorded by",
+      "note": "Note",
+      "items": "Items",
+      "item": "Item",
+      "qty": "Qty",
+      "unitPrice": "Unit Price",
+      "costAtSale": "Cost at Sale",
+      "lineTotal": "Line Total",
+      "batch": "Batch",
+      "batchTitle": "Batch {{number}}: {{qty}} units @ {{cost}}",
+      "fifoAvg": "(FIFO avg)",
+      "subtotal": "Subtotal",
+      "discount": "Discount",
+      "total": "Total",
+      "amountPaid": "Amount paid"
+    }
+  },
+  "categoriesPage": {
+    "title": "Categories",
+    "subtitle": "Group your inventory items into categories",
+    "add": "Add category",
+    "empty": "No categories found. Add your first one.",
+    "cols": {
+      "name": "Name",
+      "status": "Status",
+      "created": "Created",
+      "actions": "Actions"
+    },
+    "updated": "Category updated",
+    "deactivated": "Category deactivated",
+    "deactivateFailed": "Failed to deactivate",
+    "deactivateTitle": "Deactivate category",
+    "deactivateBody": "Are you sure you want to deactivate \"{{name}}\"? Items in this category will not be affected, but new items cannot be added to it."
+  },
+  "staffPage": {
+    "title": "Staff & User Management",
+    "adminOnly": "Admin Only",
+    "subtitle": "Manage system portal accounts (branch managers and cashiers with secure login) alongside on-roll salaried employees.",
+    "addStaff": "Add Staff User",
+    "addEmployee": "Add Employee",
+    "never": "Never",
+    "unnamed": "Unnamed",
+    "unassigned": "No branch",
+    "generalStaff": "General Staff",
+    "noPhone": "No phone logged",
+    "perMonth": "per month",
+    "toggleActive": "Toggle active status",
+    "activeLogin": "Active Login",
+    "deactivated": "Deactivated",
+    "accountOf": "{{role}} Account",
+    "cols": {
+      "member": "Staff Member",
+      "email": "Email / Username",
+      "role": "System Role",
+      "branch": "Assigned Branch",
+      "status": "Status",
+      "lastActivity": "Last Activity",
+      "actions": "Actions",
+      "employee": "Employee Name",
+      "designation": "Designation / Role",
+      "salary": "Monthly Salary ({{symbol}})",
+      "toggle": "Active Toggle",
+      "branchLocation": "Branch Location"
+    },
+    "stats": {
+      "portalUsers": "App Portal Users",
+      "managersCashiers": "Managers & Cashiers",
+      "salaried": "Salaried Employees",
+      "payroll": "Monthly Payroll Liability",
+      "activeInactive": "{{active}} active • {{inactive}} inactive",
+      "credentials": "Portal credentials assigned",
+      "totalOnRoll": "{{total}} total on payroll roll",
+      "activeWorkforce": "Active salaried workforce"
+    },
+    "tabs": {
+      "users": "App Users (Login Access)",
+      "employees": "Employees (Salaried)",
+      "usersHint": "Managers & Cashiers who sign in to operate branches",
+      "employeesHint": "On-roll salaried staff without web portal login credentials"
+    },
+    "empty": {
+      "usersTitle": "No app users found",
+      "usersFiltered": "No portal accounts match the active filter criteria.",
+      "usersFirst": "Get started by creating your first manager or cashier portal account.",
+      "employeesTitle": "No salaried employees found",
+      "employeesFiltered": "No employees match the active filter criteria.",
+      "employeesFirst": "Register your first salaried staff member to begin tracking payroll liabilities."
+    },
+    "modal": {
+      "addStaff": "Add New Portal Staff User",
+      "addStaffIntro": "Create portal credentials for branch managers or cashier operators. (Admins and SuperAdmins cannot be created from this form).",
+      "editStaff": "Edit Staff Member Details",
+      "addEmployee": "Add New Salaried Employee",
+      "addEmployeeIntro": "Register an on-roll team member (monthly salaried payroll recipient, without system login).",
+      "registerEmployee": "Register Employee",
+      "editEmployee": "Edit Employee Details",
+      "activeEmployee": "Employee is Active (currently employed on payroll)"
+    },
+    "confirm": {
+      "staffTitle": "Deactivate Staff User Account?",
+      "staffBody": "Are you sure you want to deactivate {{name}}'s account? They will immediately lose login access to the portal.",
+      "employeeTitle": "Deactivate Salaried Employee?",
+      "employeeBody": "Are you sure you want to deactivate employee {{name}}? They will be marked inactive in payroll rosters."
+    },
+    "toast": {
+      "staffCreated": "Account created for {{name}}. An employee record was added — go to the Employees tab to set their salary.",
+      "staffUpdated": "App user updated successfully",
+      "staffReactivated": "Account for {{name}} reactivated",
+      "staffDeactivated": "Account for {{name}} deactivated",
+      "employeeCreated": "Employee {{name}} registered",
+      "employeeUpdated": "Employee updated successfully",
+      "employeeOn": "{{name}} is now marked as Active",
+      "employeeOff": "{{name}} is now marked as Inactive",
+      "employeeDeactivated": "Employee {{name}} deactivated"
+    },
+    "errors": {
+      "reactivate": "Failed to reactivate account",
+      "update": "Failed to update employee status",
+      "deactivate": "Failed to deactivate"
+    },
+    "form": {
+      "roleCashier": "Cashier (Point of Sale)",
+      "roleManager": "Manager (Branch Lead)",
+      "firstName": "First Name",
+      "lastName": "Last Name",
+      "firstNamePh": "e.g. Ali",
+      "lastNamePh": "e.g. Khan",
+      "email": "Email Address",
+      "password": "Initial Password",
+      "passwordPh": "At least 6 characters",
+      "passwordHint": "Password must be at least 6 characters.",
+      "role": "Portal Role",
+      "branch": "Assigned Branch",
+      "selectBranch": "Select a branch",
+      "activeAccount": "Account is Active (can sign in to portal)",
+      "createAccount": "Create Account",
+      "save": "Save Changes",
+      "fullName": "Full Name",
+      "fullNamePh": "e.g. John Doe",
+      "designation": "Designation / Job Role",
+      "designationPh": "e.g. Sales Associate, Inventory Clerk, Helper",
+      "salary": "Agreed Monthly Salary",
+      "salaryHint": "Leave empty for 0.",
+      "phone": "Phone Number",
+      "phoneHint": "Optional",
+      "createEmployee": "Create Employee",
+      "employeeBranch": "Branch",
+      "employeeSelectBranch": "Select Branch"
+    }
+  },
+  "paymentsPage": {
+    "title": "Payments",
+    "subtitle": "Collect credit payments and view customer ledgers",
+    "record": "Record payment",
+    "recorded": "Payment recorded",
+    "totalOutstanding": "Total Outstanding",
+    "customersWithBalance": "Customers with Balance",
+    "tableTitle": "Outstanding Balances",
+    "emptyMatchTitle": "No matching balances",
+    "emptyAllTitle": "All settled",
+    "emptyMatchBody": "No customers match \"{{q}}\".",
+    "emptyAllBody": "No outstanding credit balances",
+    "cols": {
+      "customer": "Customer",
+      "phone": "Phone",
+      "balance": "Balance",
+      "share": "% of Total",
+      "actions": "Actions"
+    },
+    "ledger": "Ledger",
+    "pay": "Pay",
+    "form": {
+      "branch": "Branch",
+      "selectBranch": "Select branch",
+      "customer": "Customer",
+      "selectCustomer": "Select customer",
+      "outstanding": "Outstanding: {{amount}}",
+      "owes": "owes {{amount}}",
+      "amount": "Amount",
+      "note": "Note",
+      "optional": "Optional",
+      "cancel": "Cancel",
+      "record": "Record payment"
+    }
+  },
+  "ledgersPage": {
+    "title": "Money Owed to Me",
+    "badge": "Credit Tracking",
+    "subtitle": "See how much each customer owes you and their full payment history.",
+    "refresh": "Refresh",
+    "refreshTitle": "Refresh ledger data",
+    "assignedBranch": "Assigned Branch",
+    "stats": {
+      "totalOutstanding": "Total Outstanding Across Customers",
+      "activeDebtors": "Active Debtors",
+      "totalAccounts": "Total Accounts",
+      "overdueTitle": "Accounts Overdue >30 Days",
+      "status": "Status",
+      "followUp": "Requires Follow-up",
+      "allCurrent": "All Current",
+      "threshold": "Aging Threshold",
+      "thresholdValue": "> 30 Days",
+      "collected": "Total Collected This Month",
+      "period": "Month",
+      "inflow": "Cash Inflow",
+      "recovered": "Recovered Dues"
+    },
+    "cols": {
+      "name": "Customer Name",
+      "branch": "Branch",
+      "phone": "Phone",
+      "balance": "Current Balance",
+      "last": "Last Transaction Date",
+      "action": "Action"
+    },
+    "overdue": "Overdue",
+    "today": "Today",
+    "dayAgo": "1 day ago",
+    "daysAgo": "{{count}} days ago",
+    "view": "View History",
+    "filters": {
+      "all": "All ({{count}})",
+      "balance": "Has Balance",
+      "overdue": "Overdue >30d",
+      "settled": "Settled",
+      "sortHigh": "Highest Balance First",
+      "sortAlpha": "Alphabetical (A–Z)",
+      "sortTitle": "Toggle sort order"
+    },
+    "empty": "No customer accounts match criteria",
+    "emptyHint": "Try clearing your search query or switching your balance filter."
+  },
+  "statementPage": {
+    "title": "Customer Ledger Statement",
+    "breadcrumb": "Customer Ledgers",
+    "defaultName": "Statement",
+    "back": "Back to Customer Ledgers",
+    "print": "Print Statement",
+    "printTitle": "Print Customer Statement",
+    "exportCsv": "Export CSV",
+    "exportTitle": "Export Statement as CSV",
+    "refresh": "Refresh",
+    "refreshTitle": "Refresh ledger entries",
+    "exported": "Statement exported to CSV",
+    "paymentRecorded": "Payment recorded successfully",
+    "paymentTitle": "Record Payment — {{name}}",
+    "defaultCustomer": "Customer",
+    "assignedBranch": "Assigned Branch",
+    "csv": {
+      "date": "Date & Time",
+      "type": "Transaction Type",
+      "reference": "Reference / Invoice #",
+      "amount": "Amount",
+      "balance": "Running Balance",
+      "note": "Note / Recorded By",
+      "direct": "Direct Payment"
+    },
+    "cols": {
+      "date": "Date & Time",
+      "type": "Type",
+      "reference": "Reference Invoice #",
+      "amount": "Amount",
+      "balance": "Running Balance After",
+      "note": "Note / Recorded By"
+    },
+    "direct": "Direct Payment",
+    "saleRef": "Sale Reference: {{id}}",
+    "opening": "Opening",
+    "by": "by {{name}}",
+    "header": {
+      "noPhone": "No phone",
+      "opening": "Opening:",
+      "active": "Active Account",
+      "inactive": "Inactive",
+      "currentBalance": "Current Balance",
+      "owed": "Outstanding balance owed",
+      "settled": "Account is fully settled",
+      "recordPayment": "Record Payment"
+    },
+    "chart": {
+      "title": "Balance Progression Over Time",
+      "subtitle": "Historical point-in-time running balance after each credit sale and payment received.",
+      "records": "{{count}} records",
+      "empty": "No historical balance entries recorded yet",
+      "tooltipAmount": "Amount:",
+      "tooltipBalance": "Running Balance:"
+    },
+    "list": {
+      "title": "Ledger Transactions",
+      "entries_one": "{{count}} entry",
+      "entries_other": "{{count}} entries",
+      "oldest": "Chronological (Oldest First)",
+      "newest": "Newest First",
+      "empty": "No ledger transactions found",
+      "emptyHint": "When credit sales or payments occur, they will appear chronologically here."
+    },
+    "form": {
+      "outstanding": "Current Outstanding",
+      "branch": "Branch",
+      "amount": "Payment Amount ({{symbol}})",
+      "loadingSales": "Loading sales...",
+      "reference": "Reference Sale / Invoice (Optional)",
+      "referenceHint": "Optionally link this payment to settle a specific credit sale invoice.",
+      "referencePh": "No specific invoice (General Credit Payment)",
+      "note": "Payment Note / Reference (Optional)",
+      "notePh": "e.g. Bank transfer ref #1234, cash at counter",
+      "cancel": "Cancel",
+      "record": "Record Payment"
+    }
+  },
+  "stockLookup": {
+    "title": "Branch Stock Lookup",
+    "subtitle": "Real-time inventory quantities and prices at your active branch counter.",
+    "refresh": "Refresh Stock",
+    "unnamed": "Unnamed Product",
+    "sku": "SKU: {{sku}}",
+    "general": "General",
+    "units": "units",
+    "allCategories": "All Categories",
+    "lowStockBadge": "Low Stock (≤{{n}})",
+    "inStock": "In Stock",
+    "outOfStock": "Out of Stock",
+    "lowStock": "Low Stock",
+    "stats": {
+      "total": "Total SKUs",
+      "totalHint": "Cataloged in branch",
+      "inStock": "In Stock",
+      "inStockHint": "Adequate shelf inventory",
+      "low": "Low Stock",
+      "lowHint": "At or below reorder level",
+      "out": "Out of Stock",
+      "outHint": "Zero quantity available"
+    },
+    "cols": {
+      "product": "Product & SKU",
+      "category": "Category",
+      "price": "Selling Price",
+      "onHand": "Stock On Hand",
+      "status": "Status"
+    },
+    "empty": "No stock items found",
+    "emptyFiltered": "No products matched your active filters.",
+    "emptyNone": "No inventory documents have been created for this branch yet."
+  },
+  "expensesPage": {
+    "title": "Operating Expenses",
+    "badge": "Expenditure",
+    "subtitle": "Record branch operating costs, categorize recurring overheads, and monitor expenditure trends.",
+    "add": "+ Add Expense",
+    "assignedBranch": "Assigned Branch",
+    "staff": "Staff",
+    "other": "Other",
+    "cat": {
+      "rent": "Rent",
+      "utilities": "Utilities",
+      "transport": "Transport",
+      "maintenance": "Maintenance",
+      "supplies": "Supplies",
+      "misc": "Miscellaneous"
+    },
+    "cols": {
+      "date": "Date",
+      "branch": "Branch",
+      "category": "Category",
+      "description": "Description",
+      "amount": "Amount",
+      "recordedBy": "Recorded By",
+      "actions": "Actions"
+    },
+    "stats": {
+      "totalMonth": "Total Expenses This Month",
+      "period": "Period",
+      "branchScope": "Branch Scope",
+      "allBranches": "All Branches",
+      "topCategory": "Top Category",
+      "none": "None",
+      "topAmount": "Top Category Amount",
+      "share": "Share of Total",
+      "mom": "Month-Over-Month Change",
+      "lastMonth": "Last Month",
+      "currentMonth": "Current Month"
+    },
+    "record": "record",
+    "records": "records",
+    "chart": {
+      "title": "Expense Breakdown by Category",
+      "subtitle": "Proportion and total outlay per overhead category for selected filters.",
+      "bar": "Horizontal Bar",
+      "donut": "Donut Chart",
+      "empty": "No expense data available to plot",
+      "total": "Total:",
+      "share": "Share:",
+      "centerTotal": "Total"
+    },
+    "empty": "No operating expenses recorded",
+    "emptySub": "Click '+ Add Expense' above to log a new expenditure entry.",
+    "modal": {
+      "create": "Record Operating Expense",
+      "edit": "Edit Operating Expense"
+    },
+    "delete": {
+      "title": "Delete Expense",
+      "message": "Are you sure you want to permanently delete this {{category}} expense of {{amount}}? This action cannot be undone.",
+      "failed": "Failed to delete expense"
+    },
+    "toast": {
+      "created": "Expense recorded successfully",
+      "updated": "Expense updated successfully",
+      "deleted": "Expense deleted"
+    }
+  },
+  "salaryPage": {
+    "title": "Salary & Payroll",
+    "badge": "Staff Remuneration",
+    "subtitle": "Process monthly employee wages, track paid/pending statuses, and oversee branch staffing records.",
+    "export": "Export Payroll",
+    "exportTitle": "Export current payroll to CSV",
+    "addEmployee": "+ Add Employee",
+    "record": "+ Record Payment",
+    "assignedBranch": "Assigned Branch",
+    "staff": "Staff",
+    "tabs": {
+      "payroll": "Payroll Register",
+      "employees": "Employees Management"
+    },
+    "status": {
+      "paid": "Paid",
+      "partial": "Partial",
+      "pending": "Pending"
+    },
+    "cols": {
+      "employee": "Employee",
+      "designation": "Designation",
+      "branch": "Branch",
+      "monthlySalary": "Monthly Salary",
+      "paidThisMonth": "Amount Paid This Month",
+      "status": "Status",
+      "action": "Action",
+      "employeeName": "Employee Name",
+      "actions": "Actions"
+    },
+    "due": "Due:",
+    "stats": {
+      "totalPayroll": "Total Payroll This Month",
+      "agreedBase": "Agreed Base Total",
+      "fulfillment": "Fulfillment",
+      "employeesPaid": "Employees Paid",
+      "ofTotal": "{{paid}} of {{total}}",
+      "fullyPaid": "Fully Paid",
+      "partialPayments": "Partial Payments",
+      "employeesPending": "Employees Pending",
+      "targetMonth": "Target Month",
+      "pendingPayout": "Pending Payout"
+    },
+    "employee": "employee",
+    "employees": "employees",
+    "empty": "No active employees found for this period",
+    "emptySub": "Switch to the 'Employees Management' tab to add or activate staff members.",
+    "dir": {
+      "title": "Staff Directory & Contracted Wages",
+      "subtitle": "Maintain employee profiles, assigned branch locations, agreed base monthly salaries, and active states.",
+      "managerNote": "Branch managers can view branch staff and record payroll. Profile creation & edits require administrator privileges.",
+      "empty": "No employee records found",
+      "emptySub": "Click '+ Add Employee' to set up your organization's first staff member."
+    },
+    "modal": {
+      "record": "Record Salary Payment",
+      "add": "Add New Employee",
+      "edit": "Edit Employee Profile"
+    },
+    "confirm": {
+      "deactivateTitle": "Deactivate Employee",
+      "reactivateTitle": "Reactivate Employee",
+      "deactivateMessage": "Are you sure you want to deactivate {{name}}?",
+      "reactivateMessage": "Are you sure you want to reactivate {{name}}?"
+    },
+    "toast": {
+      "exported": "Payroll exported successfully",
+      "recorded": "Salary payment recorded successfully",
+      "employeeCreated": "Employee created successfully",
+      "employeeUpdated": "Employee updated successfully",
+      "deactivated": "{{name}} deactivated",
+      "reactivated": "{{name}} reactivated",
+      "toggleFailed": "Failed to update employee status"
+    },
+    "csv": {
+      "employeeName": "Employee Name",
+      "designation": "Designation",
+      "branch": "Branch",
+      "baseSalary": "Agreed Base Salary",
+      "amountPaid": "Amount Paid",
+      "balance": "Balance Remaining",
+      "status": "Status",
+      "method": "Payment Method",
+      "date": "Payment Date"
+    }
+  },
+  "appUsersPage": {
+    "title": "App Portal Users",
+    "adminOnly": "Admin Only",
+    "subtitle": "Create and manage branch managers and cashier login accounts who sign in to operate your business.",
+    "add": "Add Staff User",
+    "unnamed": "Unnamed",
+    "unassigned": "Unassigned",
+    "never": "Never",
+    "roles": {
+      "manager": "Branch Manager",
+      "cashier": "Cashier Operator"
+    },
+    "cols": {
+      "member": "Staff Member",
+      "role": "Portal Role",
+      "branch": "Branch Assignment",
+      "lastLogin": "Last Login",
+      "status": "Account Status",
+      "actions": "Actions"
+    },
+    "status": {
+      "active": "Active",
+      "disabled": "Disabled"
+    },
+    "stats": {
+      "total": "Total Portal Accounts",
+      "totalSub": "{{active}} active • {{inactive}} disabled",
+      "managers": "Branch Managers",
+      "managersSub": "Branch lead login access",
+      "cashiers": "POS Cashiers",
+      "cashiersSub": "Point of sale operators",
+      "logins": "Active Logins",
+      "loginsSub": "Operational readiness"
+    },
+    "empty": {
+      "title": "No staff accounts yet",
+      "message": "Add managers or cashiers so your staff can log in and manage branch sales.",
+      "action": "+ Add Staff User"
+    },
+    "none": "No app users found",
+    "noneSub": "No portal accounts match the active filter criteria.",
+    "modal": {
+      "add": "Add New Portal Staff User",
+      "edit": "Edit Portal Staff User",
+      "intro": "Create portal credentials for branch managers or cashier operators. (Admins and SuperAdmins cannot be created from this form).",
+      "create": "Create User",
+      "active": "Account is Active"
+    },
+    "confirm": {
+      "title": "Deactivate Portal Account",
+      "message": "Are you sure you want to deactivate {{name}}? They will immediately lose login access.",
+      "thisAccount": "this account",
+      "action": "Deactivate Account"
+    },
+    "toast": {
+      "created": "Created portal account for {{name}}",
+      "updated": "Staff account updated successfully",
+      "activated": "Account activated",
+      "deactivated": "Account deactivated",
+      "toggleFailed": "Failed to toggle status",
+      "deactivateFailed": "Failed to deactivate account"
+    }
+  },
+  "myTeamPage": {
+    "title": "My Team Directory",
+    "adminOnly": "Admin Only",
+    "subtitle": "Track on-roll salaried employees, assign them to branches, and manage monthly payroll commitments.",
+    "add": "Add Employee",
+    "unassigned": "Unassigned",
+    "staffMember": "Staff Member",
+    "cols": {
+      "name": "Employee Name",
+      "designation": "Designation / Role",
+      "branch": "Branch Assignment",
+      "salary": "Monthly Salary",
+      "status": "Employment Status",
+      "actions": "Actions"
+    },
+    "status": {
+      "onRoll": "On-Roll",
+      "inactive": "Inactive"
+    },
+    "stats": {
+      "total": "Total Team Members",
+      "totalSub": "{{active}} active on-roll",
+      "payroll": "Monthly Payroll",
+      "payrollSub": "Current wage liability",
+      "workforce": "Active Workforce",
+      "workforceSub": "Staff retention rate",
+      "branches": "Branches Staffed",
+      "branchesSub": "Locations with assigned team"
+    },
+    "empty": {
+      "title": "No team members added yet",
+      "message": "Add salaried staff to manage branch operations and track your payroll obligations.",
+      "action": "+ Add Employee"
+    },
+    "none": "No employees found",
+    "noneSub": "No team members match the active filter criteria.",
+    "modal": {
+      "add": "Add New Salaried Employee",
+      "edit": "Edit Employee Details",
+      "register": "Register Employee",
+      "active": "Currently Employed (On-Roll)"
+    },
+    "confirm": {
+      "title": "Archive Employee Record",
+      "message": "Are you sure you want to deactivate {{name}}? Their salary will no longer count towards monthly payroll liability.",
+      "thisEmployee": "this employee",
+      "action": "Archive Employee"
+    },
+    "toast": {
+      "created": "Registered {{name}} to team",
+      "updated": "Team member details updated",
+      "active": "Employee marked active",
+      "inactive": "Employee marked inactive",
+      "archived": "Employee record archived",
+      "toggleFailed": "Failed to update status",
+      "archiveFailed": "Failed to archive employee"
     }
   }
 }

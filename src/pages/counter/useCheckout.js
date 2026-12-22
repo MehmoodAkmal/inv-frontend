@@ -2,7 +2,8 @@ import { useContext, useRef, useState } from 'react';
 import { QueryClientContext } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { createSale } from '../../services/saleService';
-import { buildSalePayload, cashChange, checkoutProblem, creditSplit } from './cartMath';
+import { buildSalePayload, cashChange, creditSplit } from './cartMath';
+import { counterProblem } from './checkoutRules';
 import { isNoResponse, isOnline, markReachable } from './offline/connectivity';
 import { newSaleKey } from './offline/saleQueue';
 import { receiptFromCart } from './receipt';
@@ -67,6 +68,8 @@ export function useCheckout({
   subscription,
   onAccessEnded,
   moneyAccounts,
+  discountLimit = null,
+  online = true,
 }) {
   const { t } = useTranslation();
   // Null without a provider (some tests): then there is no cache to refresh.
@@ -75,7 +78,15 @@ export function useCheckout({
   const [done, setDone] = useState(null);
   const attemptRef = useRef(null); // { cart, key }: the same cart retried keeps its key
   const [failure, setFailure] = useState(null); // { cart, message: { key } | { text } }
-  const problem = checkoutProblem({ lines: cart.lines, branchId, totals, payment: cart.payment });
+  const problem = counterProblem({
+    lines: cart.lines,
+    branchId,
+    totals,
+    payment: cart.payment,
+    discount: cart.discount,
+    limit: discountLimit,
+    online,
+  });
 
   const takePayment = async () => {
     if (problem || busy) return { ok: false };
@@ -144,6 +155,8 @@ export function useCheckout({
       if (sale) refreshAfterSale(qc);
       setDone({
         queued: !sale,
+        // The sale went in after Close the day: it waits for the owner's review
+        afterDayClose: Boolean(sale?.afterDayClose),
         receipt: sale ? { ...receipt, _id: sale._id, createdAt: sale.createdAt ?? soldAt } : receipt,
       });
       attemptRef.current = null;
@@ -156,7 +169,7 @@ export function useCheckout({
 
   // Any change to the cart (a new object from the reducer) hides the old error.
   const message = failure && failure.cart === cart ? failure.message : null;
-  const checkoutError = message ? (message.key ? t(message.key) : message.text) : null;
+  const checkoutError = message ? (message.key ? t(message.key, message.params) : message.text) : null;
 
   return { busy, done, problem, checkoutError, takePayment, closeDone: () => setDone(null) };
 }
@@ -168,6 +181,12 @@ export function useCheckout({
  */
 function refusalMessage(err) {
   const data = err?.response?.data ?? {};
+  // Over the person's discount limit, or below cost: told in plain words (en/ur), not the server's English.
+  if (data.code === 'DISCOUNT_LIMIT') {
+    const limit = Number(data.limit);
+    return Number.isFinite(limit) ? { key: 'counter.errors.overLimit', params: { limit } } : { key: 'counter.errors.overLimitServer' };
+  }
+  if (data.code === 'BELOW_COST') return { key: 'counter.errors.belowCost' };
   const fieldText = Object.values(data.errors && typeof data.errors === 'object' ? data.errors : {}).find(
     (m) => typeof m === 'string' && m.trim()
   );

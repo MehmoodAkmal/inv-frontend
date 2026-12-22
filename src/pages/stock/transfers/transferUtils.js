@@ -1,4 +1,5 @@
-import { idOf, toWholeNumber } from '../stockShared';
+import { roundQty } from '../../../utils/quantity';
+import { idOf, toQty } from '../stockShared';
 
 /**
  * Checks a new transfer before sending. Returns error i18n keys (empty = OK):
@@ -12,8 +13,8 @@ export function validateTransfer({ fromBranchId, toBranchId, lines = [] }) {
   else if (fromBranchId && fromBranchId === toBranchId) errors.to = 'transfers.errors.sameBranch';
   if (lines.length === 0) errors.items = 'transfers.errors.noItems';
   for (const l of lines) {
-    const q = toWholeNumber(l.quantity);
-    if (q === null || q < 1) errors.lines[l.itemId] = { key: 'transfers.errors.qtyRequired', values: {} };
+    const q = toQty(l.quantity);
+    if (q === null || q < 0.001) errors.lines[l.itemId] = { key: 'transfers.errors.qtyRequired', values: {} };
     else if (q > (Number(l.available) || 0)) {
       errors.lines[l.itemId] = { key: 'transfers.errors.tooMany', values: { available: Number(l.available) || 0 } };
     }
@@ -34,20 +35,20 @@ export function receiveSummary(items = [], received = {}) {
     const id = idOf(it.itemId);
     const sent = Number(it.quantity) || 0;
     const raw = received[id];
-    const r = raw === undefined ? sent : toWholeNumber(raw);
+    const r = raw === undefined ? sent : toQty(raw);
     const valid = r !== null && r <= sent;
     return {
       itemId: id,
       itemName: it.itemName,
       sent,
       received: r,
-      shortfall: valid ? sent - r : 0,
+      shortfall: valid ? roundQty(sent - r) : 0,
       valid,
     };
   });
   return {
     lines,
-    totalShortfall: lines.reduce((s, l) => s + l.shortfall, 0),
+    totalShortfall: roundQty(lines.reduce((s, l) => s + l.shortfall, 0)),
     valid: lines.every((l) => l.valid),
   };
 }

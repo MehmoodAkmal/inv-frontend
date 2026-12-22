@@ -1,4 +1,4 @@
-import { date, maxLen, minLen, money, required } from '../../forms';
+import { date, maxLen, minLen, money, pkPhone, required, validateWith } from '../../forms';
 
 /**
  * Rules for the payroll forms. Same limits as the server
@@ -14,22 +14,71 @@ const monthRule = (value) => {
   return MONTH_RE.test(String(value).trim()) ? undefined : 'validation.date';
 };
 
-/** Record salary payment. */
+// A bonus needs a note (the server asks for it too)
+const bonusNoteRule = (value, values) =>
+  values?.isBonus && !String(value ?? '').trim() ? 'salaryForms.bonusNoteRequired' : undefined;
+
+/**
+ * Record salary payment. The status (Paid / Partial) is worked out by the
+ * server from the agreed salary, so it is not asked here.
+ */
 export const salaryPaymentSchema = {
   employeeId: [required()],
   month: monthRule,
   amount: [required(), money({ min: 0.01, allowZero: false })],
-  status: [required()],
-  note: [maxLen(300)],
+  note: [bonusNoteRule, maxLen(300)],
 };
+
+const paisa = (n) => Math.round((Number(n) || 0) * 100);
+
+/**
+ * What this payment adds up to against the agreed salary, in whole paisa
+ * so nothing drifts. paid = null when it is not known (another month).
+ * { salary, paid, now, left, over } in rupees; over > 0 = more than the salary.
+ */
+export function salarySummary({ salary, paid, amount }) {
+  const s = paisa(salary);
+  const known = paid !== null && paid !== undefined;
+  const p = known ? paisa(paid) : 0;
+  const now = paisa(amount);
+  return {
+    salary: s / 100,
+    paid: known ? p / 100 : null,
+    now: now / 100,
+    left: Math.max(0, s - p - now) / 100,
+    over: s > 0 && known ? Math.max(0, p + now - s) / 100 : 0,
+  };
+}
+
+/**
+ * The form's checker: the schema, plus "more than the monthly salary" under
+ * Amount (not for a bonus). `lookup(values)` gives { salary, paid } for the chosen
+ * employee and month; fmt formats money for the message.
+ */
+export const salaryPaymentValidate = (lookup, fmt) => (values) => {
+  const errors = validateWith(salaryPaymentSchema)(values);
+  if (errors.amount || values.isBonus) return errors;
+  const { salary, paid } = lookup(values) ?? {};
+  const sum = salarySummary({ salary, paid, amount: values.amount });
+  if (sum.over > 0) {
+    errors.amount = { key: 'salaryForms.overpay', values: { over: fmt(sum.over), salary: fmt(sum.salary) } };
+  }
+  return errors;
+};
+
+/** Reverse one payment: a reason of 3 to 300 characters (the server's rule). */
+export const salaryReverseSchema = { reason: [required(), minLen(3), maxLen(300)] };
+
+/** Which payouts of a month can still be reversed (not old, not a reversal, not already reversed). */
+export const canReversePayout = (p) => Boolean(p) && !p.legacy && p.kind !== 'reversal' && !p.reversedAt;
 
 /** The request body, the same shape the page always sent. */
 export const salaryPaymentBody = (values) => ({
   employeeId: values.employeeId,
   month: values.month,
   amount: Number(values.amount),
-  status: values.status,
   note: String(values.note ?? '').trim() || null,
+  ...(values.isBonus ? { isBonus: true } : {}),
   // Paid from a non-drawer account (bank, JazzCash…); the drawer sends nothing
   ...(values.moneyAccountId ? { moneyAccountId: values.moneyAccountId } : {}),
 });
@@ -40,17 +89,17 @@ export const employeeBranchId = (employee) => {
   return String((b && typeof b === 'object' ? b._id : b) ?? '');
 };
 
-const employeeFields = {
+const employeeFields = (originalPhone) => ({
   name: [required(), minLen(2), maxLen(100)],
-  phone: [maxLen(20)], // the server only checks the length
+  phone: [maxLen(20), pkPhone(originalPhone)], // Pakistani mobile; an unchanged saved number is not checked
   designation: [maxLen(100)],
   // Optional on the server (empty means 0)
   monthlySalary: [money({ min: 0 })],
-};
+});
 
 /** Add employee (the owner picks the branch) or edit (the branch can't change). */
-export const employeeSchema = (mode) =>
-  mode === 'create' ? { branchId: [required()], ...employeeFields } : employeeFields;
+export const employeeSchema = (mode, originalPhone) =>
+  mode === 'create' ? { branchId: [required()], ...employeeFields() } : employeeFields(originalPhone ?? '');
 
 /** The request body, the same shape the page always sent. */
 export const employeeBody = (values, mode) => ({

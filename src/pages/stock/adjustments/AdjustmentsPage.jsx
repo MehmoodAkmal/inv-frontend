@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { BranchDot, Button, EmptyState, PageHeader, branchColorClass, cn } from '../../../design-system';
 import { useCurrency } from '../../../utils/currency';
+import { useCanSeeCost } from '../../../utils/useCanSeeCost';
 import { messageText, parseServerError } from '../../../forms';
 import { approveAdjustment, getAdjustments, rejectAdjustment } from '../../../services/adjustmentService';
 import { branchParam, errorMessage, formatDateTime, formatQty, idOf, nameOf, unwrap, useStockAccess } from '../stockShared';
@@ -26,6 +27,7 @@ export default function AdjustmentsPage() {
   const { fmtCurr } = useCurrency();
   const qc = useQueryClient();
   const { isOwner, can, branchId, branches } = useStockAccess();
+  const canSeeCost = useCanSeeCost();
   const [params, setParams] = useSearchParams();
   const status = STATUSES.includes(params.get('status')) ? params.get('status') : 'all';
   const newOpen = params.get('new') === '1';
@@ -117,8 +119,12 @@ export default function AdjustmentsPage() {
                   <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-caption text-muted">
                     <BranchDot colorClass={branchColorClass(idOf(a.branchId), branches)} />
                     <span>{nameOf(a.branchId, branches)}</span>
-                    <span aria-hidden="true">·</span>
-                    <span className="money">{fmtCurr(a.value, 0)}</span>
+                    {canSeeCost && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span className="money">{fmtCurr(a.value, 0)}</span>
+                      </>
+                    )}
                     <span aria-hidden="true">·</span>
                     <span>{formatDateTime(a.createdAt, i18n.language)}</span>
                     {personName(a.createdBy) && <span>· {personName(a.createdBy)}</span>}

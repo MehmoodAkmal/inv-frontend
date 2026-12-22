@@ -6,7 +6,8 @@ import { BranchDot, Button, Card, CardBody, FormError, SearchInput, branchColorC
 import { messageText, parseServerError, useFocusOnError } from '../../../forms';
 import { getBranches } from '../../../services/branchService';
 import { getItems } from '../../../services/itemService';
-import { addStock, getStock } from '../../../services/stockService';
+import { getStock } from '../../../services/stockService';
+import { sendStockIn } from '../../stock/stockin/sendStockIn';
 import { idOf, unwrap } from '../../stock/stockShared';
 import ListSkeleton from '../../stock/parts/ListSkeleton';
 import { copyToAllBranches, countEntered, rowsToSave, setCell } from '../openingStockUtils';
@@ -82,7 +83,8 @@ export default function OpeningStockStep({ onContinue, onBack }) {
     for (let i = 0; i < rows.length; i++) {
       const r = rows[i];
       try {
-        await addStock(r);
+        // opening:true makes the report call it "Opening stock", not "Bought in"
+        await sendStockIn({ ...r, opening: true });
         next = setCell(next, r.branchId, r.itemId, { qty: '' });
       } catch (err) {
         failed.push({ ...r, message: parseServerError(err).formError });

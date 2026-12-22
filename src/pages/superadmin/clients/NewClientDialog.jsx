@@ -14,7 +14,7 @@ import {
   RadioGroup,
   todayKarachi,
 } from '../../../design-system';
-import { compose, email, maxLen, minLen, required, useForm, validateWith, wholeNumber } from '../../../forms';
+import { compose, email, maxLen, minLen, pkPhone, required, useForm, validateWith, wholeNumber } from '../../../forms';
 import { SUPPORTED_CURRENCIES } from '../../../utils/currency';
 import { createClient } from '../../../services/organizationService';
 import {
@@ -54,7 +54,7 @@ const validateFields = validateWith({
   ownerFirstName: between(2, 50, 'clients.errors.firstName'),
   ownerLastName: between(2, 50, 'clients.errors.lastName'),
   ownerEmail: compose(required('clients.errors.email'), email('clients.errors.emailInvalid')),
-  ownerPhone: maxLen(25, 'clients.errors.phone'),
+  ownerPhone: [maxLen(25, 'clients.errors.phone'), pkPhone()],
   maxBranches: compose(
     required('clients.errors.maxBranches'),
     wholeNumber({ min: 1, message: 'clients.errors.maxBranches' })

@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 
 /**
  * Standardized responsive pagination control.
@@ -9,6 +10,7 @@ import { useMemo } from 'react';
  * @param {string} [props.className] - Optional container class
  */
 export default function Pagination({ pagination, onPageChange, className = '' }) {
+  const { t } = useTranslation();
   const { page = 1, totalPages = 1, total = 0, limit = 20 } = pagination || {};
 
   const startIdx = Math.min((page - 1) * limit + 1, total);
@@ -54,9 +56,9 @@ export default function Pagination({ pagination, onPageChange, className = '' })
       {/* Result range counter */}
       <div>
         <span>
-          Showing <span className="font-semibold text-neutral-800 dark:text-neutral-200">{startIdx}</span> to{' '}
-          <span className="font-semibold text-neutral-800 dark:text-neutral-200">{endIdx}</span> of{' '}
-          <span className="font-semibold text-neutral-800 dark:text-neutral-200">{total}</span> results
+          <bdi dir="ltr" className="font-semibold text-neutral-800 dark:text-neutral-200">
+            {t('common.showing', { from: startIdx, to: endIdx, total })}
+          </bdi>
         </span>
       </div>
 
@@ -67,12 +69,12 @@ export default function Pagination({ pagination, onPageChange, className = '' })
           onClick={() => onPageChange(page - 1)}
           disabled={page <= 1}
           className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-medium border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-700/60 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-          aria-label="Previous page"
+          aria-label={t('common.prevPage')}
         >
-          <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+          <svg className="w-3.5 h-3.5 rtl:-scale-x-100" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
           </svg>
-          <span className="hidden sm:inline">Prev</span>
+          <span className="hidden sm:inline">{t('common.prev')}</span>
         </button>
 
         {/* Numeric page pills */}
@@ -107,7 +109,7 @@ export default function Pagination({ pagination, onPageChange, className = '' })
 
         {/* Mobile current page indicator */}
         <span className="sm:hidden font-medium text-neutral-800 dark:text-neutral-200 px-2">
-          {page} / {totalPages}
+          <bdi dir="ltr">{page} / {totalPages}</bdi>
         </span>
 
         <button
@@ -115,10 +117,10 @@ export default function Pagination({ pagination, onPageChange, className = '' })
           onClick={() => onPageChange(page + 1)}
           disabled={page >= totalPages}
           className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-medium border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-700/60 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-          aria-label="Next page"
+          aria-label={t('common.nextPage')}
         >
-          <span className="hidden sm:inline">Next</span>
-          <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+          <span className="hidden sm:inline">{t('common.next')}</span>
+          <svg className="w-3.5 h-3.5 rtl:-scale-x-100" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
           </svg>
         </button>

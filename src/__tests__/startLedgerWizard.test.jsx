@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, act, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, act, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { setLanguage } from '../i18n';
@@ -30,8 +30,8 @@ const fail = (status, data) =>
   Promise.reject(Object.assign(new Error('x'), { isAxiosError: true, response: { status, data: { success: false, ...data } } }));
 
 const DRAWER = { accountId: 'a1', name: 'Cash drawer (Lahore)', moneyKind: 'cash', systemKey: 'drawer:b1', isDrawer: true, isCashWithOwner: false, branchId: 'b1', branchName: 'Lahore', last4: null, amount: 20000, prefilled: true, source: 'last close' };
-const BANK = { accountId: 'a2', name: 'HBL', moneyKind: 'bank', systemKey: null, isDrawer: false, isCashWithOwner: false, branchId: null, branchName: null, last4: '1234', amount: 0, prefilled: false, source: 'typed' };
-const OWNER = { accountId: 'a3', name: 'Cash with owner', moneyKind: 'cash', systemKey: 'cash_with_owner', isDrawer: false, isCashWithOwner: true, branchId: null, branchName: null, last4: null, amount: 0, prefilled: false, source: 'typed' };
+const BANK = { accountId: 'a2', name: 'HBL', moneyKind: 'bank', systemKey: null, isDrawer: false, isCashWithOwner: false, branchId: null, branchName: null, last4: '1234', amount: null, prefilled: false, required: true, source: 'typed' };
+const OWNER = { accountId: 'a3', name: 'Cash with owner', moneyKind: 'cash', systemKey: 'cash_with_owner', isDrawer: false, isCashWithOwner: true, branchId: null, branchName: null, last4: null, amount: null, prefilled: false, required: true, source: 'typed' };
 
 const proposal = (over = {}) => ({
   started: false,
@@ -75,6 +75,23 @@ function renderWizard() {
 const next = () => fireEvent.click(screen.getByRole('button', { name: 'Next' }));
 const drawerBox = () => screen.getByRole('textbox', { name: /Cash drawer \(Lahore\)/ });
 const bankBox = () => screen.getByRole('textbox', { name: /HBL/ });
+const ownerBox = () => screen.getByRole('textbox', { name: /Cash with owner/ });
+/** The accounts the app could not prefill start empty: type 0 (none) in them. */
+const fillBlanks = () => {
+  type(bankBox(), '0');
+  type(ownerBox(), '0');
+};
+async function toReviewWith({ bank, owner }) {
+  await screen.findByTestId('step-check');
+  next();
+  await screen.findByTestId('step-computed');
+  next();
+  await screen.findByTestId('step-typed');
+  type(bankBox(), bank);
+  type(ownerBox(), owner);
+  next();
+  await screen.findByTestId('step-review');
+}
 const startBtn = () => screen.getByRole('button', { name: 'Start ledger' });
 const type = (el, value) => fireEvent.change(el, { target: { value } });
 /** From the check step to the review step (all amounts valid). */
@@ -84,6 +101,7 @@ async function toReview() {
   await screen.findByTestId('step-computed');
   next();
   await screen.findByTestId('step-typed');
+  fillBlanks();
   next();
   await screen.findByTestId('step-review');
 }
@@ -113,12 +131,12 @@ describe('Start ledger rules', () => {
     expect(values).toEqual({ a1: '20000', a2: '5000.10', a3: '0.20' });
     expect(liveCapital(p, values)).toBe(975000.3);
     // an edit for an account that is gone is ignored
-    expect(currentValues(p, { zz: '9' })).toEqual({ a1: '20000', a2: '0', a3: '0' });
+    expect(currentValues(p, { zz: '9' })).toEqual({ a1: '20000', a2: '', a3: '' });
   });
 
   it('sends every typed account, drawers included', () => {
     const p = proposal();
-    expect(startAmounts(p, currentValues(p, {}))).toEqual([
+    expect(startAmounts(p, currentValues(p, { a2: '0', a3: '0' }))).toEqual([
       { accountId: 'a1', amount: 20000 },
       { accountId: 'a2', amount: 0 },
       { accountId: 'a3', amount: 0 },
@@ -177,21 +195,46 @@ describe('Start ledger wizard: typed amounts', () => {
     next();
     await screen.findByTestId('step-typed');
     expect(drawerBox()).toHaveValue('20000');
-    expect(bankBox()).toHaveValue('0');
+    // nothing is filled in for the accounts only the owner knows: blank, never a silent 0
+    expect(bankBox()).toHaveValue('');
+    expect(ownerBox()).toHaveValue('');
     expect(screen.getByTestId('typed-a2')).toHaveTextContent('1234');
 
-    type(bankBox(), '');
     next();
-    expect(await screen.findByText('Enter an amount. Use 0 if there is none.')).toBeInTheDocument();
+    // both blank accounts are flagged; the step does not move on
+    expect(await screen.findAllByText('Enter an amount. Use 0 if there is none.')).toHaveLength(2);
     expect(bankBox()).toHaveAttribute('aria-invalid', 'true');
     expect(screen.getByTestId('step-typed')).toBeInTheDocument();
     // letters never get in, a third decimal is cut off
     type(bankBox(), '12a.345');
     expect(bankBox()).toHaveValue('12.34');
+    expect(screen.getAllByText('Enter an amount. Use 0 if there is none.')).toHaveLength(1);
+    type(ownerBox(), '0');
     expect(screen.queryByText('Enter an amount. Use 0 if there is none.')).not.toBeInTheDocument();
     next();
     expect(await screen.findByTestId('step-review')).toBeInTheDocument();
     expect(toast.error).not.toHaveBeenCalled();
+  });
+});
+
+describe('Start ledger wizard: Review lists every account (item 9)', () => {
+  it('shows each typed account with its branch and amount, marks the ones left at 0, and the total', async () => {
+    renderWizard();
+    await toReviewWith({ bank: '1250.5', owner: '0' });
+    const box = screen.getByTestId('review-accounts');
+    const drawer = within(box).getByTestId('review-row-a1');
+    expect(drawer).toHaveTextContent('Lahore');
+    expect(drawer).toHaveTextContent('Rs. 20,000');
+    const bank = within(box).getByTestId('review-row-a2');
+    expect(bank).toHaveTextContent('HBL');
+    expect(bank).toHaveTextContent('Head office');
+    expect(bank).toHaveTextContent('Rs. 1,250.50');
+    const owner = within(box).getByTestId('review-row-a3');
+    expect(owner).toHaveTextContent('left at 0');
+    expect(owner).toHaveTextContent('Rs. 0');
+    expect(bank).not.toHaveTextContent('left at 0');
+    // the total of what was typed is on the card too
+    expect(box).toHaveTextContent('Rs. 21,250.50');
   });
 });
 
@@ -203,6 +246,7 @@ describe('Start ledger wizard: review and Start', () => {
     next();
     await screen.findByTestId('step-typed');
     type(bankBox(), '5000.50');
+    type(ownerBox(), '0');
     next();
     await screen.findByTestId('step-review');
     // 1,350,000 + (20,000 + 5,000.50 + 0) - 400,000
@@ -295,6 +339,7 @@ describe('Start ledger wizard: 409 errors, all inline', () => {
     next();
     await screen.findByTestId('step-typed');
     type(bankBox(), '777');
+    type(ownerBox(), '0');
     next();
     await screen.findByTestId('step-review');
     fireEvent.click(screen.getByRole('checkbox', { name: 'I understand this cannot be undone' }));
@@ -338,6 +383,7 @@ describe('Start ledger: status', () => {
     renderWizard();
     expect(await screen.findByTestId('resume-notice')).toHaveTextContent('Finish starting the ledger');
     expect(await screen.findByTestId('step-typed')).toBeInTheDocument();
+    fillBlanks();
     next();
     await screen.findByTestId('step-review');
     fireEvent.click(screen.getByRole('checkbox', { name: 'I understand this cannot be undone' }));

@@ -11,6 +11,7 @@ import {
 } from '../../design-system';
 import { parseServerError, useFocusOnError, useForm } from '../../forms';
 import { useCurrency } from '../../utils/currency';
+import { qtyDecimals } from '../../utils/quantity';
 import { assertOk } from '../customers/customerFormRules';
 import MoneyAccountPicker from '../accounts/MoneyAccountPicker';
 import {
@@ -36,6 +37,7 @@ import {
 const HEADER_FIELDS = ['branchId', 'paymentType', 'customerId', 'discount', 'amountPaid', 'note', 'moneyAccountId'];
 
 function LineItemRow({ line, index, items, field, onChange, onRemove, canRemove }) {
+  const { t } = useTranslation();
   const { fmtCurr } = useCurrency();
   const first = index === 0;
   const n = index + 1;
@@ -55,10 +57,10 @@ function LineItemRow({ line, index, items, field, onChange, onRemove, canRemove 
     <div className="grid grid-cols-12 items-start gap-2">
       <NativeSelect
         className="col-span-12 sm:col-span-5"
-        label={first ? 'Item' : `Item ${n}`}
+        label={first ? t('saleForm.form.item') : t('saleForm.form.itemN', { n })}
         labelHidden={!first}
         required
-        placeholder="Select item"
+        placeholder={t('saleForm.form.selectItem')}
         options={items
           .filter((i) => i.isActive)
           .map((i) => ({ value: i._id, label: `${i.name}${i.sku ? ` (${i.sku})` : ''}` }))}
@@ -70,16 +72,17 @@ function LineItemRow({ line, index, items, field, onChange, onRemove, canRemove 
       />
       <NumberInput
         className="col-span-4 sm:col-span-2"
-        label={first ? 'Qty' : `Qty ${n}`}
+        label={first ? t('saleForm.form.qty') : t('saleForm.form.qtyN', { n })}
         labelHidden={!first}
         required
         placeholder="1"
+        decimals={qtyDecimals(items.find((i) => i._id === line.itemId)?.unit)}
         {...props('quantity')}
         onChange={(v) => onChange(index, { quantity: v })}
       />
       <MoneyInput
         className="col-span-5 sm:col-span-2"
-        label={first ? 'Unit Price' : `Unit Price ${n}`}
+        label={first ? t('saleForm.form.price') : t('saleForm.form.priceN', { n })}
         labelHidden={!first}
         required
         placeholder="0.00"
@@ -87,7 +90,7 @@ function LineItemRow({ line, index, items, field, onChange, onRemove, canRemove 
         onChange={(v) => onChange(index, { sellingPrice: v })}
       />
       <div className="col-span-2 flex flex-col gap-1.5">
-        {first && <span className="text-end text-body-sm font-medium text-fg">Total</span>}
+        {first && <span className="text-end text-body-sm font-medium text-fg">{t('saleForm.form.lineTotal')}</span>}
         <p className="py-2 text-end text-sm font-semibold text-gray-800 dark:text-neutral-100">
           {fmtCurr(lineTotal(line))}
         </p>
@@ -103,7 +106,7 @@ function LineItemRow({ line, index, items, field, onChange, onRemove, canRemove 
           onClick={() => onRemove(index)}
           disabled={!canRemove}
           className="rounded-lg p-1.5 text-gray-400 transition-colors hover:bg-red-50 hover:text-red-500 disabled:opacity-40 dark:hover:bg-red-950/40"
-          aria-label={`Remove line ${n}`}
+          aria-label={t('saleForm.form.removeLine', { n })}
         >
           <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -153,7 +156,7 @@ export default function NewSaleForm({
       note: '',
       moneyAccountId: '',
     },
-    validate: (v) => newSaleErrors(v, lines, { isAdmin, fmtCurr }),
+    validate: (v) => newSaleErrors(v, lines, { isAdmin, fmtCurr, items }),
     onSubmit: async (v, { setFieldError, setFormError }) => {
       const sent = lines; // the lines as they were when sent
       try {
@@ -210,9 +213,9 @@ export default function NewSaleForm({
 
       {isAdmin ? (
         <NativeSelect
-          label="Branch"
+          label={t('saleForm.form.branch')}
           required
-          placeholder="Select branch"
+          placeholder={t('saleForm.form.selectBranch')}
           options={branches
             .filter((b) => b.isActive)
             .map((b) => ({ value: b._id, label: b.name }))}
@@ -225,7 +228,7 @@ export default function NewSaleForm({
         />
       ) : (
         <Input
-          label="Branch"
+          label={t('saleForm.form.branch')}
           value={branches.find((b) => b._id === allowedBranchId)?.name ?? '—'}
           disabled
           readOnly
@@ -233,12 +236,12 @@ export default function NewSaleForm({
       )}
 
       <RadioGroup
-        label="Payment type"
+        label={t('saleForm.form.paymentType')}
         required
         orientation="horizontal"
         options={[
-          { value: 'cash', label: 'Cash' },
-          { value: 'credit', label: 'Credit' },
+          { value: 'cash', label: t('filters.cash') },
+          { value: 'credit', label: t('filters.credit') },
         ]}
         {...paymentField}
         onChange={(type) => {
@@ -249,9 +252,9 @@ export default function NewSaleForm({
       />
 
       <NativeSelect
-        label="Customer"
+        label={t('saleForm.form.customer')}
         required={credit}
-        placeholder={credit ? 'Select customer' : 'No customer (optional)'}
+        placeholder={credit ? t('saleForm.form.selectCustomer') : t('saleForm.form.noCustomer')}
         options={customers.map((c) => ({
           value: c._id,
           label: `${c.name}${c.phone ? ` — ${c.phone}` : ''}`,
@@ -261,7 +264,7 @@ export default function NewSaleForm({
 
       <fieldset>
         <legend className="mb-1.5 text-body-sm font-medium text-fg">
-          Items
+          {t('saleForm.form.items')}
           <span className="ms-0.5 text-danger" aria-hidden="true">
             *
           </span>
@@ -288,32 +291,32 @@ export default function NewSaleForm({
           <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
           </svg>
-          Add item
+          {t('saleForm.form.addItem')}
         </button>
       </fieldset>
 
       <div className="space-y-1.5 rounded-lg bg-gray-50 p-3 text-sm dark:bg-surface">
         <div className="flex justify-between text-gray-600 dark:text-muted">
-          <span>Subtotal</span>
-          <span className="font-medium">{fmtCurr(subtotal)}</span>
+          <span>{t('saleForm.form.subtotal')}</span>
+          <span className="font-medium" dir="ltr">{fmtCurr(subtotal)}</span>
         </div>
         <MoneyInput
-          label="Discount"
+          label={t('saleForm.form.discount')}
           placeholder="0.00"
           className="sm:max-w-xs sm:ms-auto"
           {...field('discount')}
         />
         <div className="flex justify-between border-t border-gray-200 pt-1.5 font-semibold text-gray-900 dark:border-border dark:text-fg">
-          <span>Total</span>
-          <span>{fmtCurr(totalAmount)}</span>
+          <span>{t('saleForm.form.total')}</span>
+          <span dir="ltr">{fmtCurr(totalAmount)}</span>
         </div>
       </div>
 
       <MoneyInput
-        label={credit ? 'Amount paid' : 'Amount paid (auto-filled for cash)'}
+        label={credit ? t('saleForm.form.amountPaid') : t('saleForm.form.amountPaidCash')}
         required
         placeholder="0.00"
-        hint={credit ? `Balance due after sale: ${fmtCurr(balanceDue)}` : undefined}
+        hint={credit ? t('saleForm.form.balanceDue', { amount: fmtCurr(balanceDue) }) : undefined}
         {...amountPaidField}
         value={credit ? amountPaidField.value : String(totalAmount)}
         disabled={!credit}
@@ -328,15 +331,15 @@ export default function NewSaleForm({
         />
       )}
 
-      <Input label="Note" maxLength={500} placeholder="Optional note" {...field('note')} />
+      <Input label={t('saleForm.form.note')} maxLength={500} placeholder={t('saleForm.form.notePh')} {...field('note')} />
 
       <FormError ref={formErrorRef} message={formError} />
       <div className="flex justify-end gap-2 pt-2">
         <Button variant="secondary" onClick={onCancel} disabled={submitting}>
-          Cancel
+          {t('saleForm.form.cancel')}
         </Button>
         <Button type="submit" loading={submitting}>
-          Record sale
+          {t('saleForm.form.record')}
         </Button>
       </div>
     </form>

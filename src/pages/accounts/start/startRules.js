@@ -64,6 +64,30 @@ export function liveCapital(proposal, values) {
   return fromPaisa(toPaisa(cap.derivedAssets) + toPaisa(typedTotal(proposal, values)) - toPaisa(cap.supplierDues));
 }
 
+/**
+ * One row per typed account for the Review step: where, which account and the
+ * amount typed (an invalid or blank field shows as null, which the page flags).
+ * `zero` marks an amount left at 0 on purpose.
+ */
+export function reviewRows(proposal, values) {
+  return (proposal?.typedAccounts ?? []).map((a) => {
+    const id = String(a.accountId);
+    const ok = amountError(values?.[id]) === null;
+    const paisa = ok ? toPaisa(values[id]) : null;
+    return {
+      id,
+      branchName: a.branchName ?? null,
+      name: a.name,
+      systemKey: a.systemKey,
+      moneyKind: a.moneyKind,
+      last4: a.last4 ?? null,
+      isDrawer: Boolean(a.isDrawer),
+      amount: paisa === null ? null : fromPaisa(paisa),
+      zero: paisa === 0,
+    };
+  });
+}
+
 /** The body of POST /ledger/start: EVERY typed account, drawers included. */
 export function startAmounts(proposal, values) {
   return (proposal?.typedAccounts ?? []).map((a) => ({

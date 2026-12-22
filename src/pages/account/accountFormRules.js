@@ -1,4 +1,4 @@
-import { email, maxLen, minLen, required } from '../../forms';
+import { email, maxLen, minLen, money, pkPhone, required } from '../../forms';
 
 /**
  * Rules for the Account Settings forms. Same limits as the server
@@ -7,13 +7,14 @@ import { email, maxLen, minLen, required } from '../../forms';
 
 const nameRule = [required(), minLen(2), maxLen(50)];
 
-/** Personal profile. */
-export const profileSchema = {
+/** Personal profile. A saved phone that was not changed is not checked. */
+export const profileSchemaFor = (originalPhone) => ({
   firstName: nameRule,
   lastName: nameRule,
   email: [required(), email()],
-  phone: [maxLen(25)], // the server only checks the length
-};
+  phone: [maxLen(25), pkPhone(originalPhone)],
+});
+export const profileSchema = profileSchemaFor();
 
 /** PUT /account/profile body: the same shape the page always sent. */
 export const profileBody = (values) => ({
@@ -70,3 +71,19 @@ export const organizationFieldMap = {
   'currency.code': 'currencyCode',
   'currency.symbol': 'currencySymbol',
 };
+
+/** Discount limits: percent of a sale, 0 to 100 (0 = no discount at all for that role). */
+export const discountLimitsSchema = {
+  discountLimitManager: [required(), money({ max: 100 })],
+  discountLimitCashier: [required(), money({ max: 100 })],
+};
+
+/**
+ * PUT /account/organization body for the discount limits. The server still
+ * wants the business name with every save; the currency is left as it is.
+ */
+export const discountLimitsBody = (values, orgName) => ({
+  name: String(orgName ?? '').trim(),
+  discountLimitManager: Number(values.discountLimitManager),
+  discountLimitCashier: Number(values.discountLimitCashier),
+});

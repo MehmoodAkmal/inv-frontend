@@ -31,22 +31,14 @@ import {
   ConfirmDialog,
   Spinner,
 } from '../components/ui';
+import { formatDateTime as formatStamp } from '../utils/dates';
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
 const fmtNumber = (n) => Number(n ?? 0).toLocaleString();
 
-const formatDateTime = (dateStr) => {
-  if (!dateStr) return 'Never';
-  const d = new Date(dateStr);
-  if (isNaN(d.getTime())) return 'Never';
-  return d.toLocaleDateString(undefined, {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  }) + ' · ' + d.toLocaleTimeString(undefined, {
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+const formatDateTime = (dateStr, never) => {
+  if (!dateStr) return never;
+  return formatStamp(dateStr) || never;
 };
 
 const getInitials = (name = '') => {
@@ -114,6 +106,8 @@ export default function AppUsersStaff() {
 
   // Toggling status in-flight IDs
   const [togglingIds, setTogglingIds] = useState(new Set());
+  // A failed row action (turn on, turn off) shows above the table
+  const [actionError, setActionError] = useState(null);
 
   // ── Fetch Staff Data ───────────────────────────────────────────────────────
   const fetchStaffData = useCallback(async () => {
@@ -258,10 +252,7 @@ export default function AppUsersStaff() {
   // Form problems show inside the forms; only success is a toast.
   const handleStaffCreated = (_res, body) => {
     // Guided toast: salary must be set on the Employees tab
-    toast.success(
-      `Account created for ${body.firstName}. An employee record was added — go to the Employees tab to set their salary.`,
-      { duration: 6000 }
-    );
+    toast.success(t('staffPage.toast.staffCreated', { name: body.firstName }), { duration: 6000 });
     setAddStaffOpen(false);
     fetchStaffData();
     // Refresh employee list so the auto-created record is visible immediately
@@ -269,34 +260,34 @@ export default function AppUsersStaff() {
   };
 
   const handleStaffUpdated = () => {
-    toast.success('App user updated successfully');
+    toast.success(t('staffPage.toast.staffUpdated'));
     setEditStaffTarget(null);
     fetchStaffData();
   };
 
   const handleReactivateStaff = async (staff) => {
+    setActionError(null);
     try {
       const res = await updateStaff(staff._id, { isActive: true });
       if (res.data?.success) {
-        toast.success(`Account for ${staff.firstName} ${staff.lastName} reactivated`);
+        toast.success(t('staffPage.toast.staffReactivated', { name: `${staff.firstName} ${staff.lastName}` }));
         fetchStaffData();
       }
     } catch (err) {
       console.error('reactivate staff error:', err);
-      // Row action (one click or a yes/no confirm, no fields): a toast is enough here.
-      toast.error(err.response?.data?.message || 'Failed to reactivate account');
+      setActionError(err.response?.data?.message || t('staffPage.errors.reactivate'));
     }
   };
 
   // ── Employee Handlers ─────────────────────────────────────────────────────
   const handleEmployeeCreated = (_res, body) => {
-    toast.success(`Employee ${body.name} registered`);
+    toast.success(t('staffPage.toast.employeeCreated', { name: body.name }));
     setAddEmployeeOpen(false);
     fetchEmployeeData();
   };
 
   const handleEmployeeUpdated = () => {
-    toast.success('Employee updated successfully');
+    toast.success(t('staffPage.toast.employeeUpdated'));
     setEditEmployeeTarget(null);
     fetchEmployeeData();
   };
@@ -304,6 +295,7 @@ export default function AppUsersStaff() {
   const handleToggleEmployeeActive = async (emp) => {
     const nextState = !emp.isActive;
     const empId = emp._id;
+    setActionError(null);
 
     // Optimistic state update
     setTogglingIds((prev) => new Set(prev).add(empId));
@@ -321,9 +313,7 @@ export default function AppUsersStaff() {
       }
 
       if (res.data?.success) {
-        toast.success(
-          `${emp.name} is now marked as ${nextState ? 'Active' : 'Inactive'}`
-        );
+        toast.success(t(nextState ? 'staffPage.toast.employeeOn' : 'staffPage.toast.employeeOff', { name: emp.name }));
       }
     } catch (err) {
       console.error('toggle employee active error:', err);
@@ -331,8 +321,7 @@ export default function AppUsersStaff() {
       setEmployeeList((prev) =>
         prev.map((item) => (item._id === empId ? { ...item, isActive: !nextState } : item))
       );
-      // Row action (one click or a yes/no confirm, no fields): a toast is enough here.
-      toast.error(err.response?.data?.message || 'Failed to update employee status');
+      setActionError(err.response?.data?.message || t('staffPage.errors.update'));
     } finally {
       setTogglingIds((prev) => {
         const next = new Set(prev);
@@ -353,11 +342,12 @@ export default function AppUsersStaff() {
     const { type, item } = deactivateTarget;
 
     setDeactivating(true);
+    setActionError(null);
     try {
       if (type === 'staff') {
         const res = await deactivateStaff(item._id);
         if (res.data?.success) {
-          toast.success(`Account for ${item.firstName} ${item.lastName} deactivated`);
+          toast.success(t('staffPage.toast.staffDeactivated', { name: `${item.firstName} ${item.lastName}` }));
           setDeactivateOpen(false);
           setDeactivateTarget(null);
           fetchStaffData();
@@ -365,7 +355,7 @@ export default function AppUsersStaff() {
       } else if (type === 'employee') {
         const res = await deactivateEmployee(item._id);
         if (res.data?.success) {
-          toast.success(`Employee ${item.name} deactivated`);
+          toast.success(t('staffPage.toast.employeeDeactivated', { name: item.name }));
           setDeactivateOpen(false);
           setDeactivateTarget(null);
           fetchEmployeeData();
@@ -373,8 +363,9 @@ export default function AppUsersStaff() {
       }
     } catch (err) {
       console.error('deactivate error:', err);
-      // Row action (one click or a yes/no confirm, no fields): a toast is enough here.
-      toast.error(err.response?.data?.message || 'Failed to deactivate');
+      setDeactivateOpen(false);
+      setDeactivateTarget(null);
+      setActionError(err.response?.data?.message || t('staffPage.errors.deactivate'));
     } finally {
       setDeactivating(false);
     }
@@ -389,10 +380,10 @@ export default function AppUsersStaff() {
   const staffColumns = [
     {
       key: 'name',
-      label: 'Staff Member',
+      label: t('staffPage.cols.member'),
       sortable: true,
       render: (_, row) => {
-        const fullName = `${row.firstName || ''} ${row.lastName || ''}`.trim() || 'Unnamed';
+        const fullName = `${row.firstName || ''} ${row.lastName || ''}`.trim() || t('staffPage.unnamed');
         const initials = getInitials(fullName);
         const avatarColor = getAvatarColor(fullName);
 
@@ -408,7 +399,7 @@ export default function AppUsersStaff() {
                 {fullName}
               </div>
               <div className="text-xs text-neutral-500 dark:text-neutral-400 capitalize">
-                {row.role} Account
+                {t('staffPage.accountOf', { role: t(`roles.${row.role}`, { defaultValue: row.role }) })}
               </div>
             </div>
           </div>
@@ -417,20 +408,20 @@ export default function AppUsersStaff() {
     },
     {
       key: 'email',
-      label: 'Email / Username',
+      label: t('staffPage.cols.email'),
       sortable: true,
       render: (email) => (
         <div className="flex items-center gap-1.5 font-mono text-xs text-neutral-700 dark:text-neutral-300">
           <svg className="w-3.5 h-3.5 text-neutral-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
           </svg>
-          <span className="truncate max-w-[220px]">{email || '—'}</span>
+          <span className="truncate max-w-[220px]" dir="ltr">{email || '—'}</span>
         </div>
       ),
     },
     {
       key: 'role',
-      label: 'System Role',
+      label: t('staffPage.cols.role'),
       sortable: true,
       render: (role) => {
         if (role === 'manager') {
@@ -439,7 +430,7 @@ export default function AppUsersStaff() {
               <svg className="w-3 h-3 text-purple-600 dark:text-purple-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
               </svg>
-              Branch Manager
+              {t('roles.manager')}
             </span>
           );
         }
@@ -448,18 +439,18 @@ export default function AppUsersStaff() {
             <svg className="w-3 h-3 text-cyan-600 dark:text-cyan-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
             </svg>
-            Cashier Staff
+            {t('roles.cashier')}
           </span>
         );
       },
     },
     {
       key: 'branchId',
-      label: 'Assigned Branch',
+      label: t('staffPage.cols.branch'),
       render: (_, row) => {
         const branchName = row.branchId?.name;
         if (!branchName) {
-          return <span className="text-xs text-neutral-400 italic">Unassigned</span>;
+          return <span className="text-xs text-neutral-400 italic">{t('staffPage.unassigned')}</span>;
         }
         return (
           <div className="flex items-center gap-1.5 text-xs font-medium text-neutral-800 dark:text-neutral-200">
@@ -473,26 +464,26 @@ export default function AppUsersStaff() {
     },
     {
       key: 'isActive',
-      label: 'Status',
+      label: t('staffPage.cols.status'),
       align: 'center',
       render: (isActive) => (
         <Badge variant={isActive ? 'success' : 'neutral'} dot>
-          {isActive ? 'Active Login' : 'Deactivated'}
+          {isActive ? t('staffPage.activeLogin') : t('staffPage.deactivated')}
         </Badge>
       ),
     },
     {
       key: 'updatedAt',
-      label: 'Last Activity',
+      label: t('staffPage.cols.lastActivity'),
       render: (_, row) => (
         <span className="text-xs text-neutral-500 dark:text-neutral-400 font-mono">
-          {formatDateTime(row.updatedAt || row.createdAt)}
+          <bdi dir="ltr">{formatDateTime(row.updatedAt || row.createdAt, t('staffPage.never'))}</bdi>
         </span>
       ),
     },
     {
       key: 'actions',
-      label: 'Actions',
+      label: t('staffPage.cols.actions'),
       align: 'right',
       render: (_, row) => (
         <div className="-my-2.5 flex justify-end">
@@ -527,7 +518,7 @@ export default function AppUsersStaff() {
   const employeeColumns = [
     {
       key: 'name',
-      label: 'Employee Name',
+      label: t('staffPage.cols.employee'),
       sortable: true,
       render: (_, row) => {
         const initials = getInitials(row.name);
@@ -549,10 +540,10 @@ export default function AppUsersStaff() {
                   <svg className="w-3 h-3 text-neutral-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
                   </svg>
-                  <span>{row.phone}</span>
+                  <span dir="ltr">{row.phone}</span>
                 </div>
               ) : (
-                <div className="text-xs text-neutral-400 italic">No phone logged</div>
+                <div className="text-xs text-neutral-400 italic">{t('staffPage.noPhone')}</div>
               )}
             </div>
           </div>
@@ -561,21 +552,21 @@ export default function AppUsersStaff() {
     },
     {
       key: 'designation',
-      label: 'Designation / Role',
+      label: t('staffPage.cols.designation'),
       sortable: true,
       render: (desig) => (
         <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-medium bg-neutral-100 text-neutral-800 border border-neutral-200 dark:bg-neutral-800 dark:text-neutral-200 dark:border-neutral-700">
-          {desig || 'General Staff'}
+          {desig || t('staffPage.generalStaff')}
         </span>
       ),
     },
     {
       key: 'branchId',
-      label: 'Branch Location',
+      label: t('staffPage.cols.branchLocation'),
       render: (_, row) => {
         const branchName = row.branchId?.name;
         if (!branchName) {
-          return <span className="text-xs text-neutral-400 italic">Unassigned</span>;
+          return <span className="text-xs text-neutral-400 italic">{t('staffPage.unassigned')}</span>;
         }
         return (
           <div className="flex items-center gap-1.5 text-xs font-medium text-neutral-800 dark:text-neutral-200">
@@ -589,21 +580,21 @@ export default function AppUsersStaff() {
     },
     {
       key: 'monthlySalary',
-      label: `Monthly Salary (${currencySymbol})`,
+      label: t('staffPage.cols.salary', { symbol: currencySymbol }),
       type: 'currency',
       sortable: true,
       render: (val) => (
-        <div className="text-right">
+        <div className="text-end">
           <span className="font-mono font-semibold text-neutral-900 dark:text-neutral-100">
             {fmtCurr(val)}
           </span>
-          <span className="block text-[11px] text-neutral-400 font-normal">per month</span>
+          <span className="block text-[11px] text-neutral-400 font-normal">{t('staffPage.perMonth')}</span>
         </div>
       ),
     },
     {
       key: 'isActive',
-      label: 'Active Toggle',
+      label: t('staffPage.cols.toggle'),
       align: 'center',
       render: (isActive, row) => {
         const isToggling = togglingIds.has(row._id);
@@ -622,7 +613,7 @@ export default function AppUsersStaff() {
                   : 'bg-neutral-300 dark:bg-neutral-700'
               } ${isToggling ? 'opacity-50 cursor-wait' : ''}`}
             >
-              <span className="sr-only">Toggle active status</span>
+              <span className="sr-only">{t('staffPage.toggleActive')}</span>
               <span
                 aria-hidden="true"
                 className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out ${
@@ -630,13 +621,13 @@ export default function AppUsersStaff() {
                 } dark:bg-surface-raised`}
               />
             </button>
-            <span className="text-xs font-medium text-neutral-600 dark:text-neutral-400 w-14 text-left">
+            <span className="text-xs font-medium text-neutral-600 dark:text-neutral-400 w-14 text-start">
               {isToggling ? (
                 <Spinner size="xs" />
               ) : isActive ? (
-                <span className="text-emerald-600 dark:text-emerald-400 font-semibold">Active</span>
+                <span className="text-emerald-600 dark:text-emerald-400 font-semibold">{t('common.active')}</span>
               ) : (
-                <span className="text-neutral-400">Inactive</span>
+                <span className="text-neutral-400">{t('common.inactive')}</span>
               )}
             </span>
           </div>
@@ -645,7 +636,7 @@ export default function AppUsersStaff() {
     },
     {
       key: 'actions',
-      label: 'Actions',
+      label: t('staffPage.cols.actions'),
       align: 'right',
       render: (_, row) => (
         <div className="-my-2.5 flex justify-end">
@@ -688,14 +679,14 @@ export default function AppUsersStaff() {
                 </svg>
               </div>
               <h1 className="text-xl font-bold text-neutral-900 dark:text-neutral-50 tracking-tight">
-                Staff & User Management
+                {t('staffPage.title')}
               </h1>
               <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-950/40 dark:text-rose-400 dark:border-rose-900/50 uppercase tracking-wide">
-                Admin Only
+                {t('staffPage.adminOnly')}
               </span>
             </div>
             <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-1 max-w-2xl">
-              Manage system portal accounts (branch managers and cashiers with secure login) alongside on-roll salaried employees.
+              {t('staffPage.subtitle')}
             </p>
           </div>
 
@@ -709,7 +700,7 @@ export default function AppUsersStaff() {
                 <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
                 </svg>
-                <span>Add Staff User</span>
+                <span>{t('staffPage.addStaff')}</span>
               </button>
             ) : (
               <button
@@ -720,7 +711,7 @@ export default function AppUsersStaff() {
                 <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
                 </svg>
-                <span>Add Employee</span>
+                <span>{t('staffPage.addEmployee')}</span>
               </button>
             )}
           </div>
@@ -729,9 +720,9 @@ export default function AppUsersStaff() {
         {/* ── Summary StatCards ────────────────────────────────────────── */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <StatCard
-            title="App Portal Users"
+            title={t('staffPage.stats.portalUsers')}
             value={fmtNumber(metrics.totalStaff)}
-            subtitle={`${metrics.activeStaffCount} active • ${metrics.inactiveStaffCount} inactive`}
+            subtitle={t('staffPage.stats.activeInactive', { active: metrics.activeStaffCount, inactive: metrics.inactiveStaffCount })}
             icon={
               <svg className="w-5 h-5 text-brand-800 dark:text-brand-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
@@ -740,9 +731,9 @@ export default function AppUsersStaff() {
           />
 
           <StatCard
-            title="Managers & Cashiers"
-            value={`${metrics.managerCount} / ${metrics.cashierCount}`}
-            subtitle="Portal credentials assigned"
+            title={t('staffPage.stats.managersCashiers')}
+            value={<bdi dir="ltr">{`${metrics.managerCount} / ${metrics.cashierCount}`}</bdi>}
+            subtitle={t('staffPage.stats.credentials')}
             icon={
               <svg className="w-5 h-5 text-purple-600 dark:text-purple-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z" />
@@ -751,9 +742,9 @@ export default function AppUsersStaff() {
           />
 
           <StatCard
-            title="Salaried Employees"
+            title={t('staffPage.stats.salaried')}
             value={fmtNumber(metrics.activeEmployeeCount)}
-            subtitle={`${metrics.totalEmployees} total on payroll roll`}
+            subtitle={t('staffPage.stats.totalOnRoll', { total: metrics.totalEmployees })}
             icon={
               <svg className="w-5 h-5 text-emerald-600 dark:text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
@@ -762,9 +753,9 @@ export default function AppUsersStaff() {
           />
 
           <StatCard
-            title="Monthly Payroll Liability"
-            value={fmtCurr(metrics.totalMonthlyPayroll)}
-            subtitle="Active salaried workforce"
+            title={t('staffPage.stats.payroll')}
+            value={<bdi dir="ltr">{fmtCurr(metrics.totalMonthlyPayroll)}</bdi>}
+            subtitle={t('staffPage.stats.activeWorkforce')}
             icon={
               <svg className="w-5 h-5 text-sky-600 dark:text-sky-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -787,8 +778,8 @@ export default function AppUsersStaff() {
               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
               </svg>
-              <span>App Users (Login Access)</span>
-              <span className="ml-1 px-2 py-0.5 text-xs rounded-full bg-brand-100 text-brand-800 dark:bg-brand-900/60 dark:text-brand-accent">
+              <span>{t('staffPage.tabs.users')}</span>
+              <span className="ms-1 px-2 py-0.5 text-xs rounded-full bg-brand-100 text-brand-800 dark:bg-brand-900/60 dark:text-brand-accent">
                 {staffList.length}
               </span>
             </button>
@@ -804,8 +795,8 @@ export default function AppUsersStaff() {
               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
               </svg>
-              <span>Employees (Salaried)</span>
-              <span className="ml-1 px-2 py-0.5 text-xs rounded-full bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300">
+              <span>{t('staffPage.tabs.employees')}</span>
+              <span className="ms-1 px-2 py-0.5 text-xs rounded-full bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300">
                 {employeeList.length}
               </span>
             </button>
@@ -813,10 +804,12 @@ export default function AppUsersStaff() {
 
           <div className="text-xs text-neutral-500 dark:text-neutral-400">
             {activeTab === 'appUsers'
-              ? 'Managers & Cashiers who sign in to operate branches'
-              : 'On-roll salaried staff without web portal login credentials'}
+              ? t('staffPage.tabs.usersHint')
+              : t('staffPage.tabs.employeesHint')}
           </div>
         </div>
+
+        {actionError && <FormError message={actionError} />}
 
         {/* ── Load problems (with "Try again") ───────────────────────── */}
         <FormError
@@ -905,11 +898,11 @@ export default function AppUsersStaff() {
               columns={staffColumns}
               data={filteredStaff}
               loading={loadingStaff}
-              emptyMessage="No app users found"
+              emptyMessage={t('staffPage.empty.usersTitle')}
               emptySubMessage={
                 searchQuery || branchFilter || roleFilter || statusFilter
-                  ? 'No portal accounts match the active filter criteria.'
-                  : 'Get started by creating your first manager or cashier portal account.'
+                  ? t('staffPage.empty.usersFiltered')
+                  : t('staffPage.empty.usersFirst')
               }
             />
           </div>
@@ -922,11 +915,11 @@ export default function AppUsersStaff() {
               columns={employeeColumns}
               data={filteredEmployees}
               loading={loadingEmployees}
-              emptyMessage="No salaried employees found"
+              emptyMessage={t('staffPage.empty.employeesTitle')}
               emptySubMessage={
                 searchQuery || branchFilter || statusFilter
-                  ? 'No employees match the active filter criteria.'
-                  : 'Register your first salaried staff member to begin tracking payroll liabilities.'
+                  ? t('staffPage.empty.employeesFiltered')
+                  : t('staffPage.empty.employeesFirst')
               }
             />
           </div>
@@ -936,12 +929,12 @@ export default function AppUsersStaff() {
         <Modal
           isOpen={addStaffOpen}
           onClose={() => setAddStaffOpen(false)}
-          title="Add New Portal Staff User"
+          title={t('staffPage.modal.addStaff')}
           maxWidth="max-w-lg"
         >
           <StaffCreateForm
             branches={branches}
-            intro="Create portal credentials for branch managers or cashier operators. (Admins and SuperAdmins cannot be created from this form)."
+            intro={t('staffPage.modal.addStaffIntro')}
             onSave={createStaff}
             onSaved={handleStaffCreated}
             onCancel={() => setAddStaffOpen(false)}
@@ -952,7 +945,7 @@ export default function AppUsersStaff() {
         <Modal
           isOpen={Boolean(editStaffTarget)}
           onClose={() => setEditStaffTarget(null)}
-          title="Edit Staff Member Details"
+          title={t('staffPage.modal.editStaff')}
           maxWidth="max-w-lg"
         >
           <StaffEditForm
@@ -968,14 +961,14 @@ export default function AppUsersStaff() {
         <Modal
           isOpen={addEmployeeOpen}
           onClose={() => setAddEmployeeOpen(false)}
-          title="Add New Salaried Employee"
+          title={t('staffPage.modal.addEmployee')}
           maxWidth="max-w-lg"
         >
           <EmployeeForm
             mode="create"
             branches={branches}
-            intro="Register an on-roll team member (monthly salaried payroll recipient, without system login)."
-            submitLabel="Register Employee"
+            intro={t('staffPage.modal.addEmployeeIntro')}
+            submitLabel={t('staffPage.modal.registerEmployee')}
             onSave={createEmployee}
             onSaved={handleEmployeeCreated}
             onCancel={() => setAddEmployeeOpen(false)}
@@ -986,14 +979,14 @@ export default function AppUsersStaff() {
         <Modal
           isOpen={Boolean(editEmployeeTarget)}
           onClose={() => setEditEmployeeTarget(null)}
-          title="Edit Employee Details"
+          title={t('staffPage.modal.editEmployee')}
           maxWidth="max-w-lg"
         >
           <EmployeeForm
             mode="edit"
             employee={editEmployeeTarget}
             branches={branches}
-            activeLabel="Employee is Active (currently employed on payroll)"
+            activeLabel={t('staffPage.modal.activeEmployee')}
             onSave={(body) => updateEmployee(editEmployeeTarget._id, body)}
             onSaved={handleEmployeeUpdated}
             onCancel={() => setEditEmployeeTarget(null)}
@@ -1008,13 +1001,13 @@ export default function AppUsersStaff() {
           loading={deactivating}
           title={
             deactivateTarget?.type === 'staff'
-              ? 'Deactivate Staff User Account?'
-              : 'Deactivate Salaried Employee?'
+              ? t('staffPage.confirm.staffTitle')
+              : t('staffPage.confirm.employeeTitle')
           }
           message={
             deactivateTarget?.type === 'staff'
-              ? `Are you sure you want to deactivate ${deactivateTarget?.item?.firstName} ${deactivateTarget?.item?.lastName}'s account? They will immediately lose login access to the portal.`
-              : `Are you sure you want to deactivate employee ${deactivateTarget?.item?.name}? They will be marked inactive in payroll rosters.`
+              ? t('staffPage.confirm.staffBody', { name: `${deactivateTarget?.item?.firstName} ${deactivateTarget?.item?.lastName}` })
+              : t('staffPage.confirm.employeeBody', { name: deactivateTarget?.item?.name })
           }
         />
       </div>

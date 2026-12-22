@@ -15,6 +15,7 @@ import { getBranches } from '../services/branchService';
 import { DateInput, FormError, NativeSelect, RowActions } from '../design-system';
 import { BranchFilter, SearchFilter } from './filters/FilterParts';
 import { EmployeeForm, SalaryPaymentForm } from './salary/SalaryForms';
+import CorrectPaymentDialog from './salary/CorrectPaymentDialog';
 
 import {
   StatCard,
@@ -23,6 +24,7 @@ import {
   Modal,
   ConfirmDialog,
 } from '../components/ui';
+import { formatDate, formatMonthYear } from '../utils/dates';
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -34,18 +36,18 @@ const currentMonth = () => {
 const formatMonthName = (m) => {
   if (!m || !/^\d{4}-\d{2}$/.test(m)) return m || '—';
   const [year, month] = m.split('-');
-  const date = new Date(Number(year), Number(month) - 1, 1);
-  return date.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+  return formatMonthYear(`${year}-${month}`, undefined, { long: true });
 };
 
 // ── Status Badges ───────────────────────────────────────────────────────────
 function PaymentStatusBadge({ status }) {
+  const { t } = useTranslation();
   const s = String(status || 'pending').toLowerCase();
   if (s === 'paid') {
     return (
       <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/50">
         <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
-        Paid
+        {t('salaryPage.status.paid')}
       </span>
     );
   }
@@ -53,28 +55,29 @@ function PaymentStatusBadge({ status }) {
     return (
       <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/50">
         <span className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0" />
-        Partial
+        {t('salaryPage.status.partial')}
       </span>
     );
   }
   return (
     <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/50">
       <span className="w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0" />
-      Pending
+      {t('salaryPage.status.pending')}
     </span>
   );
 }
 
 function ActiveBadge({ active }) {
+  const { t } = useTranslation();
   return active ? (
     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/40">
       <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-      Active
+      {t('common.active')}
     </span>
   ) : (
     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-neutral-100 text-neutral-600 border border-neutral-200 dark:bg-neutral-800 dark:text-neutral-400 dark:border-neutral-700">
       <span className="w-1.5 h-1.5 rounded-full bg-neutral-400" />
-      Inactive
+      {t('common.inactive')}
     </span>
   );
 }
@@ -83,12 +86,11 @@ const EMPTY_PAYMENT_FORM = {
   employeeId: '',
   month: currentMonth(),
   amount: '',
-  status: 'paid',
   note: '',
 };
 
 export default function SalaryPayroll() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { user } = useAuth();
   const { fmtCurr } = useCurrency();
   const isAdmin = user?.role === 'admin';
@@ -104,6 +106,8 @@ export default function SalaryPayroll() {
   const [loading, setLoading] = useState(true);
   const [paymentsFailed, setPaymentsFailed] = useState(false);
   const [employeesFailed, setEmployeesFailed] = useState(false);
+  // A failed row action (deactivate / reactivate), shown above the table
+  const [actionError, setActionError] = useState(null);
 
   // Filters (Header)
   const [selectedMonth, setSelectedMonth] = useState(currentMonth());
@@ -113,6 +117,8 @@ export default function SalaryPayroll() {
 
   // Record Payment Modal (the form's starting values while open)
   const [recordInitial, setRecordInitial] = useState(null);
+  // Correct payment dialog: the row whose payouts are shown
+  const [correctRow, setCorrectRow] = useState(null);
 
   // Employee Add/Edit Modal (Admin Only)
   const [empModalOpen, setEmpModalOpen] = useState(false);
@@ -138,10 +144,10 @@ export default function SalaryPayroll() {
   // Manager's locked branch name
   const managerBranchId = user?.branchId;
   const userBranchName = useMemo(() => {
-    if (!managerBranchId) return 'Assigned Branch';
+    if (!managerBranchId) return t('salaryPage.assignedBranch');
     const b = branches.find((item) => item._id === managerBranchId);
-    return b?.name || 'Assigned Branch';
-  }, [managerBranchId, branches]);
+    return b?.name || t('salaryPage.assignedBranch');
+  }, [managerBranchId, branches, t]);
 
   // ── 2. Fetch Employees (including inactive for admin management) ───────────
   const fetchEmployeesData = useCallback(async () => {
@@ -223,16 +229,9 @@ export default function SalaryPayroll() {
       const p = paymentMap.get(String(emp._id));
       const monthlySalary = emp.monthlySalary || 0;
       const amountPaid = p ? p.amount || 0 : 0;
-      let status = p ? p.status : 'pending';
-
-      // Fallback status calculation if not explicitly set
-      if (!p) {
-        status = 'pending';
-      } else if (amountPaid >= monthlySalary && monthlySalary > 0) {
-        status = 'paid';
-      } else if (amountPaid > 0) {
-        status = 'partial';
-      }
+      // The server works out Paid / Partial from the agreed salary; nothing paid yet = Pending
+      let status = p?.status || 'pending';
+      if (!p || amountPaid <= 0) status = 'pending';
 
       // Branch name resolution
       let branchName = '—';
@@ -247,7 +246,7 @@ export default function SalaryPayroll() {
       return {
         employeeId: emp._id,
         employeeName: emp.name,
-        designation: emp.designation || 'Staff',
+        designation: emp.designation || t('salaryPage.staff'),
         phone: emp.phone,
         branchId: emp.branchId?._id ?? emp.branchId,
         branchName,
@@ -284,35 +283,37 @@ export default function SalaryPayroll() {
     });
 
     return rows;
-  }, [employees, payments, isManager, managerBranchId, selectedBranch, branches, statusFilter, searchEmployee]);
+  }, [employees, payments, isManager, managerBranchId, selectedBranch, branches, statusFilter, searchEmployee, t]);
 
   const handleExportPayroll = () => {
     // The button is disabled when there is nothing to export
     if (!payrollRows || payrollRows.length === 0) return;
     const headers = [
-      'Employee Name',
-      'Designation',
-      'Branch',
-      'Agreed Base Salary',
-      'Amount Paid',
-      'Balance Remaining',
-      'Status',
-      'Payment Method',
-      'Payment Date',
+      t('salaryPage.csv.employeeName'),
+      t('salaryPage.csv.designation'),
+      t('salaryPage.csv.branch'),
+      t('salaryPage.csv.baseSalary'),
+      t('salaryPage.csv.amountPaid'),
+      t('salaryPage.csv.balance'),
+      t('salaryPage.csv.status'),
+      t('salaryPage.csv.method'),
+      t('salaryPage.csv.date'),
     ];
     const rows = payrollRows.map((r) => [
       r.employeeName,
-      r.designation || 'Staff',
+      r.designation || t('salaryPage.staff'),
       r.branchName || '—',
       r.monthlySalary || 0,
       r.amountPaid || 0,
       r.balanceRemaining || 0,
-      r.status ? r.status.toUpperCase() : 'PENDING',
+      i18n.language === 'ur'
+        ? t(`salaryPage.status.${r.status || 'pending'}`)
+        : r.status ? r.status.toUpperCase() : 'PENDING',
       r.paymentRecord?.paymentMethod || '—',
-      r.paymentRecord?.paymentDate ? new Date(r.paymentRecord.paymentDate).toLocaleDateString() : '—',
+      r.paymentRecord?.paymentDate ? formatDate(r.paymentRecord.paymentDate) : '—',
     ]);
     exportToCsv(`payroll-${selectedMonth || 'period'}.csv`, { headers, rows });
-    toast.success('Payroll exported successfully');
+    toast.success(t('salaryPage.toast.exported'));
   };
 
   // ── 5. Derived StatCards Calculations ─────────────────────────────────────
@@ -385,7 +386,6 @@ export default function SalaryPayroll() {
         employeeId: preselectedEmp.employeeId,
         month: selectedMonth,
         amount: suggestedAmount > 0 ? String(suggestedAmount) : '',
-        status: remaining > 0 ? 'paid' : (preselectedEmp.status || 'paid'),
         note: '',
       });
     } else {
@@ -393,8 +393,15 @@ export default function SalaryPayroll() {
     }
   };
 
+  // What an employee was already paid for the month on screen (null for another month: not loaded)
+  const paidSoFar = (employeeId, month) => {
+    if (month !== selectedMonth) return null;
+    const p = payments.find((x) => String(x.employeeId?._id ?? x.employeeId) === String(employeeId));
+    return p ? Number(p.amount) || 0 : 0;
+  };
+
   const afterRecord = (res) => {
-    toast.success(res?.data?.message || 'Salary payment recorded successfully');
+    toast.success(res?.data?.message || t('salaryPage.toast.recorded'));
     setRecordInitial(null);
     fetchPaymentsData();
   };
@@ -426,33 +433,34 @@ export default function SalaryPayroll() {
     empModalMode === 'create' ? createEmployee(body) : updateEmployee(empTarget._id, body);
 
   const afterEmployeeSaved = () => {
-    toast.success(empModalMode === 'create' ? 'Employee created successfully' : 'Employee updated successfully');
+    toast.success(empModalMode === 'create' ? t('salaryPage.toast.employeeCreated') : t('salaryPage.toast.employeeUpdated'));
     setEmpModalOpen(false);
     fetchEmployeesData();
   };
 
   const handleToggleActive = async (emp) => {
+    setActionError(null);
     try {
       const newActive = !emp.isActive;
       if (!newActive) {
         // Soft deactivate
         const res = await deactivateEmployee(emp._id);
         if (res.data?.success) {
-          toast.success(`${emp.name} deactivated`);
+          toast.success(t('salaryPage.toast.deactivated', { name: emp.name }));
           fetchEmployeesData();
         }
       } else {
         // Reactivate
         const res = await updateEmployee(emp._id, { isActive: true });
         if (res.data?.success) {
-          toast.success(`${emp.name} reactivated`);
+          toast.success(t('salaryPage.toast.reactivated', { name: emp.name }));
           fetchEmployeesData();
         }
       }
     } catch (err) {
       console.error('handleToggleActive error:', err);
-      // Row action (one click, no fields): a toast is enough here.
-      toast.error(err.response?.data?.message || 'Failed to update employee status');
+      // Row action (one click, no fields): the problem shows above the table.
+      setActionError(err.response?.data?.message || t('salaryPage.toast.toggleFailed'));
     }
   };
 
@@ -461,7 +469,7 @@ export default function SalaryPayroll() {
   const payrollColumns = [
     {
       key: 'employeeName',
-      label: 'Employee',
+      label: t('salaryPage.cols.employee'),
       render: (val, row) => (
         <div className="flex items-center gap-3">
           <div className="w-8 h-8 rounded-full bg-brand-100 dark:bg-brand-900/60 text-brand-800 dark:text-brand-accent flex items-center justify-center font-bold text-xs shrink-0 border border-brand-200/50 dark:border-brand-700/50">
@@ -473,7 +481,7 @@ export default function SalaryPayroll() {
             </span>
             {row.phone && (
               <span className="text-[11px] text-neutral-500 dark:text-neutral-400 block truncate">
-                {row.phone}
+                <bdi dir="ltr">{row.phone}</bdi>
               </span>
             )}
           </div>
@@ -482,7 +490,7 @@ export default function SalaryPayroll() {
     },
     {
       key: 'designation',
-      label: 'Designation',
+      label: t('salaryPage.cols.designation'),
       render: (val) => (
         <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300">
           {val}
@@ -491,7 +499,7 @@ export default function SalaryPayroll() {
     },
     {
       key: 'branchName',
-      label: 'Branch',
+      label: t('salaryPage.cols.branch'),
       render: (val) => (
         <span className="text-xs text-neutral-700 dark:text-neutral-300 font-medium">
           {val}
@@ -500,26 +508,27 @@ export default function SalaryPayroll() {
     },
     {
       key: 'monthlySalary',
-      label: 'Monthly Salary',
+      label: t('salaryPage.cols.monthlySalary'),
       type: 'currency',
       align: 'right',
       render: (val) => (
-        <span className="font-mono text-xs font-semibold text-neutral-700 dark:text-neutral-300">
+        <span dir="ltr" className="font-mono text-xs font-semibold text-neutral-700 dark:text-neutral-300">
           {fmtCurr(val)}
         </span>
       ),
     },
     {
       key: 'amountPaid',
-      label: 'Amount Paid This Month',
+      label: t('salaryPage.cols.paidThisMonth'),
       type: 'currency',
       align: 'right',
       render: (val, row) => {
         const isPaid = row.status === 'paid';
         const isPartial = row.status === 'partial';
         return (
-          <div className="text-right">
+          <div className="text-end">
             <span
+              dir="ltr"
               className={`font-mono text-xs font-bold ${
                 isPaid
                   ? 'text-emerald-600 dark:text-emerald-400'
@@ -532,7 +541,7 @@ export default function SalaryPayroll() {
             </span>
             {isPartial && (
               <span className="text-[10px] block text-neutral-400 font-mono">
-                Due: {fmtCurr(row.balanceRemaining)}
+                {t('salaryPage.due')} <bdi dir="ltr">{fmtCurr(row.balanceRemaining)}</bdi>
               </span>
             )}
           </div>
@@ -541,25 +550,25 @@ export default function SalaryPayroll() {
     },
     {
       key: 'status',
-      label: 'Status',
+      label: t('salaryPage.cols.status'),
       align: 'center',
       render: (val) => <PaymentStatusBadge status={val} />,
     },
     {
       key: 'actions',
-      label: 'Action',
+      label: t('salaryPage.cols.action'),
       align: 'right',
       render: (_, row) => (
         <div className="flex items-center justify-end" onClick={(e) => e.stopPropagation()}>
           <button
             type="button"
-            onClick={() => openRecordModal(row)}
+            onClick={() => (row.amountPaid > 0 ? setCorrectRow(row) : openRecordModal(row))}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium bg-brand-50 hover:bg-brand-100 text-brand-800 dark:bg-brand-900/40 dark:hover:bg-brand-900/80 dark:text-brand-accent border border-brand-200/80 dark:border-brand-700/60 transition-colors"
           >
             <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
             </svg>
-            <span>{row.amountPaid > 0 ? 'Adjust Payment' : 'Record Payment'}</span>
+            <span>{row.amountPaid > 0 ? t('salaryForms.correct.button') : t('salaryForms.record')}</span>
           </button>
         </div>
       ),
@@ -570,7 +579,7 @@ export default function SalaryPayroll() {
   const employeeColumns = [
     {
       key: 'name',
-      label: 'Employee Name',
+      label: t('salaryPage.cols.employeeName'),
       render: (val, row) => (
         <div className="flex items-center gap-2.5">
           <div className="w-8 h-8 rounded-full bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 flex items-center justify-center font-bold text-xs shrink-0 border border-neutral-200 dark:border-neutral-700">
@@ -582,7 +591,7 @@ export default function SalaryPayroll() {
             </span>
             {row.phone && (
               <span className="text-[11px] text-neutral-500 dark:text-neutral-400 block">
-                {row.phone}
+                <bdi dir="ltr">{row.phone}</bdi>
               </span>
             )}
           </div>
@@ -591,7 +600,7 @@ export default function SalaryPayroll() {
     },
     {
       key: 'designation',
-      label: 'Designation',
+      label: t('salaryPage.cols.designation'),
       render: (val) => (
         <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300">
           {val || '—'}
@@ -600,7 +609,7 @@ export default function SalaryPayroll() {
     },
     {
       key: 'branchId',
-      label: 'Branch',
+      label: t('salaryPage.cols.branch'),
       render: (val, row) => {
         let name = '—';
         if (row.branchId?.name) name = row.branchId.name;
@@ -614,24 +623,24 @@ export default function SalaryPayroll() {
     },
     {
       key: 'monthlySalary',
-      label: 'Monthly Salary',
+      label: t('salaryPage.cols.monthlySalary'),
       type: 'currency',
       align: 'right',
       render: (val) => (
-        <span className="font-mono text-xs font-bold text-neutral-900 dark:text-neutral-100">
+        <span dir="ltr" className="font-mono text-xs font-bold text-neutral-900 dark:text-neutral-100">
           {fmtCurr(val)}
         </span>
       ),
     },
     {
       key: 'isActive',
-      label: 'Status',
+      label: t('salaryPage.cols.status'),
       align: 'center',
       render: (val) => <ActiveBadge active={val} />,
     },
     {
       key: 'actions',
-      label: 'Actions',
+      label: t('salaryPage.cols.actions'),
       align: 'right',
       render: (_, row) => (
         // Admin only: no ⋮ at all for everyone else
@@ -681,14 +690,14 @@ export default function SalaryPayroll() {
           <div>
             <div className="flex items-center gap-2.5">
               <h1 className="text-2xl font-bold tracking-tight text-neutral-900 dark:text-white">
-                Salary & Payroll
+                {t('salaryPage.title')}
               </h1>
               <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-brand-50 text-brand-800 dark:bg-brand-900/60 dark:text-brand-accent border border-brand-200/60 dark:border-brand-700/50">
-                Staff Remuneration
+                {t('salaryPage.badge')}
               </span>
             </div>
             <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-1">
-              Process monthly employee wages, track paid/pending statuses, and oversee branch staffing records.
+              {t('salaryPage.subtitle')}
             </p>
           </div>
 
@@ -700,12 +709,12 @@ export default function SalaryPayroll() {
                 onClick={handleExportPayroll}
                 disabled={loading || payrollRows.length === 0}
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md text-xs font-semibold bg-white dark:bg-neutral-800 text-neutral-700 dark:text-neutral-200 border border-neutral-200 dark:border-neutral-700 hover:bg-neutral-50 dark:hover:bg-neutral-700 transition-all shadow-sm disabled:opacity-50"
-                title="Export current payroll to CSV"
+                title={t('salaryPage.exportTitle')}
               >
                 <svg className="w-4 h-4 text-brand-700 dark:text-brand-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
                 </svg>
-                <span>Export Payroll</span>
+                <span>{t('salaryPage.export')}</span>
               </button>
             )}
 
@@ -718,7 +727,7 @@ export default function SalaryPayroll() {
                 <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.2}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
                 </svg>
-                <span>+ Add Employee</span>
+                <span>{t('salaryPage.addEmployee')}</span>
               </button>
             )}
 
@@ -730,7 +739,7 @@ export default function SalaryPayroll() {
               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
               </svg>
-              <span>+ Record Payment</span>
+              <span>{t('salaryPage.record')}</span>
             </button>
           </div>
         </div>
@@ -749,8 +758,8 @@ export default function SalaryPayroll() {
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
             </svg>
-            <span>Payroll Register</span>
-            <span className="ml-1 px-1.5 py-0.5 rounded-full text-[10px] bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400">
+            <span>{t('salaryPage.tabs.payroll')}</span>
+            <span className="ms-1 px-1.5 py-0.5 rounded-full text-[10px] bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400">
               {payrollRows.length}
             </span>
           </button>
@@ -767,12 +776,14 @@ export default function SalaryPayroll() {
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
             </svg>
-            <span>Employees Management</span>
-            <span className="ml-1 px-1.5 py-0.5 rounded-full text-[10px] bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400">
+            <span>{t('salaryPage.tabs.employees')}</span>
+            <span className="ms-1 px-1.5 py-0.5 rounded-full text-[10px] bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400">
               {employees.length}
             </span>
           </button>
         </div>
+
+        {actionError && <FormError message={actionError} />}
 
         {/* ── Load problems (with "Try again") ───────────────────────── */}
         <FormError
@@ -790,7 +801,7 @@ export default function SalaryPayroll() {
             {/* ── Summary StatCards ─────────────────────────────────── */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <StatCard
-                label="Total Payroll This Month"
+                label={t('salaryPage.stats.totalPayroll')}
                 value={fmtCurr(statMetrics.totalPayrollPaid)}
                 accentColor="brand"
                 icon={
@@ -800,19 +811,19 @@ export default function SalaryPayroll() {
                 }
                 secondaryStats={[
                   {
-                    label: 'Agreed Base Total',
+                    label: t('salaryPage.stats.agreedBase'),
                     value: fmtCurr(statMetrics.totalAgreedBudget),
                   },
                   {
-                    label: 'Fulfillment',
-                    value: `${statMetrics.coveragePct}%`,
+                    label: t('salaryPage.stats.fulfillment'),
+                    value: <bdi dir="ltr">{`${statMetrics.coveragePct}%`}</bdi>,
                   },
                 ]}
               />
 
               <StatCard
-                label="Employees Paid"
-                value={`${statMetrics.paidCount} of ${statMetrics.totalEmployees}`}
+                label={t('salaryPage.stats.employeesPaid')}
+                value={t('salaryPage.stats.ofTotal', { paid: statMetrics.paidCount, total: statMetrics.totalEmployees })}
                 accentColor="success"
                 icon={
                   <svg className="w-5 h-5 text-emerald-600 dark:text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -821,18 +832,18 @@ export default function SalaryPayroll() {
                 }
                 secondaryStats={[
                   {
-                    label: 'Fully Paid',
+                    label: t('salaryPage.stats.fullyPaid'),
                     value: statMetrics.paidCount,
                   },
                   {
-                    label: 'Partial Payments',
+                    label: t('salaryPage.stats.partialPayments'),
                     value: statMetrics.partialCount,
                   },
                 ]}
               />
 
               <StatCard
-                label="Employees Pending"
+                label={t('salaryPage.stats.employeesPending')}
                 value={statMetrics.pendingCount}
                 accentColor={statMetrics.pendingCount > 0 ? 'danger' : 'neutral'}
                 icon={
@@ -842,11 +853,11 @@ export default function SalaryPayroll() {
                 }
                 secondaryStats={[
                   {
-                    label: 'Target Month',
+                    label: t('salaryPage.stats.targetMonth'),
                     value: formatMonthName(selectedMonth),
                   },
                   {
-                    label: 'Pending Payout',
+                    label: t('salaryPage.stats.pendingPayout'),
                     value: fmtCurr(Math.max(0, statMetrics.totalAgreedBudget - statMetrics.totalPayrollPaid)),
                   },
                 ]}
@@ -928,7 +939,7 @@ export default function SalaryPayroll() {
                 </div>
 
                 <div className="text-xs text-neutral-400 font-mono self-center">
-                  {payrollRows.length} {payrollRows.length === 1 ? 'employee' : 'employees'}
+                  <bdi dir="ltr">{payrollRows.length}</bdi> {payrollRows.length === 1 ? t('salaryPage.employee') : t('salaryPage.employees')}
                 </div>
               </div>
             </div>
@@ -938,8 +949,8 @@ export default function SalaryPayroll() {
               columns={payrollColumns}
               data={payrollRows}
               loading={loading}
-              emptyMessage="No active employees found for this period"
-              emptySubMessage="Switch to the 'Employees Management' tab to add or activate staff members."
+              emptyMessage={t('salaryPage.empty')}
+              emptySubMessage={t('salaryPage.emptySub')}
             />
           </div>
         )}
@@ -950,16 +961,16 @@ export default function SalaryPayroll() {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-card shadow-card">
               <div>
                 <h2 className="text-sm font-bold text-neutral-900 dark:text-white">
-                  Staff Directory & Contracted Wages
+                  {t('salaryPage.dir.title')}
                 </h2>
                 <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
-                  Maintain employee profiles, assigned branch locations, agreed base monthly salaries, and active states.
+                  {t('salaryPage.dir.subtitle')}
                 </p>
               </div>
 
               {!isAdmin && (
                 <div className="text-xs text-neutral-500 dark:text-neutral-400 bg-neutral-50 dark:bg-neutral-800 px-3 py-1.5 rounded-md border border-neutral-200 dark:border-neutral-700">
-                  Branch managers can view branch staff and record payroll. Profile creation & edits require administrator privileges.
+                  {t('salaryPage.dir.managerNote')}
                 </div>
               )}
             </div>
@@ -968,8 +979,8 @@ export default function SalaryPayroll() {
               columns={employeeColumns}
               data={employees}
               loading={loading}
-              emptyMessage="No employee records found"
-              emptySubMessage="Click '+ Add Employee' to set up your organization's first staff member."
+              emptyMessage={t('salaryPage.dir.empty')}
+              emptySubMessage={t('salaryPage.dir.emptySub')}
             />
           </div>
         )}
@@ -978,22 +989,38 @@ export default function SalaryPayroll() {
         <Modal
           isOpen={Boolean(recordInitial)}
           onClose={() => setRecordInitial(null)}
-          title="Record Salary Payment"
+          title={t('salaryPage.modal.record')}
         >
           <SalaryPaymentForm
             employees={payableEmployees}
             initialValues={recordInitial}
+            paidSoFar={paidSoFar}
             onSave={recordSalaryPayment}
             onSaved={afterRecord}
             onCancel={() => setRecordInitial(null)}
           />
         </Modal>
 
+        <CorrectPaymentDialog
+          record={correctRow?.paymentRecord ?? null}
+          employeeName={correctRow?.employeeName}
+          onOpenChange={(o) => !o && setCorrectRow(null)}
+          onRecordNew={() => {
+            const row = correctRow;
+            setCorrectRow(null);
+            openRecordModal(row);
+          }}
+          onChanged={() => {
+            setCorrectRow(null);
+            fetchPaymentsData();
+          }}
+        />
+
         {/* ── Employee Create / Edit Modal (Admin Only) ───────────────── */}
         <Modal
           isOpen={empModalOpen}
           onClose={() => setEmpModalOpen(false)}
-          title={empModalMode === 'create' ? 'Add New Employee' : 'Edit Employee Profile'}
+          title={empModalMode === 'create' ? t('salaryPage.modal.add') : t('salaryPage.modal.edit')}
         >
           <EmployeeForm
             mode={empModalMode}
@@ -1021,8 +1048,11 @@ export default function SalaryPayroll() {
             }
           }}
           loading={deactivating}
-          title={deactivateTarget?.isActive ? 'Deactivate Employee' : 'Reactivate Employee'}
-          message={`Are you sure you want to ${deactivateTarget?.isActive ? 'deactivate' : 'reactivate'} ${deactivateTarget?.name}?`}
+          title={deactivateTarget?.isActive ? t('salaryPage.confirm.deactivateTitle') : t('salaryPage.confirm.reactivateTitle')}
+          message={t(
+            deactivateTarget?.isActive ? 'salaryPage.confirm.deactivateMessage' : 'salaryPage.confirm.reactivateMessage',
+            { name: deactivateTarget?.name ?? '' }
+          )}
         />
       </div>
     </DashboardLayout>

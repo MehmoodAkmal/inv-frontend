@@ -24,25 +24,13 @@ import {
   ConfirmDialog,
   EmptyState,
 } from '../components/ui';
+import { formatDateTime as formatStamp } from '../utils/dates';
 
 const fmtNumber = (n) => Number(n ?? 0).toLocaleString();
 
-const formatDateTime = (dateStr) => {
-  if (!dateStr) return 'Never';
-  const d = new Date(dateStr);
-  if (isNaN(d.getTime())) return 'Never';
-  return (
-    d.toLocaleDateString(undefined, {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
-    }) +
-    ' · ' +
-    d.toLocaleTimeString(undefined, {
-      hour: '2-digit',
-      minute: '2-digit',
-    })
-  );
+const formatDateTime = (dateStr, never) => {
+  if (!dateStr) return never;
+  return formatStamp(dateStr) || never;
 };
 
 const getInitials = (name = '') => {
@@ -99,6 +87,8 @@ export default function AppUsers() {
   const [deactivating, setDeactivating] = useState(false);
 
   const [togglingIds, setTogglingIds] = useState(new Set());
+  // A failed row action, shown above the table
+  const [actionError, setActionError] = useState(null);
 
   const fetchStaffData = useCallback(async () => {
     setLoading(true);
@@ -176,13 +166,13 @@ export default function AppUsers() {
 
   // Form problems show inside the forms; only success is a toast.
   const handleCreated = (_res, body) => {
-    toast.success(`Created portal account for ${body.firstName}`);
+    toast.success(t('appUsersPage.toast.created', { name: body.firstName }));
     setAddOpen(false);
     fetchStaffData();
   };
 
   const handleUpdated = () => {
-    toast.success('Staff account updated successfully');
+    toast.success(t('appUsersPage.toast.updated'));
     setEditTarget(null);
     fetchStaffData();
   };
@@ -191,17 +181,18 @@ export default function AppUsers() {
   const handleToggleStatus = async (s) => {
     const newStatus = !s.isActive;
     setTogglingIds((prev) => new Set(prev).add(s._id));
+    setActionError(null);
     try {
       const res = await updateStaff(s._id, { isActive: newStatus });
       if (res.data?.success) {
-        toast.success(newStatus ? 'Account activated' : 'Account deactivated');
+        toast.success(newStatus ? t('appUsersPage.toast.activated') : t('appUsersPage.toast.deactivated'));
         setStaffList((prev) =>
           prev.map((item) => (item._id === s._id ? { ...item, isActive: newStatus } : item))
         );
       }
     } catch (err) {
-      // Row action (one click or a yes/no confirm, no fields): a toast is enough here.
-      toast.error(err.response?.data?.message || 'Failed to toggle status');
+      // Row action (one click, no fields): the problem shows above the table.
+      setActionError(err.response?.data?.message || t('appUsersPage.toast.toggleFailed'));
     } finally {
       setTogglingIds((prev) => {
         const next = new Set(prev);
@@ -215,17 +206,19 @@ export default function AppUsers() {
   const handleConfirmDeactivate = async () => {
     if (!deactivateTarget) return;
     setDeactivating(true);
+    setActionError(null);
     try {
       const res = await deactivateStaff(deactivateTarget._id);
       if (res.data?.success) {
-        toast.success('Account deactivated');
+        toast.success(t('appUsersPage.toast.deactivated'));
         setDeactivateOpen(false);
         setDeactivateTarget(null);
         fetchStaffData();
       }
     } catch (err) {
-      // Row action (one click or a yes/no confirm, no fields): a toast is enough here.
-      toast.error(err.response?.data?.message || 'Failed to deactivate account');
+      // Yes/no confirm, no fields: the problem shows above the table.
+      setActionError(err.response?.data?.message || t('appUsersPage.toast.deactivateFailed'));
+      setDeactivateOpen(false);
     } finally {
       setDeactivating(false);
     }
@@ -234,10 +227,10 @@ export default function AppUsers() {
   // Table Columns
   const columns = [
     {
-      label: 'Staff Member',
+      label: t('appUsersPage.cols.member'),
       key: 'name',
       render: (_, s) => {
-        const fullName = `${s.firstName || ''} ${s.lastName || ''}`.trim() || 'Unnamed';
+        const fullName = `${s.firstName || ''} ${s.lastName || ''}`.trim() || t('appUsersPage.unnamed');
         return (
           <div className="flex items-center gap-3">
             <div
@@ -260,7 +253,7 @@ export default function AppUsers() {
       },
     },
     {
-      label: 'Portal Role',
+      label: t('appUsersPage.cols.role'),
       key: 'role',
       render: (role) => (
         <Badge
@@ -275,36 +268,36 @@ export default function AppUsers() {
           }
         >
           {role === 'manager'
-            ? 'Branch Manager'
+            ? t('appUsersPage.roles.manager')
             : role === 'cashier'
-            ? 'Cashier Operator'
-            : role}
+            ? t('appUsersPage.roles.cashier')
+            : t(`roles.${role}`, { defaultValue: role })}
         </Badge>
       ),
     },
     {
-      label: 'Branch Assignment',
+      label: t('appUsersPage.cols.branch'),
       key: 'branchId',
       render: (b) => {
         const bName = typeof b === 'object' ? b?.name : null;
         return (
           <span className="text-xs font-medium text-neutral-700 dark:text-neutral-300">
-            {bName || 'Unassigned'}
+            {bName || t('appUsersPage.unassigned')}
           </span>
         );
       },
     },
     {
-      label: 'Last Login',
+      label: t('appUsersPage.cols.lastLogin'),
       key: 'lastLogin',
       render: (val) => (
         <span className="text-xs text-neutral-500 dark:text-neutral-400 whitespace-nowrap">
-          {formatDateTime(val)}
+          <bdi dir="ltr">{formatDateTime(val, t('appUsersPage.never'))}</bdi>
         </span>
       ),
     },
     {
-      label: 'Account Status',
+      label: t('appUsersPage.cols.status'),
       key: 'isActive',
       render: (isActive, s) => {
         const isToggling = togglingIds.has(s._id);
@@ -325,14 +318,14 @@ export default function AppUsers() {
               />
             </button>
             <span className="text-xs font-medium text-neutral-600 dark:text-neutral-400">
-              {isActive ? 'Active' : 'Disabled'}
+              {isActive ? t('appUsersPage.status.active') : t('appUsersPage.status.disabled')}
             </span>
           </div>
         );
       },
     },
     {
-      label: 'Actions',
+      label: t('appUsersPage.cols.actions'),
       key: '_id',
       align: 'right',
       render: (_, s) => (
@@ -372,14 +365,14 @@ export default function AppUsers() {
                 </svg>
               </div>
               <h1 className="text-xl font-bold text-neutral-900 dark:text-neutral-50 tracking-tight">
-                App Portal Users
+                {t('appUsersPage.title')}
               </h1>
               <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-950/40 dark:text-rose-400 dark:border-rose-900/50 uppercase tracking-wide">
-                Admin Only
+                {t('appUsersPage.adminOnly')}
               </span>
             </div>
             <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-1 max-w-2xl">
-              Create and manage branch managers and cashier login accounts who sign in to operate your business.
+              {t('appUsersPage.subtitle')}
             </p>
           </div>
 
@@ -391,16 +384,16 @@ export default function AppUsers() {
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
             </svg>
-            <span>Add Staff User</span>
+            <span>{t('appUsersPage.add')}</span>
           </button>
         </div>
 
         {/* Stat Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <StatCard
-            title="Total Portal Accounts"
+            title={t('appUsersPage.stats.total')}
             value={fmtNumber(metrics.total)}
-            subtitle={`${metrics.active} active • ${metrics.inactive} disabled`}
+            subtitle={t('appUsersPage.stats.totalSub', { active: metrics.active, inactive: metrics.inactive })}
             icon={
               <svg className="w-5 h-5 text-brand-800 dark:text-brand-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
@@ -409,9 +402,9 @@ export default function AppUsers() {
           />
 
           <StatCard
-            title="Branch Managers"
+            title={t('appUsersPage.stats.managers')}
             value={fmtNumber(metrics.managers)}
-            subtitle="Branch lead login access"
+            subtitle={t('appUsersPage.stats.managersSub')}
             icon={
               <svg className="w-5 h-5 text-purple-600 dark:text-purple-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z" />
@@ -420,9 +413,9 @@ export default function AppUsers() {
           />
 
           <StatCard
-            title="POS Cashiers"
+            title={t('appUsersPage.stats.cashiers')}
             value={fmtNumber(metrics.cashiers)}
-            subtitle="Point of sale operators"
+            subtitle={t('appUsersPage.stats.cashiersSub')}
             icon={
               <svg className="w-5 h-5 text-emerald-600 dark:text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
@@ -431,9 +424,9 @@ export default function AppUsers() {
           />
 
           <StatCard
-            title="Active Logins"
+            title={t('appUsersPage.stats.logins')}
             value={`${Math.round(metrics.total ? (metrics.active / metrics.total) * 100 : 0)}%`}
-            subtitle="Operational readiness"
+            subtitle={t('appUsersPage.stats.loginsSub')}
             icon={
               <svg className="w-5 h-5 text-sky-600 dark:text-sky-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -441,6 +434,8 @@ export default function AppUsers() {
             }
           />
         </div>
+
+        {actionError && <FormError message={actionError} />}
 
         {/* Load problems (with "Try again") */}
         <FormError
@@ -516,18 +511,17 @@ export default function AppUsers() {
         {/* Staff Table or Empty State */}
         {!loading && !staffFailed && staffList.length === 0 ? (
           <EmptyState
-            title="No staff accounts yet"
-            message="Add managers or cashiers so your staff can log in and manage branch sales."
-            actionLabel="+ Add Staff User"
-            onAction={() => setAddOpen(true)}
+            title={t('appUsersPage.empty.title')}
+            description={t('appUsersPage.empty.message')}
+            action={{ label: t('appUsersPage.empty.action'), onClick: () => setAddOpen(true) }}
           />
         ) : (
           <DataTable
             columns={columns}
             data={filteredStaff}
             loading={loading}
-            emptyMessage="No app users found"
-            emptySubMessage="No portal accounts match the active filter criteria."
+            emptyMessage={t('appUsersPage.none')}
+            emptySubMessage={t('appUsersPage.noneSub')}
           />
         )}
 
@@ -535,13 +529,13 @@ export default function AppUsers() {
         <Modal
           isOpen={addOpen}
           onClose={() => setAddOpen(false)}
-          title="Add New Portal Staff User"
+          title={t('appUsersPage.modal.add')}
           maxWidth="max-w-lg"
         >
           <StaffCreateForm
             branches={branches}
-            intro="Create portal credentials for branch managers or cashier operators. (Admins and SuperAdmins cannot be created from this form)."
-            submitLabel="Create User"
+            intro={t('appUsersPage.modal.intro')}
+            submitLabel={t('appUsersPage.modal.create')}
             onSave={createStaff}
             onSaved={handleCreated}
             onCancel={() => setAddOpen(false)}
@@ -552,13 +546,13 @@ export default function AppUsers() {
         <Modal
           isOpen={Boolean(editTarget)}
           onClose={() => setEditTarget(null)}
-          title="Edit Portal Staff User"
+          title={t('appUsersPage.modal.edit')}
           maxWidth="max-w-md"
         >
           <StaffEditForm
             staff={editTarget}
             branches={branches}
-            activeLabel="Account is Active"
+            activeLabel={t('appUsersPage.modal.active')}
             onSave={(body) => updateStaff(editTarget._id, body)}
             onSaved={handleUpdated}
             onCancel={() => setEditTarget(null)}
@@ -571,13 +565,13 @@ export default function AppUsers() {
           onClose={() => !deactivating && setDeactivateOpen(false)}
           onConfirm={handleConfirmDeactivate}
           loading={deactivating}
-          title="Deactivate Portal Account"
-          message={`Are you sure you want to deactivate ${
-            deactivateTarget
+          title={t('appUsersPage.confirm.title')}
+          message={t('appUsersPage.confirm.message', {
+            name: deactivateTarget
               ? `${deactivateTarget.firstName} ${deactivateTarget.lastName}`
-              : 'this account'
-          }? They will immediately lose login access.`}
-          confirmLabel="Deactivate Account"
+              : t('appUsersPage.confirm.thisAccount'),
+          })}
+          confirmLabel={t('appUsersPage.confirm.action')}
           confirmVariant="danger"
         />
       </div>

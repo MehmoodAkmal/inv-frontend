@@ -13,6 +13,7 @@ import BalanceText from './BalanceText';
 import SupplierLedger from './SupplierLedger';
 import SupplierFormDrawer from './SupplierFormDrawer';
 import PaySupplierDialog from './PaySupplierDialog';
+import TurnOnDialog from '../customers/TurnOnDialog';
 
 function BackLink() {
   const { t } = useTranslation();
@@ -38,6 +39,7 @@ export default function SupplierPage() {
   const [paying, setPaying] = useState(false);
   const [editing, setEditing] = useState(false);
   const [deactivating, setDeactivating] = useState(false);
+  const [turningOn, setTurningOn] = useState(false);
 
   const deactivate = useMutation({
     mutationFn: () => deactivateSupplier(id),
@@ -105,6 +107,9 @@ export default function SupplierPage() {
                 {t('suppliers.actions.deactivate')}
               </Button>
             )}
+            {access.canEdit && !active && (
+              <Button onClick={() => setTurningOn(true)}>{t('suppliers.actions.reactivate')}</Button>
+            )}
           </div>
         </header>
       </div>
@@ -117,7 +122,7 @@ export default function SupplierPage() {
               {t('suppliers.actions.stockIn')}
             </Link>
           )}
-          {access.canPay && (
+          {access.canPay && active && (
             <Button onClick={() => setPaying(true)}>{t('suppliers.actions.pay')}</Button>
           )}
         </div>
@@ -125,8 +130,17 @@ export default function SupplierPage() {
 
       <SupplierLedger supplierId={s._id} branches={access.branches} canStockIn={access.canStockIn && active} />
 
-      {access.canPay && <PaySupplierDialog supplier={s} open={paying} onOpenChange={setPaying} />}
+      {access.canPay && active && <PaySupplierDialog supplier={s} open={paying} onOpenChange={setPaying} />}
       {access.canEdit && <SupplierFormDrawer open={editing} onOpenChange={setEditing} supplier={s} />}
+      <TurnOnDialog
+        kind="supplier"
+        customer={turningOn ? s : null}
+        onOpenChange={(o) => !o && setTurningOn(false)}
+        onDone={() => {
+          setTurningOn(false);
+          refreshSuppliers(qc);
+        }}
+      />
       <ConfirmDialog
         open={deactivating}
         onOpenChange={(o) => {

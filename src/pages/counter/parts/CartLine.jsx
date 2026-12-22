@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn, focusRing } from '../../../design-system';
 import { useCurrency } from '../../../utils/currency';
+import { fmtQty, qtyInputMode, qtyStep, sanitizeQty } from '../../../utils/quantity';
 import { lineTotal } from '../cartMath';
 import CounterIcon from './CounterIcon';
 
@@ -30,8 +31,16 @@ export default function CartLine({ line, selected, stockLeft, onSelect, onStep, 
   const { t } = useTranslation();
   const { fmtCurr } = useCurrency();
   const [draft, setDraft] = useState(null);
-  const last = line.qty <= 1;
+  const [attempt, setAttempt] = useState(null); // the number last typed and sent to the cart
+  const last = line.qty <= qtyStep(line.unit);
   const over = stockLeft !== null && stockLeft !== undefined && line.qty > Math.max(0, stockLeft);
+
+  // The cart may keep a different number than the one typed (only 20 in stock,
+  // typed 25): then the box shows what the cart really holds.
+  if (attempt !== null) {
+    setAttempt(null);
+    if (attempt !== line.qty) setDraft(fmtQty(line.qty));
+  }
 
   return (
     <li
@@ -69,16 +78,19 @@ export default function CartLine({ line, selected, stockLeft, onSelect, onStep, 
           </button>
           <input
             type="text"
-            inputMode="numeric"
-            pattern="[0-9]*"
+            inputMode={qtyInputMode(line.unit)}
             aria-label={t('counter.cart.qtyFor', { name: line.name })}
-            className="money h-12 w-14 rounded-md border border-border bg-surface-raised text-center text-body font-semibold text-fg focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/40"
-            value={draft ?? String(line.qty)}
+            className="money h-12 w-16 rounded-md border border-border bg-surface-raised text-center text-body font-semibold text-fg focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/40"
+            value={draft ?? fmtQty(line.qty)}
             onFocus={(e) => e.target.select()}
             onChange={(e) => {
-              const v = e.target.value.replace(/[^\d]/g, '');
+              const v = sanitizeQty(e.target.value, line.unit);
               setDraft(v);
-              if (Number(v) >= 1) onQty(Number(v));
+              const n = Number(v);
+              if (v !== '' && n > 0) {
+                setAttempt(n);
+                onQty(n);
+              }
             }}
             onKeyDown={(e) => {
               if (e.key === 'Enter') {
@@ -97,7 +109,7 @@ export default function CartLine({ line, selected, stockLeft, onSelect, onStep, 
       </div>
       {over && (
         <p className="text-caption font-medium text-warning">
-          {t('counter.cart.overStock', { count: Math.max(0, Math.floor(stockLeft)) })}
+          {t('counter.cart.overStock', { count: Number(fmtQty(Math.max(0, stockLeft))) })}
         </p>
       )}
     </li>

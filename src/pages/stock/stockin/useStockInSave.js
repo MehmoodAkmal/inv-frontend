@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { addStock } from '../../../services/stockService';
-import { unwrap } from '../stockShared';
+import { sendStockIn } from './sendStockIn';
 import { stockInAfterClose } from '../../dayclose/afterCloseNotice';
 
 /**
  * Saves stock-in lines one by one (POST /stock/add per line) and reports
- * progress. Stops at the first failure so nothing is sent twice: the caller
- * gets which lines were saved and the error of the one that failed.
+ * progress. Each line has its own Idempotency-Key and is retried once on a
+ * network failure with the same key (see sendStockIn), so a slow first save
+ * can never add the stock twice. Stops at the first failure: the caller gets
+ * which lines were saved and the error of the one that failed.
  */
 export function useStockInSave() {
   const qc = useQueryClient();
@@ -22,7 +23,7 @@ export function useStockInSave() {
     setProgress({ done: 0, total: requests.length });
     for (let i = 0; i < requests.length; i += 1) {
       try {
-        saved.push(await addStock(requests[i]).then(unwrap));
+        saved.push(await sendStockIn(requests[i]));
         setProgress({ done: i + 1, total: requests.length });
       } catch (error) {
         setProgress(null);

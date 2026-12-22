@@ -2,13 +2,13 @@ import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
-import { Button, EmptyState, PageHeader, branchColorClass } from '../../design-system';
-import { deactivateBranch } from '../../services/branchService';
+import { Button, EmptyState, FormError, PageHeader, branchColorClass } from '../../design-system';
+import { reopenBranch } from '../../services/branchService';
 import { useBranchSelection } from '../../navigation/branchSelection';
 import NavIcon from '../../navigation/navIcons';
 import { errorMessage } from '../stock/stockShared';
 import ListSkeleton from '../stock/parts/ListSkeleton';
-import ConfirmDialog from '../stock/parts/ConfirmDialog';
+import CloseBranchDialog from './CloseBranchDialog';
 import ProgressBar from '../setup/parts/ProgressBar';
 import Notice from '../setup/parts/Notice';
 import BranchCard from './BranchCard';
@@ -45,14 +45,13 @@ export default function BranchesPage() {
     reloadBranches?.();
   };
 
-  const close = useMutation({
-    mutationFn: (b) => deactivateBranch(b._id),
+  // Reopen: no question needed. The server says no (plan full, same name in use) in a message under the closed branches.
+  const reopen = useMutation({
+    mutationFn: (b) => reopenBranch(b._id),
     onSuccess: (_res, b) => {
-      toast.success(t('branches.toast.closed', { name: b.name }));
-      setClosing(null);
+      toast.success(t('branches.toast.reopened', { name: b.name }));
       refresh();
     },
-    // Shown inside the confirm dialog, above its buttons
   });
 
   const addButton = (
@@ -73,7 +72,7 @@ export default function BranchesPage() {
       )}
       {plan.full && !d.profile.isLoading && (
         <Notice tone="info" title={t('branches.fullTitle')}>
-          {t('branches.fullBody', { max: plan.max })}
+          {t('branches.fullBody', { max: plan.max, count: plan.max })}
         </Notice>
       )}
 
@@ -112,9 +111,26 @@ export default function BranchesPage() {
           <h2 id="closed-branches" className="text-title-sm font-bold text-fg">
             {t('branches.closedTitle')}
           </h2>
+          {reopen.isError && (
+            <FormError
+              message={errorMessage(reopen.error, t('branches.toast.reopenFailed'))}
+              className="max-w-xl"
+            />
+          )}
           <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
             {closedOnes.map((b) => (
-              <BranchCard key={b._id} branch={b} colorClass={branchColorClass(b, all)} onEdit={setEditing} onClose={setClosing} />
+              <BranchCard
+                key={b._id}
+                branch={b}
+                colorClass={branchColorClass(b, all)}
+                onEdit={setEditing}
+                onClose={setClosing}
+                onReopen={(branch) => {
+                  reopen.reset();
+                  reopen.mutate(branch);
+                }}
+                reopening={reopen.isPending && reopen.variables?._id === b._id}
+              />
             ))}
           </ul>
         </section>
@@ -127,19 +143,13 @@ export default function BranchesPage() {
         onSaved={refresh}
       />
 
-      <ConfirmDialog
-        open={Boolean(closing)}
-        onOpenChange={(o) => {
-          if (o) return;
-          close.reset();
+      <CloseBranchDialog
+        branch={closing}
+        onOpenChange={(o) => !o && setClosing(null)}
+        onClosed={() => {
           setClosing(null);
+          refresh();
         }}
-        title={t('branches.confirmClose.title', { name: closing?.name ?? '' })}
-        description={t('branches.confirmClose.body')}
-        confirmLabel={t('branches.confirmClose.confirm')}
-        loading={close.isPending}
-        error={close.isError ? errorMessage(close.error, t('branches.toast.closeFailed')) : null}
-        onConfirm={() => close.mutate(closing)}
       />
     </div>
   );

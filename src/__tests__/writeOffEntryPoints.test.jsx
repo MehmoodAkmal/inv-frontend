@@ -125,13 +125,13 @@ describe('Customer statement', () => {
     const text = (needle) => rows.find((r) => r.textContent.includes(needle));
     const off = text('moved away');
     expect(off).toHaveTextContent('Written off');
-    expect(off).toHaveTextContent('− Rs. 400.00');
+    expect(off).toHaveTextContent('−Rs. 400.00');
     expect(off).toHaveTextContent('Rs. 600.00');
-    expect(within(off).getByText(/− Rs\. 400\.00/)).toHaveClass('text-warning');
+    expect(within(off).getByText(/−Rs\. 400\.00/)).toHaveClass('text-warning');
     const back = text('he came back');
     expect(back).toHaveTextContent('Write-off reversed');
-    expect(back).toHaveTextContent('+ Rs. 400.00');
-    expect(within(back).getByText(/\+ Rs\. 400\.00/)).toHaveClass('text-danger');
+    expect(back).toHaveTextContent('+Rs. 400.00');
+    expect(within(back).getByText(/\+Rs\. 400\.00/)).toHaveClass('text-danger');
     expect(back).toHaveTextContent('Rs. 1,000.00');
   });
 
@@ -158,6 +158,6 @@ describe('Customer drawer rows', () => {
     const row = note.closest('div.rounded-xl');
     expect(row).toHaveClass('bg-warning/5');
     expect(row).toHaveTextContent('Written off');
-    expect(row).toHaveTextContent('− Rs. 400.00');
+    expect(row).toHaveTextContent('−Rs. 400.00');
   });
 });

@@ -3,7 +3,7 @@
  * Pure functions: the caller passes t, money and the labels.
  */
 import {
-  MONEY_OUT,
+  moneyOutLines,
   closeStatus,
   differenceOf,
   formatDay,
@@ -80,7 +80,7 @@ export function closeSummaryRows(close, { t, money, dayLabel = '', branchName = 
     add('customerPayments', 'line', t('dayClose.expected.customerPayments'), m(b.customerPaymentsCash));
   }
   if (includesMoneyOut(close)) {
-    for (const o of MONEY_OUT) {
+    for (const o of moneyOutLines(close)) {
       if (b[o.key] != null) add(o.key, 'line', t(`dayClose.expected.${o.label}`), m(b[o.key]));
     }
   }

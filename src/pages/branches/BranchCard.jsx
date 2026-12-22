@@ -13,7 +13,7 @@ function Stat({ label, value, tone }) {
 }
 
 /** One branch: colour, address, today / month sales, low stock, staff, status, actions. */
-export default function BranchCard({ branch, colorClass, today, month, lowStock, staff, loadingStats, onEdit, onClose }) {
+export default function BranchCard({ branch, colorClass, today, month, lowStock, staff, loadingStats, onEdit, onClose, onReopen, reopening }) {
   const { t } = useTranslation();
   const { fmtCurr } = useCurrency();
   const open = branch.isActive !== false;
@@ -49,6 +49,14 @@ export default function BranchCard({ branch, colorClass, today, month, lowStock,
           />
           <Stat label={t('branches.card.staff')} value={dash ?? t('branches.card.staffValue', { count: staff ?? 0 })} />
         </dl>
+      )}
+
+      {!open && onReopen && (
+        <div className="mt-auto flex items-center justify-between gap-2 border-t border-border px-4 py-2 ps-5">
+          <Button size="sm" variant="secondary" loading={reopening} onClick={() => onReopen(branch)}>
+            {t('branches.card.reopen')}
+          </Button>
+        </div>
       )}
 
       {open && (

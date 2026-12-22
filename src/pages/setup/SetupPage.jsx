@@ -38,9 +38,15 @@ export default function SetupPage() {
   const { t } = useTranslation();
   const status = useSetupStatus();
   const [picked, setPicked] = useState(null);
+  // The step to open at is worked out ONCE, when the status first arrives.
+  // Saving a branch, product or person refetches the status, and a step that
+  // just became "done" must not pull the owner on to the next one: they move
+  // on only with Continue (or by picking a step in the list).
+  const [startKey, setStartKey] = useState(null);
+  if (startKey === null && status.data) setStartKey(resumeStep(status.data.steps));
 
   const steps = orderedSteps(status.data?.steps);
-  const activeKey = picked ?? (status.data ? resumeStep(status.data.steps) : null);
+  const activeKey = picked ?? startKey ?? (status.data ? resumeStep(status.data.steps) : null);
 
   const go = (key) => {
     setPicked(key);

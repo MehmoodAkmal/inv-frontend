@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { EmptyState, buttonVariants } from '../../design-system';
 import { useAuth } from '../../context/AuthContext';
+import { useCanSeeCost } from '../../utils/useCanSeeCost';
 import { useBranchSelection } from '../../navigation/branchSelection';
 import NavIcon from '../../navigation/navIcons';
 import TillCard from '../home/TillCard';
@@ -26,6 +27,7 @@ function BranchView({ id }) {
   const { branches, selectedBranchId, setSelectedBranchId } = useBranchSelection();
   const d = useBranchPageData(id);
   const { isOwner, can } = d;
+  const showValue = useCanSeeCost();
 
   // Owner: this page chooses the branch in the top bar...
   const choose = useRef(setSelectedBranchId);
@@ -95,7 +97,7 @@ function BranchView({ id }) {
           <BranchStockCard
             stock={d.stock}
             lowStock={d.lowStock}
-            showValue={isOwner || can('stock', 'addPurchase')}
+            showValue={showValue}
             showLow={can('reports', 'lowStock')}
           />
         )}

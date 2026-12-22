@@ -98,12 +98,15 @@ export function stockValue(rows, costPrice) {
  * initial: the saved product's form (edit); the selling-below-cost check then
  * only runs when a price was changed.
  */
-export function validateProduct(form, { withStock = false, initial = null } = {}) {
+export function validateProduct(form, { withStock = false, initial = null, costHidden = false } = {}) {
   const errors = {};
   if (form.name.trim().length < 2) errors.name = 'name';
   if (!form.categoryId) errors.categoryId = 'category';
   if (!form.unit) errors.unit = 'unit';
-  if (form.costPrice === '') errors.costPrice = 'costRequired';
+  // costHidden: an editor who may not see costs; the saved cost is left alone
+  if (costHidden) {
+    /* no cost rules */
+  } else if (form.costPrice === '') errors.costPrice = 'costRequired';
   else if (toAmount(form.costPrice) === null) errors.costPrice = 'amount';
   if (form.sellingPrice === '') errors.sellingPrice = 'priceRequired';
   else if (toAmount(form.sellingPrice) === null) errors.sellingPrice = 'amount';
@@ -128,12 +131,12 @@ export function validateProduct(form, { withStock = false, initial = null } = {}
 }
 
 /** Body for POST /items (add) or PUT /items/:id (edit). */
-export function buildPayload(form, { isEdit = false, skuEdited = false, withStock = false } = {}) {
+export function buildPayload(form, { isEdit = false, skuEdited = false, withStock = false, costHidden = false } = {}) {
   const body = {
     name: form.name.trim(),
     categoryId: form.categoryId,
     unit: form.unit,
-    costPrice: Number(form.costPrice),
+    ...(costHidden ? {} : { costPrice: Number(form.costPrice) }),
     sellingPrice: Number(form.sellingPrice),
     reorderLevel: toAmount(form.reorderLevel) ?? 0,
   };

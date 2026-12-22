@@ -257,11 +257,12 @@ describe('Closed day: delete expense', () => {
     expect(toast.error).not.toHaveBeenCalled();
   });
 
-  it('no override right: a toast with the closed-day message', async () => {
+  it('no override right: the closed-day message shows in the dialog', async () => {
     deleteExpense.mockImplementationOnce(() => dayClosed({ canOverride: false }));
     const d = await openDelete();
     fireEvent.click(d.getByRole('button', { name: 'Confirm' }));
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(STAFF_TEXT));
+    expect(await d.findByText(STAFF_TEXT)).toBeInTheDocument();
+    expect(toast.error).not.toHaveBeenCalled();
     expect(d.queryByTestId('delete-closed-day')).not.toBeInTheDocument();
   });
 });

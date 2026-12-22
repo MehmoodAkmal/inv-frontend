@@ -43,7 +43,7 @@ export const addedToBalance = (lines, paid) => Math.max(0, cents(stockInTotal(li
  * Check the form. Returns { branch, lines: { [key]: { quantity?, costPrice?, sellingPrice? } }, items, paid }
  * with i18n keys; hasErrors() tells if anything is wrong.
  */
-export function validateStockIn({ branchId, lines = [], paid = '', withSupplier = false }) {
+export function validateStockIn({ branchId, lines = [], paid = '', withSupplier = false, canSetPrice = true }) {
   const errors = { lines: {} };
   if (!branchId) errors.branch = 'stockIn.errors.branch';
   if (lines.length === 0) errors.items = 'stockIn.errors.noItems';
@@ -53,7 +53,7 @@ export function validateStockIn({ branchId, lines = [], paid = '', withSupplier 
     if (l.quantity === '' || !Number.isFinite(q) || q <= 0) e.quantity = 'stockIn.errors.quantity';
     const c = Number(l.costPrice);
     if (l.costPrice === '' || !Number.isFinite(c) || c < 0) e.costPrice = 'stockIn.errors.costPrice';
-    if (l.sellingPrice !== '' && l.sellingPrice !== undefined && !(Number(l.sellingPrice) >= 0)) {
+    if (canSetPrice && l.sellingPrice !== '' && l.sellingPrice !== undefined && !(Number(l.sellingPrice) >= 0)) {
       e.sellingPrice = 'stockIn.errors.sellingPrice';
     }
     if (Object.keys(e).length) errors.lines[l.key] = e;
@@ -90,8 +90,10 @@ export const NOTE_MAX = 500;
  * without a supplier). The optional bill no. / note goes on every line.
  * paidFromAccountId (a non-drawer money account) only where money was paid:
  * a line's paid part with a supplier, every line without one.
+ * sellingPrice is only sent when `canSetPrice` (the owner, or the Items: Edit
+ * right): the server refuses it for anyone else.
  */
-export function buildStockInRequests({ branchId, supplierId, lines = [], paid = 0, note = '', paidFromAccountId = '' }) {
+export function buildStockInRequests({ branchId, supplierId, lines = [], paid = 0, note = '', paidFromAccountId = '', canSetPrice = false }) {
   const parts = supplierId ? spreadPaid(lines, paid) : [];
   const cleanNote = typeof note === 'string' ? note.trim().slice(0, NOTE_MAX) : '';
   return lines.map((l, i) => ({
@@ -99,7 +101,7 @@ export function buildStockInRequests({ branchId, supplierId, lines = [], paid = 
     branchId,
     quantity: Number(l.quantity),
     costPrice: Number(l.costPrice),
-    ...(l.sellingPrice !== '' && l.sellingPrice !== undefined ? { sellingPrice: Number(l.sellingPrice) } : {}),
+    ...(canSetPrice && l.sellingPrice !== '' && l.sellingPrice !== undefined ? { sellingPrice: Number(l.sellingPrice) } : {}),
     ...(l.lotCode && l.lotCode.trim() ? { batchNumber: l.lotCode.trim() } : {}),
     ...(supplierId ? { supplierId, paidAmount: parts[i] } : {}),
     ...(paidFromAccountId && (!supplierId || parts[i] > 0) ? { paidFromAccountId: String(paidFromAccountId) } : {}),

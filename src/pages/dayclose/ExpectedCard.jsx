@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Card, CardHeader, Skeleton, cn } from '../../design-system';
 import { useMoney } from './useMoney';
-import { MONEY_OUT, includesMoneyOut, movesOf, notInDrawerOf } from './dayCloseUtils';
+import { includesMoneyOut, moneyOutLines, movesOf, notInDrawerOf } from './dayCloseUtils';
 
 function Line({ sign, label, detail, value }) {
   const money = useMoney();
@@ -12,7 +12,7 @@ function Line({ sign, label, detail, value }) {
         {detail && <span className="block text-caption text-muted">{detail}</span>}
       </dt>
       <dd dir="ltr" className={cn('money shrink-0 text-body-sm font-semibold', sign === '−' && Number(value) > 0 ? 'text-danger' : 'text-fg')}>
-        <span aria-hidden="true">{sign} </span>
+        <span aria-hidden="true">{sign}</span>
         {money(value)}
       </dd>
     </div>
@@ -86,7 +86,7 @@ export default function ExpectedCard({ data, loading, title, description }) {
                 value={b.customerPaymentsCash}
               />
               {moneyOut &&
-                MONEY_OUT.map((m) => (
+                moneyOutLines(data).map((m) => (
                   <Line
                     key={m.key}
                     sign="−"
@@ -122,7 +122,7 @@ export default function ExpectedCard({ data, loading, title, description }) {
                     )}
                   </div>
                   <p dir="ltr" className="money shrink-0 text-body-sm font-semibold text-fg" data-testid="not-in-drawer-total">
-                    {other.net < 0 ? '− ' : ''}
+                    {other.net < 0 ? '−' : ''}
                     {money(Math.abs(other.net))}
                   </p>
                 </div>

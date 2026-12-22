@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Skeleton, cn } from '../../design-system';
 import { useCurrency } from '../../utils/currency';
-import { percentChange } from './homeUtils';
+import { percentChange, salesSplit } from './homeUtils';
 
 /** Change versus yesterday as a small chip. */
 function ChangeChip({ value }) {
@@ -24,19 +24,24 @@ function ChangeChip({ value }) {
 }
 
 /**
- * "Today's till": the day's takings on a charcoal receipt with a torn edge.
- * Cash vs credit is shown as one split bar so the owner sees at a glance how
- * much of today is actually in the drawer.
+ * "Today's till": today's sales (big) and the cash in the drawer right now,
+ * shown separately because they are different numbers. The bar only shows how
+ * today's sales were paid (cash in the drawer, another account, on credit);
+ * it is never called "the till".
  */
 export default function TillCard({ summary, loading }) {
   const { t } = useTranslation();
   const { fmtCurr } = useCurrency();
   const today = summary?.today ?? {};
-  const total = Number(today.totalAmount) || 0;
-  const cash = Number(today.cashSales) || 0;
-  const credit = Number(today.creditSales) || 0;
-  const cashShare = total > 0 ? Math.round((cash / (cash + credit || 1)) * 100) : 0;
-  const change = percentChange(total, summary?.yesterday?.totalAmount);
+  const till = today.till ?? null;
+  const sales = Number(till?.salesToday ?? today.totalAmount) || 0;
+  const inDrawer = Number(till?.cashInDrawerNow) || 0;
+  const other = Number(till?.otherAccounts) || 0;
+  const owed = Number(till?.owedFromToday) || 0;
+  const drawerSales = Number(till?.cashSalesInDrawer) || 0;
+  const [drawerShare, otherShare, creditShare] = salesSplit({ drawer: drawerSales, other, credit: owed });
+  const hasSplit = drawerShare + otherShare + creditShare > 0;
+  const change = percentChange(sales, summary?.yesterday?.totalAmount);
 
   return (
     <section
@@ -53,47 +58,61 @@ export default function TillCard({ summary, loading }) {
           <h2 id="till-title" className="text-caption font-semibold uppercase tracking-[0.18em] text-hero-muted rtl:tracking-normal">
             {t('home.till.title')}
           </h2>
+          <p className="mt-2 text-body-sm text-hero-muted">{t('home.till.salesToday')}</p>
           {loading ? (
-            <Skeleton className="mt-3 h-12 w-56 bg-white/10" />
+            <Skeleton className="mt-2 h-12 w-56 bg-white/10" />
           ) : (
-            <p className="money mt-2 text-[2.75rem] font-bold leading-none text-white sm:text-[3.25rem]">
-              {fmtCurr(total, 0)}
+            <p className="money mt-1 text-[2.75rem] font-bold leading-none text-white sm:text-[3.25rem]">
+              {fmtCurr(sales, 0)}
             </p>
           )}
         </div>
         {!loading && <ChangeChip value={change} />}
       </div>
 
-      <div className="mt-6">
-        <div
-          className="flex h-2.5 overflow-hidden rounded-full bg-white/10"
-          role="img"
-          aria-label={t('home.till.splitLabel', { cash: cashShare, credit: total > 0 ? 100 - cashShare : 0 })}
-        >
-          <div className="bg-hero-accent" style={{ width: `${cashShare}%` }} />
-          <div className="bg-hero-accent/40" style={{ width: `${total > 0 ? 100 - cashShare : 0}%` }} />
+      <dl className="mt-6 grid grid-cols-2 gap-3 text-body-sm sm:grid-cols-4">
+        {till && (
+          <div>
+            <dt className="text-hero-muted">{t('home.till.cashInDrawer')}</dt>
+            <dd className="money mt-1 font-semibold text-white" data-testid="till-drawer">
+              {loading ? '…' : fmtCurr(inDrawer, 0)}
+            </dd>
+          </div>
+        )}
+        {(loading || other > 0) && (
+          <div>
+            <dt className="text-hero-muted">{t('home.till.otherAccounts')}</dt>
+            <dd className="money mt-1 font-semibold text-white" data-testid="till-other">
+              {loading ? '…' : fmtCurr(other, 0)}
+            </dd>
+          </div>
+        )}
+        <div>
+          <dt className="text-hero-muted">{t('home.till.owedToday')}</dt>
+          <dd className="money mt-1 font-semibold text-white" data-testid="till-owed">
+            {loading ? '…' : fmtCurr(till ? owed : Number(today.creditSales) || 0, 0)}
+          </dd>
         </div>
-        <dl className="mt-4 grid grid-cols-3 gap-3 text-body-sm">
-          <div>
-            <dt className="flex items-center gap-1.5 text-hero-muted">
-              <span aria-hidden="true" className="h-2 w-2 rounded-full bg-hero-accent" />
-              {t('home.till.cash')}
-            </dt>
-            <dd className="money mt-1 font-semibold text-white">{loading ? '…' : fmtCurr(cash, 0)}</dd>
+        <div>
+          <dt className="text-hero-muted">{t('home.till.sales')}</dt>
+          <dd className="money mt-1 font-semibold text-white">{loading ? '…' : today.saleCount ?? 0}</dd>
+        </div>
+      </dl>
+
+      {till && hasSplit && !loading && (
+        <div className="mt-5">
+          <p className="mb-1.5 text-caption text-hero-muted">{t('home.till.splitTitle')}</p>
+          <div
+            className="flex h-2.5 overflow-hidden rounded-full bg-white/10"
+            role="img"
+            aria-label={t('home.till.splitLabel', { cash: drawerShare, other: otherShare, credit: creditShare })}
+          >
+            <div className="bg-hero-accent" style={{ width: `${drawerShare}%` }} />
+            <div className="bg-hero-accent/60" style={{ width: `${otherShare}%` }} />
+            <div className="bg-hero-accent/30" style={{ width: `${creditShare}%` }} />
           </div>
-          <div>
-            <dt className="flex items-center gap-1.5 text-hero-muted">
-              <span aria-hidden="true" className="h-2 w-2 rounded-full bg-hero-accent/40" />
-              {t('home.till.credit')}
-            </dt>
-            <dd className="money mt-1 font-semibold text-white">{loading ? '…' : fmtCurr(credit, 0)}</dd>
-          </div>
-          <div>
-            <dt className="text-hero-muted">{t('home.till.sales')}</dt>
-            <dd className="money mt-1 font-semibold text-white">{loading ? '…' : today.saleCount ?? 0}</dd>
-          </div>
-        </dl>
-      </div>
+        </div>
+      )}
     </section>
   );
 }

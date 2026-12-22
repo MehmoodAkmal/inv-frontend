@@ -2,9 +2,13 @@ import api from './api';
 
 /**
  * POST /api/v1/stock/add
- * @param {{ itemId: string, branchId: string, quantity: number, note?: string }} data
+ * @param {{ itemId: string, branchId: string, quantity: number, note?: string, opening?: boolean }} data
+ * @param {{ idempotencyKey?: string }} [options] one key per line request; reused when it is retried
  */
-export const addStock = (data) => api.post('/stock/add', data);
+export const addStock = (data, { idempotencyKey } = {}) =>
+  api.post('/stock/add', data, {
+    headers: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
+  });
 
 /**
  * GET /api/v1/stock

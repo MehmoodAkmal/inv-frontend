@@ -18,6 +18,7 @@ import {
 } from '../../../design-system';
 import { messageText, parseServerError, useFocusOnError } from '../../../forms';
 import { useCurrency } from '../../../utils/currency';
+import { useCanSeeCost } from '../../../utils/useCanSeeCost';
 import { getCategories } from '../../../services/categoryService';
 import { createItem, generateSku, updateItem } from '../../../services/itemService';
 import { newIdempotencyKey, unwrap, useStockAccess } from '../stockShared';
@@ -158,6 +159,9 @@ function ProductForm({ item, categories: categoriesProp, defaultCategoryId, onCl
   const qc = useQueryClient();
   const { can, isOwner, branchId: topBarBranch, activeBranches, ownBranch } = useStockAccess();
   const isEdit = Boolean(item);
+  // The server leaves the cost out for people who may not see it: they edit the rest and the saved cost stays
+  const canSeeCost = useCanSeeCost();
+  const costHidden = isEdit && !canSeeCost;
   const withStock = !isEdit && can('stock', 'addPurchase');
 
   const categoriesQuery = useQuery({
@@ -218,12 +222,12 @@ function ProductForm({ item, categories: categoriesProp, defaultCategoryId, onCl
     return () => clearTimeout(timer);
   }, [form.name, categoryId, skuEdited]);
 
-  const errors = validateProduct(current, { withStock, initial });
+  const errors = validateProduct(current, { withStock, initial, costHidden });
   const hasErrors = Object.keys(errors).length > 0;
   const errorText = (key) => t(key.includes('.') ? key : `productForm.errors.${key}`);
   const err = (k) => (tried && errors[k] ? errorText(errors[k]) : say(serverError.fieldErrors[k]));
   // An old product that already sells below cost, prices not touched: a passive notice only.
-  const legacyBelowCost = isEdit && sellsBelowCost(current) && !pricesChanged(current, initial);
+  const legacyBelowCost = isEdit && !costHidden && sellsBelowCost(current) && !pricesChanged(current, initial);
   const serverRowErrors = Object.fromEntries(
     Object.entries(serverError.lineErrors.openingStock ?? {})
       .filter(([i]) => sentRowKeys[i])
@@ -268,7 +272,7 @@ function ProductForm({ item, categories: categoriesProp, defaultCategoryId, onCl
     setServerError(NO_SERVER_ERROR);
     // Same filter as buildPayload: which row each openingStock entry came from.
     setSentRowKeys(withStock ? filledRows(current.stockRows).filter((r) => r.branchId).map((r) => r.key) : []);
-    save.mutate(buildPayload(current, { isEdit, skuEdited, withStock }));
+    save.mutate(buildPayload(current, { isEdit, skuEdited, withStock, costHidden }));
   };
 
   return (
@@ -340,14 +344,16 @@ function ProductForm({ item, categories: categoriesProp, defaultCategoryId, onCl
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <MoneyInput
-          label={t('productForm.cost')}
-          hint={t('productForm.costHint')}
-          required
-          value={form.costPrice}
-          onChange={set('costPrice')}
-          error={err('costPrice')}
-        />
+        {!costHidden && (
+          <MoneyInput
+            label={t('productForm.cost')}
+            hint={t('productForm.costHint')}
+            required
+            value={form.costPrice}
+            onChange={set('costPrice')}
+            error={err('costPrice')}
+          />
+        )}
         <MoneyInput
           label={t('productForm.price')}
           hint={t('productForm.priceHint')}

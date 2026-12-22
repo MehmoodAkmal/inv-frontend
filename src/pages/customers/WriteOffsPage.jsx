@@ -13,6 +13,7 @@ import { formatDay } from '../accounts/ledgerRules';
 import ReverseWriteOffDialog from './ReverseWriteOffDialog';
 import { fetchAllWriteOffs, writeOffsQuery } from './writeOffQueries';
 import { EXPORT_CAP, isReversed, writeOffsCsvFilename, writeOffsCsvSpec } from './writeOffRules';
+import { formatDateTime } from '../../utils/dates';
 
 const PAGE_SIZE = 25;
 
@@ -106,7 +107,7 @@ export default function WriteOffsPage() {
         title: t('customers.writeOffs.title'),
         periodLabel,
         branchLabel: t('customers.writeOffs.export.allBranches'),
-        generatedAt: new Date().toLocaleString(lang === 'ur' ? 'ur-PK' : 'en-GB'),
+        generatedAt: formatDateTime(new Date(), lang),
         currency: `${code} (${symbol})`,
         labels: {
           period: t('reports.export.period'),

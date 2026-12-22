@@ -363,7 +363,7 @@ describe('states', () => {
     renderAt('/accounts/profit-loss');
     const notes = await screen.findByTestId('pl-notes');
     expect(notes).toHaveTextContent('Salaries are counted on the day you pay them.');
-    expect(notes).toHaveTextContent('Lost, damaged, short or found stock, and cash short or over at day close, are shown here. Reports do not show them.');
+    expect(notes).toHaveTextContent('Lost, damaged, short or found stock, and cash short or over at day close, are shown here. Reports show lost and found stock too, but not cash short or over.');
     expect(href(within(notes).getByText('Open Reports'))).toBe('/reports');
     expect(screen.getByTestId('pl-footer')).toHaveTextContent('Items added late');
   });

@@ -28,8 +28,12 @@ export function priceLines(sale) {
     .map((l) => ({ itemName: l.itemName, sellingPrice: Number(l.sellingPrice ?? 0), listPrice: Number(l.listPrice) }));
 }
 
-/** Why the sale is waiting: 'short_stock' | 'price_changed' | 'day_closed' (older sales may have none). */
+/** Why the sale is waiting: 'short_stock' | 'price_changed' | 'day_closed' | 'discount_high' | 'below_cost' (older sales may have none). */
 export const reviewReasons = (sale) => (Array.isArray(sale?.reviewReasons) ? sale.reviewReasons : []);
+
+/** The reasons about money the seller gave away, in the order they are shown. */
+export const MONEY_REASONS = ['discount_high', 'below_cost'];
+export const moneyReasons = (sale) => MONEY_REASONS.filter((r) => reviewReasons(sale).includes(r));
 
 /** True when the sale landed in a day whose cash drawer was already closed. */
 export const soldAfterDayClose = (sale) => reviewReasons(sale).includes('day_closed') || sale?.afterDayClose === true;
@@ -57,10 +61,12 @@ export const HOME_REVIEW_SAMPLE = 20;
 /**
  * Owner Home's "sales to review" row, by reason, from the first page of the
  * waiting list and the total count:
- *   { total, exact, stock, late, stockAllOffline }
+ *   { total, exact, stock, late, other, stockAllOffline }
  * - stock: sales that sold more than was in stock or at a price not allowed
  *   (short_stock / price_changed). Older sales without reasons count here.
  * - late:  sales that came in after their day was closed (day_closed).
+ * - other: sales with a discount over the seller's limit or sold below cost
+ *   (discount_high / below_cost); they use the neutral wording.
  * - exact: false when the list is only part of the total, so the counts by
  *   reason are not known and the row should use the neutral wording.
  * - stockAllOffline: every stock sale was made offline (older sales were).
@@ -71,6 +77,7 @@ export function reviewQueueSummary(list = [], total = list.length) {
   const count = Math.max(Number(total) || 0, rows.length);
   let stock = 0;
   let late = 0;
+  let other = 0;
   let stockAllOffline = true;
   for (const sale of rows) {
     const legacy = !Array.isArray(sale?.reviewReasons);
@@ -80,6 +87,7 @@ export function reviewQueueSummary(list = [], total = list.length) {
       if (!legacy && sale.offline !== true) stockAllOffline = false;
     }
     if (reasons.includes('day_closed') || sale?.afterDayClose === true) late += 1;
+    if (MONEY_REASONS.some((r) => reasons.includes(r))) other += 1;
   }
-  return { total: count, exact: rows.length >= count, stock, late, stockAllOffline };
+  return { total: count, exact: rows.length >= count, stock, late, other, stockAllOffline };
 }

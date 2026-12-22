@@ -1,11 +1,12 @@
-import { idOf, toWholeNumber } from '../stockShared';
+import { roundQty } from '../../../utils/quantity';
+import { idOf, toQty } from '../stockShared';
 
 const isNum = (v) => v !== null && v !== undefined && v !== '' && Number.isFinite(Number(v));
 
 /** counted − expected; null when either is missing. */
 export function lineDifference(line) {
   if (!isNum(line?.countedQuantity) || !isNum(line?.expectedQuantity)) return null;
-  return Number(line.countedQuantity) - Number(line.expectedQuantity);
+  return roundQty(Number(line.countedQuantity) - Number(line.expectedQuantity));
 }
 
 /**
@@ -35,7 +36,7 @@ export function countSummary(lines = [], costById = new Map()) {
     differenceCount: diffs.length,
     extraQty: diffs.filter((r) => r.difference > 0).reduce((s, r) => s + r.difference, 0),
     missingQty: diffs.filter((r) => r.difference < 0).reduce((s, r) => s - r.difference, 0),
-    netQty: diffs.reduce((s, r) => s + r.difference, 0),
+    netQty: roundQty(diffs.reduce((s, r) => s + r.difference, 0)),
     netValue: Math.round(diffs.reduce((s, r) => s + r.value, 0) * 100) / 100,
   };
 }
@@ -49,7 +50,7 @@ export function changedLines(lines = [], values = {}) {
   for (const l of lines) {
     const id = idOf(l.itemId);
     if (!(id in values)) continue;
-    const typed = values[id] === '' ? null : toWholeNumber(values[id]);
+    const typed = values[id] === '' ? null : toQty(values[id]);
     const saved = isNum(l.countedQuantity) ? Number(l.countedQuantity) : null;
     if (typed !== saved) out.push({ itemId: id, countedQuantity: typed });
   }

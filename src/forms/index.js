@@ -5,3 +5,6 @@ export { dayClosedInfo, messageText, parseServerError } from './serverErrors';
 export { default as useFocusOnError } from './useFocusOnError';
 export { default as useUnsavedChangesGuard } from './useUnsavedChangesGuard';
 export { default as UnsavedChangesDialog } from './UnsavedChangesDialog';
+export { duplicateInfo, duplicateKey, useDuplicate } from './duplicates';
+export { default as DuplicateNotice } from './DuplicateNotice';
+export { default as useDuplicateFlow } from './useDuplicateFlow';

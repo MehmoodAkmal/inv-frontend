@@ -10,6 +10,7 @@ import { sendTransfer } from '../../../services/transferService';
 import { formatQty, idOf, newIdempotencyKey, unwrap, useStockAccess } from '../stockShared';
 import { hasErrors, validateTransfer } from './transferUtils';
 import ItemPicker from '../parts/ItemPicker';
+import { qtyDecimals } from '../../../utils/quantity';
 import NumberInput from '../parts/NumberInput';
 import TextArea from '../parts/TextArea';
 
@@ -49,6 +50,7 @@ function TransferForm({ presetItemId, onDone }) {
     available: fromBranchId ? (available.get(idOf(it)) ?? 0) : undefined,
   }));
   const nameById = new Map(options.map((o) => [o.id, o.name]));
+  const unitById = new Map((items.data ?? []).map((it) => [idOf(it), it.unit]));
   const fullLines = lines.map((l) => ({ ...l, available: available.get(l.itemId) ?? 0 }));
   const errors = validateTransfer({ fromBranchId, toBranchId, lines: fullLines });
 
@@ -188,6 +190,7 @@ function TransferForm({ presetItemId, onDone }) {
                 <NumberInput
                   label={t('transfers.form.quantity')}
                   value={l.quantity}
+                  decimals={qtyDecimals(unitById.get(l.itemId))}
                   onChange={changed((v) => setLines((ls) => ls.map((x) => (x.itemId === l.itemId ? { ...x, quantity: v } : x))))}
                   hint={t('transfers.form.available', { qty: formatQty(l.available) })}
                   error={showErrors && err ? t(err.key, err.values) : lineError(l.itemId)}

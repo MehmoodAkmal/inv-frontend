@@ -1,8 +1,12 @@
 const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+const roundQty = (n) => Math.round((Number(n) || 0) * 1000) / 1000;
+// Money of qty x price like the server: float noise removed for part quantities (2.5 x 19.99 = 49.98)
+const lineMoney = (qty, price) =>
+  Number.isInteger(qty) ? round2(qty * price) : Math.round(Number((qty * price * 100).toFixed(6))) / 100;
 const idOf = (ref) => String(ref?._id ?? ref ?? '');
 
 /** Units of a sale line not yet returned. */
-export const returnableOf = (line) => Math.max(0, (Number(line.quantity) || 0) - (Number(line.returnedQuantity) || 0));
+export const returnableOf = (line) => Math.max(0, roundQty((Number(line.quantity) || 0) - (Number(line.returnedQuantity) || 0)));
 
 /**
  * Sale lines grouped by product (a product can appear on more than one line).
@@ -12,10 +16,10 @@ export function returnableItems(sale) {
   const byItem = new Map();
   for (const l of sale?.items ?? []) {
     const id = idOf(l.itemId);
-    const cur = byItem.get(id) ?? { itemId: id, itemName: l.itemName, sold: 0, returned: 0, max: 0, price: Number(l.sellingPrice) || 0 };
-    cur.sold += Number(l.quantity) || 0;
-    cur.returned += Number(l.returnedQuantity) || 0;
-    cur.max += returnableOf(l);
+    const cur = byItem.get(id) ?? { itemId: id, itemName: l.itemName, unit: l.unit ?? l.itemId?.unit ?? null, sold: 0, returned: 0, max: 0, price: Number(l.sellingPrice) || 0 };
+    cur.sold = roundQty(cur.sold + (Number(l.quantity) || 0));
+    cur.returned = roundQty(cur.returned + (Number(l.returnedQuantity) || 0));
+    cur.max = roundQty(cur.max + returnableOf(l));
     byItem.set(id, cur);
   }
   return [...byItem.values()];
@@ -45,9 +49,9 @@ export function refundFor(sale, qty = {}) {
     if (want <= 0) continue;
     const take = Math.min(returnableOf(line), want);
     if (take <= 0) continue;
-    left.set(id, want - take);
+    left.set(id, roundQty(want - take));
     returnedNow.set(line, take);
-    const g = round2(take * (Number(line.sellingPrice) || 0));
+    const g = lineMoney(take, Number(line.sellingPrice) || 0);
     const share = subtotal > 0 ? round2((discount * g) / subtotal) : 0;
     gross = round2(gross + g);
     discountShare = round2(discountShare + share);
@@ -56,7 +60,7 @@ export function refundFor(sale, qty = {}) {
 
   const completes =
     returnedNow.size > 0 &&
-    (sale?.items ?? []).every((l) => (Number(l.returnedQuantity) || 0) + (returnedNow.get(l) ?? 0) >= (Number(l.quantity) || 0));
+    (sale?.items ?? []).every((l) => (Number(l.returnedQuantity) || 0) + (returnedNow.get(l) ?? 0) >= (Number(l.quantity) || 0) - 0.0005);
   if (completes) {
     refund = round2((Number(sale.totalAmount) || 0) - (Number(sale.returnedAmount) || 0));
     discountShare = round2(gross - refund);

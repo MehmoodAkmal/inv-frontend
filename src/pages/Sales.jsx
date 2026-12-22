@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
+import { useCanSeeCost } from '../utils/useCanSeeCost';
 import { useCurrency } from '../utils/currency';
 import { createSale, getSales, getSaleById } from '../services/saleService';
 import { getBranches } from '../services/branchService';
@@ -17,28 +18,32 @@ import NewSaleForm from './sales/NewSaleForm';
 import { FormError, NativeSelect } from '../design-system';
 import { BranchFilter, DateRangeFilter } from './filters/FilterParts';
 import { rangeIsValid } from './filters/filterRules';
+import { formatDate, formatDateTime } from '../utils/dates';
+import { leftOnCredit } from './sales/saleCredit';
 
 // ── Badges ────────────────────────────────────────────────────────────────
 function PaymentBadge({ type }) {
+  const { t } = useTranslation();
   return type === 'cash' ? (
     <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
-      Cash
+      {t('filters.cash')}
     </span>
   ) : (
     <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-violet-100 text-violet-800">
-      Credit
+      {t('filters.credit')}
     </span>
   );
 }
 
 // ── Pagination ────────────────────────────────────────────────────────────
 function Pagination({ pagination, onPageChange }) {
+  const { t } = useTranslation();
   if (!pagination || pagination.totalPages <= 1) return null;
   const { page, totalPages, total } = pagination;
   return (
     <div className="flex items-center justify-between px-5 py-3 border-t border-gray-100 text-sm text-gray-600 dark:text-muted dark:border-border">
       <span>
-        Page {page} of {totalPages} · {total} total
+        {t('salesPage.pageOfTotal', { page, pages: totalPages, total })}
       </span>
       <div className="flex gap-2">
         <button
@@ -46,52 +51,59 @@ function Pagination({ pagination, onPageChange }) {
           disabled={page <= 1}
           onClick={() => onPageChange(page - 1)}
         >
-          Previous
+          {t('salesPage.prev')}
         </button>
         <button
           className="btn-secondary py-1 px-3 text-xs"
           disabled={page >= totalPages}
           onClick={() => onPageChange(page + 1)}
         >
-          Next
+          {t('salesPage.next')}
         </button>
       </div>
     </div>
   );
 }
 
+const COLS = ['date', 'customer', 'type', 'total', 'paid', 'credit', 'by', ''];
+
+const customerIdOf = (sale) => (typeof sale?.customerId === 'object' ? sale.customerId?._id : sale?.customerId) || null;
+
 // ── Sale detail modal ─────────────────────────────────────────────────────
-function SaleDetail({ sale, onClose, onReturn }) {
+export function SaleDetail({ sale, onClose, onReturn }) {
+  const { t } = useTranslation();
   const { fmtCurr, currencySymbol } = useCurrency();
+  // Cost and batch numbers are only for people allowed to see them; the server leaves them out for everyone else
+  const canSeeCost = useCanSeeCost();
   if (!sale) return null;
   return (
     <div className="space-y-4">
       {/* Header info */}
       <div className="grid grid-cols-2 gap-3 text-sm">
         <div>
-          <p className="text-gray-500 dark:text-muted">Date</p>
-          <p className="font-medium">{new Date(sale.createdAt).toLocaleString()}</p>
+          <p className="text-gray-500 dark:text-muted">{t('salesPage.detail.date')}</p>
+          <p className="font-medium"><bdi dir="ltr">{formatDateTime(sale.createdAt)}</bdi></p>
         </div>
         <div>
-          <p className="text-gray-500 dark:text-muted">Payment type</p>
+          <p className="text-gray-500 dark:text-muted">{t('salesPage.detail.paymentType')}</p>
           <PaymentBadge type={sale.paymentType} />
         </div>
         <div>
-          <p className="text-gray-500 dark:text-muted">Customer</p>
+          <p className="text-gray-500 dark:text-muted">{t('salesPage.detail.customer')}</p>
           <p className="font-medium">{sale.customerId?.name ?? '—'}</p>
           {sale.customerId?.phone && (
-            <p className="text-gray-400 text-xs">{sale.customerId.phone}</p>
+            <p className="text-gray-400 text-xs" dir="ltr">{sale.customerId.phone}</p>
           )}
         </div>
         <div>
-          <p className="text-gray-500 dark:text-muted">Recorded by</p>
+          <p className="text-gray-500 dark:text-muted">{t('salesPage.detail.recordedBy')}</p>
           <p className="font-medium">
             {sale.createdBy ? `${sale.createdBy.firstName} ${sale.createdBy.lastName}` : '—'}
           </p>
         </div>
         {sale.note && (
           <div className="col-span-2">
-            <p className="text-gray-500 dark:text-muted">Note</p>
+            <p className="text-gray-500 dark:text-muted">{t('salesPage.detail.note')}</p>
             <p className="font-medium">{sale.note}</p>
           </div>
         )}
@@ -99,15 +111,15 @@ function SaleDetail({ sale, onClose, onReturn }) {
 
       {/* Line items table */}
       <div>
-        <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2 dark:text-muted">Items</p>
+        <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2 dark:text-muted">{t('salesPage.detail.items')}</p>
         <div className="border border-gray-200 rounded-lg overflow-hidden dark:border-border">
           <table className="min-w-full divide-y divide-gray-200 text-sm dark:divide-border">
             <thead className="bg-gray-50 dark:bg-surface">
               <tr>
-                {['Item', 'Qty', 'Unit Price', 'Cost at Sale', 'Line Total'].map((h) => (
+                {[t('salesPage.detail.item'), t('salesPage.detail.qty'), t('salesPage.detail.unitPrice'), ...(canSeeCost ? [t('salesPage.detail.costAtSale')] : []), t('salesPage.detail.lineTotal')].map((h) => (
                   <th
                     key={h}
-                    className="px-3 py-2 text-left text-xs font-semibold text-gray-500 uppercase dark:text-muted"
+                    className="px-3 py-2 text-start text-xs font-semibold text-gray-500 uppercase dark:text-muted"
                   >
                     {h}
                   </th>
@@ -119,15 +131,15 @@ function SaleDetail({ sale, onClose, onReturn }) {
                 <tr key={i} className="border-b border-gray-50 last:border-0 dark:border-border">
                   <td className="px-3 py-2 text-gray-900 dark:text-fg">
                     <div className="font-medium">{line.itemName}</div>
-                    {line.batchAllocations && line.batchAllocations.length > 0 && (
+                    {canSeeCost && line.batchAllocations && line.batchAllocations.length > 0 && (
                       <div className="flex flex-wrap gap-1 mt-1">
                         {line.batchAllocations.map((b, bi) => (
                           <span
                             key={bi}
                             className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800"
-                            title={`Batch ${b.batchNumber}: ${b.quantity} units @ ${currencySymbol} ${b.costPrice}`}
+                            title={t('salesPage.detail.batchTitle', { number: b.batchNumber, qty: b.quantity, cost: `${currencySymbol} ${b.costPrice}` })}
                           >
-                            {b.batchNumber || 'Batch'}: {b.quantity} × {currencySymbol} {b.costPrice}
+                            {b.batchNumber || t('salesPage.detail.batch')}: <bdi dir="ltr">{b.quantity} × {currencySymbol} {b.costPrice}</bdi>
                           </span>
                         ))}
                       </div>
@@ -135,12 +147,14 @@ function SaleDetail({ sale, onClose, onReturn }) {
                   </td>
                   <td className="px-3 py-2 text-gray-600 dark:text-muted">{line.quantity}</td>
                   <td className="px-3 py-2 text-gray-600 dark:text-muted">{fmtCurr(line.sellingPrice)}</td>
-                  <td className="px-3 py-2 text-gray-500 font-mono text-xs dark:text-muted">
-                    {fmtCurr(line.costPriceAtSale)}
-                    {line.batchAllocations && line.batchAllocations.length > 1 && (
-                      <span className="block text-[10px] text-gray-400 font-sans">(FIFO avg)</span>
-                    )}
-                  </td>
+                  {canSeeCost && (
+                    <td className="px-3 py-2 text-gray-500 font-mono text-xs dark:text-muted">
+                      {line.costPriceAtSale === undefined || line.costPriceAtSale === null ? '—' : fmtCurr(line.costPriceAtSale)}
+                      {line.batchAllocations && line.batchAllocations.length > 1 && (
+                        <span className="block text-[10px] text-gray-400 font-sans">{t('salesPage.detail.fifoAvg')}</span>
+                      )}
+                    </td>
+                  )}
                   <td className="px-3 py-2 font-medium text-gray-900 dark:text-fg">{fmtCurr(line.lineTotal)}</td>
                 </tr>
               ))}
@@ -152,27 +166,37 @@ function SaleDetail({ sale, onClose, onReturn }) {
       {/* Totals summary */}
       <div className="bg-gray-50 rounded-lg p-3 space-y-1 text-sm dark:bg-surface">
         <div className="flex justify-between text-gray-600 dark:text-muted">
-          <span>Subtotal</span>
+          <span>{t('salesPage.detail.subtotal')}</span>
           <span>{fmtCurr(sale.subtotal)}</span>
         </div>
         {sale.discount > 0 && (
           <div className="flex justify-between text-gray-600 dark:text-muted">
-            <span>Discount</span>
-            <span>− {fmtCurr(sale.discount)}</span>
+            <span>{t('salesPage.detail.discount')}</span>
+            <span dir="ltr">−{fmtCurr(sale.discount)}</span>
           </div>
         )}
         <div className="flex justify-between font-semibold text-gray-900 border-t border-gray-200 pt-1 dark:text-fg dark:border-border">
-          <span>Total</span>
+          <span>{t('salesPage.detail.total')}</span>
           <span>{fmtCurr(sale.totalAmount)}</span>
         </div>
         <div className="flex justify-between text-gray-600 dark:text-muted">
-          <span>Amount paid</span>
+          <span>{t('salesPage.detail.amountPaid')}</span>
           <span>{fmtCurr(sale.amountPaid)}</span>
         </div>
-        {sale.balanceDue > 0 && (
-          <div className="flex justify-between font-semibold text-amber-700">
-            <span>Balance due</span>
-            <span>{fmtCurr(sale.balanceDue)}</span>
+        {leftOnCredit(sale) > 0 && (
+          <div className="space-y-0.5 font-semibold text-amber-700">
+            <div className="flex justify-between">
+              <span>{t('salesPage.leftOnCredit')}</span>
+              <span>{fmtCurr(leftOnCredit(sale))}</span>
+            </div>
+            {customerIdOf(sale) && (
+              <Link
+                to={`/customers/${customerIdOf(sale)}/ledger`}
+                className="text-xs font-medium text-primary underline"
+              >
+                {t('salesPage.customerLedger')}
+              </Link>
+            )}
           </div>
         )}
       </div>
@@ -181,7 +205,7 @@ function SaleDetail({ sale, onClose, onReturn }) {
 
       <div className="flex justify-end pt-2">
         <button className="btn-secondary" onClick={onClose}>
-          Close
+          {t('salesPage.close')}
         </button>
       </div>
     </div>
@@ -279,7 +303,7 @@ export default function Sales() {
   // ── Create sale ─────────────────────────────────────────────────────────
   // NewSaleForm shows its own errors; here only success.
   const afterCreate = () => {
-    toast.success('Sale recorded');
+    toast.success(t('salesPage.recorded'));
     setNewOpen(false);
     setPage(1);
     fetchSales();
@@ -302,14 +326,16 @@ export default function Sales() {
     }
   };
 
+  const colLabel = (h) => (h === 'credit' ? t('salesPage.leftOnCredit') : t(`salesPage.cols.${h}`));
+
   // ── Render ──────────────────────────────────────────────────────────────
   return (
     <div>
       {/* Page header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Sales</h1>
-          <p className="text-sm text-gray-500 dark:text-neutral-400 mt-0.5">Record and review cash and credit sales</p>
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">{t('salesPage.title')}</h1>
+          <p className="text-sm text-gray-500 dark:text-neutral-400 mt-0.5">{t('salesPage.subtitle')}</p>
         </div>
         <div className="flex items-center gap-2.5">
           <Link
@@ -319,7 +345,7 @@ export default function Sales() {
             <svg className="w-4 h-4 text-brand-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
             </svg>
-            Open POS Register
+            {t('salesPage.openPos')}
           </Link>
           <button
             type="button"
@@ -329,7 +355,7 @@ export default function Sales() {
             <svg className="w-4 h-4 text-neutral-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
             </svg>
-            Manual Form
+            {t('salesPage.manualForm')}
           </button>
         </div>
       </div>
@@ -400,16 +426,14 @@ export default function Sales() {
             <table className="min-w-full divide-y divide-gray-200 dark:divide-border">
               <thead className="bg-gray-50 dark:bg-surface">
                 <tr>
-                  {['Date', 'Customer', 'Type', 'Total', 'Paid', 'Balance Due', 'By', ''].map(
-                    (h) => (
-                      <th
-                        key={h}
-                        className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider whitespace-nowrap dark:text-muted"
-                      >
-                        {h}
-                      </th>
-                    )
-                  )}
+                  {COLS.map((h, i) => (
+                    <th
+                      key={i}
+                      className="px-4 py-3 text-start text-xs font-semibold text-gray-500 uppercase tracking-wider whitespace-nowrap dark:text-muted"
+                    >
+                      {h && colLabel(h)}
+                    </th>
+                  ))}
                 </tr>
               </thead>
               <SkeletonRow cols={8} count={6} />
@@ -422,9 +446,9 @@ export default function Sales() {
                 <path strokeLinecap="round" strokeLinejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
               </svg>
             </div>
-            <h3 className="text-sm font-bold text-neutral-800 dark:text-neutral-200 mb-1">No sales recorded yet</h3>
+            <h3 className="text-sm font-bold text-neutral-800 dark:text-neutral-200 mb-1">{t('salesPage.emptyTitle')}</h3>
             <p className="text-xs text-neutral-500 dark:text-neutral-400 max-w-xs leading-relaxed">
-              No transactions match your current filter. Try a different date range or click "New Sale" to record your first transaction.
+              {t('salesPage.emptyBody')}
             </p>
           </div>
         ) : (
@@ -433,23 +457,21 @@ export default function Sales() {
               <table className="min-w-full divide-y divide-gray-200 dark:divide-border">
                 <thead className="bg-gray-50 dark:bg-surface">
                   <tr>
-                    {['Date', 'Customer', 'Type', 'Total', 'Paid', 'Balance Due', 'By', ''].map(
-                      (h) => (
-                        <th
-                          key={h}
-                          className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider whitespace-nowrap dark:text-muted"
-                        >
-                          {h}
-                        </th>
-                      )
-                    )}
+                    {COLS.map((h, i) => (
+                      <th
+                        key={i}
+                        className="px-4 py-3 text-start text-xs font-semibold text-gray-500 uppercase tracking-wider whitespace-nowrap dark:text-muted"
+                      >
+                        {h && colLabel(h)}
+                      </th>
+                    ))}
                   </tr>
                 </thead>
                 <tbody className="bg-white divide-y divide-gray-100 dark:bg-surface-raised dark:divide-border">
                   {sales.map((sale) => (
                     <tr key={sale._id} className="hover:bg-gray-50 transition-colors dark:hover:bg-fg/5">
                       <td className="px-4 py-3 text-xs text-gray-500 whitespace-nowrap dark:text-muted">
-                        {new Date(sale.createdAt).toLocaleDateString()}
+                        <bdi dir="ltr">{formatDate(sale.createdAt)}</bdi>
                       </td>
                       <td className="px-4 py-3 text-sm text-gray-700 dark:text-muted">
                         {sale.customerId?.name ?? <span className="text-gray-400">—</span>}
@@ -461,12 +483,22 @@ export default function Sales() {
                         </span>
                       </td>
                       <td className="px-4 py-3 text-sm font-semibold text-gray-900 dark:text-fg">
-                        {fmtCurr(sale.totalAmount)}
+                        <bdi dir="ltr">{fmtCurr(sale.totalAmount)}</bdi>
                       </td>
-                      <td className="px-4 py-3 text-sm text-gray-600 dark:text-muted">{fmtCurr(sale.amountPaid)}</td>
+                      <td className="px-4 py-3 text-sm text-gray-600 dark:text-muted"><bdi dir="ltr">{fmtCurr(sale.amountPaid)}</bdi></td>
                       <td className="px-4 py-3 text-sm">
-                        {sale.balanceDue > 0 ? (
-                          <span className="font-medium text-amber-700">{fmtCurr(sale.balanceDue)}</span>
+                        {leftOnCredit(sale) > 0 ? (
+                          <span className="font-medium text-amber-700">
+                            <bdi dir="ltr">{fmtCurr(leftOnCredit(sale))}</bdi>
+                            {customerIdOf(sale) && (
+                              <Link
+                                to={`/customers/${customerIdOf(sale)}/ledger`}
+                                className="ms-2 text-xs font-medium text-primary underline"
+                              >
+                                {t('salesPage.customerLedger')}
+                              </Link>
+                            )}
+                          </span>
                         ) : (
                           <span className="text-green-600">{fmtCurr(0)}</span>
                         )}
@@ -481,7 +513,7 @@ export default function Sales() {
                           className="btn-secondary py-1 px-3 text-xs"
                           onClick={() => openDetail(sale._id)}
                         >
-                          View
+                          {t('salesPage.view')}
                         </button>
                       </td>
                     </tr>
@@ -498,10 +530,10 @@ export default function Sales() {
       <Modal
         isOpen={newOpen}
         onClose={() => setNewOpen(false)}
-        title="Record new sale"
+        title={t('salesPage.newTitle')}
         maxWidth="max-w-3xl"
       >
-        <div className="max-h-[75vh] overflow-y-auto pr-1">
+        <div className="max-h-[75vh] overflow-y-auto pe-1">
           <NewSaleForm
             branches={branches}
             items={items}
@@ -524,7 +556,7 @@ export default function Sales() {
       <Modal
         isOpen={detailOpen}
         onClose={() => setDetailOpen(false)}
-        title="Sale details"
+        title={t('salesPage.detailsTitle')}
         maxWidth="max-w-2xl"
       >
         {detailLoading ? (

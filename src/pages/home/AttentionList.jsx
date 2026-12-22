@@ -28,19 +28,19 @@ function reviewRow(summary, t) {
   const s = typeof summary === 'number' ? { total: summary, exact: true, stock: summary, late: 0, stockAllOffline: true } : summary;
   const count = Number(s?.total) || 0;
   if (count <= 0) return null;
-  if (s.exact && s.late === 0 && s.stock > 0) {
+  if (s.exact && !s.other && s.late === 0 && s.stock > 0) {
     return {
       title: t(s.stockAllOffline ? 'home.attention.salesReview' : 'home.attention.salesReviewStock', { count }),
       detail: t('home.attention.salesReviewDetail'),
     };
   }
-  if (s.exact && s.stock === 0 && s.late > 0) {
+  if (s.exact && !s.other && s.stock === 0 && s.late > 0) {
     return { title: t('home.attention.salesReviewLate', { count }), detail: t('home.attention.salesReviewLateDetail') };
   }
   return {
     title: t('home.attention.salesReviewAny', { count }),
     detail:
-      s.exact && s.stock > 0 && s.late > 0
+      s.exact && !s.other && s.stock > 0 && s.late > 0
         ? t('home.attention.salesReviewMixed', { stock: s.stock, late: s.late })
         : t('home.attention.salesReviewAnyDetail'),
   };

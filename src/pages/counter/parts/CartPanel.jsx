@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, FormError } from '../../../design-system';
 import { useCurrency } from '../../../utils/currency';
+import { fmtQty } from '../../../utils/quantity';
 import ConfirmDialog from '../../stock/parts/ConfirmDialog';
 import CartLine from './CartLine';
 import CashPayment from './CashPayment';
@@ -45,6 +46,7 @@ export default function CartPanel({
   busy,
   onLineAction,
   moneyAccounts = [],
+  discountLimit = null,
 }) {
   const { t } = useTranslation();
   const { fmtCurr } = useCurrency();
@@ -61,7 +63,7 @@ export default function CartPanel({
         <h2 className="text-body font-semibold text-fg">
           {t('counter.cart.title')}
           {totals.count > 0 && (
-            <span className="ms-2 text-body-sm font-normal text-muted">{t('counter.cart.items', { count: totals.count })}</span>
+            <span className="ms-2 text-body-sm font-normal text-muted">{t('counter.cart.items', { count: Number(fmtQty(totals.count)) })}</span>
           )}
         </h2>
         {lines.length > 0 && (
@@ -98,6 +100,10 @@ export default function CartPanel({
             <DiscountField
               discount={cart.discount}
               amount={totals.discount}
+              subtotal={totals.subtotal}
+              total={totals.total}
+              limit={discountLimit}
+              online={online}
               onChange={(patch) => dispatch({ type: 'discount', patch })}
             />
             <div className="flex items-center gap-2">

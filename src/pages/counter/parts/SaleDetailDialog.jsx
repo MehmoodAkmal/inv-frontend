@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Badge, Button, Dialog, DialogContent, DialogFooter } from '../../../design-system';
 import { useCurrency } from '../../../utils/currency';
+import { fmtQty } from '../../../utils/quantity';
 import ReturnDialog from '../../sales/ReturnDialog';
 import SaleReturns from '../../sales/SaleReturns';
 import { formatDateTime } from '../../stock/stockShared';
@@ -36,7 +37,7 @@ export default function SaleDetailDialog({ row, onOpenChange, onPrint, online })
                 {(r.lineItems ?? []).map((l, i) => (
                   <li key={`${l.itemId}-${i}`} className="flex items-start justify-between gap-2 px-3 py-2 text-body-sm">
                     <span className="min-w-0">
-                      {l.itemName} <span className="money text-muted">× {l.quantity}</span>
+                      {l.itemName} <span className="money text-muted">× {fmtQty(l.quantity)}</span>
                     </span>
                     <span className="money shrink-0 font-semibold">{fmtCurr(l.lineTotal)}</span>
                   </li>

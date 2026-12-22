@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import {
   Button,
   FormError,
@@ -6,7 +7,8 @@ import {
   NativeSelect,
   PhoneInput,
 } from '../../design-system';
-import { useForm } from '../../forms';
+import { DuplicateNotice, duplicateKey, useDuplicateFlow, useForm } from '../../forms';
+import { reactivateCustomer } from '../../services/customerService';
 import { assertOk, customerCreateSchema, customerEditSchema } from './customerFormRules';
 
 /**
@@ -15,23 +17,26 @@ import { assertOk, customerCreateSchema, customerEditSchema } from './customerFo
  *
  * onSave(values) does the request and returns the axios response.
  */
-export function CustomerCreateForm({ branches, isAdmin, allowedBranchId, onSave, onSaved, onCancel }) {
-  const { field, handleSubmit, formError, formErrorRef, submitting } = useForm({
+export function CustomerCreateForm({ branches, isAdmin, allowedBranchId, onSave, onSaved, onReactivated, onCancel }) {
+  const { t } = useTranslation();
+  const flow = useDuplicateFlow({ editing: false, reactivateFn: (id) => reactivateCustomer(id), onReactivated: onReactivated ?? onSaved });
+  const { values, field, handleSubmit, formError, formErrorRef, submitting, setServerError } = useForm({
     initialValues: { branchId: '', name: '', phone: '', address: '', openingBalance: '0' },
     validate: customerCreateSchema(isAdmin),
-    onSubmit: async (values) => {
-      assertOk(await onSave(values));
-      await onSaved?.();
+    onSubmit: async (vals, { setFieldError }) => {
+      const ok = await flow.guard(vals, async (v) => assertOk(await onSave(v)), setFieldError);
+      if (ok) await onSaved?.();
     },
   });
+  const dup = flow.dupBox.forKey(duplicateKey(values));
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-4">
       {isAdmin ? (
         <NativeSelect
-          label="Branch"
+          label={t('customerForms.form.branch')}
           required
-          placeholder="Select branch"
+          placeholder={t('customerForms.form.selectBranch')}
           options={branches
             .filter((b) => b.isActive)
             .map((b) => ({ value: b._id, label: b.name }))}
@@ -39,37 +44,45 @@ export function CustomerCreateForm({ branches, isAdmin, allowedBranchId, onSave,
         />
       ) : (
         <Input
-          label="Branch"
+          label={t('customerForms.form.branch')}
           value={branches.find((b) => b._id === allowedBranchId)?.name ?? '—'}
           disabled
           readOnly
         />
       )}
       <Input
-        label="Name"
+        label={t('customerForms.form.name')}
         required
         autoFocus
         maxLength={100}
         autoComplete="off"
-        placeholder="Customer full name"
+        placeholder={t('customerForms.form.namePh')}
         {...field('name')}
       />
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <PhoneInput label="Phone" maxLength={20} placeholder="03001234567" {...field('phone')} />
+        <PhoneInput label={t('customerForms.form.phone')} maxLength={20} placeholder="03001234567" {...field('phone')} />
         <MoneyInput
-          label="Opening balance"
-          hint="Set if migrating an existing customer with prior dues."
+          label={t('customerForms.form.opening')}
+          hint={t('customerForms.form.openingHint')}
           {...field('openingBalance')}
         />
       </div>
-      <Input label="Address" maxLength={200} placeholder="Optional" {...field('address')} />
+      <Input label={t('customerForms.form.address')} maxLength={200} placeholder={t('customerForms.form.optional')} {...field('address')} />
+      <DuplicateNotice
+        kind="customer"
+        info={dup}
+        onSaveAnyway={() => flow.saveAnyway(handleSubmit)}
+        onReactivate={() => flow.reactivate(dup, setServerError)}
+        allowReactivate={flow.allowReactivate}
+        busy={flow.reactivating || submitting}
+      />
       <FormError ref={formErrorRef} message={formError} />
       <div className="flex flex-wrap justify-end gap-2 pt-1">
         <Button variant="secondary" onClick={onCancel} disabled={submitting}>
-          Cancel
+          {t('customerForms.form.cancel')}
         </Button>
         <Button type="submit" loading={submitting}>
-          Add customer
+          {t('customerForms.form.add')}
         </Button>
       </div>
     </form>
@@ -78,38 +91,48 @@ export function CustomerCreateForm({ branches, isAdmin, allowedBranchId, onSave,
 
 /** Edit customer: name, phone, address. Same error display as Add. */
 export function CustomerEditForm({ customer, onSave, onSaved, onCancel }) {
-  const { field, handleSubmit, formError, formErrorRef, submitting } = useForm({
+  const { t } = useTranslation();
+  const flow = useDuplicateFlow({ editing: true, reactivateFn: (id) => reactivateCustomer(id) });
+  const { values, field, handleSubmit, formError, formErrorRef, submitting } = useForm({
     initialValues: {
       name: customer?.name ?? '',
       phone: customer?.phone ?? '',
       address: customer?.address ?? '',
     },
-    validate: customerEditSchema,
-    onSubmit: async (values) => {
-      assertOk(await onSave(values));
-      await onSaved?.(values);
+    validate: customerEditSchema(customer?.phone),
+    onSubmit: async (vals, { setFieldError }) => {
+      const ok = await flow.guard(vals, async (v) => assertOk(await onSave(v)), setFieldError);
+      if (ok) await onSaved?.(vals);
     },
   });
+  const dup = flow.dupBox.forKey(duplicateKey(values));
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-4">
       <Input
-        label="Name"
+        label={t('customerForms.form.name')}
         required
         autoFocus
         maxLength={100}
         autoComplete="off"
         {...field('name')}
       />
-      <PhoneInput label="Phone" maxLength={20} placeholder="03001234567" {...field('phone')} />
-      <Input label="Address" maxLength={200} {...field('address')} />
+      <PhoneInput label={t('customerForms.form.phone')} maxLength={20} placeholder="03001234567" {...field('phone')} />
+      <Input label={t('customerForms.form.address')} maxLength={200} {...field('address')} />
+      <DuplicateNotice
+        kind="customer"
+        info={dup}
+        onSaveAnyway={() => flow.saveAnyway(handleSubmit)}
+        allowReactivate={false}
+        busy={submitting}
+      />
       <FormError ref={formErrorRef} message={formError} />
       <div className="flex flex-wrap justify-end gap-2 pt-1">
         <Button variant="secondary" onClick={onCancel} disabled={submitting}>
-          Cancel
+          {t('customerForms.form.cancel')}
         </Button>
         <Button type="submit" loading={submitting}>
-          Save changes
+          {t('customerForms.form.save')}
         </Button>
       </div>
     </form>

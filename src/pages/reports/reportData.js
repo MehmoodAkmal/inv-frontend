@@ -21,6 +21,13 @@ export function summaryRows(d, c) {
       { key: 'expenses', value: d.expenses, prev: c?.expenses, kind: 'money', goodWhenUp: false },
       { key: 'salaries', value: d.salaries, prev: c?.salaries, kind: 'money', goodWhenUp: false },
       { key: 'expensesSalaries', value: costs(d), prev: costs(c), kind: 'money', goodWhenUp: false },
+      // Lost / found stock (the server sends them with the profit figures; older closed months have none)
+      ...(typeof d.stockLost === 'number'
+        ? [
+            { key: 'stockLost', value: d.stockLost, prev: c?.stockLost, kind: 'money', goodWhenUp: false },
+            { key: 'stockFound', value: d.stockFound ?? 0, prev: c?.stockFound, kind: 'money' },
+          ]
+        : []),
       { key: 'netProfit', value: d.netProfit, prev: c?.netProfit, kind: 'money' },
       { key: 'netMarginPct', value: d.netMarginPct, prev: c?.netMarginPct, kind: 'pct' }
     );
@@ -52,6 +59,9 @@ export function statementLines(total, compareTotal) {
     ...cats.map((cat) => ({ key: `cat:${cat}`, category: cat, get: (x) => catAmount(x, cat), minus: true, goodWhenUp: false, indent: true })),
     { key: 'expenses', get: (x) => x?.expenses, minus: true, goodWhenUp: false, kind: 'subtotal-minor' },
     { key: 'salaries', get: (x) => x?.salaries, minus: true, goodWhenUp: false },
+    // Net profit = gross profit - expenses - salaries - stock lost + stock found
+    { key: 'stockLost', get: (x) => x?.stockLost ?? 0, minus: true, goodWhenUp: false },
+    { key: 'stockFound', get: (x) => x?.stockFound ?? 0 },
     { key: 'netProfit', get: (x) => x?.netProfit, kind: 'total', margin: (x) => x?.netMarginPct },
   ];
 }
@@ -63,8 +73,15 @@ export function statementLines(total, compareTotal) {
 export function movementLines(m, cm) {
   const reasons = [...new Set([...(m?.adjusted?.byReason ?? []), ...(cm?.adjusted?.byReason ?? [])].map((r) => r.reason))];
   const reason = (x, r) => x?.adjusted?.byReason?.find((b) => b.reason === r);
+  // Stock typed in when the shop started (setup or a new product): its own line,
+  // only when there is some, so "Bought in" is real purchases. Older movements
+  // have no flag and stay in "Bought in".
+  const hasOpening = Number(m?.openingStock?.units) > 0 || Number(cm?.openingStock?.units) > 0;
   return [
     { key: 'purchased', get: (x) => x?.purchased?.units, value: (x) => x?.purchased?.value, goodWhenUp: null },
+    ...(hasOpening
+      ? [{ key: 'openingStock', get: (x) => x?.openingStock?.units ?? 0, value: (x) => x?.openingStock?.value ?? 0, goodWhenUp: null }]
+      : []),
     { key: 'sold', get: (x) => x?.sold?.units, goodWhenUp: true },
     { key: 'returnedByCustomers', get: (x) => x?.returnedByCustomers?.units, goodWhenUp: false },
     { key: 'transferredIn', get: (x) => x?.transferredIn?.units, goodWhenUp: null },

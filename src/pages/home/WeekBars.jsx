@@ -13,7 +13,7 @@ export default function WeekBars({ trend, loading }) {
   const max = Math.max(1, ...days.map((d) => Number(d.total) || 0));
   const weekTotal = days.reduce((s, d) => s + (Number(d.total) || 0), 0);
   const dayName = (iso) =>
-    new Date(`${iso}T00:00:00`).toLocaleDateString(i18n.language === 'ur' ? 'ur-PK' : 'en-GB', { weekday: 'short' });
+    new Date(`${iso}T00:00:00Z`).toLocaleDateString(i18n.language === 'ur' ? 'ur-PK' : 'en-GB', { weekday: 'short', timeZone: 'UTC' });
 
   return (
     <Card>

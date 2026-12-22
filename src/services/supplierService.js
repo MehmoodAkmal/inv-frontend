@@ -27,3 +27,6 @@ export const paySupplier = (id, data, idempotencyKey) =>
   api.post(`/suppliers/${id}/payments`, data, {
     headers: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
   });
+
+/** POST /api/v1/suppliers/:id/reactivate — turn a deactivated supplier back on (balance stays). body: { confirmDuplicate? } */
+export const reactivateSupplier = (id, data = {}) => api.post(`/suppliers/${id}/reactivate`, data);

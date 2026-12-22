@@ -71,6 +71,7 @@ export default function StepList({ steps, activeKey, onSelect }) {
                   type="button"
                   onClick={() => onSelect(s.key)}
                   aria-current={state === 'current' ? 'step' : undefined}
+                  aria-label={`${i + 1}. ${t(`setup.steps.${s.key}.short`)}: ${stateText(state)}`}
                   className={cn(
                     'flex min-h-touch w-full items-center gap-3 rounded-lg px-2 py-2 text-start transition-colors',
                     focusRing,

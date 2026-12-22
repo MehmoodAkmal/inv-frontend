@@ -21,3 +21,13 @@ export function timeAgo(iso, now = new Date()) {
   if (hours < 24) return { value: hours, unit: 'hour' };
   return { value: Math.round(hours / 24), unit: 'day' };
 }
+
+/** Shares (whole percents that add up to 100) of the parts that make up today's sales. */
+export function salesSplit({ drawer, other, credit }) {
+  const parts = [Math.max(0, drawer), Math.max(0, other), Math.max(0, credit)];
+  const sum = parts.reduce((a, b) => a + b, 0);
+  if (sum <= 0) return [0, 0, 0];
+  const first = Math.round((parts[0] / sum) * 100);
+  const second = Math.min(100 - first, Math.round((parts[1] / sum) * 100));
+  return [first, second, 100 - first - second];
+}

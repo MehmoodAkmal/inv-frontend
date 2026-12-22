@@ -86,14 +86,16 @@ function ClosedDayOverride({ field, values }) {
 }
 
 function LockedBranch({ name }) {
-  return <Input label="Branch" value={name} disabled readOnly />;
+  const { t } = useTranslation();
+  return <Input label={t('expenseForms.branch')} value={name} disabled readOnly />;
 }
 
 function Actions({ submitting, onCancel, label }) {
+  const { t } = useTranslation();
   return (
     <div className="flex flex-wrap items-center justify-end gap-2 border-t border-neutral-100 pt-3 dark:border-neutral-800">
       <Button variant="secondary" onClick={onCancel} disabled={submitting}>
-        Cancel
+        {t('common.cancel')}
       </Button>
       <Button type="submit" loading={submitting}>
         {label}
@@ -109,16 +111,17 @@ function PaidFrom({ branchId, field }) {
 }
 
 function CommonFields({ field, categories, max }) {
+  const { t } = useTranslation();
   return (
     <>
-      <NativeSelect label="Expense Category" required options={categories} {...field('category')} />
-      <MoneyInput label="Amount" required placeholder="0.00" {...field('amount')} />
-      <DateInput label="Date Incurred" required max={max} {...field('date')} />
+      <NativeSelect label={t('expenseForms.category')} required options={categories} {...field('category')} />
+      <MoneyInput label={t('expenseForms.amount')} required placeholder="0.00" {...field('amount')} />
+      <DateInput label={t('expenseForms.date')} required max={max} {...field('date')} />
       <Input
-        label="Description / Memo"
+        label={t('expenseForms.description')}
         maxLength={300}
-        placeholder="e.g. Electric bill for warehouse, office stationery"
-        hint="Optional"
+        placeholder={t('expenseForms.descriptionPh')}
+        hint={t('expenseForms.optional')}
         {...field('description')}
       />
     </>
@@ -135,6 +138,7 @@ export function ExpenseCreateForm({
   onSaved,
   onCancel,
 }) {
+  const { t } = useTranslation();
   const max = todayLocal();
   const { canOverride, guard } = useClosedDay();
   const { values: current, field, setValue, handleSubmit, formError, formErrorRef, submitting } = useForm({
@@ -170,9 +174,9 @@ export function ExpenseCreateForm({
     <form onSubmit={handleSubmit} noValidate className="space-y-4">
       {isAdmin ? (
         <NativeSelect
-          label="Branch"
+          label={t('expenseForms.branch')}
           required
-          placeholder="Select Branch"
+          placeholder={t('expenseForms.selectBranch')}
           options={branches
             .filter((b) => b.isActive)
             .map((b) => ({ value: b._id, label: b.name }))}
@@ -190,12 +194,13 @@ export function ExpenseCreateForm({
       <PaidFrom branchId={isAdmin ? current.branchId : userBranchId} field={field} />
       {canOverride && <ClosedDayOverride field={field} values={current} />}
       <FormError ref={formErrorRef} message={formError} />
-      <Actions submitting={submitting} onCancel={onCancel} label="Record Expense" />
+      <Actions submitting={submitting} onCancel={onCancel} label={t('expenseForms.record')} />
     </form>
   );
 }
 
 export function ExpenseEditForm({ expense, categories, onSave, onSaved, onCancel }) {
+  const { t } = useTranslation();
   const max = todayLocal();
   const { canOverride, guard } = useClosedDay();
   const { values: current, field, handleSubmit, formError, formErrorRef, submitting } = useForm({
@@ -225,7 +230,7 @@ export function ExpenseEditForm({ expense, categories, onSave, onSaved, onCancel
       <PaidFrom branchId={expenseBranchId(expense)} field={field} />
       {canOverride && <ClosedDayOverride field={field} values={current} />}
       <FormError ref={formErrorRef} message={formError} />
-      <Actions submitting={submitting} onCancel={onCancel} label="Save Changes" />
+      <Actions submitting={submitting} onCancel={onCancel} label={t('expenseForms.save')} />
     </form>
   );
 }

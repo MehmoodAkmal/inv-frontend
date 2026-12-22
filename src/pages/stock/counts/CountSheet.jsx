@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { Button, FormError, SearchInput, cn } from '../../../design-system';
 import { messageText, parseServerError } from '../../../forms';
+import { qtyInputMode, sanitizeQty } from '../../../utils/quantity';
 import { saveStockCountLines, submitStockCount } from '../../../services/stockCountService';
 import { idOf, unwrap } from '../stockShared';
 import { changedLines, keepPopulated } from './countUtils';
@@ -130,13 +131,12 @@ export default function CountSheet({ count }) {
                 <input
                   id={inputId}
                   type="text"
-                  inputMode="numeric"
-                  pattern="[0-9]*"
+                  inputMode={qtyInputMode(l.unit ?? l.itemId?.unit ?? 'kg')}
                   autoComplete="off"
                   dir="ltr"
                   placeholder="—"
                   value={v}
-                  onChange={(e) => editCount(id, e.target.value.replace(/[^\d]/g, ''))}
+                  onChange={(e) => editCount(id, sanitizeQty(e.target.value, l.unit ?? l.itemId?.unit ?? 'kg'))}
                   aria-invalid={error ? true : undefined}
                   aria-describedby={error ? `${inputId}-error` : undefined}
                   className={cn(

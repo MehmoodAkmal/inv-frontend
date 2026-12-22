@@ -9,6 +9,7 @@ import { useBranchCount } from '../../../navigation/branchSelection';
 import { cancelTransfer, getTransfers } from '../../../services/transferService';
 import MultiBranchNeeded from '../../branches/MultiBranchNeeded';
 import Notice from '../../setup/parts/Notice';
+import { useCanSeeCost } from '../../../utils/useCanSeeCost';
 import { branchParam, unwrap, useStockAccess } from '../stockShared';
 import { transferRights } from './transferUtils';
 import TransferList from './TransferList';
@@ -79,7 +80,7 @@ function TransfersScreen({ historyOnly }) {
 
   // No new transfers while the shop has a single open branch.
   const canSend = can('transfers', 'send') && !historyOnly;
-  const showValue = isOwner || can('stock', 'addPurchase');
+  const showValue = useCanSeeCost();
   const rightsFor = (tr) => transferRights(tr, { isOwner, can, ownBranchId: ownBranch?.id });
 
   const cancel = useMutation({

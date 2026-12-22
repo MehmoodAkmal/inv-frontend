@@ -81,6 +81,8 @@ export default function MyTeam() {
   const [deactivating, setDeactivating] = useState(false);
 
   const [togglingIds, setTogglingIds] = useState(new Set());
+  // A failed row action, shown above the table
+  const [actionError, setActionError] = useState(null);
 
   const fetchEmployeesData = useCallback(async () => {
     setLoading(true);
@@ -162,13 +164,13 @@ export default function MyTeam() {
 
   // Form problems show inside the forms; only success is a toast.
   const handleCreated = (_res, body) => {
-    toast.success(`Registered ${body.name} to team`);
+    toast.success(t('myTeamPage.toast.created', { name: body.name }));
     setAddOpen(false);
     fetchEmployeesData();
   };
 
   const handleUpdated = () => {
-    toast.success('Team member details updated');
+    toast.success(t('myTeamPage.toast.updated'));
     setEditTarget(null);
     fetchEmployeesData();
   };
@@ -177,17 +179,18 @@ export default function MyTeam() {
   const handleToggleStatus = async (emp) => {
     const newStatus = !emp.isActive;
     setTogglingIds((prev) => new Set(prev).add(emp._id));
+    setActionError(null);
     try {
       const res = await updateEmployee(emp._id, { isActive: newStatus });
       if (res.data?.success) {
-        toast.success(newStatus ? 'Employee marked active' : 'Employee marked inactive');
+        toast.success(newStatus ? t('myTeamPage.toast.active') : t('myTeamPage.toast.inactive'));
         setEmployeeList((prev) =>
           prev.map((item) => (item._id === emp._id ? { ...item, isActive: newStatus } : item))
         );
       }
     } catch (err) {
-      // Row action (one click or a yes/no confirm, no fields): a toast is enough here.
-      toast.error(err.response?.data?.message || 'Failed to update status');
+      // Row action (one click, no fields): the problem shows above the table.
+      setActionError(err.response?.data?.message || t('myTeamPage.toast.toggleFailed'));
     } finally {
       setTogglingIds((prev) => {
         const next = new Set(prev);
@@ -201,17 +204,19 @@ export default function MyTeam() {
   const handleConfirmDeactivate = async () => {
     if (!deactivateTarget) return;
     setDeactivating(true);
+    setActionError(null);
     try {
       const res = await deactivateEmployee(deactivateTarget._id);
       if (res.data?.success) {
-        toast.success('Employee record archived');
+        toast.success(t('myTeamPage.toast.archived'));
         setDeactivateOpen(false);
         setDeactivateTarget(null);
         fetchEmployeesData();
       }
     } catch (err) {
-      // Row action (one click or a yes/no confirm, no fields): a toast is enough here.
-      toast.error(err.response?.data?.message || 'Failed to archive employee');
+      // Yes/no confirm, no fields: the problem shows above the table.
+      setActionError(err.response?.data?.message || t('myTeamPage.toast.archiveFailed'));
+      setDeactivateOpen(false);
     } finally {
       setDeactivating(false);
     }
@@ -220,7 +225,7 @@ export default function MyTeam() {
   // Table Columns
   const columns = [
     {
-      label: 'Employee Name',
+      label: t('myTeamPage.cols.name'),
       key: 'name',
       render: (name, emp) => (
         <div className="flex items-center gap-3">
@@ -237,7 +242,7 @@ export default function MyTeam() {
             </p>
             {emp.phone && (
               <p className="text-xs text-neutral-400 dark:text-neutral-500 font-mono mt-0.5">
-                📞 {emp.phone}
+                📞 <bdi dir="ltr">{emp.phone}</bdi>
               </p>
             )}
           </div>
@@ -245,37 +250,37 @@ export default function MyTeam() {
       ),
     },
     {
-      label: 'Designation / Role',
+      label: t('myTeamPage.cols.designation'),
       key: 'designation',
       render: (desig) => (
         <span className="text-xs font-medium text-neutral-700 dark:text-neutral-300">
-          {desig || 'Staff Member'}
+          {desig || t('myTeamPage.staffMember')}
         </span>
       ),
     },
     {
-      label: 'Branch Assignment',
+      label: t('myTeamPage.cols.branch'),
       key: 'branchId',
       render: (b) => {
         const bName = typeof b === 'object' ? b?.name : null;
         return (
           <span className="text-xs font-medium text-neutral-700 dark:text-neutral-300">
-            {bName || 'Unassigned'}
+            {bName || t('myTeamPage.unassigned')}
           </span>
         );
       },
     },
     {
-      label: 'Monthly Salary',
+      label: t('myTeamPage.cols.salary'),
       key: 'monthlySalary',
       render: (val) => (
-        <span className="font-mono text-xs font-bold text-neutral-900 dark:text-neutral-100">
+        <span dir="ltr" className="font-mono text-xs font-bold text-neutral-900 dark:text-neutral-100">
           {fmtCurr(val)}
         </span>
       ),
     },
     {
-      label: 'Employment Status',
+      label: t('myTeamPage.cols.status'),
       key: 'isActive',
       render: (isActive, emp) => {
         const isToggling = togglingIds.has(emp._id);
@@ -296,14 +301,14 @@ export default function MyTeam() {
               />
             </button>
             <span className="text-xs font-medium text-neutral-600 dark:text-neutral-400">
-              {isActive ? 'On-Roll' : 'Inactive'}
+              {isActive ? t('myTeamPage.status.onRoll') : t('myTeamPage.status.inactive')}
             </span>
           </div>
         );
       },
     },
     {
-      label: 'Actions',
+      label: t('myTeamPage.cols.actions'),
       key: '_id',
       align: 'right',
       render: (_, emp) => (
@@ -343,14 +348,14 @@ export default function MyTeam() {
                 </svg>
               </div>
               <h1 className="text-xl font-bold text-neutral-900 dark:text-neutral-50 tracking-tight">
-                My Team Directory
+                {t('myTeamPage.title')}
               </h1>
               <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-950/40 dark:text-rose-400 dark:border-rose-900/50 uppercase tracking-wide">
-                Admin Only
+                {t('myTeamPage.adminOnly')}
               </span>
             </div>
             <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-1 max-w-2xl">
-              Track on-roll salaried employees, assign them to branches, and manage monthly payroll commitments.
+              {t('myTeamPage.subtitle')}
             </p>
           </div>
 
@@ -362,16 +367,16 @@ export default function MyTeam() {
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
             </svg>
-            <span>Add Employee</span>
+            <span>{t('myTeamPage.add')}</span>
           </button>
         </div>
 
         {/* Stat Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <StatCard
-            title="Total Team Members"
+            title={t('myTeamPage.stats.total')}
             value={fmtNumber(metrics.total)}
-            subtitle={`${metrics.active} active on-roll`}
+            subtitle={t('myTeamPage.stats.totalSub', { active: metrics.active })}
             icon={
               <svg className="w-5 h-5 text-brand-800 dark:text-brand-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
@@ -380,9 +385,9 @@ export default function MyTeam() {
           />
 
           <StatCard
-            title="Monthly Payroll"
+            title={t('myTeamPage.stats.payroll')}
             value={fmtCurr(metrics.totalPayroll)}
-            subtitle="Current wage liability"
+            subtitle={t('myTeamPage.stats.payrollSub')}
             icon={
               <svg className="w-5 h-5 text-emerald-600 dark:text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -391,9 +396,9 @@ export default function MyTeam() {
           />
 
           <StatCard
-            title="Active Workforce"
+            title={t('myTeamPage.stats.workforce')}
             value={`${Math.round(metrics.total ? (metrics.active / metrics.total) * 100 : 0)}%`}
-            subtitle="Staff retention rate"
+            subtitle={t('myTeamPage.stats.workforceSub')}
             icon={
               <svg className="w-5 h-5 text-purple-600 dark:text-purple-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -402,9 +407,9 @@ export default function MyTeam() {
           />
 
           <StatCard
-            title="Branches Staffed"
+            title={t('myTeamPage.stats.branches')}
             value={fmtNumber(metrics.staffedBranches)}
-            subtitle="Locations with assigned team"
+            subtitle={t('myTeamPage.stats.branchesSub')}
             icon={
               <svg className="w-5 h-5 text-sky-600 dark:text-sky-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
@@ -412,6 +417,8 @@ export default function MyTeam() {
             }
           />
         </div>
+
+        {actionError && <FormError message={actionError} />}
 
         {/* Load problems (with "Try again") */}
         <FormError
@@ -473,18 +480,17 @@ export default function MyTeam() {
         {/* Employee Table or Empty State */}
         {!loading && !teamFailed && employeeList.length === 0 ? (
           <EmptyState
-            title="No team members added yet"
-            message="Add salaried staff to manage branch operations and track your payroll obligations."
-            actionLabel="+ Add Employee"
-            onAction={() => setAddOpen(true)}
+            title={t('myTeamPage.empty.title')}
+            description={t('myTeamPage.empty.message')}
+            action={{ label: t('myTeamPage.empty.action'), onClick: () => setAddOpen(true) }}
           />
         ) : (
           <DataTable
             columns={columns}
             data={filteredEmployees}
             loading={loading}
-            emptyMessage="No employees found"
-            emptySubMessage="No team members match the active filter criteria."
+            emptyMessage={t('myTeamPage.none')}
+            emptySubMessage={t('myTeamPage.noneSub')}
           />
         )}
 
@@ -492,13 +498,13 @@ export default function MyTeam() {
         <Modal
           isOpen={addOpen}
           onClose={() => setAddOpen(false)}
-          title="Add New Salaried Employee"
+          title={t('myTeamPage.modal.add')}
           maxWidth="max-w-md"
         >
           <EmployeeForm
             mode="create"
             branches={branches}
-            submitLabel="Register Employee"
+            submitLabel={t('myTeamPage.modal.register')}
             onSave={createEmployee}
             onSaved={handleCreated}
             onCancel={() => setAddOpen(false)}
@@ -509,14 +515,14 @@ export default function MyTeam() {
         <Modal
           isOpen={Boolean(editTarget)}
           onClose={() => setEditTarget(null)}
-          title="Edit Employee Details"
+          title={t('myTeamPage.modal.edit')}
           maxWidth="max-w-md"
         >
           <EmployeeForm
             mode="edit"
             employee={editTarget}
             branches={branches}
-            activeLabel="Currently Employed (On-Roll)"
+            activeLabel={t('myTeamPage.modal.active')}
             onSave={(body) => updateEmployee(editTarget._id, body)}
             onSaved={handleUpdated}
             onCancel={() => setEditTarget(null)}
@@ -529,11 +535,11 @@ export default function MyTeam() {
           onClose={() => !deactivating && setDeactivateOpen(false)}
           onConfirm={handleConfirmDeactivate}
           loading={deactivating}
-          title="Archive Employee Record"
-          message={`Are you sure you want to deactivate ${
-            deactivateTarget?.name || 'this employee'
-          }? Their salary will no longer count towards monthly payroll liability.`}
-          confirmLabel="Archive Employee"
+          title={t('myTeamPage.confirm.title')}
+          message={t('myTeamPage.confirm.message', {
+            name: deactivateTarget?.name || t('myTeamPage.confirm.thisEmployee'),
+          })}
+          confirmLabel={t('myTeamPage.confirm.action')}
           confirmVariant="danger"
         />
       </div>

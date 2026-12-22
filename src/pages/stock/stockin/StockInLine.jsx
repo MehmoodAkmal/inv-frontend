@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Input, MoneyInput, cn, focusRing } from '../../../design-system';
+import { qtyDecimals } from '../../../utils/quantity';
 import NumberInput from '../parts/NumberInput';
 import { useMoney } from '../../dayclose/useMoney';
 import { lineSellsBelowCost, lineValue } from './stockInUtils';
@@ -14,6 +15,7 @@ export default function StockInLine({
   onChange,
   onRemove,
   disabled,
+  canSetPrice = true,
 }) {
   const { t } = useTranslation();
   const money = useMoney();
@@ -58,6 +60,7 @@ export default function StockInLine({
           label={t('stockIn.line.quantity')}
           required
           value={line.quantity}
+          decimals={qtyDecimals(item?.unit)}
           onChange={set('quantity')}
           error={err('quantity')}
           disabled={disabled}
@@ -70,27 +73,29 @@ export default function StockInLine({
           error={err('costPrice')}
           disabled={disabled}
         />
-        <div className="flex flex-col gap-1.5">
-          <MoneyInput
-            label={t('stockIn.line.sellingPrice')}
-            hint={
-              item ? t('stockIn.line.sellingNow', { price: money(item.sellingPrice) }) : undefined
-            }
-            value={line.sellingPrice}
-            onChange={set('sellingPrice')}
-            error={err('sellingPrice')}
-            disabled={disabled}
-          />
-          {!err('sellingPrice') && lineSellsBelowCost(line, item) && (
-            <p
-              className="rounded-md bg-warning/10 p-2 text-caption text-warning"
-              role="status"
-              data-testid="below-cost-warning"
-            >
-              {t('stockIn.line.belowCostWarning')}
-            </p>
-          )}
-        </div>
+        {canSetPrice && (
+          <div className="flex flex-col gap-1.5">
+            <MoneyInput
+              label={t('stockIn.line.sellingPrice')}
+              hint={
+                item ? t('stockIn.line.sellingNow', { price: money(item.sellingPrice) }) : undefined
+              }
+              value={line.sellingPrice}
+              onChange={set('sellingPrice')}
+              error={err('sellingPrice')}
+              disabled={disabled}
+            />
+            {!err('sellingPrice') && lineSellsBelowCost(line, item) && (
+              <p
+                className="rounded-md bg-warning/10 p-2 text-caption text-warning"
+                role="status"
+                data-testid="below-cost-warning"
+              >
+                {t('stockIn.line.belowCostWarning')}
+              </p>
+            )}
+          </div>
+        )}
         <Input
           label={t('stockIn.line.lotCode')}
           hint={t('stockIn.line.lotCodeHint')}

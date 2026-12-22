@@ -4,6 +4,7 @@ import { Button, EmptyState, FormError, cn, focusRing } from '../../design-syste
 import { useCurrency } from '../../utils/currency';
 import { errorMessage } from '../reports/reportUtils';
 import { downloadReportCsv } from '../reports/reportExport';
+import { formatDateTime } from '../../utils/dates';
 
 /** Money or a code: digits always read left to right, also in Urdu. */
 export function Amount({ className, children }) {
@@ -55,7 +56,7 @@ export default function LedgerFrame({
       title,
       periodLabel,
       branchLabel,
-      generatedAt: new Date().toLocaleString(i18n.language === 'ur' ? 'ur-PK' : 'en-GB'),
+      generatedAt: formatDateTime(new Date(), i18n.language),
       currency: `${code} (${symbol})`,
       labels: {
         period: t('reports.export.period'),

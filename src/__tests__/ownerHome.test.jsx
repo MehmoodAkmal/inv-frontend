@@ -424,9 +424,10 @@ describe('OwnerHome: sales to review, worded by reason', () => {
       exact: true,
       stock: 2,
       late: 2,
+      other: 0,
       stockAllOffline: true,
     });
-    expect(reviewQueueSummary([], 0)).toEqual({ total: 0, exact: true, stock: 0, late: 0, stockAllOffline: true });
+    expect(reviewQueueSummary([], 0)).toEqual({ total: 0, exact: true, stock: 0, late: 0, other: 0, stockAllOffline: true });
     expect(reviewQueueSummary([shortSale], 5).exact).toBe(false);
   });
 });

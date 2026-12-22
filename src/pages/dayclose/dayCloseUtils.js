@@ -217,7 +217,19 @@ export const MONEY_OUT = [
   { key: 'expensesPaid', count: 'expenseCount', label: 'expensesPaid', detail: 'expensesPaidDetail' },
   { key: 'supplierPayments', count: 'supplierPaymentCount', label: 'supplierPayments', detail: 'supplierPaymentsDetail' },
   { key: 'salaryPayments', count: 'salaryPaymentCount', label: 'salaryPayments', detail: 'salaryPaymentsDetail' },
+  // People who may not see suppliers or salaries get these two folded into one line
+  { key: 'otherPaidOut', count: 'otherPaidOutCount', label: 'otherPaidOut', detail: 'otherPaidOutDetail' },
 ];
+
+/**
+ * The money-out lines to draw: the folded "Other payments from the drawer"
+ * line when the server sent it (and then never the two it replaced), else
+ * expenses, suppliers and salary as before.
+ */
+export function moneyOutLines(data) {
+  const folded = data?.breakdown?.otherPaidOut != null;
+  return MONEY_OUT.filter((m) => (m.key === 'otherPaidOut' ? folded : !(folded && (m.key === 'supplierPayments' || m.key === 'salaryPayments'))));
+}
 
 /**
  * True when the figures already take off the money paid out (expenses,
@@ -317,7 +329,7 @@ export function denominationRows(denominations) {
 }
 
 /** What can change after a day is closed (newer servers only). */
-export const LATE_CHANGE_KINDS = ['expense', 'customer_payment', 'supplier_payment', 'stock_in_payment', 'salary', 'return'];
+export const LATE_CHANGE_KINDS = ['expense', 'customer_payment', 'supplier_payment', 'stock_in_payment', 'salary', 'return', 'other_paid_out'];
 export const LATE_CHANGE_ACTIONS = ['create', 'edit', 'delete'];
 /** The server sends at most this many changes; the count can be higher. */
 export const LATE_CHANGE_LIMIT = 20;
@@ -389,6 +401,7 @@ export const NOT_IN_DRAWER_PARTS = [
   { key: 'expenses', sign: '−' },
   { key: 'supplierPayments', sign: '−' },
   { key: 'salary', sign: '−' },
+  { key: 'otherPaidOut', sign: '−' },
 ];
 
 const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;

@@ -2,11 +2,12 @@ import { useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
-import { Button, Dialog, DialogContent, DialogFooter, FormError, Select, Textarea, cn } from '../../design-system';
+import { Button, Checkbox, Dialog, DialogContent, DialogFooter, FormError, Select, Textarea, cn } from '../../design-system';
 import { parseServerError } from '../../forms';
 import { useCurrency } from '../../utils/currency';
+import { qtyDecimals } from '../../utils/quantity';
 import { createSaleReturn } from '../../services/saleService';
-import { newIdempotencyKey, toWholeNumber, unwrap } from '../stock/stockShared';
+import { newIdempotencyKey, toQty, unwrap } from '../stock/stockShared';
 import NumberInput from '../stock/parts/NumberInput';
 import { refundFor, returnableItems, settlementFor } from './returnUtils';
 import { refreshAfterSale } from '../../utils/salesChanged';
@@ -18,6 +19,8 @@ import MoneyAccountPicker from '../accounts/MoneyAccountPicker';
 const REASONS = { damaged: 'Damaged', wrongItem: 'Wrong item', notNeeded: 'Not needed', expired: 'Expired', other: 'Other' };
 // Server error keys ('items.0.quantity' lands on 'items') → where they show.
 const SERVER_FIELDS = ['items', 'reason', 'note', 'refundAccountId'];
+// Goods returned for these reasons are not fit to sell again: the box starts unticked
+const LOSS_REASONS = ['damaged', 'expired'];
 const NO_SERVER_ERROR = { fieldErrors: {}, formError: null };
 
 function ReturnForm({ sale, onDone, onCancel }) {
@@ -27,6 +30,9 @@ function ReturnForm({ sale, onDone, onCancel }) {
   const [qty, setQty] = useState({});
   const [reason, setReason] = useState('');
   const [note, setNote] = useState('');
+  // null = the person has not touched the box: it follows the reason
+  const [restockPick, setRestockPick] = useState(null);
+  const restock = restockPick ?? !LOSS_REASONS.includes(reason);
   const [refundAccount, setRefundAccount] = useState(''); // '' = the branch's drawer
   const [tried, setTried] = useState(false);
   const [serverError, setServerError] = useState(NO_SERVER_ERROR);
@@ -35,7 +41,7 @@ function ReturnForm({ sale, onDone, onCancel }) {
   const say = (m) => (!m ? undefined : m.key ? t(m.key, { ...m.values, defaultValue: m.text }) : m.text);
 
   const items = returnableItems(sale);
-  const parsed = Object.fromEntries(Object.entries(qty).map(([k, v]) => [k, toWholeNumber(v) ?? 0]));
+  const parsed = Object.fromEntries(Object.entries(qty).map(([k, v]) => [k, toQty(v) ?? 0]));
   const overMax = items.filter((i) => (parsed[i.itemId] ?? 0) > i.max);
   const chosen = items.filter((i) => (parsed[i.itemId] ?? 0) > 0);
   const money = refundFor(sale, parsed);
@@ -75,7 +81,8 @@ function ReturnForm({ sale, onDone, onCancel }) {
       key: keyRef.current,
       body: {
         items: chosen.map((i) => ({ itemId: i.itemId, quantity: parsed[i.itemId] })),
-        ...(reason ? { reason: REASONS[reason] } : {}),
+        ...(reason ? { reason: REASONS[reason], reasonCode: reason } : {}),
+        restock,
         ...(note.trim() ? { note: note.trim() } : {}),
         ...accountField('refundAccountId', cashBack ? refundAccount : ''),
       },
@@ -102,6 +109,7 @@ function ReturnForm({ sale, onDone, onCancel }) {
                   className="mt-2"
                   label={t('returns.quantity', { max: i.max })}
                   value={qty[i.itemId] ?? ''}
+                  decimals={qtyDecimals(i.unit ?? 'kg')}
                   onChange={edit((v) => setQty((q) => ({ ...q, [i.itemId]: v })))}
                   max={i.max}
                   error={over ? t('returns.tooMany', { max: i.max }) : undefined}
@@ -124,10 +132,19 @@ function ReturnForm({ sale, onDone, onCancel }) {
       <Select
         label={t('returns.reason')}
         value={reason}
-        onValueChange={edit(setReason)}
+        onValueChange={edit((v) => {
+          setReason(v);
+          setRestockPick(null);
+        })}
         placeholder={t('returns.chooseReason')}
         options={Object.keys(REASONS).map((k) => ({ value: k, label: t(`returns.reasons.${k}`) }))}
         error={say(serverError.fieldErrors.reason)}
+      />
+      <Checkbox
+        label={t('returns.restock')}
+        hint={restock ? t('returns.restockHintOn') : t('returns.restockHint')}
+        checked={restock}
+        onChange={edit(setRestockPick)}
       />
       <Textarea
         label={t('returns.note')}

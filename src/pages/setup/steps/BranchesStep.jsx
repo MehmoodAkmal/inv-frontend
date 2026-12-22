@@ -80,7 +80,7 @@ export default function BranchesStep({ status, onContinue, onBack }) {
           <CardBody>
             {full && branches.isSuccess ? (
               <Notice tone="info" title={t('setup.branches.fullTitle')}>
-                {t('setup.branches.fullBody', { max })}
+                {t('setup.branches.fullBody', { max, count: max })}
               </Notice>
             ) : (
               <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">

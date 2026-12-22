@@ -23,13 +23,13 @@ export function needsApproval({ isOwner, value, limit = DEFAULT_APPROVAL_LIMIT }
 
 /**
  * Error i18n keys for the adjust form (empty object = OK).
- * direction: 'add' | 'remove'; quantity: whole number or null
+ * direction: 'add' | 'remove'; quantity: number (3 decimals at most) or null
  */
 export function validateAdjustment({ branchId, itemId, direction, quantity, available, reason, note }) {
   const e = {};
   if (!branchId) e.branch = 'adjustments.errors.branch';
   if (!itemId) e.item = 'adjustments.errors.item';
-  if (!quantity || quantity < 1) e.quantity = 'adjustments.errors.quantity';
+  if (!quantity || quantity < 0.001) e.quantity = 'adjustments.errors.quantity';
   else if (direction === 'remove' && typeof available === 'number' && quantity > available) {
     e.quantity = 'adjustments.errors.tooMany';
   }

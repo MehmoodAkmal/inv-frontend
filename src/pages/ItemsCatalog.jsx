@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
+import { useCanSeeCost } from '../utils/useCanSeeCost';
 import { useCurrency } from '../utils/currency';
 import { useTranslation } from 'react-i18next';
 import { getItems, deactivateItem } from '../services/itemService';
@@ -28,18 +29,19 @@ const fmt = (n) =>
     maximumFractionDigits: 2,
   });
 
+// A count of things: a whole number (12, not 12.00)
+const fmtInt = (n) => Math.round(Number(n) || 0).toLocaleString();
+
+// Margin as the reports work it out: (sell - cost) / sell, as a percent of the selling price
 const calcMargin = (cost, sell) => {
   const c = Number(cost) || 0;
   const s = Number(sell) || 0;
-  if (c > 0) {
-    const m = ((s - c) / c) * 100;
+  if (s > 0) {
+    const m = ((s - c) / s) * 100;
     return {
       value: `${m >= 0 ? '+' : ''}${m.toFixed(1)}%`,
       raw: m,
     };
-  }
-  if (s > 0) {
-    return { value: '+100.0%', raw: 100 };
   }
   return { value: '0.0%', raw: 0 };
 };
@@ -48,6 +50,9 @@ export default function ItemsCatalog() {
   const { user, permissions } = useAuth();
   const { t } = useTranslation();
   const { fmtCurr } = useCurrency();
+  // Cost price and margin are only for people who may see what the shop paid
+  const canSeeCost = useCanSeeCost();
+  const unitName = (u) => t(`setup.units.${u || 'piece'}`, { defaultValue: u || 'piece' });
   const isAdmin = ['admin', 'superAdmin'].includes(user?.role);
   const canCreate = isAdmin || Boolean(permissions?.items?.create);
   const canEdit = isAdmin || Boolean(permissions?.items?.edit);
@@ -82,6 +87,7 @@ export default function ItemsCatalog() {
   const [deactivateOpen, setDeactivateOpen] = useState(false);
   const [deactivateTarget, setDeactivateTarget] = useState(null);
   const [deactivating, setDeactivating] = useState(false);
+  const [actionError, setActionError] = useState(null);
 
   // ── 1. Fetch Categories ───────────────────────────────────────────────────
   const fetchCategoriesData = useCallback(async () => {
@@ -175,8 +181,8 @@ export default function ItemsCatalog() {
     });
 
     const avgMargin =
-      totalCostVal > 0
-        ? (((totalSellingVal - totalCostVal) / totalCostVal) * 100).toFixed(1)
+      totalSellingVal > 0
+        ? (((totalSellingVal - totalCostVal) / totalSellingVal) * 100).toFixed(1)
         : '0.0';
 
     return {
@@ -224,19 +230,22 @@ export default function ItemsCatalog() {
   const handleDeactivateConfirm = async () => {
     if (!deactivateTarget) return;
     setDeactivating(true);
+    setActionError(null);
     try {
       const res = await deactivateItem(deactivateTarget._id);
       if (res.data?.success) {
-        toast.success(`"${deactivateTarget.name}" archived`);
+        toast.success(t('catalog.archived', { name: deactivateTarget.name }));
         setDeactivateOpen(false);
         setDeactivateTarget(null);
         fetchItemsData();
       } else {
-        toast.error(res.data?.message || 'Failed to archive item');
+        setDeactivateOpen(false);
+        setActionError(res.data?.message || t('catalog.archiveFailed'));
       }
     } catch (err) {
       console.error('deactivateItem error:', err);
-      toast.error(err.response?.data?.message || 'Failed to archive item');
+      setDeactivateOpen(false);
+      setActionError(err.response?.data?.message || t('catalog.archiveFailed'));
     } finally {
       setDeactivating(false);
     }
@@ -246,7 +255,7 @@ export default function ItemsCatalog() {
   // Errors stay in the form (CategoryForm); only success is a toast.
   const afterCategoryCreated = async (res, name) => {
     const created = res?.data?.data;
-    toast.success(`Category "${name}" added`);
+    toast.success(t('catalog.categoryAdded', { name }));
     setCatModalOpen(false);
     await fetchCategoriesData();
     // Auto-select the new category
@@ -254,10 +263,10 @@ export default function ItemsCatalog() {
   };
 
   // ── 10. Table Columns ─────────────────────────────────────────────────────
-  const columns = [
+  const allColumns = [
     {
       key: 'name',
-      label: 'Item Name',
+      label: t('catalog.cols.name'),
       sortable: true,
       render: (val, row) => (
         <div className="flex items-center gap-3">
@@ -270,7 +279,7 @@ export default function ItemsCatalog() {
             </span>
             <div className="flex items-center gap-1.5 mt-0.5">
               <span className="font-mono text-[10px] text-neutral-400 dark:text-neutral-500">
-                {row.sku ? row.sku : 'NO SKU'}
+                {row.sku ? row.sku : t('catalog.noSku')}
               </span>
               {row.barcode && (
                 <span className="font-mono text-[9px] px-1 py-0.2 rounded bg-neutral-100 dark:bg-neutral-800 text-neutral-500">
@@ -284,9 +293,9 @@ export default function ItemsCatalog() {
     },
     {
       key: 'categoryId',
-      label: 'Category',
+      label: t('catalog.cols.category'),
       render: (val) => {
-        const catName = formatCategoryName(val?.name || categories.find((c) => c._id === val)?.name || 'General');
+        const catName = formatCategoryName(val?.name || categories.find((c) => c._id === val)?.name || t('catalog.general'));
         return (
           <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium capitalize bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 border border-neutral-200/80 dark:border-neutral-700">
             {catName}
@@ -296,17 +305,17 @@ export default function ItemsCatalog() {
     },
     {
       key: 'unit',
-      label: 'Unit',
+      label: t('catalog.cols.unit'),
       align: 'center',
       render: (val) => (
         <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-brand-50/60 text-brand-800 dark:bg-brand-900/30 dark:text-brand-accent">
-          {val || 'piece'}
+          {unitName(val)}
         </span>
       ),
     },
     {
       key: 'costPrice',
-      label: 'Cost Price',
+      label: t('catalog.cols.cost'),
       type: 'currency',
       align: 'right',
       sortable: true,
@@ -318,7 +327,7 @@ export default function ItemsCatalog() {
     },
     {
       key: 'sellingPrice',
-      label: 'Selling Price',
+      label: t('catalog.cols.price'),
       type: 'currency',
       align: 'right',
       sortable: true,
@@ -330,7 +339,7 @@ export default function ItemsCatalog() {
     },
     {
       key: 'margin',
-      label: 'Margin %',
+      label: t('catalog.cols.margin'),
       type: 'number',
       align: 'right',
       render: (_, row) => {
@@ -345,26 +354,26 @@ export default function ItemsCatalog() {
                 : 'text-neutral-500 dark:text-neutral-400'
             }`}
           >
-            {margin.value}
+            <bdi dir="ltr">{margin.value}</bdi>
           </span>
         );
       },
     },
     {
       key: 'reorderLevel',
-      label: 'Reorder Level',
+      label: t('catalog.cols.reorder'),
       type: 'number',
       align: 'right',
       sortable: true,
       render: (val, row) => (
         <span className="font-mono text-xs text-neutral-600 dark:text-neutral-400">
-          {fmt(val)} {row.unit}
+          <bdi dir="ltr">{fmt(val)}</bdi> {unitName(row.unit)}
         </span>
       ),
     },
     {
       key: 'actions',
-      label: 'Actions',
+      label: t('catalog.cols.actions'),
       render: (_, row) => (
         <div className="-my-2.5 flex justify-end">
           <RowActions name={row.name} actions={itemActions(row)} />
@@ -372,6 +381,7 @@ export default function ItemsCatalog() {
       ),
     },
   ];
+  const columns = canSeeCost ? allColumns : allColumns.filter((c) => c.key !== 'costPrice' && c.key !== 'margin');
 
   return (
     <DashboardLayout>
@@ -381,14 +391,14 @@ export default function ItemsCatalog() {
           <div>
             <div className="flex items-center gap-2.5">
               <h1 className="text-2xl font-bold tracking-tight text-neutral-900 dark:text-white">
-                Items Catalog
+                {t('catalog.title')}
               </h1>
               <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-brand-50 text-brand-800 dark:bg-brand-900/60 dark:text-brand-accent border border-brand-200/60 dark:border-brand-700/50">
-                Master Directory
+                {t('catalog.badge')}
               </span>
             </div>
             <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-1">
-              Browse organization product items, organize category hierarchies, monitor unit pricing, and calculate profit margins.
+              {t('catalog.subtitle')}
             </p>
           </div>
 
@@ -404,7 +414,7 @@ export default function ItemsCatalog() {
                   <svg className="w-3.5 h-3.5 text-neutral-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                     <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
                   </svg>
-                  <span>+ Add Category</span>
+                  <span>{t('catalog.addCategory')}</span>
                 </button>
               )}
 
@@ -420,14 +430,16 @@ export default function ItemsCatalog() {
           )}
         </div>
 
+        {actionError && <FormError message={actionError} />}
+
         {/* ── Summary StatCards ───────────────────────────────────────── */}
         {loading ? (
           <SkeletonCard count={3} className="grid grid-cols-1 sm:grid-cols-3 gap-4" />
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className={`grid grid-cols-1 gap-4 ${canSeeCost ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}>
           <StatCard
-            label="Total Products Tracked"
-            value={fmt(stats.totalItems)}
+            label={t('catalog.statTotal')}
+            value={fmtInt(stats.totalItems)}
             accentColor="brand"
             icon={
               <svg className="w-5 h-5 text-brand-700 dark:text-brand-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -436,19 +448,20 @@ export default function ItemsCatalog() {
             }
             secondaryStats={[
               {
-                label: 'Categories',
+                label: t('catalog.statCategories'),
                 value: stats.totalCategories,
               },
               {
-                label: 'Active Filter',
-                value: selectedCategory === 'all' ? 'All Items' : 'Filtered',
+                label: t('catalog.statFilter'),
+                value: selectedCategory === 'all' ? t('catalog.filterAll') : t('catalog.filterSome'),
               },
             ]}
           />
 
+          {canSeeCost && (
           <StatCard
-            label="Average Catalog Margin"
-            value={stats.avgMargin}
+            label={t('catalog.statMargin')}
+            value={<bdi dir="ltr">{stats.avgMargin}</bdi>}
             accentColor={stats.avgMarginRaw > 0 ? 'success' : stats.avgMarginRaw < 0 ? 'danger' : 'neutral'}
             icon={
               <svg className="w-5 h-5 text-emerald-600 dark:text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -457,15 +470,16 @@ export default function ItemsCatalog() {
             }
             secondaryStats={[
               {
-                label: 'Calculation',
-                value: '(Sell - Cost) / Cost',
+                label: t('catalog.statMarginHow'),
+                value: t('catalog.statMarginCalc'),
               },
             ]}
           />
+          )}
 
           <StatCard
-            label="Category Breakdown"
-            value={`${stats.totalCategories} Active`}
+            label={t('catalog.statBreakdown')}
+            value={t('catalog.breakdownValue', { count: stats.totalCategories })}
             accentColor="neutral"
             icon={
               <svg className="w-5 h-5 text-neutral-600 dark:text-neutral-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -474,8 +488,8 @@ export default function ItemsCatalog() {
             }
             secondaryStats={[
               {
-                label: 'Inventory Roles',
-                value: canCreate ? (canEdit ? 'Full Management' : 'Create & View') : 'Read-Only Catalog',
+                label: t('catalog.statAccess'),
+                value: canCreate ? (canEdit ? t('catalog.accessFull') : t('catalog.accessCreate')) : t('catalog.accessRead'),
               },
             ]}
           />
@@ -493,7 +507,7 @@ export default function ItemsCatalog() {
                 : 'bg-white dark:bg-neutral-900 text-neutral-600 dark:text-neutral-400 hover:bg-neutral-50 dark:hover:bg-neutral-800 border-neutral-200 dark:border-neutral-800'
             }`}
           >
-            <span>All Items</span>
+            <span>{t('catalog.tabAll')}</span>
             <span className={`px-1.5 py-0.2 text-[10px] rounded-full font-mono ${
               selectedCategory === 'all'
                 ? 'bg-brand-800 text-brand-accent'
@@ -548,7 +562,7 @@ export default function ItemsCatalog() {
 
           <div className="flex items-center justify-between sm:justify-end gap-3">
             <span className="text-xs text-neutral-400 font-mono">
-              {filteredItems.length} {filteredItems.length === 1 ? 'item' : 'items'}
+              {t('catalog.count', { count: filteredItems.length })}
             </span>
 
             {/* View Mode Toggle */}
@@ -561,12 +575,12 @@ export default function ItemsCatalog() {
                     ? 'bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 shadow-sm'
                     : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-200'
                 }`}
-                title="Grid cards view"
+                title={t('catalog.gridTitle')}
               >
                 <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
                 </svg>
-                <span>Grid</span>
+                <span>{t('catalog.viewGrid')}</span>
               </button>
 
               <button
@@ -577,12 +591,12 @@ export default function ItemsCatalog() {
                     ? 'bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 shadow-sm'
                     : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-200'
                 }`}
-                title="Table data view"
+                title={t('catalog.tableTitle')}
               >
                 <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 10h16M4 14h16M4 18h16" />
                 </svg>
-                <span>Table</span>
+                <span>{t('catalog.viewTable')}</span>
               </button>
             </div>
           </div>
@@ -611,8 +625,8 @@ export default function ItemsCatalog() {
                 <table className="min-w-full divide-y divide-neutral-200 dark:divide-neutral-800">
                   <thead className="bg-neutral-50 dark:bg-neutral-800/60">
                     <tr>
-                      {['Item Name', 'Category', 'Unit', 'Cost Price', 'Selling Price', 'Margin', 'Actions'].map((h) => (
-                        <th key={h} className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-neutral-500">
+                      {[t('catalog.cols.name'), t('catalog.cols.category'), t('catalog.cols.unit'), t('catalog.cols.cost'), t('catalog.cols.price'), t('catalog.cols.margin'), t('catalog.cols.actions')].map((h) => (
+                        <th key={h} className="px-4 py-3 text-start text-xs font-semibold uppercase tracking-wider text-neutral-500">
                           {h}
                         </th>
                       ))}
@@ -632,13 +646,13 @@ export default function ItemsCatalog() {
                 <path strokeLinecap="round" strokeLinejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10" />
               </svg>
             </div>
-            <h4 className="text-sm font-semibold text-neutral-800 dark:text-neutral-200">No items found</h4>
+            <h4 className="text-sm font-semibold text-neutral-800 dark:text-neutral-200">{t('catalog.emptyTitle')}</h4>
             <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-1 max-w-sm mx-auto">
               {searchQuery
-                ? `No products matched your search "${searchQuery}".`
+                ? t('catalog.emptySearch', { q: searchQuery })
                 : selectedCategory !== 'all'
-                ? 'No items found in this category.'
-                : 'Your catalog is currently empty.'}
+                ? t('catalog.emptyCategory')
+                : t('catalog.emptyAll')}
             </p>
             {canCreate && (
               <Button onClick={openCreateModal} className="mt-4">
@@ -655,7 +669,7 @@ export default function ItemsCatalog() {
               const catName =
                 item.categoryId?.name ||
                 categories.find((c) => c._id === item.categoryId)?.name ||
-                'General';
+                t('catalog.general');
 
               return (
                 <div
@@ -688,20 +702,22 @@ export default function ItemsCatalog() {
                         </span>
                       )}
                       <span className="text-[11px] text-neutral-400 font-sans">
-                        Unit: <strong className="text-neutral-600 dark:text-neutral-300 font-medium">{item.unit || 'piece'}</strong>
+                        {t('catalog.unitLine')} <strong className="text-neutral-600 dark:text-neutral-300 font-medium">{unitName(item.unit)}</strong>
                       </span>
                     </div>
 
                     {/* Pricing Grid */}
                     <div className="grid grid-cols-2 gap-2 p-2.5 rounded-md bg-neutral-50 dark:bg-neutral-800/60 border border-neutral-100 dark:border-neutral-800 text-xs mb-3">
+                      {canSeeCost && (
+                        <div>
+                          <span className="text-[10px] text-neutral-400 uppercase tracking-wider block">{t('catalog.cols.cost')}</span>
+                          <span className="font-mono font-semibold text-neutral-700 dark:text-neutral-300">
+                            {fmtCurr(item.costPrice)}
+                          </span>
+                        </div>
+                      )}
                       <div>
-                        <span className="text-[10px] text-neutral-400 uppercase tracking-wider block">Cost Price</span>
-                        <span className="font-mono font-semibold text-neutral-700 dark:text-neutral-300">
-                          {fmtCurr(item.costPrice)}
-                        </span>
-                      </div>
-                      <div>
-                        <span className="text-[10px] text-neutral-400 uppercase tracking-wider block">Selling Price</span>
+                        <span className="text-[10px] text-neutral-400 uppercase tracking-wider block">{t('catalog.cols.price')}</span>
                         <span className="font-mono font-bold text-neutral-900 dark:text-white">
                           {fmtCurr(item.sellingPrice)}
                         </span>
@@ -711,8 +727,9 @@ export default function ItemsCatalog() {
 
                   {/* Card Footer: Margin % & Reorder Level */}
                   <div className="pt-2 border-t border-neutral-100 dark:border-neutral-800 flex items-center justify-between text-xs">
+                    {canSeeCost && (
                     <div>
-                      <span className="text-[10px] text-neutral-400 block">Profit Margin</span>
+                      <span className="text-[10px] text-neutral-400 block">{t('catalog.cols.margin')}</span>
                       <span
                         className={`font-mono font-bold ${
                           margin.raw > 0
@@ -722,14 +739,15 @@ export default function ItemsCatalog() {
                             : 'text-neutral-500 dark:text-neutral-400'
                         }`}
                       >
-                        {margin.value}
+                        <bdi dir="ltr">{margin.value}</bdi>
                       </span>
                     </div>
+                    )}
 
-                    <div className="text-right">
-                      <span className="text-[10px] text-neutral-400 block">Reorder Level</span>
+                    <div className="text-end">
+                      <span className="text-[10px] text-neutral-400 block">{t('catalog.cols.reorder')}</span>
                       <span className="font-mono font-medium text-neutral-600 dark:text-neutral-400">
-                        {item.reorderLevel ?? 0} {item.unit}
+                        <bdi dir="ltr">{item.reorderLevel ?? 0}</bdi> {unitName(item.unit)}
                       </span>
                     </div>
                   </div>
@@ -749,7 +767,7 @@ export default function ItemsCatalog() {
             columns={columns}
             data={filteredItems}
             loading={loading}
-            emptyMessage="No items match your filter criteria"
+            emptyMessage={t('catalog.emptyTable')}
             pagination={pagination}
             onPageChange={setPage}
           />
@@ -784,8 +802,8 @@ export default function ItemsCatalog() {
           onClose={() => !deactivating && setDeactivateOpen(false)}
           onConfirm={handleDeactivateConfirm}
           loading={deactivating}
-          title="Archive Catalog Item"
-          message={`Are you sure you want to archive "${deactivateTarget?.name}"? It will no longer appear in new transactions.`}
+          title={t('catalog.archiveTitle')}
+          message={t('catalog.archiveBody', { name: deactivateTarget?.name ?? '' })}
         />
       </div>
     </DashboardLayout>

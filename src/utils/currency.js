@@ -20,6 +20,9 @@ export const SUPPORTED_CURRENCIES = [
   { code: 'SGD', symbol: 'SG$', label: 'SGD — Singapore Dollar (SG$)' },
 ];
 
+/** The one minus sign used on screen and in print (U+2212). */
+export const MINUS = '−';
+
 export const DEFAULT_CURRENCY = SUPPORTED_CURRENCIES[0]; // PKR / Rs.
 
 /**
@@ -75,16 +78,21 @@ export function formatCurrency(amount, customSymbol = null, decimals = 2) {
   const num = Number(amount ?? 0);
   const safeNum = Number.isFinite(num) ? num : 0;
 
-  const formatted = safeNum.toLocaleString(undefined, {
+  const formatted = Math.abs(safeNum).toLocaleString(undefined, {
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
   });
 
-  if (!symbol) return formatted;
+  // One minus style everywhere: "−Rs. 67,550" (U+2212 before the symbol).
+  // A value that rounds to zero shows no sign.
+  const rounded = Math.round(Math.abs(safeNum) * 10 ** decimals);
+  const sign = safeNum < 0 && rounded > 0 ? MINUS : '';
+
+  if (!symbol) return `${sign}${formatted}`;
 
   // Add space if symbol is alphabetic or multi-character like 'Rs.' or 'AED'
   const isMulti = symbol.length > 1;
-  return isMulti ? `${symbol} ${formatted}` : `${symbol}${formatted}`;
+  return isMulti ? `${sign}${symbol} ${formatted}` : `${sign}${symbol}${formatted}`;
 }
 
 export const fmtCurr = formatCurrency;

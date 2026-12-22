@@ -17,8 +17,9 @@ import {
 } from '../services/paymentService';
 
 let authUser = { id: 'u1', role: 'admin', branchId: null };
+let authPerms = null;
 vi.mock('../context/AuthContext', () => ({
-  useAuth: () => ({ user: authUser, permissions: null }),
+  useAuth: () => ({ user: authUser, permissions: authPerms }),
 }));
 // toast() itself is the info toast (saved after today's close)
 vi.mock('react-hot-toast', () => ({
@@ -90,6 +91,7 @@ const overpaid = () =>
 beforeEach(async () => {
   vi.clearAllMocks();
   authUser = { id: 'u1', role: 'admin', branchId: null };
+  authPerms = null;
   getCustomers.mockImplementation(() =>
     Promise.resolve({ data: { success: true, data: [ali], pagination: null } })
   );
@@ -186,6 +188,7 @@ describe('Add customer form', () => {
 
   it('uses the staff member’s own branch (no branch to pick)', async () => {
     authUser = { id: 'u2', role: 'manager', branchId: 'b'.repeat(24) };
+    authPerms = { customers: { view: true, create: true, edit: true, deactivate: true } };
     renderAt(<Customers />);
     await screen.findByText('Ali Khan');
     fireEvent.click(screen.getByRole('button', { name: /Add customer/ }));

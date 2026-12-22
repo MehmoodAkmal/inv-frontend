@@ -5,16 +5,12 @@ import { getStock } from '../services/stockService';
 import MinimalLayout from '../components/layout/MinimalLayout';
 import { StatCard, DataTable } from '../components/ui';
 import { formatCategoryName } from '../utils/formatters';
-
-const fmt = (n) =>
-  Number(n ?? 0).toLocaleString(undefined, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
+import { useCurrency } from '../utils/currency';
 
 export default function CashierStockLookup() {
   const [stockList, setStockList] = useState([]);
   const { t } = useTranslation();
+  const { fmtCurr } = useCurrency();
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
 
@@ -118,19 +114,19 @@ export default function CashierStockLookup() {
   const columns = [
     {
       key: 'name',
-      label: 'Product & SKU',
+      label: t('stockLookup.cols.product'),
       sortable: true,
       render: (_, row) => {
         const item = row.itemId;
         return (
           <div>
             <div className="font-bold text-neutral-900 dark:text-neutral-100 text-sm">
-              {item?.name || 'Unnamed Product'}
+              {item?.name || t('stockLookup.unnamed')}
             </div>
             <div className="flex items-center gap-2 mt-0.5">
               {item?.sku && (
                 <span className="font-mono text-xs text-neutral-500 dark:text-neutral-400">
-                  SKU: {item.sku}
+                  {t('stockLookup.sku', { sku: item.sku })}
                 </span>
               )}
               {item?.unit && (
@@ -143,9 +139,9 @@ export default function CashierStockLookup() {
     },
     {
       key: 'category',
-      label: 'Category',
+      label: t('stockLookup.cols.category'),
       render: (_, row) => {
-        const catName = formatCategoryName(row.itemId?.categoryId?.name || 'General');
+        const catName = formatCategoryName(row.itemId?.categoryId?.name || t('stockLookup.general'));
         return (
           <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold capitalize bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 border border-neutral-200 dark:border-neutral-700">
             {catName}
@@ -155,18 +151,18 @@ export default function CashierStockLookup() {
     },
     {
       key: 'sellingPrice',
-      label: 'Selling Price',
+      label: t('stockLookup.cols.price'),
       type: 'currency',
       sortable: true,
       render: (_, row) => (
         <span className="font-mono text-sm font-extrabold text-neutral-900 dark:text-neutral-50">
-          ${fmt(row.itemId?.sellingPrice)}
+          <bdi dir="ltr">{fmtCurr(row.itemId?.sellingPrice)}</bdi>
         </span>
       ),
     },
     {
       key: 'quantity',
-      label: 'Stock On Hand',
+      label: t('stockLookup.cols.onHand'),
       type: 'number',
       sortable: true,
       render: (val, row) => {
@@ -186,7 +182,7 @@ export default function CashierStockLookup() {
                   : 'text-emerald-700 dark:text-emerald-300'
               }`}
             >
-              {qty} {row.itemId?.unit || 'units'}
+              <bdi dir="ltr">{qty}</bdi> {row.itemId?.unit ? t(`setup.units.${row.itemId.unit}`, { defaultValue: row.itemId.unit }) : t('stockLookup.units')}
             </span>
           </div>
         );
@@ -194,7 +190,7 @@ export default function CashierStockLookup() {
     },
     {
       key: 'status',
-      label: 'Status',
+      label: t('stockLookup.cols.status'),
       align: 'center',
       render: (_, row) => {
         const qty = Number(row.quantity ?? 0);
@@ -204,7 +200,7 @@ export default function CashierStockLookup() {
           return (
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold uppercase bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-950/40 dark:text-rose-400 dark:border-rose-900/50">
               <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
-              Out of Stock
+              {t('stockLookup.outOfStock')}
             </span>
           );
         }
@@ -212,14 +208,14 @@ export default function CashierStockLookup() {
           return (
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold uppercase bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-900/50">
               <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-              Low Stock (≤{reorder})
+              {t('stockLookup.lowStockBadge', { n: reorder })}
             </span>
           );
         }
         return (
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold uppercase bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-900/50">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-            In Stock
+            {t('stockLookup.inStock')}
           </span>
         );
       },
@@ -238,10 +234,10 @@ export default function CashierStockLookup() {
                   <path strokeLinecap="round" strokeLinejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
                 </svg>
               </span>
-              <span>Branch Stock Lookup</span>
+              <span>{t('stockLookup.title')}</span>
             </h1>
             <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-1">
-              Real-time inventory quantities and prices at your active branch counter.
+              {t('stockLookup.subtitle')}
             </p>
           </div>
 
@@ -253,16 +249,16 @@ export default function CashierStockLookup() {
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
             </svg>
-            <span>Refresh Stock</span>
+            <span>{t('stockLookup.refresh')}</span>
           </button>
         </div>
 
         {/* ── Summary StatCards ──────────────────────────────────────────────── */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <StatCard
-            title="Total SKUs"
+            title={t('stockLookup.stats.total')}
             value={metrics.totalSKUs}
-            subtitle="Cataloged in branch"
+            subtitle={t('stockLookup.stats.totalHint')}
             icon={
               <svg className="w-5 h-5 text-brand-800 dark:text-brand-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
@@ -270,9 +266,9 @@ export default function CashierStockLookup() {
             }
           />
           <StatCard
-            title="In Stock"
+            title={t('stockLookup.stats.inStock')}
             value={metrics.inStock}
-            subtitle="Adequate shelf inventory"
+            subtitle={t('stockLookup.stats.inStockHint')}
             icon={
               <svg className="w-5 h-5 text-emerald-600 dark:text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -280,9 +276,9 @@ export default function CashierStockLookup() {
             }
           />
           <StatCard
-            title="Low Stock"
+            title={t('stockLookup.stats.low')}
             value={metrics.lowStock}
-            subtitle="At or below reorder level"
+            subtitle={t('stockLookup.stats.lowHint')}
             icon={
               <svg className="w-5 h-5 text-amber-600 dark:text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
@@ -290,9 +286,9 @@ export default function CashierStockLookup() {
             }
           />
           <StatCard
-            title="Out of Stock"
+            title={t('stockLookup.stats.out')}
             value={metrics.outOfStock}
-            subtitle="Zero quantity available"
+            subtitle={t('stockLookup.stats.outHint')}
             icon={
               <svg className="w-5 h-5 text-rose-600 dark:text-rose-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -342,7 +338,7 @@ export default function CashierStockLookup() {
                   : 'bg-white dark:bg-neutral-900 text-neutral-600 dark:text-neutral-400 border border-neutral-200 dark:border-neutral-800'
               }`}
             >
-              All Categories
+              {t('stockLookup.allCategories')}
             </button>
             {categories.map((c) => (
               <button
@@ -369,11 +365,11 @@ export default function CashierStockLookup() {
           columns={columns}
           data={filteredStock}
           loading={loading}
-          emptyMessage="No stock items found"
+          emptyMessage={t('stockLookup.empty')}
           emptySubMessage={
             searchQuery || statusFilter || selectedCategory !== 'ALL'
-              ? 'No products matched your active filters.'
-              : 'No inventory documents have been created for this branch yet.'
+              ? t('stockLookup.emptyFiltered')
+              : t('stockLookup.emptyNone')
           }
         />
         )}

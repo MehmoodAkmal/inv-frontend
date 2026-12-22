@@ -1,4 +1,6 @@
 import { formatCurrency } from './currency';
+import { fmtQty } from './quantity';
+import { formatDateTime } from './dates';
 
 /**
  * Escapes special HTML characters to prevent XSS in print popups.
@@ -29,7 +31,7 @@ export function printThermalReceipt({
   if (!sale) return;
 
   const items = sale.lineItems || sale.items || [];
-  const saleDate = sale.createdAt ? new Date(sale.createdAt).toLocaleString() : new Date().toLocaleString();
+  const saleDate = formatDateTime(sale.createdAt || new Date());
   const isCash = sale.paymentType === 'cash';
   const receiptNumber = sale.receiptNumber || (sale._id ? sale._id.slice(-8).toUpperCase() : 'N/A');
   const customerName =
@@ -50,7 +52,7 @@ export function printThermalReceipt({
       return `
         <tr>
           <td class="col-item">${escapeHtml(it.itemName || 'Item')}</td>
-          <td class="col-qty">${qty}${escapeHtml(unitLabel)}</td>
+          <td class="col-qty">${fmtQty(qty)}${escapeHtml(unitLabel)}</td>
           <td class="col-price">${formatCurrency(unitPrice, currencySymbol)}</td>
           <td class="col-total">${formatCurrency(lineTotal, currencySymbol)}</td>
         </tr>

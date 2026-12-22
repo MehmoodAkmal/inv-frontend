@@ -14,44 +14,6 @@ import { changedKeys, changedModules } from './permissions/permissionDiff';
 import UnsavedBar from './permissions/UnsavedBar';
 
 const ROLES = ['manager', 'cashier'];
-const MODULE_LABELS = {
-  sales: 'Sales',
-  stock: 'Stock',
-  customers: 'Customers',
-  payments: 'Payments',
-  expenses: 'Expenses',
-  salary: 'Salary',
-  reports: 'Reports',
-  categories: 'Categories',
-  items: 'Items',
-  branches: 'Branches',
-  transfers: 'Send stock between branches',
-  adjustments: 'Stock corrections',
-  stockCounts: 'Stock counts',
-  returns: 'Customer returns',
-  dayClose: 'Close the day (cash count)',
-  suppliers: 'Suppliers',
-};
-const ACTION_LABELS = {
-  view: 'View',
-  editPrice: 'Change prices on manual sales (Sales page)',
-  create: 'Create',
-  edit: 'Edit',
-  deactivate: 'Deactivate',
-  addPurchase: 'Add purchase',
-  record: 'Record',
-  viewLedger: 'View ledger',
-  dashboard: 'Dashboard',
-  profitLoss: 'Profit & loss',
-  lowStock: 'Low stock',
-  send: 'Send',
-  receive: 'Receive',
-  approve: 'Approve',
-  review: 'Review',
-  close: 'Close the day',
-  pay: 'Pay',
-};
-
 function RoleCard({ role, permissions, saved, catalog, custom, onToggle }) {
   const { t } = useTranslation();
   const [openModules, setOpenModules] = useState(() => new Set());
@@ -74,9 +36,9 @@ function RoleCard({ role, permissions, saved, catalog, custom, onToggle }) {
     <Card className="overflow-hidden">
       <div className="px-5 py-4 bg-primary/5 border-b border-border flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="text-base font-bold text-fg capitalize">{role}</h2>
+          <h2 className="text-base font-bold text-fg ">{t(`roles.${role}`)}</h2>
           <p className="mt-0.5 text-xs text-muted">
-            {custom ? 'Custom organization defaults' : 'Built-in system defaults'}
+            {custom ? t('permissions.customDefaults') : t('permissions.systemDefaults')}
           </p>
         </div>
         <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
@@ -84,7 +46,7 @@ function RoleCard({ role, permissions, saved, catalog, custom, onToggle }) {
             <Badge variant="warning">{t('permissions.unsavedRole', { count: unsavedCount })}</Badge>
           )}
           <Badge variant="primary">
-            {enabledCount}/{totalCount} enabled
+            <bdi>{t('permissions.enabledCount', { enabled: enabledCount, total: totalCount })}</bdi>
           </Badge>
         </div>
       </div>
@@ -116,7 +78,7 @@ function RoleCard({ role, permissions, saved, catalog, custom, onToggle }) {
                     />
                   </svg>
                   <span className="text-sm font-semibold text-fg">
-                    {MODULE_LABELS[module]}
+                    {t(`permissions.modules.${module}`, { defaultValue: module })}
                   </span>
                   {changed.has(module) && (
                     <>
@@ -126,7 +88,7 @@ function RoleCard({ role, permissions, saved, catalog, custom, onToggle }) {
                   )}
                 </span>
                 <span className="text-xs text-muted">
-                  {enabled}/{actions.length}
+                  <bdi dir="ltr">{enabled}/{actions.length}</bdi>
                 </span>
               </button>
               {isOpen && (
@@ -134,7 +96,7 @@ function RoleCard({ role, permissions, saved, catalog, custom, onToggle }) {
                   {actions.map((action) => (
                     <Checkbox
                       key={action}
-                      label={ACTION_LABELS[action]}
+                      label={t(`permissions.actions.${action}`, { defaultValue: action })}
                       checked={Boolean(permissions?.[module]?.[action])}
                       onChange={() => onToggle(role, module, action)}
                       className="rounded-lg px-2 hover:bg-fg/5"
@@ -268,7 +230,7 @@ export default function Permissions() {
   return (
     <div className="w-full max-w-6xl">
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-fg">Roles &amp; Access</h1>
+        <h1 className="text-2xl font-bold text-fg">{t('permissions.title')}</h1>
         <p className="text-sm text-muted mt-1">{t('permissions.subtitle')}</p>
       </div>
       <FormError

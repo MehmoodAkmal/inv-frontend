@@ -38,55 +38,50 @@ import {
   ConfirmDialog,
   Spinner,
 } from '../components/ui';
+import { formatDate, formatMonthYear } from '../utils/dates';
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
 const fmtd = (d) => {
   if (!d) return '—';
-  return new Date(d).toLocaleDateString('en-US', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  });
+  return formatDate(d);
 };
 
 const CATEGORIES = ['rent', 'utilities', 'transport', 'maintenance', 'supplies', 'misc'];
 
 const CATEGORY_META = {
   rent: {
-    label: 'Rent',
     color: '#3b82f6',
     badgeClass: 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/50',
   },
   utilities: {
-    label: 'Utilities',
     color: '#eab308',
     badgeClass: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/50',
   },
   transport: {
-    label: 'Transport',
     color: '#8b5cf6',
     badgeClass: 'bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-950/40 dark:text-purple-300 dark:border-purple-800/50',
   },
   maintenance: {
-    label: 'Maintenance',
     color: '#f97316',
     badgeClass: 'bg-orange-50 text-orange-700 border-orange-200 dark:bg-orange-950/40 dark:text-orange-300 dark:border-orange-800/50',
   },
   supplies: {
-    label: 'Supplies',
     color: '#10b981',
     badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/50',
   },
   misc: {
-    label: 'Miscellaneous',
     color: '#64748b',
     badgeClass: 'bg-slate-50 text-slate-700 border-slate-200 dark:bg-slate-800/50 dark:text-slate-300 dark:border-slate-700/60',
   },
 };
 
+/** The shop owner's word for a category. Unknown ones show as they are. */
+const categoryLabel = (t, category) =>
+  CATEGORY_META[category] ? t(`expensesPage.cat.${category}`) : category || t('expensesPage.other');
+
 function CategoryBadge({ category }) {
+  const { t } = useTranslation();
   const meta = CATEGORY_META[category] || {
-    label: category || 'Other',
     badgeClass: 'bg-neutral-100 text-neutral-700 border-neutral-200 dark:bg-neutral-800 dark:text-neutral-300 dark:border-neutral-700',
   };
 
@@ -95,17 +90,18 @@ function CategoryBadge({ category }) {
       className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border ${meta.badgeClass}`}
     >
       <span
-        className="w-1.5 h-1.5 rounded-full mr-1.5 shrink-0"
+        className="w-1.5 h-1.5 rounded-full me-1.5 shrink-0"
         style={{ backgroundColor: meta.color || '#94a3b8' }}
         aria-hidden="true"
       />
-      {meta.label}
+      {categoryLabel(t, category)}
     </span>
   );
 }
 
 // ── Chart Custom Tooltip ────────────────────────────────────────────────────
 function ChartTooltip({ active, payload, currencySymbol }) {
+  const { t } = useTranslation();
   if (!active || !payload || !payload.length) return null;
   const sym = currencySymbol || getCurrencySymbol();
   const item = payload[0];
@@ -121,15 +117,15 @@ function ChartTooltip({ active, payload, currencySymbol }) {
         <span>{data.name || data.category}</span>
       </div>
       <div className="text-neutral-600 dark:text-neutral-400 flex items-center justify-between gap-4">
-        <span>Total:</span>
-        <span className="font-mono font-bold text-neutral-900 dark:text-neutral-100">
+        <span>{t('expensesPage.chart.total')}</span>
+        <span dir="ltr" className="font-mono font-bold text-neutral-900 dark:text-neutral-100">
           {formatCurrency(data.amount || data.value, sym)}
         </span>
       </div>
       {data.percentage !== undefined && (
         <div className="text-neutral-500 dark:text-neutral-400 flex items-center justify-between gap-4 text-[11px]">
-          <span>Share:</span>
-          <span>{data.percentage}%</span>
+          <span>{t('expensesPage.chart.share')}</span>
+          <span dir="ltr">{data.percentage}%</span>
         </div>
       )}
     </div>
@@ -184,6 +180,8 @@ export default function Expenses() {
   const [deleteLock, setDeleteLock] = useState(null);
   const [deleteReason, setDeleteReason] = useState('');
   const [deleteReasonError, setDeleteReasonError] = useState(null);
+  // A refusal of the delete, shown inside the dialog
+  const [deleteError, setDeleteError] = useState(null);
 
   // Fetch branches for admin & lookup
   useEffect(() => {
@@ -199,10 +197,10 @@ export default function Expenses() {
   // Manager's locked branch name
   const userBranchName = useMemo(() => {
     const branchId = user?.branchId;
-    if (!branchId) return 'Assigned Branch';
+    if (!branchId) return t('expensesPage.assignedBranch');
     const b = branches.find((item) => item._id === branchId);
-    return b?.name || 'Assigned Branch';
-  }, [user, branches]);
+    return b?.name || t('expensesPage.assignedBranch');
+  }, [user, branches, t]);
 
   // Fetch Month-over-Month expenses
   const fetchMoMData = useCallback(async () => {
@@ -314,7 +312,7 @@ export default function Expenses() {
       const pct = total > 0 ? ((amt / total) * 100).toFixed(1) : '0.0';
       return {
         category: cat,
-        name: meta.label || cat,
+        name: categoryLabel(t, cat),
         amount: Math.round(amt * 100) / 100,
         value: Math.round(amt * 100) / 100,
         percentage: pct,
@@ -325,7 +323,7 @@ export default function Expenses() {
     // Sort highest amount first
     items.sort((a, b) => b.amount - a.amount);
     return { items, total };
-  }, [expenses]);
+  }, [expenses, t]);
 
   const topCategory = useMemo(() => {
     const sorted = [...categoryBreakdown.items].filter((i) => i.amount > 0);
@@ -335,12 +333,12 @@ export default function Expenses() {
 
   // ── Create / Edit ─────────────────────────────────────────────────────────
   // The forms (ExpenseForms.jsx) show their own errors; here only success.
-  const categoryOptions = CATEGORIES.map((c) => ({ value: c, label: CATEGORY_META[c]?.label || c }));
+  const categoryOptions = CATEGORIES.map((c) => ({ value: c, label: categoryLabel(t, c) }));
 
   const openCreateModal = () => setCreateOpen(true);
 
   const afterCreate = () => {
-    toast.success('Expense recorded successfully');
+    toast.success(t('expensesPage.toast.created'));
     setCreateOpen(false);
     fetchExpensesList();
     fetchMoMData();
@@ -352,7 +350,7 @@ export default function Expenses() {
   };
 
   const afterEdit = () => {
-    toast.success('Expense updated successfully');
+    toast.success(t('expensesPage.toast.updated'));
     setEditTarget(null);
     fetchExpensesList();
     fetchMoMData();
@@ -365,6 +363,7 @@ export default function Expenses() {
     setDeleteLock(null);
     setDeleteReason('');
     setDeleteReasonError(null);
+    setDeleteError(null);
     setConfirmOpen(true);
   };
 
@@ -381,10 +380,11 @@ export default function Expenses() {
       body = { closedDayReason: deleteReason.trim() };
     }
     setDeleting(true);
+    setDeleteError(null);
     try {
       const res = await deleteExpense(deleteTarget._id, body);
       if (!res.data?.success) throw Object.assign(new Error('Delete refused'), { response: res });
-      toast.success('Expense deleted');
+      toast.success(t('expensesPage.toast.deleted'));
       setConfirmOpen(false);
       setDeleteTarget(null);
       setDeleteLock(null);
@@ -403,12 +403,12 @@ export default function Expenses() {
         setDeleteReasonError(reasonProblem);
         return;
       }
-      // Row action (yes/no confirm, no fields): a toast is enough here.
+      // Yes/no confirm, no fields: the problem shows inside the dialog.
       console.error('deleteExpense error:', err);
-      toast.error(
+      setDeleteError(
         lock
           ? messageText(t, dayClosedMessage(lock, i18n.language))
-          : err.response?.data?.message || 'Failed to delete expense'
+          : err.response?.data?.message || t('expensesPage.delete.failed')
       );
     } finally {
       setDeleting(false);
@@ -429,7 +429,7 @@ export default function Expenses() {
   const columns = [
     {
       key: 'date',
-      label: 'Date',
+      label: t('expensesPage.cols.date'),
       sortable: true,
       render: (val, row) => (
         <span className="flex flex-col items-start gap-0.5">
@@ -450,7 +450,7 @@ export default function Expenses() {
     },
     {
       key: 'branchId',
-      label: 'Branch',
+      label: t('expensesPage.cols.branch'),
       render: (val, row) => {
         let name = '—';
         if (row.branchId?.name) {
@@ -469,13 +469,13 @@ export default function Expenses() {
     },
     {
       key: 'category',
-      label: 'Category',
+      label: t('expensesPage.cols.category'),
       align: 'center',
       render: (val) => <CategoryBadge category={val} />,
     },
     {
       key: 'description',
-      label: 'Description',
+      label: t('expensesPage.cols.description'),
       render: (val) => (
         <span
           className="text-xs text-neutral-600 dark:text-neutral-300 max-w-[220px] truncate block"
@@ -487,32 +487,32 @@ export default function Expenses() {
     },
     {
       key: 'amount',
-      label: 'Amount',
+      label: t('expensesPage.cols.amount'),
       type: 'currency',
       align: 'right',
       sortable: true,
       render: (val) => (
-        <span className="font-mono text-sm font-bold text-neutral-900 dark:text-neutral-100">
+        <span dir="ltr" className="font-mono text-sm font-bold text-neutral-900 dark:text-neutral-100">
           {fmtCurr(val)}
         </span>
       ),
     },
     {
       key: 'createdBy',
-      label: 'Recorded By',
+      label: t('expensesPage.cols.recordedBy'),
       render: (val) => {
         if (!val) return <span className="text-xs text-neutral-400">—</span>;
-        const name = typeof val === 'object' ? `${val.firstName || ''} ${val.lastName || ''}`.trim() : 'Staff';
-        return <span className="text-xs text-neutral-600 dark:text-neutral-300">{name || 'Staff'}</span>;
+        const name = typeof val === 'object' ? `${val.firstName || ''} ${val.lastName || ''}`.trim() : t('expensesPage.staff');
+        return <span className="text-xs text-neutral-600 dark:text-neutral-300">{name || t('expensesPage.staff')}</span>;
       },
     },
     {
       key: 'actions',
-      label: 'Actions',
+      label: t('expensesPage.cols.actions'),
       render: (_, row) => (
         <div className="-my-2.5 flex justify-end">
           <RowActions
-            name={row.description || row.category || ''}
+            name={row.description || (row.category ? categoryLabel(t, row.category) : '')}
             actions={[
               {
                 // Enabled for admin, or for the manager who created it
@@ -546,14 +546,14 @@ export default function Expenses() {
           <div>
             <div className="flex items-center gap-2.5">
               <h1 className="text-2xl font-bold tracking-tight text-neutral-900 dark:text-white">
-                Operating Expenses
+                {t('expensesPage.title')}
               </h1>
               <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-brand-50 text-brand-800 dark:bg-brand-900/60 dark:text-brand-accent border border-brand-200/60 dark:border-brand-700/50">
-                Expenditure
+                {t('expensesPage.badge')}
               </span>
             </div>
             <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-1">
-              Record branch operating costs, categorize recurring overheads, and monitor expenditure trends.
+              {t('expensesPage.subtitle')}
             </p>
           </div>
 
@@ -566,7 +566,7 @@ export default function Expenses() {
               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
               </svg>
-              <span>+ Add Expense</span>
+              <span>{t('expensesPage.add')}</span>
             </button>
           </div>
         </div>
@@ -574,7 +574,7 @@ export default function Expenses() {
         {/* ── Summary StatCards ───────────────────────────────────────── */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <StatCard
-            label="Total Expenses This Month"
+            label={t('expensesPage.stats.totalMonth')}
             value={fmtCurr(thisMonthTotal)}
             accentColor="warning"
             icon={
@@ -584,20 +584,20 @@ export default function Expenses() {
             }
             secondaryStats={[
               {
-                label: 'Period',
-                value: new Date().toLocaleDateString('en-US', { month: 'short', year: 'numeric' }),
+                label: t('expensesPage.stats.period'),
+                value: formatMonthYear(new Date()),
               },
               {
-                label: 'Branch Scope',
-                value: isAdmin && !filterBranch ? 'All Branches' : userBranchName,
+                label: t('expensesPage.stats.branchScope'),
+                value: isAdmin && !filterBranch ? t('expensesPage.stats.allBranches') : userBranchName,
               },
             ]}
           />
 
           <StatCard
-            label="Top Category"
+            label={t('expensesPage.stats.topCategory')}
             value={
-              topCategory ? `${topCategory.name}` : 'None'
+              topCategory ? `${topCategory.name}` : t('expensesPage.stats.none')
             }
             accentColor="brand"
             icon={
@@ -607,18 +607,18 @@ export default function Expenses() {
             }
             secondaryStats={[
               {
-                label: 'Top Category Amount',
+                label: t('expensesPage.stats.topAmount'),
                 value: topCategory ? fmtCurr(topCategory.amount) : fmtCurr(0),
               },
               {
-                label: 'Share of Total',
-                value: topCategory ? `${topCategory.percentage}%` : '0%',
+                label: t('expensesPage.stats.share'),
+                value: <bdi dir="ltr">{topCategory ? `${topCategory.percentage}%` : '0%'}</bdi>,
               },
             ]}
           />
 
           <StatCard
-            label="Month-Over-Month Change"
+            label={t('expensesPage.stats.mom')}
             value={loadingMoM ? '…' : momChange.value}
             trend={
               loadingMoM
@@ -636,11 +636,11 @@ export default function Expenses() {
             }
             secondaryStats={[
               {
-                label: 'Last Month',
+                label: t('expensesPage.stats.lastMonth'),
                 value: fmtCurr(lastMonthTotal),
               },
               {
-                label: 'Current Month',
+                label: t('expensesPage.stats.currentMonth'),
                 value: fmtCurr(thisMonthTotal),
               },
             ]}
@@ -687,7 +687,7 @@ export default function Expenses() {
               onChange={setFilterCategory}
               options={[
                 { value: '', label: t('filters.allCategories') },
-                ...CATEGORIES.map((c) => ({ value: c, label: CATEGORY_META[c]?.label || c })),
+                ...CATEGORIES.map((c) => ({ value: c, label: categoryLabel(t, c) })),
               ]}
             />
 
@@ -708,8 +708,8 @@ export default function Expenses() {
             )}
 
             {/* Spacer + Results Count */}
-            <div className="ml-auto mt-3 text-[11px] text-neutral-400 font-mono">
-              {expenses.length} {expenses.length === 1 ? 'record' : 'records'}
+            <div className="ms-auto mt-3 text-[11px] text-neutral-400 font-mono">
+              <bdi dir="ltr">{expenses.length}</bdi> {expenses.length === 1 ? t('expensesPage.record') : t('expensesPage.records')}
             </div>
           </div>
         </div>
@@ -719,10 +719,10 @@ export default function Expenses() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
             <div>
               <h3 className="text-sm font-bold text-neutral-900 dark:text-neutral-100 tracking-tight">
-                Expense Breakdown by Category
+                {t('expensesPage.chart.title')}
               </h3>
               <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
-                Proportion and total outlay per overhead category for selected filters.
+                {t('expensesPage.chart.subtitle')}
               </p>
             </div>
 
@@ -737,7 +737,7 @@ export default function Expenses() {
                     : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-200'
                 }`}
               >
-                Horizontal Bar
+                {t('expensesPage.chart.bar')}
               </button>
               <button
                 type="button"
@@ -748,7 +748,7 @@ export default function Expenses() {
                     : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-200'
                 }`}
               >
-                Donut Chart
+                {t('expensesPage.chart.donut')}
               </button>
             </div>
           </div>
@@ -762,7 +762,7 @@ export default function Expenses() {
               <svg className="w-10 h-10 mb-2 opacity-40" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 14l6-6m-5.5.5h.01m4.99 5h.01M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2z" />
               </svg>
-              <p className="text-xs">No expense data available to plot</p>
+              <p className="text-xs">{t('expensesPage.chart.empty')}</p>
             </div>
           ) : chartView === 'bar' ? (
             <div className="h-64 w-full">
@@ -825,8 +825,8 @@ export default function Expenses() {
                 </ResponsiveContainer>
                 {/* Center Total in Donut */}
                 <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                  <span className="text-[10px] uppercase font-bold text-neutral-400">Total</span>
-                  <span className="font-mono text-sm font-bold text-neutral-900 dark:text-white">
+                  <span className="text-[10px] uppercase font-bold text-neutral-400">{t('expensesPage.chart.centerTotal')}</span>
+                  <span className="font-mono text-sm font-bold text-neutral-900 dark:text-white" dir="ltr">
                     {fmtCurr(categoryBreakdown.total)}
                   </span>
                 </div>
@@ -842,7 +842,7 @@ export default function Expenses() {
                         {item.name}
                       </span>
                     </div>
-                    <span className="font-mono font-semibold text-neutral-900 dark:text-neutral-100 ml-2">
+                    <span className="font-mono font-semibold text-neutral-900 dark:text-neutral-100 ms-2" dir="ltr">
                       {fmtCurr(item.amount)}
                     </span>
                   </div>
@@ -858,8 +858,8 @@ export default function Expenses() {
           columns={columns}
           data={expenses}
           loading={loading}
-          emptyMessage="No operating expenses recorded"
-          emptySubMessage="Click '+ Add Expense' above to log a new expenditure entry."
+          emptyMessage={t('expensesPage.empty')}
+          emptySubMessage={t('expensesPage.emptySub')}
           pagination={pagination}
           onPageChange={setPage}
         />
@@ -868,7 +868,7 @@ export default function Expenses() {
         <Modal
           isOpen={createOpen}
           onClose={() => setCreateOpen(false)}
-          title="Record Operating Expense"
+          title={t('expensesPage.modal.create')}
         >
           <ExpenseCreateForm
             isAdmin={isAdmin}
@@ -886,7 +886,7 @@ export default function Expenses() {
         <Modal
           isOpen={Boolean(editTarget)}
           onClose={() => setEditTarget(null)}
-          title="Edit Operating Expense"
+          title={t('expensesPage.modal.edit')}
         >
           <ExpenseEditForm
             expense={editTarget}
@@ -903,9 +903,13 @@ export default function Expenses() {
           onClose={() => !deleting && setConfirmOpen(false)}
           onConfirm={handleDeleteSubmit}
           loading={deleting}
-          title="Delete Expense"
-          message={`Are you sure you want to permanently delete this ${deleteTarget?.category || ''} expense of ${fmtCurr(deleteTarget?.amount)}? This action cannot be undone.`}
+          title={t('expensesPage.delete.title')}
+          message={t('expensesPage.delete.message', {
+            category: deleteTarget?.category ? categoryLabel(t, deleteTarget.category).toLowerCase() : '',
+            amount: `\u2066${fmtCurr(deleteTarget?.amount)}\u2069`,
+          })}
         >
+          <FormError message={deleteError} />
           {deleteLock?.canOverride ? (
             <div className="space-y-2" data-testid="delete-closed-day">
               <p role="alert" className="text-sm font-medium text-warning">

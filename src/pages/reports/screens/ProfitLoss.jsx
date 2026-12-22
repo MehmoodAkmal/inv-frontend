@@ -27,7 +27,7 @@ export default function ProfitLoss() {
     line.category ? t(`reports.expenseCategory.${line.category}`, { defaultValue: line.category }) : t(`reports.pl.${line.key}`);
   const amount = (line, x) => {
     const v = line.get(x) ?? 0;
-    return line.minus && v ? `− ${fmtCurr(v, 0)}` : fmtCurr(v, 0);
+    return line.minus && v ? `−${fmtCurr(v, 0)}` : fmtCurr(v, 0);
   };
   const everythingZero = total && !total.revenue && !total.expenses && !total.salaries && !total.costOfGoods;
 

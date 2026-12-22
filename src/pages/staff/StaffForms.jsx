@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import {
   Button,
   Checkbox,
@@ -28,20 +29,21 @@ import {
  */
 export { EmployeeForm } from '../salary/SalaryForms';
 
-const ROLE_OPTIONS = [
-  // Never offer admin or superAdmin here.
-  { value: 'cashier', label: 'Cashier (Point of Sale)' },
-  { value: 'manager', label: 'Manager (Branch Lead)' },
+// Never offer admin or superAdmin here.
+const roleOptions = (t) => [
+  { value: 'cashier', label: t('staffPage.form.roleCashier') },
+  { value: 'manager', label: t('staffPage.form.roleManager') },
 ];
 
 const branchOptions = (branches) =>
   branches.filter((b) => b.isActive !== false).map((b) => ({ value: b._id, label: b.name }));
 
 function Actions({ submitting, onCancel, label }) {
+  const { t } = useTranslation();
   return (
     <div className="flex flex-wrap items-center justify-end gap-2 border-t border-neutral-100 pt-3 dark:border-neutral-800">
       <Button variant="secondary" onClick={onCancel} disabled={submitting}>
-        Cancel
+        {t('common.cancel')}
       </Button>
       <Button type="submit" loading={submitting}>
         {label}
@@ -67,7 +69,8 @@ function asDuplicateEmail(err) {
 }
 
 /** Add a manager or cashier login. */
-export function StaffCreateForm({ branches, intro, submitLabel = 'Create Account', onSave, onSaved, onCancel }) {
+export function StaffCreateForm({ branches, intro, submitLabel, onSave, onSaved, onCancel }) {
+  const { t } = useTranslation();
   const { field, handleSubmit, formError, formErrorRef, submitting } = useForm({
     initialValues: {
       firstName: '',
@@ -95,24 +98,24 @@ export function StaffCreateForm({ branches, intro, submitLabel = 'Create Account
       {intro && <p className="text-xs text-neutral-500 dark:text-neutral-400">{intro}</p>}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Input
-          label="First Name"
+          label={t('staffPage.form.firstName')}
           required
           maxLength={50}
           autoComplete="off"
-          placeholder="e.g. Ali"
+          placeholder={t('staffPage.form.firstNamePh')}
           {...field('firstName')}
         />
         <Input
-          label="Last Name"
+          label={t('staffPage.form.lastName')}
           required
           maxLength={50}
           autoComplete="off"
-          placeholder="e.g. Khan"
+          placeholder={t('staffPage.form.lastNamePh')}
           {...field('lastName')}
         />
       </div>
       <Input
-        label="Email Address"
+        label={t('staffPage.form.email')}
         required
         type="email"
         inputMode="email"
@@ -121,25 +124,25 @@ export function StaffCreateForm({ branches, intro, submitLabel = 'Create Account
         {...field('email')}
       />
       <PasswordInput
-        label="Initial Password"
+        label={t('staffPage.form.password')}
         required
         autoComplete="new-password"
-        placeholder="At least 6 characters"
-        hint="Password must be at least 6 characters."
+        placeholder={t('staffPage.form.passwordPh')}
+        hint={t('staffPage.form.passwordHint')}
         {...field('password')}
       />
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <NativeSelect label="Portal Role" required options={ROLE_OPTIONS} {...field('role')} />
+        <NativeSelect label={t('staffPage.form.role')} required options={roleOptions(t)} {...field('role')} />
         <NativeSelect
-          label="Assigned Branch"
+          label={t('staffPage.form.branch')}
           required
-          placeholder="Select a branch"
+          placeholder={t('staffPage.form.selectBranch')}
           options={branchOptions(branches)}
           {...field('branchId')}
         />
       </div>
       <FormError ref={formErrorRef} message={formError} />
-      <Actions submitting={submitting} onCancel={onCancel} label={submitLabel} />
+      <Actions submitting={submitting} onCancel={onCancel} label={submitLabel ?? t('staffPage.form.createAccount')} />
     </form>
   );
 }
@@ -148,11 +151,12 @@ export function StaffCreateForm({ branches, intro, submitLabel = 'Create Account
 export function StaffEditForm({
   staff,
   branches,
-  activeLabel = 'Account is Active (can sign in to portal)',
+  activeLabel,
   onSave,
   onSaved,
   onCancel,
 }) {
+  const { t } = useTranslation();
   const { field, handleSubmit, formError, formErrorRef, submitting } = useForm({
     initialValues: {
       firstName: staff?.firstName || '',
@@ -171,19 +175,19 @@ export function StaffEditForm({
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-4">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <Input label="First Name" required maxLength={50} autoComplete="off" {...field('firstName')} />
-        <Input label="Last Name" required maxLength={50} autoComplete="off" {...field('lastName')} />
+        <Input label={t('staffPage.form.firstName')} required maxLength={50} autoComplete="off" {...field('firstName')} />
+        <Input label={t('staffPage.form.lastName')} required maxLength={50} autoComplete="off" {...field('lastName')} />
       </div>
       <NativeSelect
-        label="Assigned Branch"
+        label={t('staffPage.form.branch')}
         required
-        placeholder="Select a branch"
+        placeholder={t('staffPage.form.selectBranch')}
         options={branchOptions(branches)}
         {...field('branchId')}
       />
-      <Checkbox label={activeLabel} {...activeField} checked={isActive} />
+      <Checkbox label={activeLabel ?? t('staffPage.form.activeAccount')} {...activeField} checked={isActive} />
       <FormError ref={formErrorRef} message={formError} />
-      <Actions submitting={submitting} onCancel={onCancel} label="Save Changes" />
+      <Actions submitting={submitting} onCancel={onCancel} label={t('staffPage.form.save')} />
     </form>
   );
 }

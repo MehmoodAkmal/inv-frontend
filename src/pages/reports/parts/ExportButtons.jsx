@@ -8,6 +8,7 @@ import { useCurrency } from '../../../utils/currency';
 import { downloadReportCsv, reportFileName } from '../reportExport';
 import { periodText } from '../reportUtils';
 import { REPORTS } from '../reportCatalog';
+import { formatDateTime } from '../../../utils/dates';
 
 function DownloadIcon() {
   return (
@@ -56,7 +57,7 @@ export default function ExportButtons({ reportId, frame, response, getExport, di
       periodLabel: showPeriod ? periodText(response?.period, lang) : tr('reports.dues.asOfShort', { date: response?.data?.asOf ?? '' }),
       branchLabel,
       compareLabel: compareTo ? periodText(compareTo, lang) : null,
-      generatedAt: new Date().toLocaleString(lang === 'ur' ? 'ur-PK' : 'en-GB'),
+      generatedAt: formatDateTime(new Date(), lang),
       currency: `${code} (${symbol})`,
       currencySymbol: symbol,
       currencyCode: code,
