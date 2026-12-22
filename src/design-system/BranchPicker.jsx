@@ -57,7 +57,7 @@ export default function BranchPicker({
       <div
         data-testid="branch-label"
         className={cn(
-          'flex min-h-touch items-center gap-2 text-body-sm font-medium text-fg',
+          'flex min-h-touch min-w-0 items-center gap-2 text-body-sm font-medium text-fg',
           className
         )}
         title={t('shell.yourBranch')}
