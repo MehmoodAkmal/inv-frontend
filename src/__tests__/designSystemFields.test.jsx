@@ -21,6 +21,7 @@ import {
 import OldTextArea from '../pages/stock/parts/TextArea';
 import OldNumberInput from '../pages/stock/parts/NumberInput';
 import OldPasswordField from '../pages/auth/PasswordField';
+import { changeValue } from '../test/select';
 
 vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ user: null }) }));
 
@@ -104,15 +105,15 @@ describe('design system form fields', () => {
         <PhoneInput label="Phone" value="" onChange={onPhone} />
       </>
     );
-    fireEvent.change(screen.getByLabelText('Qty'), { target: { value: '12a.5' } });
+    changeValue(screen.getByLabelText('Qty'), '12a.5');
     expect(onNumber).toHaveBeenCalledWith('125');
-    fireEvent.change(screen.getByLabelText('Price'), { target: { value: '12.345' } });
+    changeValue(screen.getByLabelText('Price'), '12.345');
     expect(onMoney).toHaveBeenCalledWith('12.34');
-    fireEvent.change(screen.getByLabelText('Unit'), { target: { value: 'box' } });
+    changeValue(screen.getByLabelText('Unit'), 'box');
     expect(onSelect).toHaveBeenCalledWith('box');
-    fireEvent.change(screen.getByLabelText('Day'), { target: { value: '2026-12-01' } });
+    changeValue(screen.getByLabelText('Day'), '2026-12-01');
     expect(onDate).toHaveBeenCalledWith('2026-12-01');
-    fireEvent.change(screen.getByLabelText('Phone'), { target: { value: ' 0300-123x4567' } });
+    changeValue(screen.getByLabelText('Phone'), ' 0300-123x4567');
     expect(onPhone).toHaveBeenCalledWith('0300-1234567');
     expect(screen.getByLabelText('Phone')).toHaveAttribute('placeholder', '03xx xxxxxxx');
     expect(screen.getByLabelText('Phone')).toHaveAttribute('type', 'tel');
@@ -141,7 +142,7 @@ describe('design system form fields', () => {
     );
     expect(refs[0].current.tagName).toBe('INPUT');
     expect(refs[1].current.tagName).toBe('INPUT');
-    expect(refs[2].current.tagName).toBe('SELECT');
+    expect(refs[2].current).toHaveAttribute('role', 'combobox');
     expect(refs[3].current).toHaveAttribute('type', 'date');
     expect(refs[4].current).toHaveAttribute('type', 'password');
     expect(refs[5].current).toHaveAttribute('role', 'combobox');
@@ -206,7 +207,7 @@ describe('design system form fields', () => {
       </>
     );
     expect(screen.getByLabelText('Old note').tagName).toBe('TEXTAREA');
-    fireEvent.change(screen.getByLabelText('Old qty'), { target: { value: '7' } });
+    changeValue(screen.getByLabelText('Old qty'), '7');
     expect(onChange).toHaveBeenCalledWith('7');
     expect(screen.getByLabelText('Old password')).toHaveAttribute('id', 'password');
     expect(screen.getByLabelText('Old password')).toHaveAttribute('name', 'password');

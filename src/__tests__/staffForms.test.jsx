@@ -12,6 +12,7 @@ import { createEmployee, deactivateEmployee, getEmployees, updateEmployee } from
 import { getBranches } from '../services/branchService';
 import { staffCreateSchema, staffEditSchema } from '../pages/staff/staffFormRules';
 import { validateWith } from '../forms';
+import { changeValue } from '../test/select';
 
 vi.mock('../context/AuthContext', () => ({
   useAuth: () => ({ user: { id: 'u1', role: 'admin', branchId: null }, permissions: null }),
@@ -104,10 +105,10 @@ function fillStaff(d, overrides = {}) {
     password: 'secret1',
     ...overrides,
   };
-  fireEvent.change(d.getByLabelText(/^First Name/), { target: { value: v.first } });
-  fireEvent.change(d.getByLabelText(/^Last Name/), { target: { value: v.last } });
-  fireEvent.change(d.getByLabelText(/^Email Address/), { target: { value: v.email } });
-  fireEvent.change(d.getByLabelText(/^Initial Password/), { target: { value: v.password } });
+  changeValue(d.getByLabelText(/^First Name/), v.first);
+  changeValue(d.getByLabelText(/^Last Name/), v.last);
+  changeValue(d.getByLabelText(/^Email Address/), v.email);
+  changeValue(d.getByLabelText(/^Initial Password/), v.password);
 }
 
 describe('Staff form rules (mirror the server, never stricter)', () => {
@@ -156,8 +157,8 @@ describe('Staff form rules (mirror the server, never stricter)', () => {
 describe('Add staff user form', () => {
   it('shows empty and wrong fields under the field, focuses the first, sends nothing', async () => {
     const d = await openAddStaff();
-    fireEvent.change(d.getByLabelText(/^Email Address/), { target: { value: 'not-an-email' } });
-    fireEvent.change(d.getByLabelText(/^Initial Password/), { target: { value: '123' } });
+    changeValue(d.getByLabelText(/^Email Address/), 'not-an-email');
+    changeValue(d.getByLabelText(/^Initial Password/), '123');
     fireEvent.click(d.getByRole('button', { name: 'Create Account' }));
 
     const first = d.getByLabelText(/^First Name/);
@@ -175,8 +176,8 @@ describe('Add staff user form', () => {
     expect(d.getByLabelText(/^Initial Password/)).toHaveAttribute('type', 'password');
     expect(d.getByRole('button', { name: /show password/i })).toBeInTheDocument();
     fillStaff(d);
-    fireEvent.change(d.getByLabelText(/^Portal Role/), { target: { value: 'manager' } });
-    fireEvent.change(d.getByLabelText(/^Assigned Branch/), { target: { value: OTHER } });
+    changeValue(d.getByLabelText(/^Portal Role/), 'manager');
+    changeValue(d.getByLabelText(/^Assigned Branch/), OTHER);
     fireEvent.click(d.getByRole('button', { name: 'Create Account' }));
 
     await waitFor(() => expect(toast.success).toHaveBeenCalled());
@@ -285,12 +286,12 @@ describe('Edit staff user form', () => {
     const first = d.getByLabelText(/^First Name/);
     expect(first).toHaveValue('Ali');
 
-    fireEvent.change(first, { target: { value: ' ' } });
+    changeValue(first, ' ');
     fireEvent.click(d.getByRole('button', { name: 'Save Changes' }));
     expect(await d.findByText('This is required')).toBeInTheDocument();
     expect(updateStaff).not.toHaveBeenCalled();
 
-    fireEvent.change(first, { target: { value: ' Aliya ' } });
+    changeValue(first, ' Aliya ');
     fireEvent.click(d.getByLabelText(/Account is Active/));
     fireEvent.click(d.getByRole('button', { name: 'Save Changes' }));
     expect(await d.findByText('Invalid branch')).toBeInTheDocument();
@@ -378,7 +379,7 @@ describe('Employee forms on the staff pages', () => {
     expect(d.getByLabelText(/^Full Name/)).toHaveFocus();
     expect(createEmployee).not.toHaveBeenCalled();
 
-    fireEvent.change(d.getByLabelText(/^Full Name/), { target: { value: ' Sana ' } });
+    changeValue(d.getByLabelText(/^Full Name/), ' Sana ');
     fireEvent.click(d.getByRole('button', { name: 'Register Employee' }));
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Registered Sana to team'));
     expect(createEmployee).toHaveBeenCalledWith({
@@ -423,7 +424,7 @@ describe('Employee forms on the staff pages', () => {
     fireEvent.click(screen.getByRole('button', { name: /Add Employee/ }));
     const d = dialog();
     await waitFor(() => expect(d.getByLabelText(/^Branch/)).toHaveValue(BRANCH));
-    fireEvent.change(d.getByLabelText(/^Full Name/), { target: { value: 'Sana' } });
+    changeValue(d.getByLabelText(/^Full Name/), 'Sana');
     fireEvent.click(d.getByRole('button', { name: 'Register Employee' }));
     expect(await d.findByRole('alert')).toHaveTextContent('Something went wrong');
     expect(toast.error).not.toHaveBeenCalled();

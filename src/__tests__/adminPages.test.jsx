@@ -3,6 +3,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { getEmployees } from '../services/employeeService';
 import AppUsersStaff from '../pages/AppUsersStaff';
+import { openSelect } from '../test/select';
 
 // Mock AuthContext
 let mockUser = { role: 'admin', organizationId: 'org1' };
@@ -154,8 +155,9 @@ describe('AppUsersStaff Page', () => {
     });
 
     // Check role options: must have cashier and manager, NEVER admin or superAdmin
-    const cashierOption = screen.getByText('Cashier (Point of Sale)');
-    const managerOption = screen.getByText('Manager (Branch Lead)');
+    openSelect(/^Portal Role/);
+    const cashierOption = screen.getByRole('option', { name: 'Cashier (Point of Sale)' });
+    const managerOption = screen.getByRole('option', { name: 'Manager (Branch Lead)' });
     expect(cashierOption).toBeDefined();
     expect(managerOption).toBeDefined();
 

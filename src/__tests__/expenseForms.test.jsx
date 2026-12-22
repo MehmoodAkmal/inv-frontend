@@ -13,6 +13,7 @@ import {
   getExpenses,
   updateExpense,
 } from '../services/expenseService';
+import { changeValue, findOption } from '../test/select';
 
 let authUser = { id: 'u1', role: 'admin', branchId: null };
 vi.mock('../context/AuthContext', () => ({
@@ -75,7 +76,7 @@ async function openAdd() {
   await screen.findByText('Shop rent');
   fireEvent.click(screen.getByRole('button', { name: /Add Expense/ }));
   const d = dialog();
-  await waitFor(() => expect(d.getByRole('option', { name: 'Main' })).toBeInTheDocument());
+  await findOption(d.getByLabelText(/^Branch/), 'Main');
   return d;
 }
 
@@ -102,9 +103,9 @@ describe('Record expense form', () => {
       })
     );
     const d = await openAdd();
-    fireEvent.change(d.getByLabelText(/^Branch/), { target: { value: BRANCH } });
-    fireEvent.change(d.getByLabelText(/^Amount/), { target: { value: '1200' } });
-    fireEvent.change(d.getByLabelText(/^Description/), { target: { value: '  Bijli bill ' } });
+    changeValue(d.getByLabelText(/^Branch/), BRANCH);
+    changeValue(d.getByLabelText(/^Amount/), '1200');
+    changeValue(d.getByLabelText(/^Description/), '  Bijli bill ');
     fireEvent.click(d.getByRole('button', { name: 'Record Expense' }));
 
     expect(await d.findByText('"amount" must be greater than or equal to 0.01')).toBeInTheDocument();
@@ -124,8 +125,8 @@ describe('Record expense form', () => {
   it('shows a server failure (500) in the form, not as a toast, then saves on retry', async () => {
     createExpense.mockImplementationOnce(() => fail(500, { message: 'An unexpected error occurred' }));
     const d = await openAdd();
-    fireEvent.change(d.getByLabelText(/^Branch/), { target: { value: BRANCH } });
-    fireEvent.change(d.getByLabelText(/^Amount/), { target: { value: '300' } });
+    changeValue(d.getByLabelText(/^Branch/), BRANCH);
+    changeValue(d.getByLabelText(/^Amount/), '300');
     fireEvent.click(d.getByRole('button', { name: 'Record Expense' }));
 
     expect(await d.findByRole('alert')).toHaveTextContent('Something went wrong. Please try again.');
@@ -144,8 +145,8 @@ describe('Record expense form', () => {
       () => new Promise((resolve) => (finish = () => resolve({ data: { success: true } })))
     );
     const d = await openAdd();
-    fireEvent.change(d.getByLabelText(/^Branch/), { target: { value: BRANCH } });
-    fireEvent.change(d.getByLabelText(/^Amount/), { target: { value: '300' } });
+    changeValue(d.getByLabelText(/^Branch/), BRANCH);
+    changeValue(d.getByLabelText(/^Amount/), '300');
     const save = d.getByRole('button', { name: 'Record Expense' });
     fireEvent.click(save);
     fireEvent.click(save);
@@ -161,7 +162,7 @@ describe('Record expense form', () => {
     fireEvent.click(screen.getByRole('button', { name: /Add Expense/ }));
     const d = dialog();
     expect(d.getByLabelText(/^Branch/)).toBeDisabled();
-    fireEvent.change(d.getByLabelText(/^Amount/), { target: { value: '75.5' } });
+    changeValue(d.getByLabelText(/^Amount/), '75.5');
     fireEvent.click(d.getByRole('button', { name: 'Record Expense' }));
     await waitFor(() =>
       expect(createExpense).toHaveBeenCalledWith(
@@ -179,7 +180,7 @@ describe('Edit expense form', () => {
     await chooseRowAction(/more actions for shop rent/i, 'Edit expense');
     const d = dialog();
     expect(d.getByLabelText(/^Amount/)).toHaveValue('5000');
-    fireEvent.change(d.getByLabelText(/^Amount/), { target: { value: '5500' } });
+    changeValue(d.getByLabelText(/^Amount/), '5500');
     fireEvent.click(d.getByRole('button', { name: 'Save Changes' }));
 
     expect(await d.findByRole('alert')).toHaveTextContent('Expense not found');

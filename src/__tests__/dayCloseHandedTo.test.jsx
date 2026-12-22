@@ -10,6 +10,7 @@ import { closeSummaryRows, closeSummaryText } from '../pages/dayclose/closeShare
 import * as dayCloseService from '../services/dayCloseService';
 import { getLedgerStatus } from '../services/ledgerService';
 import { getAllMoneyAccounts, getPickerAccounts } from '../services/moneyAccountService';
+import { changeValue, optionNames } from '../test/select';
 
 let mockUser;
 let mockPermissions;
@@ -73,7 +74,7 @@ const asManager = () => {
   mockUser = { id: 'm1', role: 'manager', branchId: 'b1' };
   mockPermissions = { dayClose: { view: true, close: true } };
 };
-const typeIn = (el, value) => fireEvent.change(el, { target: { value } });
+const typeIn = (el, value) => changeValue(el, value);
 async function fill({ counted = '14500', left = '1000' } = {}) {
   await screen.findByTestId('expected-cash');
   typeIn(screen.getByRole('textbox', { name: /Cash at start of day/ }), '2000');
@@ -104,9 +105,9 @@ describe('Close the day: "Cash handed to"', () => {
     await fill();
     const select = await screen.findByRole('combobox', { name: /Cash handed to/ });
     expect(getPickerAccounts).toHaveBeenCalledWith('b1', { purpose: 'handover' });
-    expect(within(select).getAllByRole('option').map((o) => o.textContent)).toEqual(['Cash with owner', 'HBL Bank']);
+    expect(optionNames(select)).toEqual(['Cash with owner', 'HBL Bank']);
     expect(select).toHaveValue('');
-    fireEvent.change(select, { target: { value: 'hbl1' } });
+    changeValue(select, 'hbl1');
     await closeIt();
     await waitFor(() => expect(dayCloseService.closeDay).toHaveBeenCalled());
     expect(dayCloseService.closeDay.mock.calls[0][0]).toMatchObject({ branchId: 'b1', countedCash: 14500, leftInDrawer: 1000, handedToAccountId: 'hbl1' });

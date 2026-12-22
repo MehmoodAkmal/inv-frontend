@@ -17,6 +17,7 @@ import { buildStockInRequests } from '../pages/stock/stockin/stockInUtils';
 import { accountField, getPickerAccounts } from '../services/moneyAccountService';
 import { createSaleReturn } from '../services/saleService';
 import { paySupplier } from '../services/supplierService';
+import { changeValue } from '../test/select';
 
 // The money account picker in every form that takes or pays money: hidden
 // when the drawer is the only account, and the request carries the account
@@ -168,7 +169,7 @@ describe('Forms with the picker', () => {
     withProviders(
       <ExpenseCreateForm isAdmin={false} branches={[]} userBranchId={MAIN} userBranchName="Main" categories={categories} onSave={onSave} onCancel={() => {}} />
     );
-    fireEvent.change(screen.getByLabelText(/^Amount/), { target: { value: '500' } });
+    changeValue(screen.getByLabelText(/^Amount/), '500');
     expect(await screen.findByLabelText('Shop JazzCash')).toBeInTheDocument();
     expect(screen.getByText('Paid from')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Record Expense' }));
@@ -204,7 +205,7 @@ describe('Forms with the picker', () => {
       />
     );
     expect(screen.queryByTestId('money-account-picker')).toBeNull();
-    fireEvent.change(screen.getByLabelText(/^Employee/), { target: { value: 'e1' } });
+    changeValue(screen.getByLabelText(/^Employee/), 'e1');
     fireEvent.click(await screen.findByLabelText('Meezan Bank'));
     fireEvent.click(screen.getByRole('button', { name: 'Record Payment' }));
     await waitFor(() => expect(onSave).toHaveBeenCalled());
@@ -224,7 +225,7 @@ describe('Forms with the picker', () => {
         onCancel={() => {}}
       />
     );
-    fireEvent.change(screen.getByLabelText(/^Item/), { target: { value: 'i1' } });
+    changeValue(screen.getByLabelText(/^Item/), 'i1');
     fireEvent.click(await screen.findByLabelText('Shop JazzCash'));
     expect(screen.getByText('Money received in')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Record sale' }));
@@ -252,7 +253,7 @@ describe('Forms with the picker', () => {
     withProviders(<ReturnDialog sale={cashSale} open onOpenChange={() => {}} />);
     // Nothing to give back yet: nothing to choose
     expect(screen.queryByTestId('money-account-picker')).toBeNull();
-    fireEvent.change(await screen.findByLabelText(/Quantity to return/), { target: { value: '1' } });
+    changeValue(await screen.findByLabelText(/Quantity to return/), '1');
     expect(await screen.findByText('Refund given from')).toBeInTheDocument();
     fireEvent.click(screen.getByLabelText('Shop JazzCash'));
     fireEvent.click(screen.getByRole('button', { name: 'Return items' }));
@@ -266,7 +267,7 @@ describe('Forms with the picker', () => {
       items: [{ _id: 'l1', itemId: 'i1', itemName: 'Seed', quantity: 1, returnedQuantity: 0, sellingPrice: 500 }],
     };
     withProviders(<ReturnDialog sale={creditSale} open onOpenChange={() => {}} />);
-    fireEvent.change(await screen.findByLabelText(/Quantity to return/), { target: { value: '1' } });
+    changeValue(await screen.findByLabelText(/Quantity to return/), '1');
     await waitFor(() => expect(screen.getByText(/Lowers Tariq/)).toBeInTheDocument());
     expect(screen.queryByText('Refund given from')).toBeNull();
   });

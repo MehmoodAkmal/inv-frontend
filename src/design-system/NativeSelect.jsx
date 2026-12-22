@@ -1,108 +1,55 @@
-import Field from './Field';
-import { controlClasses } from './controlClasses';
-import { cn } from './cn';
+import Select from './Select';
 
-const Option = ({ opt }) => (
-  <option value={opt.value} disabled={opt.disabled}>
-    {opt.label}
-  </option>
-);
+// Radix does not allow an item with an empty value, so '' travels as this.
+const EMPTY = '__empty__';
 
-/** Plain options stay as they are; options with a `group` are gathered under one heading. */
-function groupOptions(options) {
-  const out = [];
-  const byGroup = new Map();
-  for (const opt of options) {
-    if (opt.group === undefined || opt.group === null) {
-      out.push({ opt });
-      continue;
-    }
-    let entry = byGroup.get(opt.group);
-    if (!entry) {
-      entry = { group: opt.group, items: [] };
-      byGroup.set(opt.group, entry);
-      out.push(entry);
-    }
-    entry.items.push(opt);
-  }
-  return out;
-}
+const toItem = (value) => (value === '' ? EMPTY : String(value));
 
 /**
- * A real <select>: fast, works with the phone's own picker, and easy for
- * screen readers. `onChange(value)` gets the chosen value (a string).
- * options: [{ value: 'pkr', label: 'Rupees', disabled?: bool }]
- * `placeholder` adds a first, empty choice ("Choose…").
- * An option with `group: 'Heading'` is listed under that heading (<optgroup>);
- * groups keep the order they first appear in.
+ * The form dropdown: the design-system Select with plain-value handling.
+ * (It keeps its old name so call sites did not have to change.)
+ * `onChange(value)` gets the chosen value (a string).
+ * options: [{ value: 'pkr', label: 'Rupees', disabled?: bool, group?: 'Heading' }]
+ * A value of '' is allowed (e.g. "All branches").
+ * `placeholder` shows while the value is ''. When the field is not required it is
+ * also a first choice, so the person can go back to "nothing chosen".
  */
 export default function NativeSelect({
-  label,
-  labelHidden,
-  hint,
-  error,
-  required,
-  id,
-  className,
-  selectClassName,
   value,
   onChange,
   options = [],
   placeholder,
+  required,
+  selectClassName,
   ...props
 }) {
+  const items = options.map((opt) => ({
+    ...opt,
+    value: toItem(opt.value ?? ''),
+    dataValue: opt.value ?? '',
+  }));
+  if (placeholder !== undefined && !required && !items.some((o) => o.value === EMPTY)) {
+    items.unshift({ value: EMPTY, dataValue: '', label: placeholder });
+  }
+  const current = String(value ?? '');
+  // '' with no matching item stays '' (still controlled): Radix then shows the placeholder.
+  const selected = current === '' && items.some((o) => o.value === EMPTY) ? EMPTY : current;
+
   return (
-    <Field
-      label={label}
-      labelHidden={labelHidden}
-      hint={hint}
-      error={error}
+    <Select
+      {...props}
+      // The button carries the real value (forms and tests can read it like a field).
+      triggerValue={current}
       required={required}
-      id={id}
-      className={className}
-    >
-      {(fieldProps) => (
-        <div className="relative">
-          <select
-            className={cn(
-              controlClasses,
-              'cursor-pointer appearance-none bg-none pe-10',
-              selectClassName
-            )}
-            value={value ?? ''}
-            onChange={(e) => onChange?.(e.target.value)}
-            {...fieldProps}
-            {...props}
-          >
-            {placeholder !== undefined && (
-              <option value="" disabled={required}>
-                {placeholder}
-              </option>
-            )}
-            {groupOptions(options).map((entry) =>
-              entry.group === undefined ? (
-                <Option key={entry.opt.value} opt={entry.opt} />
-              ) : (
-                <optgroup key={`g-${entry.group}`} label={entry.group}>
-                  {entry.items.map((opt) => (
-                    <Option key={opt.value} opt={opt} />
-                  ))}
-                </optgroup>
-              )
-            )}
-          </select>
-          <svg
-            className="pointer-events-none absolute inset-y-0 end-3 my-auto h-4 w-4 text-muted"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            strokeWidth={2}
-            aria-hidden="true"
-          >
-            <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-          </svg>
-        </div>
-      )}
-    </Field>
+      value={selected}
+      options={items}
+      placeholder={placeholder}
+      triggerClassName={selectClassName}
+      onValueChange={(next) => {
+        // Radix can emit '' inside forms while options load; a real choice is never ''.
+        if (next === '') return;
+        onChange?.(next === EMPTY ? '' : next);
+      }}
+    />
   );
 }

@@ -17,7 +17,8 @@ export default function Modal({ isOpen, onClose, title, children, maxWidth = 'ma
     if (!isOpen) return;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    const handler = (e) => e.key === 'Escape' && onClose();
+    // A dropdown that closed itself on this Escape marks it handled; keep the form open then.
+    const handler = (e) => e.key === 'Escape' && !e.defaultPrevented && onClose();
     document.addEventListener('keydown', handler);
     return () => {
       document.body.style.overflow = prevOverflow;

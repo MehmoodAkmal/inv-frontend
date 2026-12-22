@@ -10,6 +10,7 @@ import { listWriteOffs, reverseWriteOff } from '../services/writeOffService';
 import { getCustomers } from '../services/customerService';
 import { downloadReportCsv } from '../pages/reports/reportExport';
 import { filterNav } from '../navigation/navConfig';
+import { changeValue, findOption } from '../test/select';
 
 let authUser = { id: 'o', role: 'admin', currency: { code: 'PKR', symbol: 'Rs.' } };
 vi.mock('../context/AuthContext', () => ({
@@ -129,11 +130,11 @@ describe('list', () => {
   it('sends the filters to the server and starts again from page 1', async () => {
     renderPage();
     await screen.findByTestId('writeoff-row-w1');
-    await waitFor(() => expect(screen.getByRole('option', { name: 'Bilal' })).toBeInTheDocument());
-    fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'reversed' } });
-    fireEvent.change(screen.getByLabelText('Customer'), { target: { value: BILAL._id } });
-    fireEvent.change(screen.getByLabelText('From'), { target: { value: '2026-12-05' } });
-    fireEvent.change(screen.getByLabelText('To'), { target: { value: '2026-12-30' } });
+    await findOption(screen.getByLabelText('Customer'), 'Bilal');
+    changeValue(screen.getByLabelText('Status'), 'reversed');
+    changeValue(screen.getByLabelText('Customer'), BILAL._id);
+    changeValue(screen.getByLabelText('From'), '2026-12-05');
+    changeValue(screen.getByLabelText('To'), '2026-12-30');
     await waitFor(() =>
       expect(listWriteOffs).toHaveBeenLastCalledWith({ status: 'reversed', customerId: BILAL._id, from: '2026-12-05', to: '2026-12-30', page: 1, limit: 25 })
     );
@@ -142,8 +143,8 @@ describe('list', () => {
   it('does not ask the server for an upside-down date range', async () => {
     renderPage();
     await screen.findByTestId('writeoff-row-w1');
-    fireEvent.change(screen.getByLabelText('From'), { target: { value: '2026-12-30' } });
-    fireEvent.change(screen.getByLabelText('To'), { target: { value: '2026-12-05' } });
+    changeValue(screen.getByLabelText('From'), '2026-12-30');
+    changeValue(screen.getByLabelText('To'), '2026-12-05');
     expect(await screen.findByText('The start date must be before the end date.')).toBeInTheDocument();
     expect(listWriteOffs).not.toHaveBeenCalledWith(expect.objectContaining({ from: '2026-12-30', to: '2026-12-05' }));
   });
@@ -184,7 +185,7 @@ describe('reverse', () => {
     fireEvent.click(dialog().getByRole('button', { name: 'Reverse write-off' }));
     expect(await dialog().findByText('Write a reason (at least 3 characters).')).toBeInTheDocument();
     expect(reverseWriteOff).not.toHaveBeenCalled();
-    fireEvent.change(dialog().getByLabelText(/^Why are you reversing it/), { target: { value: ' he paid cash ' } });
+    changeValue(dialog().getByLabelText(/^Why are you reversing it/), ' he paid cash ');
     fireEvent.click(dialog().getByRole('button', { name: 'Reverse write-off' }));
     await waitFor(() => expect(reverseWriteOff).toHaveBeenCalledWith('w1', 'he paid cash'));
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Write-off reversed.'));
@@ -195,7 +196,7 @@ describe('reverse', () => {
   it('a write-off from before the books started is explained, kept open and not a toast', async () => {
     reverseWriteOff.mockImplementationOnce(() => fail(409, { code: 'WRITEOFF_ENTRY_MISSING', message: 'x' }));
     await open();
-    fireEvent.change(dialog().getByLabelText(/^Why are you reversing it/), { target: { value: 'wrong person' } });
+    changeValue(dialog().getByLabelText(/^Why are you reversing it/), 'wrong person');
     fireEvent.click(dialog().getByRole('button', { name: 'Reverse write-off' }));
     const alert = await dialog().findByRole('alert');
     expect(alert).toHaveTextContent('made before your books started');
@@ -210,7 +211,7 @@ describe('reverse', () => {
   ])('%s shows plain words inline', async (code, words) => {
     reverseWriteOff.mockImplementationOnce(() => fail(409, { code, message: 'x' }));
     await open();
-    fireEvent.change(dialog().getByLabelText(/^Why are you reversing it/), { target: { value: 'wrong person' } });
+    changeValue(dialog().getByLabelText(/^Why are you reversing it/), 'wrong person');
     fireEvent.click(dialog().getByRole('button', { name: 'Reverse write-off' }));
     expect(await dialog().findByRole('alert')).toHaveTextContent(words);
   });
@@ -218,7 +219,7 @@ describe('reverse', () => {
   it('already reversed (another phone) is treated as done', async () => {
     reverseWriteOff.mockImplementationOnce(() => fail(409, { code: 'WRITEOFF_REVERSED', message: 'x' }));
     await open();
-    fireEvent.change(dialog().getByLabelText(/^Why are you reversing it/), { target: { value: 'wrong person' } });
+    changeValue(dialog().getByLabelText(/^Why are you reversing it/), 'wrong person');
     fireEvent.click(dialog().getByRole('button', { name: 'Reverse write-off' }));
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('This write-off was already reversed.'));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());

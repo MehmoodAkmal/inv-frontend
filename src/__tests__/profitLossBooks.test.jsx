@@ -15,6 +15,7 @@ import { NAV_SECTIONS, filterNav } from '../navigation/navConfig';
 import { getLedgerAccounts, getLedgerProfitLoss } from '../services/ledgerService';
 import page from '../pages/accounts/LedgerProfitLossPage.jsx?raw';
 import rulesSrc from '../pages/accounts/profitLossRules.js?raw';
+import { changeValue } from '../test/select';
 
 vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ user: { role: 'admin' }, permissions: {} }) }));
 const exportMock = vi.hoisted(() => ({ downloadReportCsv: vi.fn() }));
@@ -251,9 +252,9 @@ describe('URL', () => {
   it('keeps the URL in sync with the filters', async () => {
     renderAt('/accounts/profit-loss?period=month&date=2027-01-15&compare=previous&branch=all');
     await screen.findByTestId('pl-statement');
-    fireEvent.change(screen.getByLabelText('Compare with'), { target: { value: 'lastYear' } });
+    changeValue(screen.getByLabelText('Compare with'), 'lastYear');
     await waitFor(() => expect(screen.getByTestId('where').textContent).toContain('compare=lastYear'));
-    fireEvent.change(screen.getByLabelText('Branch'), { target: { value: 'head' } });
+    changeValue(screen.getByLabelText('Branch'), 'head');
     await waitFor(() => expect(screen.getByTestId('where').textContent).toContain('branch=head'));
     await waitFor(() => expect(getLedgerProfitLoss).toHaveBeenLastCalledWith({ period: 'month', date: '2027-01-01', compare: 'lastYear', branch: 'head' }));
     fireEvent.click(screen.getByRole('button', { name: 'Previous period' }));

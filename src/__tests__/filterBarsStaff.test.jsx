@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, act, fireEvent, waitFor, within } from '@testing-library/react';
+import { render, screen, act, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { setLanguage } from '../i18n';
@@ -14,6 +14,7 @@ import { getEmployees } from '../services/employeeService';
 import { getStaff } from '../services/staffService';
 import { getCategories } from '../services/categoryService';
 import { getStock } from '../services/stockService';
+import { changeValue, findOption } from '../test/select';
 
 // Filter bars on the staff, payroll, categories and cashier stock pages use
 // the design-system fields and keep filtering the same way.
@@ -91,15 +92,15 @@ beforeEach(async () => {
 
 async function choose(name, value, optionName) {
   const select = screen.getAllByRole('combobox', { name })[0];
-  if (optionName) await waitFor(() => expect(within(select).getByRole('option', { name: optionName })).toBeInTheDocument());
-  fireEvent.change(select, { target: { value } });
+  if (optionName) await findOption(select, optionName);
+  changeValue(select, value);
 }
 
 describe('Payroll filters', () => {
   it('sends the month and branch as before', async () => {
     renderPage(<SalaryPayroll />);
     await waitFor(() => expect(getSalaryPayments).toHaveBeenCalled());
-    fireEvent.change(screen.getByLabelText(/^Payroll month/), { target: { value: '2026-11' } });
+    changeValue(screen.getByLabelText(/^Payroll month/), '2026-11');
     await waitFor(() => expect(getSalaryPayments).toHaveBeenLastCalledWith({ month: '2026-11', limit: 200 }));
     await choose('Branch', MAIN, 'Main');
     await waitFor(() => expect(getSalaryPayments).toHaveBeenLastCalledWith({ month: '2026-11', limit: 200, branchId: MAIN }));
@@ -113,9 +114,9 @@ describe('Staff page filters (/staff)', () => {
   it('search, role and status filter the list on the device', async () => {
     renderPage(<AppUsersStaff />);
     expect(await screen.findAllByText(/Sara/)).not.toHaveLength(0);
-    fireEvent.change(screen.getByRole('searchbox', { name: 'Search' }), { target: { value: 'ali@' } });
+    changeValue(screen.getByRole('searchbox', { name: 'Search' }), 'ali@');
     await waitFor(() => expect(screen.queryAllByText(/Sara/)).toHaveLength(0));
-    fireEvent.change(screen.getByRole('searchbox', { name: 'Search' }), { target: { value: '' } });
+    changeValue(screen.getByRole('searchbox', { name: 'Search' }), '');
     await choose('Role', 'manager');
     await waitFor(() => expect(screen.queryAllByText('ali@shop.pk')).toHaveLength(0));
     expect(screen.getAllByText(/Sara/).length).toBeGreaterThan(0);
@@ -140,9 +141,9 @@ describe('My team filters (/my-team)', () => {
   it('search and status filter the list on the device', async () => {
     renderPage(<MyTeam />);
     expect(await screen.findAllByText('Kamran')).not.toHaveLength(0);
-    fireEvent.change(screen.getByRole('searchbox', { name: 'Search' }), { target: { value: 'guard' } });
+    changeValue(screen.getByRole('searchbox', { name: 'Search' }), 'guard');
     await waitFor(() => expect(screen.queryAllByText('Bilal')).toHaveLength(0));
-    fireEvent.change(screen.getByRole('searchbox', { name: 'Search' }), { target: { value: '' } });
+    changeValue(screen.getByRole('searchbox', { name: 'Search' }), '');
     await choose('Status', 'active');
     await waitFor(() => expect(screen.queryAllByText('Kamran')).toHaveLength(0));
     expect(screen.getAllByText('Bilal').length).toBeGreaterThan(0);
@@ -162,10 +163,10 @@ describe('Cashier stock lookup', () => {
   it('search and stock level filter on the device', async () => {
     renderPage(<CashierStockLookup />);
     expect(await screen.findByText('DAP 50kg')).toBeInTheDocument();
-    fireEvent.change(screen.getByRole('combobox', { name: 'Stock level' }), { target: { value: 'out_of_stock' } });
+    changeValue(screen.getByRole('combobox', { name: 'Stock level' }), 'out_of_stock');
     await waitFor(() => expect(screen.queryByText('Urea 50kg')).not.toBeInTheDocument());
-    fireEvent.change(screen.getByRole('combobox', { name: 'Stock level' }), { target: { value: '' } });
-    fireEvent.change(screen.getByRole('searchbox', { name: 'Search products' }), { target: { value: 'urea' } });
+    changeValue(screen.getByRole('combobox', { name: 'Stock level' }), '');
+    changeValue(screen.getByRole('searchbox', { name: 'Search products' }), 'urea');
     await waitFor(() => expect(screen.queryByText('DAP 50kg')).not.toBeInTheDocument());
     expect(screen.getByText('Urea 50kg')).toBeInTheDocument();
   });

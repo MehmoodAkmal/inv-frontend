@@ -12,6 +12,7 @@ import { NAV_SECTIONS, filterNav } from '../navigation/navConfig';
 import { getAccountLines, getBalanceSheet, getLedgerStatus } from '../services/ledgerService';
 import bs from '../pages/accounts/BalanceSheetPage.jsx?raw';
 import bsRules from '../pages/accounts/balanceSheetRules.js?raw';
+import { changeValue, optionNames } from '../test/select';
 
 vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ user: { role: 'admin' }, permissions: {} }) }));
 const exportMock = vi.hoisted(() => ({ downloadReportCsv: vi.fn() }));
@@ -240,8 +241,8 @@ describe('Balance sheet filters', () => {
   it('lists All, Head office and each active branch, and sends the choice', async () => {
     renderAt('/accounts/balance-sheet');
     const select = await screen.findByLabelText('Branch');
-    expect([...select.options].map((o) => o.textContent)).toEqual(['All branches', 'Head office', 'Main', 'Cantt']);
-    fireEvent.change(select, { target: { value: 'head' } });
+    expect(optionNames(select)).toEqual(['All branches', 'Head office', 'Main', 'Cantt']);
+    changeValue(select, 'head');
     await waitFor(() => expect(getBalanceSheet).toHaveBeenLastCalledWith(expect.objectContaining({ branch: 'head' })));
   });
 
@@ -255,8 +256,8 @@ describe('Balance sheet filters', () => {
     renderAt('/accounts/balance-sheet');
     await screen.findByTestId('bs-summary');
     getBalanceSheet.mockClear();
-    fireEvent.change(screen.getByLabelText('As of'), { target: { value: '2027-01-10' } });
-    fireEvent.change(screen.getByLabelText('As of'), { target: { value: '2027-01-11' } });
+    changeValue(screen.getByLabelText('As of'), '2027-01-10');
+    changeValue(screen.getByLabelText('As of'), '2027-01-11');
     expect(getBalanceSheet).not.toHaveBeenCalled();
     await waitFor(() => expect(getBalanceSheet).toHaveBeenCalledTimes(1));
     expect(getBalanceSheet).toHaveBeenCalledWith({ asOf: '2027-01-11', branch: 'all' });

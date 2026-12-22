@@ -9,6 +9,7 @@ import { createSale, getSaleById, getSales } from '../services/saleService';
 import { getItems } from '../services/itemService';
 import api from '../services/api';
 import { newSaleBody, newSaleErrors } from '../pages/sales/newSaleRules';
+import { changeValue, findOption } from '../test/select';
 
 let authUser = { id: 'u1', role: 'admin', branchId: null };
 vi.mock('../context/AuthContext', () => ({
@@ -96,16 +97,16 @@ async function openNewSale() {
   await screen.findByText('Ali Khan');
   fireEvent.click(screen.getByRole('button', { name: /Manual Form/ }));
   const d = dialog();
-  await waitFor(() => expect(d.getByRole('option', { name: 'Sugar (SUG)' })).toBeInTheDocument());
+  await findOption(d.getByLabelText(/^Item/), 'Sugar (SUG)');
   return d;
 }
 
 /** A filled-in cash sale of 2 × Sugar at the list price (150). */
 async function fillCashSale() {
   const d = await openNewSale();
-  fireEvent.change(d.getByLabelText(/^Branch/), { target: { value: BRANCH } });
-  fireEvent.change(d.getByLabelText(/^Item/), { target: { value: SUGAR } });
-  fireEvent.change(d.getByLabelText(/^Qty/), { target: { value: '2' } });
+  changeValue(d.getByLabelText(/^Branch/), BRANCH);
+  changeValue(d.getByLabelText(/^Item/), SUGAR);
+  changeValue(d.getByLabelText(/^Qty/), '2');
   return d;
 }
 
@@ -159,7 +160,7 @@ describe('Record new sale form', () => {
       })
     );
     const d = await fillCashSale();
-    fireEvent.change(d.getByLabelText(/^Discount/), { target: { value: '50' } });
+    changeValue(d.getByLabelText(/^Discount/), '50');
     fireEvent.click(d.getByRole('button', { name: 'Record sale' }));
 
     expect(await d.findByText('Discount cannot be more than the subtotal')).toBeInTheDocument();
@@ -171,7 +172,7 @@ describe('Record new sale form', () => {
 
   it('checks the discount against the subtotal before sending', async () => {
     const d = await fillCashSale();
-    fireEvent.change(d.getByLabelText(/^Discount/), { target: { value: '301' } });
+    changeValue(d.getByLabelText(/^Discount/), '301');
     fireEvent.click(d.getByRole('button', { name: 'Record sale' }));
     expect(await d.findByText(/The discount cannot be more than the subtotal/)).toBeInTheDocument();
     expect(createSale).not.toHaveBeenCalled();
@@ -187,7 +188,7 @@ describe('Record new sale form', () => {
     );
     const d = await fillCashSale();
     fireEvent.click(d.getByRole('button', { name: 'Add item' }));
-    fireEvent.change(d.getByLabelText(/^Item 2/), { target: { value: TEA } });
+    changeValue(d.getByLabelText(/^Item 2/), TEA);
     fireEvent.click(d.getByRole('button', { name: 'Record sale' }));
 
     expect(await d.findByText('"items[1].sellingPrice" must be a number')).toBeInTheDocument();
@@ -198,7 +199,7 @@ describe('Record new sale form', () => {
     expect(toast.error).not.toHaveBeenCalled();
 
     // Typing on the line clears the message
-    fireEvent.change(price2, { target: { value: '410' } });
+    changeValue(price2, '410');
     expect(d.queryByText('"items[1].sellingPrice" must be a number')).not.toBeInTheDocument();
   });
 
@@ -244,7 +245,7 @@ describe('Record new sale form', () => {
       await d.findByText('Could not load the branches, products or customers.')
     ).toBeInTheDocument();
     fireEvent.click(d.getByRole('button', { name: 'Try again' }));
-    await waitFor(() => expect(d.getByRole('option', { name: 'Sugar (SUG)' })).toBeInTheDocument());
+    await findOption(d.getByLabelText(/^Item/), 'Sugar (SUG)');
     expect(d.queryByText('Could not load the branches, products or customers.')).not.toBeInTheDocument();
   });
 });

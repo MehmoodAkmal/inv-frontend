@@ -8,6 +8,7 @@ import Expenses from '../pages/Expenses';
 import { dayClosedInfo, parseServerError } from '../forms';
 import { closedDayExtra, closedDayReasonError, expenseDay } from '../pages/expenses/expenseFormRules';
 import { createExpense, deleteExpense, getExpenses, updateExpense } from '../services/expenseService';
+import { changeValue } from '../test/select';
 
 let authUser = { id: 'u1', role: 'admin', branchId: null };
 vi.mock('../context/AuthContext', () => ({
@@ -118,7 +119,7 @@ describe('Closed day: record expense', () => {
     authUser = { id: 'u2', role: 'manager', branchId: BRANCH };
     createExpense.mockImplementationOnce(() => dayClosed({ canOverride: false }));
     const d = await openAdd();
-    fireEvent.change(d.getByLabelText(/^Amount/), { target: { value: '300' } });
+    changeValue(d.getByLabelText(/^Amount/), '300');
     fireEvent.click(d.getByRole('button', { name: 'Record Expense' }));
 
     expect(await d.findByText(STAFF_TEXT)).toBeInTheDocument();
@@ -131,8 +132,8 @@ describe('Closed day: record expense', () => {
   it('owner: ticks "Change a closed day", must give a reason, then resends with it', async () => {
     createExpense.mockImplementationOnce(() => dayClosed({ canOverride: true }));
     const d = await openAdd();
-    fireEvent.change(d.getByLabelText(/^Branch/), { target: { value: BRANCH } });
-    fireEvent.change(d.getByLabelText(/^Amount/), { target: { value: '300' } });
+    changeValue(d.getByLabelText(/^Branch/), BRANCH);
+    changeValue(d.getByLabelText(/^Amount/), '300');
     fireEvent.click(d.getByRole('button', { name: 'Record Expense' }));
 
     expect(await d.findByText(OWNER_TEXT)).toBeInTheDocument();
@@ -144,12 +145,12 @@ describe('Closed day: record expense', () => {
     // Empty, then too short: refused here, nothing sent
     fireEvent.click(d.getByRole('button', { name: 'Record Expense' }));
     expect(await block.findByText('Write why (at least 3 letters)')).toBeInTheDocument();
-    fireEvent.change(reason, { target: { value: ' ab ' } });
+    changeValue(reason, ' ab ');
     fireEvent.click(d.getByRole('button', { name: 'Record Expense' }));
     expect(block.getByText('Write why (at least 3 letters)')).toBeInTheDocument();
     expect(createExpense).toHaveBeenCalledTimes(1);
 
-    fireEvent.change(reason, { target: { value: '  Forgot the bill  ' } });
+    changeValue(reason, '  Forgot the bill  ');
     fireEvent.click(d.getByRole('button', { name: 'Record Expense' }));
     await waitFor(() => expect(createExpense).toHaveBeenCalledTimes(2));
     expect(createExpense).toHaveBeenLastCalledWith(
@@ -165,11 +166,11 @@ describe('Closed day: record expense', () => {
         fail(400, { code: 'VALIDATION_ERROR', message: 'bad', errors: { closedDayReason: 'Reason is too short' } })
       );
     const d = await openAdd();
-    fireEvent.change(d.getByLabelText(/^Branch/), { target: { value: BRANCH } });
-    fireEvent.change(d.getByLabelText(/^Amount/), { target: { value: '300' } });
+    changeValue(d.getByLabelText(/^Branch/), BRANCH);
+    changeValue(d.getByLabelText(/^Amount/), '300');
     fireEvent.click(d.getByRole('button', { name: 'Record Expense' }));
     fireEvent.click(await d.findByLabelText('Change a closed day'));
-    fireEvent.change(d.getByLabelText(/Why are you changing it/), { target: { value: 'abc' } });
+    changeValue(d.getByLabelText(/Why are you changing it/), 'abc');
     fireEvent.click(d.getByRole('button', { name: 'Record Expense' }));
     expect(await d.findByText('Reason is too short')).toBeInTheDocument();
     expect(d.getByLabelText(/Why are you changing it/)).toHaveAttribute('aria-invalid', 'true');
@@ -180,7 +181,7 @@ describe('Closed day: edit expense', () => {
   it('moving out of a closed day (no date error) shows the message in the form', async () => {
     updateExpense.mockImplementationOnce(() => dayClosed({ canOverride: false, onDate: false }));
     const d = await openEdit();
-    fireEvent.change(d.getByLabelText(/^Amount/), { target: { value: '5500' } });
+    changeValue(d.getByLabelText(/^Amount/), '5500');
     fireEvent.click(d.getByRole('button', { name: 'Save Changes' }));
     expect(await d.findByRole('alert')).toHaveTextContent(STAFF_TEXT);
     expect(d.getByLabelText(/^Date Incurred/)).not.toHaveAttribute('aria-invalid', 'true');
@@ -192,7 +193,7 @@ describe('Closed day: edit expense', () => {
     const d = await openEdit();
     fireEvent.click(d.getByRole('button', { name: 'Save Changes' }));
     fireEvent.click(await d.findByLabelText('Change a closed day'));
-    fireEvent.change(d.getByLabelText(/Why are you changing it/), { target: { value: 'Wrong amount' } });
+    changeValue(d.getByLabelText(/Why are you changing it/), 'Wrong amount');
     fireEvent.click(d.getByRole('button', { name: 'Save Changes' }));
     await waitFor(() => expect(updateExpense).toHaveBeenCalledTimes(2));
     expect(updateExpense).toHaveBeenLastCalledWith(rent._id, {
@@ -235,7 +236,7 @@ describe('Closed day: delete expense', () => {
     expect(await d.findByText('Write why (at least 3 letters)')).toBeInTheDocument();
     expect(deleteExpense).toHaveBeenCalledTimes(1);
 
-    fireEvent.change(d.getByLabelText(/Why are you changing it/), { target: { value: ' Entered twice ' } });
+    changeValue(d.getByLabelText(/Why are you changing it/), ' Entered twice ');
     fireEvent.click(d.getByRole('button', { name: 'Confirm' }));
     await waitFor(() => expect(deleteExpense).toHaveBeenCalledTimes(2));
     expect(deleteExpense).toHaveBeenLastCalledWith(rent._id, { closedDayReason: 'Entered twice' });
@@ -251,7 +252,7 @@ describe('Closed day: delete expense', () => {
       );
     const d = await openDelete();
     fireEvent.click(d.getByRole('button', { name: 'Confirm' }));
-    fireEvent.change(await d.findByLabelText(/Why are you changing it/), { target: { value: 'Entered twice' } });
+    changeValue(await d.findByLabelText(/Why are you changing it/), 'Entered twice');
     fireEvent.click(d.getByRole('button', { name: 'Confirm' }));
     expect(await d.findByText('Reason is too long')).toBeInTheDocument();
     expect(toast.error).not.toHaveBeenCalled();

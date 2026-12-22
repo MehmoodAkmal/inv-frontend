@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, act, fireEvent, waitFor, within } from '@testing-library/react';
+import { render, screen, act, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { setLanguage } from '../i18n';
@@ -14,6 +14,7 @@ import { getSales } from '../services/saleService';
 import { getCustomerLedger, getOutstandingBalance } from '../services/paymentService';
 import { getCustomers } from '../services/customerService';
 import { getExpenses } from '../services/expenseService';
+import { changeValue, findOption } from '../test/select';
 
 // Filter bars use the design-system fields. Same query params as before; a
 // "to" date before "from" shows a message under "to" and asks for nothing.
@@ -83,8 +84,8 @@ beforeEach(async () => {
 /** Waits until the branch list has filled the select, then picks Main. */
 async function pickBranch(name = 'Branch') {
   const select = screen.getByRole('combobox', { name });
-  await waitFor(() => expect(within(select).getByRole('option', { name: 'Main' })).toBeInTheDocument());
-  fireEvent.change(select, { target: { value: BRANCH } });
+  await findOption(select, 'Main');
+  changeValue(select, BRANCH);
 }
 
 describe('date range rule', () => {
@@ -113,10 +114,10 @@ describe('Sales filters', () => {
     await waitFor(() => expect(getSales).toHaveBeenCalled());
     await pickBranch();
     await waitFor(() => expect(lastParams(getSales)).toMatchObject({ branchId: BRANCH }));
-    fireEvent.change(screen.getByRole('combobox', { name: 'Type' }), { target: { value: 'credit' } });
+    changeValue(screen.getByRole('combobox', { name: 'Type' }), 'credit');
     await waitFor(() => expect(lastParams(getSales)).toMatchObject({ branchId: BRANCH, paymentType: 'credit' }));
-    fireEvent.change(screen.getByLabelText('From'), { target: { value: '2026-12-01' } });
-    fireEvent.change(screen.getByLabelText('To'), { target: { value: '2026-12-10' } });
+    changeValue(screen.getByLabelText('From'), '2026-12-01');
+    changeValue(screen.getByLabelText('To'), '2026-12-10');
     await waitFor(() =>
       expect(lastParams(getSales)).toEqual({
         page: 1,
@@ -132,9 +133,9 @@ describe('Sales filters', () => {
   it('a "to" date before "from" shows the message and asks for nothing', async () => {
     renderPage(<Sales />);
     await waitFor(() => expect(getSales).toHaveBeenCalledTimes(1));
-    fireEvent.change(screen.getByLabelText('From'), { target: { value: '2026-12-10' } });
+    changeValue(screen.getByLabelText('From'), '2026-12-10');
     await waitFor(() => expect(getSales).toHaveBeenCalledTimes(2));
-    fireEvent.change(screen.getByLabelText('To'), { target: { value: '2026-12-01' } });
+    changeValue(screen.getByLabelText('To'), '2026-12-01');
     expect(await screen.findByText(RANGE_MESSAGE)).toBeInTheDocument();
     await new Promise((r) => setTimeout(r, 30));
     expect(getSales).toHaveBeenCalledTimes(2);
@@ -146,7 +147,7 @@ describe('Payments filters', () => {
   it('sends the typed search and the branch as before', async () => {
     renderPage(<Payments />);
     await screen.findByText('Tariq Farms');
-    fireEvent.change(screen.getByRole('searchbox', { name: 'Search customer' }), { target: { value: ' Tariq ' } });
+    changeValue(screen.getByRole('searchbox', { name: 'Search customer' }), ' Tariq ');
     await waitFor(() => expect(lastParams(getOutstandingBalance)).toEqual({ page: 1, limit: 20, search: 'Tariq' }));
     await pickBranch();
     await waitFor(() =>
@@ -160,12 +161,12 @@ describe('Expenses filters', () => {
     renderPage(<Expenses />);
     await waitFor(() => expect(getExpenses).toHaveBeenCalled());
     await pickBranch();
-    fireEvent.change(screen.getByRole('combobox', { name: 'Category' }), { target: { value: 'rent' } });
+    changeValue(screen.getByRole('combobox', { name: 'Category' }), 'rent');
     await waitFor(() =>
       expect(getExpenses).toHaveBeenLastCalledWith({ page: 1, limit: 20, branchId: BRANCH, category: 'rent' })
     );
-    fireEvent.change(screen.getByLabelText('From'), { target: { value: '2026-12-01' } });
-    fireEvent.change(screen.getByLabelText('To'), { target: { value: '2026-12-10' } });
+    changeValue(screen.getByLabelText('From'), '2026-12-01');
+    changeValue(screen.getByLabelText('To'), '2026-12-10');
     await waitFor(() =>
       expect(getExpenses).toHaveBeenLastCalledWith({
         page: 1,
@@ -177,7 +178,7 @@ describe('Expenses filters', () => {
       })
     );
     const calls = getExpenses.mock.calls.length;
-    fireEvent.change(screen.getByLabelText('From'), { target: { value: '2026-12-20' } });
+    changeValue(screen.getByLabelText('From'), '2026-12-20');
     expect(await screen.findByText(RANGE_MESSAGE)).toBeInTheDocument();
     await new Promise((r) => setTimeout(r, 30));
     expect(getExpenses.mock.calls.slice(calls).some(([p]) => p?.startDate === '2026-12-20')).toBe(false);
@@ -188,7 +189,7 @@ describe('Customers filters', () => {
   it('sends search, branch and "show inactive" as before', async () => {
     renderPage(<Customers />);
     await waitFor(() => expect(getCustomers).toHaveBeenCalled());
-    fireEvent.change(screen.getByRole('searchbox', { name: 'Search' }), { target: { value: 'Ali' } });
+    changeValue(screen.getByRole('searchbox', { name: 'Search' }), 'Ali');
     await waitFor(() => expect(lastParams(getCustomers)).toMatchObject({ search: 'Ali' }));
     await pickBranch();
     fireEvent.click(screen.getByRole('checkbox', { name: 'Show inactive' }));
@@ -223,7 +224,7 @@ describe('Money owed to me (customer ledgers)', () => {
     expect(await screen.findByText('Bilal Traders')).toBeInTheDocument();
     await pickBranch();
     await waitFor(() => expect(getCustomers).toHaveBeenLastCalledWith({ branchId: BRANCH }));
-    fireEvent.change(screen.getByRole('searchbox', { name: 'Search customer' }), { target: { value: 'tariq' } });
+    changeValue(screen.getByRole('searchbox', { name: 'Search customer' }), 'tariq');
     await waitFor(() => expect(screen.queryByText('Bilal Traders')).not.toBeInTheDocument());
     expect(screen.getByText('Tariq Farms')).toBeInTheDocument();
   });

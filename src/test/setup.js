@@ -72,3 +72,11 @@ if (typeof Element !== 'undefined') {
     return nativeMatches.call(this, selector);
   };
 }
+
+// Radix Select uses pointer capture and scrollIntoView, which jsdom does not have.
+if (typeof Element !== 'undefined') {
+  Element.prototype.hasPointerCapture ??= () => false;
+  Element.prototype.setPointerCapture ??= () => {};
+  Element.prototype.releasePointerCapture ??= () => {};
+  Element.prototype.scrollIntoView ??= () => {};
+}

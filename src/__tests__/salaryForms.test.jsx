@@ -9,6 +9,7 @@ import { recordSalaryPayment, getSalaryPayments, reverseSalaryPayment } from '..
 import { createEmployee, deactivateEmployee, getEmployees, updateEmployee } from '../services/employeeService';
 import { employeeSchema, salaryPaymentSchema } from '../pages/salary/salaryFormRules';
 import { validateWith } from '../forms';
+import { changeValue } from '../test/select';
 
 let authUser = { id: 'u1', role: 'admin', branchId: null };
 vi.mock('../context/AuthContext', () => ({
@@ -96,9 +97,9 @@ describe('Record salary payment form', () => {
 
   it('fills the agreed salary when an employee is chosen, and sends the same body as before', async () => {
     const d = await openRecord();
-    fireEvent.change(d.getByLabelText(/^Employee/), { target: { value: bilal._id } });
+    changeValue(d.getByLabelText(/^Employee/), bilal._id);
     expect(d.getByLabelText(/^Amount Paid/)).toHaveValue('30000');
-    fireEvent.change(d.getByLabelText(/^Note/), { target: { value: ' December ' } });
+    changeValue(d.getByLabelText(/^Note/), ' December ');
     fireEvent.click(d.getByRole('button', { name: 'Record Payment' }));
 
     await waitFor(() =>
@@ -122,7 +123,7 @@ describe('Record salary payment form', () => {
       })
     );
     const d = await openRecord();
-    fireEvent.change(d.getByLabelText(/^Employee/), { target: { value: bilal._id } });
+    changeValue(d.getByLabelText(/^Employee/), bilal._id);
     fireEvent.click(d.getByRole('button', { name: 'Record Payment' }));
 
     expect(
@@ -143,7 +144,7 @@ describe('Record salary payment form', () => {
       })
     );
     const d = await openRecord();
-    fireEvent.change(d.getByLabelText(/^Employee/), { target: { value: bilal._id } });
+    changeValue(d.getByLabelText(/^Employee/), bilal._id);
     fireEvent.click(d.getByRole('button', { name: 'Record Payment' }));
     expect(
       await d.findByText('Employee not found or does not belong to your organization')
@@ -154,7 +155,7 @@ describe('Record salary payment form', () => {
   it('shows a server failure (500) in the form, not as a toast', async () => {
     recordSalaryPayment.mockImplementationOnce(() => fail(500, { message: 'boom' }));
     const d = await openRecord();
-    fireEvent.change(d.getByLabelText(/^Employee/), { target: { value: bilal._id } });
+    changeValue(d.getByLabelText(/^Employee/), bilal._id);
     fireEvent.click(d.getByRole('button', { name: 'Record Payment' }));
     expect(await d.findByRole('alert')).toHaveTextContent('Something went wrong. Please try again.');
     expect(toast.error).not.toHaveBeenCalled();
@@ -166,7 +167,7 @@ describe('Record salary payment form', () => {
       () => new Promise((resolve) => (finish = () => resolve({ data: { success: true } })))
     );
     const d = await openRecord();
-    fireEvent.change(d.getByLabelText(/^Employee/), { target: { value: bilal._id } });
+    changeValue(d.getByLabelText(/^Employee/), bilal._id);
     const save = d.getByRole('button', { name: 'Record Payment' });
     fireEvent.click(save);
     fireEvent.click(save);
@@ -201,7 +202,7 @@ describe('Employee forms', () => {
     await openEmployees();
     fireEvent.click(screen.getByRole('button', { name: /Add Employee/ }));
     const d = dialog();
-    fireEvent.change(d.getByLabelText(/^Full Name/), { target: { value: 'Sana' } });
+    changeValue(d.getByLabelText(/^Full Name/), 'Sana');
     fireEvent.click(d.getByRole('button', { name: 'Create Employee' }));
 
     expect(await d.findByText('Invalid branch')).toBeInTheDocument();
@@ -312,7 +313,7 @@ describe("Salary saved after today's close", () => {
 
   async function pay() {
     const d = await openRecord();
-    fireEvent.change(d.getByLabelText(/^Employee/), { target: { value: bilal._id } });
+    changeValue(d.getByLabelText(/^Employee/), bilal._id);
     fireEvent.click(d.getByRole('button', { name: 'Record Payment' }));
     await waitFor(() =>
       expect(toast.success).toHaveBeenCalledWith('Salary payment recorded successfully')
@@ -371,7 +372,7 @@ describe('Salary: status and overpay', () => {
   it('shows agreed salary, paid so far, this payment and what is left', async () => {
     getSalaryPayments.mockImplementation(() => ok([record()]));
     const d = await openRecord();
-    fireEvent.change(d.getByLabelText(/^Employee/), { target: { value: bilal._id } });
+    changeValue(d.getByLabelText(/^Employee/), bilal._id);
     // suggests what is left of the salary
     expect(d.getByLabelText(/^Amount Paid/)).toHaveValue('20000');
     const box = d.getByTestId('salary-summary');
@@ -382,15 +383,15 @@ describe('Salary: status and overpay', () => {
     expect(box).toHaveTextContent('This payment');
     expect(box).toHaveTextContent('Rs. 20,000.00');
     expect(box).toHaveTextContent('Left to pay');
-    fireEvent.change(d.getByLabelText(/^Amount Paid/), { target: { value: '5000' } });
+    changeValue(d.getByLabelText(/^Amount Paid/), '5000');
     expect(d.getByTestId('salary-summary')).toHaveTextContent('Rs. 15,000.00'); // left
   });
 
   it('paying more than the monthly salary is an error under the amount, and nothing is sent', async () => {
     getSalaryPayments.mockImplementation(() => ok([record()]));
     const d = await openRecord();
-    fireEvent.change(d.getByLabelText(/^Employee/), { target: { value: bilal._id } });
-    fireEvent.change(d.getByLabelText(/^Amount Paid/), { target: { value: '25000' } });
+    changeValue(d.getByLabelText(/^Employee/), bilal._id);
+    changeValue(d.getByLabelText(/^Amount Paid/), '25000');
     fireEvent.click(d.getByRole('button', { name: 'Record Payment' }));
     expect(
       await d.findByText('This is Rs. 5,000.00 more than the monthly salary of Rs. 30,000.00. Tick "bonus" to pay extra.')
@@ -403,13 +404,13 @@ describe('Salary: status and overpay', () => {
   it('a bonus needs a note and is sent with isBonus', async () => {
     getSalaryPayments.mockImplementation(() => ok([record()]));
     const d = await openRecord();
-    fireEvent.change(d.getByLabelText(/^Employee/), { target: { value: bilal._id } });
-    fireEvent.change(d.getByLabelText(/^Amount Paid/), { target: { value: '25000' } });
+    changeValue(d.getByLabelText(/^Employee/), bilal._id);
+    changeValue(d.getByLabelText(/^Amount Paid/), '25000');
     fireEvent.click(d.getByRole('checkbox', { name: /bonus or extra pay/ }));
     fireEvent.click(d.getByRole('button', { name: 'Record Payment' }));
     expect(await d.findByText('Write a short note for the bonus.')).toBeInTheDocument();
     expect(recordSalaryPayment).not.toHaveBeenCalled();
-    fireEvent.change(d.getByLabelText(/^Why is this extra pay/), { target: { value: 'Eid bonus' } });
+    changeValue(d.getByLabelText(/^Why is this extra pay/), 'Eid bonus');
     fireEvent.click(d.getByRole('button', { name: 'Record Payment' }));
     await waitFor(() => expect(recordSalaryPayment).toHaveBeenCalled());
     expect(recordSalaryPayment.mock.calls[0][0]).toMatchObject({ employeeId: bilal._id, amount: 25000, note: 'Eid bonus', isBonus: true });
@@ -421,7 +422,7 @@ describe('Salary: status and overpay', () => {
       fail(400, { code: 'BUSINESS_RULE', message: 'This is Rs 1 more than the monthly salary', errors: { amount: 'This is Rs 1 more than the monthly salary' } })
     );
     const d = await openRecord();
-    fireEvent.change(d.getByLabelText(/^Employee/), { target: { value: bilal._id } });
+    changeValue(d.getByLabelText(/^Employee/), bilal._id);
     fireEvent.click(d.getByRole('button', { name: 'Record Payment' }));
     expect(await d.findByText('This is Rs 1 more than the monthly salary')).toBeInTheDocument();
     expect(d.getByLabelText(/^Amount Paid/)).toHaveAttribute('aria-invalid', 'true');
@@ -463,7 +464,7 @@ describe('Correct payment', () => {
     fireEvent.click(d.getByRole('button', { name: 'Cancel this payment' }));
     expect(await d.findByText('This is required')).toBeInTheDocument();
     expect(reverseSalaryPayment).not.toHaveBeenCalled();
-    fireEvent.change(d.getByLabelText(/^Why are you cancelling it/), { target: { value: 'Typed 10000, was 1000' } });
+    changeValue(d.getByLabelText(/^Why are you cancelling it/), 'Typed 10000, was 1000');
     fireEvent.click(d.getByRole('button', { name: 'Cancel this payment' }));
     await waitFor(() => expect(reverseSalaryPayment).toHaveBeenCalledWith('r'.repeat(24), { paymentIndex: 0, reason: 'Typed 10000, was 1000' }));
     await waitFor(() => expect(getSalaryPayments.mock.calls.length).toBeGreaterThan(1)); // reloaded
@@ -473,7 +474,7 @@ describe('Correct payment', () => {
     reverseSalaryPayment.mockImplementationOnce(() => fail(409, { code: 'MONTH_CLOSED', message: 'This month is closed. Its totals are frozen.' }));
     const d = await openCorrect();
     fireEvent.click(d.getByRole('button', { name: /Cancel the payment of/ }));
-    fireEvent.change(d.getByLabelText(/^Why are you cancelling it/), { target: { value: 'Wrong month' } });
+    changeValue(d.getByLabelText(/^Why are you cancelling it/), 'Wrong month');
     fireEvent.click(d.getByRole('button', { name: 'Cancel this payment' }));
     expect(await d.findByRole('alert')).toHaveTextContent('This month is closed');
     expect(toast.error).not.toHaveBeenCalled();

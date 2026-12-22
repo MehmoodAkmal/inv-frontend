@@ -13,6 +13,7 @@ import {
   getAllMoneyAccounts,
   updateMoneyAccount,
 } from '../services/moneyAccountService';
+import { changeValue } from '../test/select';
 
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock('react-hot-toast', () => ({ default: toast }));
@@ -140,7 +141,7 @@ describe('Money accounts page', () => {
     expect(d.getByTestId('drawer-note')).toBeInTheDocument();
     expect(d.queryByLabelText(/^Who can use it/)).toBeNull();
     expect(d.queryByText('Kind')).toBeNull();
-    fireEvent.change(d.getByLabelText(/^Name/), { target: { value: 'Galla' } });
+    changeValue(d.getByLabelText(/^Name/), 'Galla');
     fireEvent.click(d.getByRole('button', { name: 'Save changes' }));
     await waitFor(() => expect(updateMoneyAccount).toHaveBeenCalledWith(DRAWER._id, { name: 'Galla' }));
   });
@@ -161,12 +162,12 @@ describe('Money accounts page', () => {
     expect(d.queryByLabelText(/^Last 4 digits/)).toBeNull();
 
     // The owner picks the place: the kind no longer moves it
-    fireEvent.change(place, { target: { value: CANTT } });
+    changeValue(place, CANTT);
     fireEvent.click(d.getByLabelText('Bank'));
     expect(place).toHaveValue(CANTT);
 
-    fireEvent.change(d.getByLabelText(/^Name/), { target: { value: 'M' } });
-    fireEvent.change(d.getByLabelText(/^Last 4 digits/), { target: { value: '1a2-b' } });
+    changeValue(d.getByLabelText(/^Name/), 'M');
+    changeValue(d.getByLabelText(/^Last 4 digits/), '1a2-b');
     expect(d.getByLabelText(/^Last 4 digits/)).toHaveValue('12');
     fireEvent.click(d.getByRole('button', { name: 'Add account' }));
     expect(await d.findByText('Use at least 2 letters')).toBeInTheDocument();
@@ -177,8 +178,8 @@ describe('Money accounts page', () => {
     createMoneyAccount.mockImplementationOnce(() =>
       fail(400, { code: 'BUSINESS_RULE', message: 'Branch not found or inactive', errors: { branchId: 'Branch not found or inactive' } })
     );
-    fireEvent.change(d.getByLabelText(/^Name/), { target: { value: 'Meezan Cantt' } });
-    fireEvent.change(d.getByLabelText(/^Last 4 digits/), { target: { value: '5678' } });
+    changeValue(d.getByLabelText(/^Name/), 'Meezan Cantt');
+    changeValue(d.getByLabelText(/^Last 4 digits/), '5678');
     fireEvent.click(d.getByRole('button', { name: 'Add account' }));
     expect(await d.findByText('Branch not found or inactive')).toBeInTheDocument();
     expect(d.getByLabelText(/^Who can use it/)).toHaveAttribute('aria-invalid', 'true');

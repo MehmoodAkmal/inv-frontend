@@ -12,6 +12,7 @@ import page from '../pages/accounts/JournalPage.jsx?raw';
 import dialogSrc from '../pages/accounts/JournalDialog.jsx?raw';
 import reverseSrc from '../pages/accounts/ReverseJournalDialog.jsx?raw';
 import rulesSrc from '../pages/accounts/journalRules.js?raw';
+import { changeValue, openSelect, optionNames } from '../test/select';
 
 vi.mock('../context/AuthContext', () => ({
   useAuth: () => ({ user: { role: 'admin', currency: { code: 'PKR', symbol: 'Rs.' } }, permissions: {} }),
@@ -105,9 +106,9 @@ describe('list', () => {
   it('sends the filters and starts again from page 1', async () => {
     renderPage();
     await screen.findByTestId('journal-row-j1');
-    fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'reversed' } });
-    fireEvent.change(screen.getByLabelText('Account'), { target: { value: 'bc' } });
-    fireEvent.change(screen.getByLabelText('From'), { target: { value: '2026-12-05' } });
+    changeValue(screen.getByLabelText('Status'), 'reversed');
+    changeValue(screen.getByLabelText('Account'), 'bc');
+    changeValue(screen.getByLabelText('From'), '2026-12-05');
     await waitFor(() => expect(listJournals).toHaveBeenLastCalledWith({ status: 'reversed', accountId: 'bc', from: '2026-12-05', page: 1, limit: 25 }));
   });
 
@@ -115,7 +116,7 @@ describe('list', () => {
     listJournals.mockImplementation(() => ok(LIST([])));
     renderPage();
     expect(await screen.findByText('No manual entries yet')).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'active' } });
+    changeValue(screen.getByLabelText('Status'), 'active');
     expect(await screen.findByText('No manual entries match')).toBeInTheDocument();
   });
 
@@ -188,7 +189,7 @@ describe('reverse flow', () => {
 
   it('reverses, refreshes and shows a success toast', async () => {
     await openReverse();
-    fireEvent.change(dialog().getByLabelText(/Why are you reversing it/), { target: { value: ' typo ' } });
+    changeValue(dialog().getByLabelText(/Why are you reversing it/), ' typo ');
     fireEvent.click(dialog().getByRole('button', { name: 'Reverse entry' }));
     await waitFor(() => expect(reverseJournal).toHaveBeenCalledWith('j1', 'typo'));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
@@ -199,7 +200,7 @@ describe('reverse flow', () => {
   it('JOURNAL_REVERSED is treated as done', async () => {
     reverseJournal.mockImplementation(() => fail(409, { code: 'JOURNAL_REVERSED', message: 'x' }));
     await openReverse();
-    fireEvent.change(dialog().getByLabelText(/Why are you reversing it/), { target: { value: 'oops' } });
+    changeValue(dialog().getByLabelText(/Why are you reversing it/), 'oops');
     fireEvent.click(dialog().getByRole('button', { name: 'Reverse entry' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(toast.success).toHaveBeenCalledWith('This entry was already reversed.');
@@ -208,7 +209,7 @@ describe('reverse flow', () => {
   it('LEDGER_ENTRY_MISSING and LEDGER_PAUSED show inline, never a toast', async () => {
     reverseJournal.mockImplementation(() => fail(409, { code: 'LEDGER_ENTRY_MISSING', message: 'x' }));
     await openReverse();
-    fireEvent.change(dialog().getByLabelText(/Why are you reversing it/), { target: { value: 'oops' } });
+    changeValue(dialog().getByLabelText(/Why are you reversing it/), 'oops');
     fireEvent.click(dialog().getByRole('button', { name: 'Reverse entry' }));
     expect(await dialog().findByRole('alert')).toHaveTextContent('Ask support to run repost');
     expect(toast.error).not.toHaveBeenCalled();
@@ -216,7 +217,7 @@ describe('reverse flow', () => {
 
   it('Reverse and copy reverses, then opens the form with the same lines', async () => {
     await openReverse('Reverse and copy');
-    fireEvent.change(dialog().getByLabelText(/Why are you reversing it/), { target: { value: 'wrong amount' } });
+    changeValue(dialog().getByLabelText(/Why are you reversing it/), 'wrong amount');
     fireEvent.click(dialog().getByRole('button', { name: 'Reverse and copy' }));
     await waitFor(() => expect(reverseJournal).toHaveBeenCalledWith('j1', 'wrong amount'));
     const form = await screen.findByRole('dialog', { name: 'Add manual entry' });
@@ -236,10 +237,10 @@ describe('add dialog', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add manual entry' }));
     return screen.findByRole('dialog');
   }
-  const acct = (i, v) => fireEvent.change(dialog().getByTestId(`journal-account-${i}`), { target: { value: v } });
-  const debit = (i, v) => fireEvent.change(dialog().getByTestId(`journal-debit-${i}`), { target: { value: v } });
-  const credit = (i, v) => fireEvent.change(dialog().getByTestId(`journal-credit-${i}`), { target: { value: v } });
-  const reason = (v = 'Bank fee') => fireEvent.change(dialog().getByLabelText(/^Reason/), { target: { value: v } });
+  const acct = (i, v) => changeValue(dialog().getByTestId(`journal-account-${i}`), v);
+  const debit = (i, v) => changeValue(dialog().getByTestId(`journal-debit-${i}`), v);
+  const credit = (i, v) => changeValue(dialog().getByTestId(`journal-credit-${i}`), v);
+  const reason = (v = 'Bank fee') => changeValue(dialog().getByLabelText(/^Reason/), v);
   const save = () => fireEvent.click(dialog().getByRole('button', { name: 'Save entry' }));
   const saveBtn = () => dialog().getByRole('button', { name: 'Save entry' });
   async function fillBalanced() {
@@ -292,9 +293,10 @@ describe('add dialog', () => {
   it('the account list is grouped by type, with codes', async () => {
     await openAdd();
     const select = dialog().getByTestId('journal-account-0');
-    const groups = [...select.querySelectorAll('optgroup')].map((g) => g.label);
+    const list = openSelect(select);
+    const groups = within(list).getAllByRole('group').map((g) => document.getElementById(g.getAttribute('aria-labelledby')).textContent);
     expect(groups).toEqual(['Assets', 'Liabilities', 'Equity', 'Income', 'Expenses']);
-    const labels = within(select).getAllByRole('option').map((o) => o.textContent);
+    const labels = within(list).getAllByRole('option').map((o) => o.textContent);
     expect(labels).toContain('6300 Bank charges');
     expect(labels).toContain('Meezan Bank');
     expect(labels).toContain('1400 Fixed assets');
@@ -303,7 +305,7 @@ describe('add dialog', () => {
   it('posts the body with one Idempotency-Key, then toasts and closes', async () => {
     await openAdd();
     await fillBalanced();
-    fireEvent.change(dialog().getByLabelText(/Reference/), { target: { value: 'S-99' } });
+    changeValue(dialog().getByLabelText(/Reference/), 'S-99');
     save();
     await waitFor(() => expect(createJournal).toHaveBeenCalledTimes(1));
     const [body, key] = createJournal.mock.calls[0];
@@ -341,10 +343,10 @@ describe('add dialog', () => {
     save();
     expect(await dialog().findByText('Write a reason (at least 3 characters).')).toBeInTheDocument();
     reason();
-    fireEvent.change(dialog().getByLabelText(/Day/), { target: { value: '2999-01-01' } });
+    changeValue(dialog().getByLabelText(/Day/), '2999-01-01');
     save();
     expect(await dialog().findByText('The day cannot be in the future.')).toBeInTheDocument();
-    fireEvent.change(dialog().getByLabelText(/Day/), { target: { value: '2026-11-01' } });
+    changeValue(dialog().getByLabelText(/Day/), '2026-11-01');
     save();
     expect(await dialog().findByText('The day cannot be before your ledger started.')).toBeInTheDocument();
     expect(createJournal).not.toHaveBeenCalled();
@@ -458,10 +460,10 @@ describe('add dialog', () => {
 
   it('bank charges template fills both lines from one amount', async () => {
     await openAdd();
-    fireEvent.change(dialog().getByLabelText(/Start from an example/), { target: { value: 'bankCharges' } });
+    changeValue(dialog().getByLabelText(/Start from an example/), 'bankCharges');
     expect(dialog().getByTestId('journal-account-0')).toHaveValue('bc');
     expect(dialog().getByTestId('journal-account-1')).toHaveValue('bank');
-    fireEvent.change(dialog().getByLabelText('Amount'), { target: { value: '75' } });
+    changeValue(dialog().getByLabelText('Amount'), '75');
     expect(dialog().getByTestId('journal-debit-0')).toHaveValue('75');
     expect(dialog().getByTestId('journal-credit-1')).toHaveValue('75');
     expect(dialog().getByTestId('journal-totals')).toHaveAttribute('data-balanced', 'true');
@@ -477,10 +479,10 @@ describe('add dialog', () => {
   it('correct an opening figure posts only the difference and shows the opening-equity banner', async () => {
     await openAdd();
     expect(dialog().queryByTestId('journal-obe')).not.toBeInTheDocument();
-    fireEvent.change(dialog().getByLabelText(/Start from an example/), { target: { value: 'correctOpening' } });
-    fireEvent.change(dialog().getByLabelText(/Account with the wrong figure/), { target: { value: 'bank' } });
-    fireEvent.change(dialog().getByLabelText(/Figure you typed/), { target: { value: '90000' } });
-    fireEvent.change(dialog().getByLabelText(/Correct figure/), { target: { value: '100000' } });
+    changeValue(dialog().getByLabelText(/Start from an example/), 'correctOpening');
+    changeValue(dialog().getByLabelText(/Account with the wrong figure/), 'bank');
+    changeValue(dialog().getByLabelText(/Figure you typed/), '90000');
+    changeValue(dialog().getByLabelText(/Correct figure/), '100000');
     expect(dialog().getByTestId('journal-fix-diff')).toHaveTextContent('Only the difference of');
     expect(dialog().getByTestId('journal-fix-diff')).toHaveTextContent('Rs. 10,000.00');
     expect(dialog().getByTestId('journal-obe')).toHaveTextContent('already booked when the books started');
@@ -503,7 +505,7 @@ describe('Urdu', () => {
     expect(row.querySelector('[dir="ltr"]')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'دستی اندراج شامل کریں' }));
     const form = within(await screen.findByRole('dialog'));
-    const labels = within(form.getByTestId('journal-account-0')).getAllByRole('option').map((o) => o.textContent);
+    const labels = optionNames(form.getByTestId('journal-account-0'));
     expect(labels).toContain('6300 بینک چارجز');
     expect(labels).toContain('2200 واجب الادا اخراجات');
     expect(form.getByRole('button', { name: 'اندراج محفوظ کریں' })).toBeDisabled();

@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { getPickerAccounts } from '../services/moneyAccountService';
 import toast from 'react-hot-toast';
+import { getBranches } from '../services/branchService';
 import { setLanguage } from '../i18n';
 import { chooseRowAction, rowActionNames } from '../test/rowActions';
 import Customers from '../pages/Customers';
@@ -15,6 +16,7 @@ import {
   getOutstandingBalance,
   recordPayment,
 } from '../services/paymentService';
+import { changeValue, findOption } from '../test/select';
 
 let authUser = { id: 'u1', role: 'admin', branchId: null };
 let authPerms = null;
@@ -122,14 +124,14 @@ async function openAddCustomer() {
   fireEvent.click(screen.getByRole('button', { name: /Add customer/ }));
   const d = dialog();
   // The branch list loads separately; wait for it before choosing
-  await waitFor(() => expect(d.getByRole('option', { name: 'Main' })).toBeInTheDocument());
+  await findOption(d.getByLabelText(/^Branch/), 'Main');
   return d;
 }
 
 describe('Add customer form', () => {
   it('asks for a name under the field, focuses it and sends nothing', async () => {
     const d = await openAddCustomer();
-    fireEvent.change(d.getByLabelText(/^Branch/), { target: { value: 'b'.repeat(24) } });
+    changeValue(d.getByLabelText(/^Branch/), 'b'.repeat(24));
     fireEvent.click(d.getByRole('button', { name: 'Add customer' }));
 
     const name = d.getByLabelText(/^Name/);
@@ -148,9 +150,9 @@ describe('Add customer form', () => {
       })
     );
     const d = await openAddCustomer();
-    fireEvent.change(d.getByLabelText(/^Branch/), { target: { value: 'b'.repeat(24) } });
-    fireEvent.change(d.getByLabelText(/^Name/), { target: { value: 'Bilal' } });
-    fireEvent.change(d.getByLabelText(/^Phone/), { target: { value: '0300 1234567' } });
+    changeValue(d.getByLabelText(/^Branch/), 'b'.repeat(24));
+    changeValue(d.getByLabelText(/^Name/), 'Bilal');
+    changeValue(d.getByLabelText(/^Phone/), '0300 1234567');
     fireEvent.click(d.getByRole('button', { name: 'Add customer' }));
 
     expect(await d.findByText('Phone is not valid')).toBeInTheDocument();
@@ -170,9 +172,9 @@ describe('Add customer form', () => {
   it('shows a server failure (500) in the form, not as a toast, then saves on retry', async () => {
     createCustomer.mockImplementationOnce(() => fail(500, { message: 'An unexpected error occurred' }));
     const d = await openAddCustomer();
-    fireEvent.change(d.getByLabelText(/^Branch/), { target: { value: 'b'.repeat(24) } });
-    fireEvent.change(d.getByLabelText(/^Name/), { target: { value: 'Bilal' } });
-    fireEvent.change(d.getByLabelText(/^Opening balance/), { target: { value: '250' } });
+    changeValue(d.getByLabelText(/^Branch/), 'b'.repeat(24));
+    changeValue(d.getByLabelText(/^Name/), 'Bilal');
+    changeValue(d.getByLabelText(/^Opening balance/), '250');
     fireEvent.click(d.getByRole('button', { name: 'Add customer' }));
 
     expect(await d.findByRole('alert')).toHaveTextContent('Something went wrong. Please try again.');
@@ -193,7 +195,7 @@ describe('Add customer form', () => {
     await screen.findByText('Ali Khan');
     fireEvent.click(screen.getByRole('button', { name: /Add customer/ }));
     const d = dialog();
-    fireEvent.change(d.getByLabelText(/^Name/), { target: { value: 'Bilal' } });
+    changeValue(d.getByLabelText(/^Name/), 'Bilal');
     fireEvent.click(d.getByRole('button', { name: 'Add customer' }));
     await waitFor(() =>
       expect(createCustomer).toHaveBeenCalledWith(
@@ -211,7 +213,7 @@ describe('Edit customer form', () => {
     await chooseRowAction(/more actions for ali khan/i, 'Edit customer');
     const d = dialog();
     expect(d.getByLabelText(/^Name/)).toHaveValue('Ali Khan');
-    fireEvent.change(d.getByLabelText(/^Name/), { target: { value: 'Ali Raza' } });
+    changeValue(d.getByLabelText(/^Name/), 'Ali Raza');
     fireEvent.click(d.getByRole('button', { name: 'Save changes' }));
 
     expect(await d.findByRole('alert')).toHaveTextContent('Customer not found');
@@ -228,7 +230,7 @@ describe('Edit customer form', () => {
     await screen.findByText('Ali Khan');
     await chooseRowAction(/more actions for ali khan/i, 'Edit customer');
     const d = dialog();
-    fireEvent.change(d.getByLabelText(/^Name/), { target: { value: 'A' } });
+    changeValue(d.getByLabelText(/^Name/), 'A');
     fireEvent.click(d.getByRole('button', { name: 'Save changes' }));
     expect(await d.findByText('Use at least 2 letters')).toBeInTheDocument();
     expect(updateCustomer).not.toHaveBeenCalled();
@@ -275,7 +277,7 @@ describe('Record payment on the Payments page', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Pay' }));
     const d = dialog();
     await waitFor(() => expect(d.getByLabelText(/^Customer/)).toHaveValue(ali._id));
-    fireEvent.change(d.getByLabelText(/^Branch/), { target: { value: 'b'.repeat(24) } });
+    changeValue(d.getByLabelText(/^Branch/), 'b'.repeat(24));
     return d;
   }
 
@@ -285,11 +287,11 @@ describe('Record payment on the Payments page', () => {
     expect(await d.findByText('This is required')).toBeInTheDocument();
     expect(d.getByLabelText(/^Amount/)).toHaveFocus();
 
-    fireEvent.change(d.getByLabelText(/^Amount/), { target: { value: '0' } });
+    changeValue(d.getByLabelText(/^Amount/), '0');
     expect(await d.findByText('Enter 0.01 or more')).toBeInTheDocument();
     fireEvent.click(d.getByRole('button', { name: 'Record payment' }));
 
-    fireEvent.change(d.getByLabelText(/^Amount/), { target: { value: '900' } });
+    changeValue(d.getByLabelText(/^Amount/), '900');
     expect(await d.findByText(/more than the customer owes/)).toBeInTheDocument();
     expect(recordPayment).not.toHaveBeenCalled();
   });
@@ -297,7 +299,7 @@ describe('Record payment on the Payments page', () => {
   it('shows the server overpayment under the amount, not as a toast', async () => {
     recordPayment.mockImplementationOnce(overpaid);
     const d = await openPay();
-    fireEvent.change(d.getByLabelText(/^Amount/), { target: { value: '400' } });
+    changeValue(d.getByLabelText(/^Amount/), '400');
     fireEvent.click(d.getByRole('button', { name: 'Record payment' }));
 
     expect(await d.findByText(/The customer now owes only .*300\.00/)).toBeInTheDocument();
@@ -319,7 +321,7 @@ describe('Record payment on the Payments page', () => {
       () => new Promise((resolve) => (finish = () => resolve({ data: { success: true } })))
     );
     const d = await openPay();
-    fireEvent.change(d.getByLabelText(/^Amount/), { target: { value: '100' } });
+    changeValue(d.getByLabelText(/^Amount/), '100');
     const submit = d.getByRole('button', { name: 'Record payment' });
     fireEvent.click(submit);
     fireEvent.click(submit);
@@ -352,7 +354,7 @@ describe('Quick payment in the customer drawer', () => {
     const amount = await openDrawerPay();
     fireEvent.click(screen.getByRole('button', { name: 'Record' }));
     expect(await screen.findByText('This is required')).toBeInTheDocument();
-    fireEvent.change(amount, { target: { value: '0' } });
+    changeValue(amount, '0');
     expect(await screen.findByText('Enter 0.01 or more')).toBeInTheDocument();
     expect(recordPayment).not.toHaveBeenCalled();
   });
@@ -360,7 +362,7 @@ describe('Quick payment in the customer drawer', () => {
   it('shows the server overpayment under the amount and refreshes after a good payment', async () => {
     recordPayment.mockImplementationOnce(overpaid);
     const amount = await openDrawerPay();
-    fireEvent.change(amount, { target: { value: '400' } });
+    changeValue(amount, '400');
     fireEvent.click(screen.getByRole('button', { name: 'Record' }));
     expect(await screen.findByText(/The customer now owes only .*300\.00/)).toBeInTheDocument();
     expect(toast.error).not.toHaveBeenCalled();
@@ -373,7 +375,7 @@ describe('Quick payment in the customer drawer', () => {
 
     const ledgerCalls = getCustomerLedger.mock.calls.length;
     const listCalls = getCustomers.mock.calls.length;
-    fireEvent.change(amount, { target: { value: '300' } });
+    changeValue(amount, '300');
     fireEvent.click(screen.getByRole('button', { name: 'Record' }));
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Payment recorded'));
     await waitFor(() => expect(getCustomerLedger.mock.calls.length).toBeGreaterThan(ledgerCalls));
@@ -386,7 +388,7 @@ describe('Quick payment in the customer drawer', () => {
       () => new Promise((resolve) => (finish = () => resolve({ data: { success: true } })))
     );
     const amount = await openDrawerPay();
-    fireEvent.change(amount, { target: { value: '100' } });
+    changeValue(amount, '100');
     const submit = screen.getByRole('button', { name: 'Record' });
     fireEvent.click(submit);
     fireEvent.click(submit);
@@ -443,7 +445,7 @@ describe('Customer statement', () => {
     expect(await d.findByText('This is required')).toBeInTheDocument();
     expect(recordPayment).not.toHaveBeenCalled();
 
-    fireEvent.change(amount, { target: { value: '200' } });
+    changeValue(amount, '200');
     fireEvent.click(d.getByRole('button', { name: 'Record Payment' }));
     expect(await d.findByRole('alert')).toHaveTextContent('Invalid sale reference');
     expect(toast.error).not.toHaveBeenCalled();
@@ -463,7 +465,7 @@ describe('Customer statement', () => {
     await waitFor(() => expect(open).toBeEnabled());
     fireEvent.click(open);
     const d = dialog();
-    fireEvent.change(d.getByLabelText(/^Payment Amount/), { target: { value: '400' } });
+    changeValue(d.getByLabelText(/^Payment Amount/), '400');
     fireEvent.click(d.getByRole('button', { name: 'Record Payment' }));
     expect(await d.findByText(/The customer now owes only .*300\.00/)).toBeInTheDocument();
     expect(toast.error).not.toHaveBeenCalled();
@@ -490,8 +492,8 @@ describe("Payment saved after today's close", () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Pay' }));
     const d = dialog();
     await waitFor(() => expect(d.getByLabelText(/^Customer/)).toHaveValue(ali._id));
-    fireEvent.change(d.getByLabelText(/^Branch/), { target: { value: 'b'.repeat(24) } });
-    fireEvent.change(d.getByLabelText(/^Amount/), { target: { value: '100' } });
+    changeValue(d.getByLabelText(/^Branch/), 'b'.repeat(24));
+    changeValue(d.getByLabelText(/^Amount/), '100');
     fireEvent.click(d.getByRole('button', { name: 'Record payment' }));
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Payment recorded'));
   }
@@ -500,7 +502,7 @@ describe("Payment saved after today's close", () => {
     renderAt(<Customers />);
     fireEvent.click(await screen.findByText('Ali Khan'));
     fireEvent.click(await screen.findByRole('button', { name: 'Record Payment' }));
-    fireEvent.change(screen.getByLabelText(/^Amount/), { target: { value: '100' } });
+    changeValue(screen.getByLabelText(/^Amount/), '100');
     fireEvent.click(screen.getByRole('button', { name: 'Record' }));
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Payment recorded'));
   }
@@ -517,7 +519,7 @@ describe("Payment saved after today's close", () => {
     await waitFor(() => expect(open).toBeEnabled());
     fireEvent.click(open);
     const d = dialog();
-    fireEvent.change(d.getByLabelText(/^Payment Amount/), { target: { value: '100' } });
+    changeValue(d.getByLabelText(/^Payment Amount/), '100');
     fireEvent.click(d.getByRole('button', { name: 'Record Payment' }));
     await waitFor(() =>
       expect(toast.success).toHaveBeenCalledWith('Payment recorded successfully')
@@ -570,8 +572,8 @@ describe('Customer payment: where the money was received', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Pay' }));
     const d = dialog();
     await waitFor(() => expect(d.getByLabelText(/^Customer/)).toHaveValue(ali._id));
-    fireEvent.change(d.getByLabelText(/^Branch/), { target: { value: 'b'.repeat(24) } });
-    fireEvent.change(d.getByLabelText(/^Amount/), { target: { value: '200' } });
+    changeValue(d.getByLabelText(/^Branch/), 'b'.repeat(24));
+    changeValue(d.getByLabelText(/^Amount/), '200');
     expect(await d.findByLabelText('Shop JazzCash')).toBeInTheDocument();
     expect(getPickerAccounts).toHaveBeenCalledWith('b'.repeat(24));
     fireEvent.click(d.getByLabelText('Shop JazzCash'));
@@ -581,15 +583,24 @@ describe('Customer payment: where the money was received', () => {
   });
 
   it('a new branch starts again from its drawer', async () => {
+    getBranches.mockResolvedValueOnce({
+      data: {
+        success: true,
+        data: [
+          { _id: 'b'.repeat(24), name: 'Main', isActive: true },
+          { _id: 'c'.repeat(24), name: 'Cantt', isActive: true },
+        ],
+      },
+    });
     withQuery(<Payments />);
     fireEvent.click(await screen.findByRole('button', { name: 'Pay' }));
     const d = dialog();
     await waitFor(() => expect(d.getByLabelText(/^Customer/)).toHaveValue(ali._id));
-    fireEvent.change(d.getByLabelText(/^Branch/), { target: { value: 'b'.repeat(24) } });
+    changeValue(d.getByLabelText(/^Branch/), 'b'.repeat(24));
     fireEvent.click(await d.findByLabelText('Shop JazzCash'));
-    fireEvent.change(d.getByLabelText(/^Branch/), { target: { value: '' } });
-    fireEvent.change(d.getByLabelText(/^Branch/), { target: { value: 'b'.repeat(24) } });
-    fireEvent.change(d.getByLabelText(/^Amount/), { target: { value: '200' } });
+    changeValue(d.getByLabelText(/^Branch/), 'c'.repeat(24));
+    changeValue(d.getByLabelText(/^Branch/), 'b'.repeat(24));
+    changeValue(d.getByLabelText(/^Amount/), '200');
     expect(await d.findByLabelText('Cash (drawer)')).toBeChecked();
     fireEvent.click(d.getByRole('button', { name: 'Record payment' }));
     await waitFor(() => expect(recordPayment).toHaveBeenCalled());

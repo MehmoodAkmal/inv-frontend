@@ -19,6 +19,7 @@ import {
   validateWith,
   wholeNumber,
 } from '../forms';
+import { changeValue } from '../test/select';
 
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock('react-hot-toast', () => ({ default: toast }));
@@ -59,9 +60,9 @@ function TestForm({ onSubmit, fieldMap }) {
 }
 
 const fillValid = () => {
-  fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Ali' } });
-  fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '120' } });
-  fireEvent.change(screen.getByLabelText('Unit'), { target: { value: 'kg' } });
+  changeValue(screen.getByLabelText('Name'), 'Ali');
+  changeValue(screen.getByLabelText('Amount'), '120');
+  changeValue(screen.getByLabelText('Unit'), 'kg');
 };
 
 beforeEach(() => vi.clearAllMocks());
@@ -80,22 +81,22 @@ describe('useForm', () => {
     expect(name).toHaveAttribute('aria-invalid', 'true');
     expect(name.getAttribute('aria-describedby')).toContain(`${name.id}-error`);
     expect(name).toHaveAttribute('aria-errormessage', `${name.id}-error`);
-    fireEvent.change(name, { target: { value: 'A' } });
+    changeValue(name, 'A');
     expect(screen.getByText('Use at least 2 letters')).toBeInTheDocument();
-    fireEvent.change(name, { target: { value: 'Ali' } });
+    changeValue(name, 'Ali');
     expect(name).not.toHaveAttribute('aria-invalid');
   });
 
   it('does not show errors on untouched fields while typing elsewhere', () => {
     render(<TestForm onSubmit={vi.fn()} />);
-    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Ali' } });
+    changeValue(screen.getByLabelText('Name'), 'Ali');
     expect(screen.queryByText('This is required')).toBeNull();
   });
 
   it('on submit checks everything and focuses the first wrong field in page order', () => {
     const onSubmit = vi.fn();
     render(<TestForm onSubmit={onSubmit} />);
-    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Ali' } });
+    changeValue(screen.getByLabelText('Name'), 'Ali');
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     expect(onSubmit).not.toHaveBeenCalled();
     expect(screen.getAllByText('This is required')).toHaveLength(2);
@@ -139,7 +140,7 @@ describe('useForm', () => {
     expect(screen.queryByRole('alert')).toBeNull();
     await waitFor(() => expect(screen.getByLabelText('Name')).toHaveFocus());
     // Typing clears that field's server error.
-    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Ali Traders' } });
+    changeValue(screen.getByLabelText('Name'), 'Ali Traders');
     expect(screen.queryByText('Name is taken in this shop')).toBeNull();
   });
 

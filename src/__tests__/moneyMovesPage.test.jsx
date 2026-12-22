@@ -13,6 +13,7 @@ import page from '../pages/accounts/MoneyMovesPage.jsx?raw';
 import moveDialog from '../pages/accounts/MoveDialog.jsx?raw';
 import reverseDialog from '../pages/accounts/ReverseMoveDialog.jsx?raw';
 import rules from '../pages/accounts/moveRules.js?raw';
+import { changeValue, optionNames } from '../test/select';
 
 vi.mock('../context/AuthContext', () => ({
   useAuth: () => ({ user: { role: 'admin', currency: { code: 'PKR', symbol: 'Rs.' } }, permissions: {} }),
@@ -103,10 +104,10 @@ describe('list', () => {
   it('sends the filters to the server and starts again from page 1', async () => {
     renderPage();
     await screen.findByTestId('move-row-m1');
-    fireEvent.change(screen.getByLabelText('Kind'), { target: { value: 'capital' } });
-    fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'reversed' } });
-    fireEvent.change(screen.getByLabelText('Account'), { target: { value: BANK._id } });
-    fireEvent.change(screen.getByLabelText('From'), { target: { value: '2026-12-05' } });
+    changeValue(screen.getByLabelText('Kind'), 'capital');
+    changeValue(screen.getByLabelText('Status'), 'reversed');
+    changeValue(screen.getByLabelText('Account'), BANK._id);
+    changeValue(screen.getByLabelText('From'), '2026-12-05');
     await waitFor(() =>
       expect(listMoves).toHaveBeenLastCalledWith({ kind: 'capital', status: 'reversed', accountId: BANK._id, from: '2026-12-05', page: 1, limit: 25 })
     );
@@ -153,7 +154,7 @@ describe('reverse flow', () => {
 
   it('reverses with the reason, refreshes the list and shows a success toast', async () => {
     await openReverse();
-    fireEvent.change(dialog().getByLabelText(/Why are you reversing it/), { target: { value: '  entered twice ' } });
+    changeValue(dialog().getByLabelText(/Why are you reversing it/), '  entered twice ');
     fireEvent.click(dialog().getByRole('button', { name: 'Reverse move' }));
     await waitFor(() => expect(reverseMove).toHaveBeenCalledWith('m1', 'entered twice'));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
@@ -164,7 +165,7 @@ describe('reverse flow', () => {
   it('MOVE_REVERSED is treated as done', async () => {
     reverseMove.mockImplementation(() => fail(409, { code: 'MOVE_REVERSED', message: 'x' }));
     await openReverse();
-    fireEvent.change(dialog().getByLabelText(/Why are you reversing it/), { target: { value: 'oops' } });
+    changeValue(dialog().getByLabelText(/Why are you reversing it/), 'oops');
     fireEvent.click(dialog().getByRole('button', { name: 'Reverse move' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(toast.success).toHaveBeenCalledWith('This move was already reversed.');
@@ -173,7 +174,7 @@ describe('reverse flow', () => {
   it('shows other errors inline (never a toast) and keeps the dialog', async () => {
     reverseMove.mockImplementation(() => fail(409, { code: 'LEDGER_ENTRY_MISSING', message: 'x' }));
     await openReverse();
-    fireEvent.change(dialog().getByLabelText(/Why are you reversing it/), { target: { value: 'oops' } });
+    changeValue(dialog().getByLabelText(/Why are you reversing it/), 'oops');
     fireEvent.click(dialog().getByRole('button', { name: 'Reverse move' }));
     expect(await dialog().findByRole('alert')).toHaveTextContent('Ask support to run repost');
     expect(toast.error).not.toHaveBeenCalled();
@@ -182,7 +183,7 @@ describe('reverse flow', () => {
   it('DAY_CLOSED on reverse explains the way out', async () => {
     reverseMove.mockImplementation(() => fail(409, { code: 'DAY_CLOSED', message: 'x' }));
     await openReverse();
-    fireEvent.change(dialog().getByLabelText(/Why are you reversing it/), { target: { value: 'oops' } });
+    changeValue(dialog().getByLabelText(/Why are you reversing it/), 'oops');
     fireEvent.click(dialog().getByRole('button', { name: 'Reverse move' }));
     expect(await dialog().findByRole('alert')).toHaveTextContent('record an opposite move today');
   });
@@ -195,10 +196,10 @@ describe('add dialog', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add money move' }));
     return screen.findByRole('dialog');
   }
-  const pick = (label, value) => fireEvent.change(dialog().getByLabelText(new RegExp(label)), { target: { value } });
+  const pick = (label, value) => changeValue(dialog().getByLabelText(new RegExp(label)), value);
   const preset = (name) => fireEvent.click(dialog().getByRole('radio', { name: new RegExp(name) }));
   const save = () => fireEvent.click(dialog().getByRole('button', { name: 'Save money move' }));
-  const amount = (v) => fireEvent.change(dialog().getByLabelText(/Amount/), { target: { value: v } });
+  const amount = (v) => changeValue(dialog().getByLabelText(/Amount/), v);
 
   it('capital: only a "to" picker, posts kind capital with one key', async () => {
     await openAdd();
@@ -220,7 +221,7 @@ describe('add dialog', () => {
     pick('Money taken from', BANK._id);
     amount('200');
     dialog().getByLabelText(/Note/);
-    fireEvent.change(dialog().getByLabelText(/Note/), { target: { value: 'Eid' } });
+    changeValue(dialog().getByLabelText(/Note/), 'Eid');
     save();
     await waitFor(() => expect(createMove).toHaveBeenCalled());
     expect(createMove.mock.calls[0][0]).toMatchObject({ kind: 'drawings', fromAccountId: BANK._id, amount: 200, note: 'Eid' });
@@ -231,11 +232,11 @@ describe('add dialog', () => {
     await openAdd();
     preset('Bank deposit');
     const from = dialog().getByLabelText(/Cash taken from/);
-    expect(within(from).getAllByRole('option').map((o) => o.textContent)).toEqual(['Choose an account', 'Cash drawer (Main)']);
+    expect(optionNames(from)).toEqual(['Cash drawer (Main)']);
     const to = dialog().getByLabelText(/Put into bank/);
-    expect(within(to).getAllByRole('option').map((o) => o.textContent)).toEqual(['Choose an account', 'Meezan Bank · Head office']);
+    expect(optionNames(to)).toEqual(['Meezan Bank · Head office']);
     preset('Bank withdrawal');
-    expect(within(dialog().getByLabelText(/Taken from bank/)).getAllByRole('option').map((o) => o.textContent)).toContain('Meezan Bank · Head office');
+    expect(optionNames(dialog().getByLabelText(/Taken from bank/))).toContain('Meezan Bank · Head office');
     pick('Taken from bank', BANK._id);
     pick('Cash goes to', DRAWER._id);
     amount('10.5');
@@ -247,7 +248,7 @@ describe('add dialog', () => {
   it('transfer: two different accounts, with branch names; same account is refused before sending', async () => {
     await openAdd();
     preset('Transfer between accounts');
-    expect(within(dialog().getByLabelText(/Move money from/)).getAllByRole('option').map((o) => o.textContent)).toContain('JazzCash · Main');
+    expect(optionNames(dialog().getByLabelText(/Move money from/))).toContain('JazzCash · Main');
     pick('Move money from', JAZZ._id);
     pick('Move money to', JAZZ._id);
     amount('5');
@@ -263,10 +264,10 @@ describe('add dialog', () => {
     expect(dialog().getByText('Choose the account the money goes to.')).toBeInTheDocument();
     pick('Money put into', DRAWER._id);
     amount('5');
-    fireEvent.change(dialog().getByLabelText(/Day/), { target: { value: '2999-01-01' } });
+    changeValue(dialog().getByLabelText(/Day/), '2999-01-01');
     save();
     expect(await dialog().findByText('The day cannot be in the future.')).toBeInTheDocument();
-    fireEvent.change(dialog().getByLabelText(/Day/), { target: { value: '2026-11-01' } });
+    changeValue(dialog().getByLabelText(/Day/), '2026-11-01');
     save();
     expect(await dialog().findByText('The day cannot be before your ledger started.')).toBeInTheDocument();
     expect(createMove).not.toHaveBeenCalled();
@@ -369,8 +370,8 @@ describe('overdraw warning', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add money move' }));
     return screen.findByRole('dialog');
   }
-  const pick = (label, value) => fireEvent.change(dialog().getByLabelText(new RegExp(label)), { target: { value } });
-  const amount = (v) => fireEvent.change(dialog().getByLabelText(/Amount/), { target: { value: v } });
+  const pick = (label, value) => changeValue(dialog().getByLabelText(new RegExp(label)), value);
+  const amount = (v) => changeValue(dialog().getByLabelText(/Amount/), v);
   const drawings = async () => {
     await openAdd();
     fireEvent.click(dialog().getByRole('radio', { name: /Drawings/ }));
@@ -406,7 +407,7 @@ describe('overdraw warning', () => {
     amount('2000');
     await dialog().findByTestId('move-overdraw');
     expect(getAccountLines.mock.calls.length).toBe(calls);
-    fireEvent.change(dialog().getByLabelText(/Day/), { target: { value: '2026-12-10' } });
+    changeValue(dialog().getByLabelText(/Day/), '2026-12-10');
     await waitFor(() => expect(getAccountLines.mock.calls.length).toBe(calls + 1));
     expect(getAccountLines.mock.calls.at(-1)[1]).toMatchObject({ from: '2026-12-10', to: '2026-12-10' });
   });
@@ -446,8 +447,8 @@ describe('overdraw warning', () => {
     fireEvent.click(screen.getByRole('button', { name: 'رقم کی منتقلی شامل کریں' }));
     await screen.findByRole('dialog');
     fireEvent.click(dialog().getAllByRole('radio')[1]);
-    fireEvent.change(dialog().getAllByRole('combobox')[0], { target: { value: DRAWER._id } });
-    fireEvent.change(dialog().getAllByRole('textbox')[0], { target: { value: '2000' } });
+    changeValue(dialog().getAllByRole('combobox')[0], DRAWER._id);
+    changeValue(dialog().getAllByRole('textbox')[0], '2000');
     expect(await dialog().findByTestId('move-overdraw')).toHaveTextContent('کھاتوں کے مطابق');
   });
 });
@@ -464,8 +465,8 @@ describe('CSV download', () => {
     });
     renderPage();
     await screen.findByTestId('move-row-m1');
-    fireEvent.change(screen.getByLabelText('Kind'), { target: { value: 'capital' } });
-    fireEvent.change(screen.getByLabelText('From'), { target: { value: '2026-12-05' } });
+    changeValue(screen.getByLabelText('Kind'), 'capital');
+    changeValue(screen.getByLabelText('From'), '2026-12-05');
     await waitFor(() => expect(listMoves).toHaveBeenLastCalledWith(expect.objectContaining({ kind: 'capital', limit: 25 })));
     await screen.findByTestId('move-row-m1');
     fireEvent.click(csvButton());

@@ -13,6 +13,7 @@ import PlanEditor from '../pages/superadmin/clients/PlanEditor';
 import SubscriptionBadge from '../pages/superadmin/clients/SubscriptionBadge';
 import TypeBadge from '../pages/superadmin/clients/TypeBadge';
 import RenewDialog from '../pages/superadmin/clients/RenewDialog';
+import { changeValue, optionNames } from '../test/select';
 
 const svc = vi.hoisted(() => ({
   changePassword: vi.fn(),
@@ -39,7 +40,7 @@ vi.mock('react-hot-toast', () => ({ default: toast, Toaster: () => null }));
 const esc = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const field = (label) =>
   screen.getByLabelText(typeof label === 'string' ? new RegExp(`^${esc(label)}\\*?$`) : label);
-const type = (label, value) => fireEvent.change(field(label), { target: { value } });
+const type = (label, value) => changeValue(field(label), value);
 
 function signIn(user) {
   localStorage.setItem('token', 'jwt-1');
@@ -247,7 +248,7 @@ describe('New client form', () => {
     expect(field('Start date')).toHaveValue('2026-12-16');
     expect(field('Trial ends on')).toHaveValue('2026-12-30');
     expect(field('Grace days')).toHaveValue('3');
-    expect(screen.getByLabelText('Grace days').querySelectorAll('option')).toHaveLength(4);
+    expect(optionNames(screen.getByLabelText('Grace days'))).toHaveLength(4);
   });
 
   it('moves the trial end with the start date until the end date is picked by hand', () => {

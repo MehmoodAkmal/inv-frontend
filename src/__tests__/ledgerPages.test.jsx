@@ -15,6 +15,7 @@ import {
   getLedgerStatus,
   getTrialBalance,
 } from '../services/ledgerService';
+import { changeValue } from '../test/select';
 
 vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ user: { role: 'admin' }, permissions: {} }) }));
 
@@ -99,11 +100,11 @@ describe('Trial balance page', () => {
   it('sends the chosen branch and date to the API', async () => {
     renderAt('/accounts/trial-balance');
     await screen.findByTestId('tb-totals');
-    fireEvent.change(screen.getByLabelText('Branch'), { target: { value: 'head' } });
+    changeValue(screen.getByLabelText('Branch'), 'head');
     await waitFor(() => expect(getTrialBalance).toHaveBeenLastCalledWith(expect.objectContaining({ branch: 'head' })));
-    fireEvent.change(screen.getByLabelText('Branch'), { target: { value: MAIN } });
+    changeValue(screen.getByLabelText('Branch'), MAIN);
     await waitFor(() => expect(getTrialBalance).toHaveBeenLastCalledWith(expect.objectContaining({ branch: MAIN })));
-    fireEvent.change(screen.getByLabelText('As of'), { target: { value: '2026-12-10' } });
+    changeValue(screen.getByLabelText('As of'), '2026-12-10');
     await waitFor(() => expect(getTrialBalance).toHaveBeenLastCalledWith({ asOf: '2026-12-10', branch: MAIN }));
     // a branch view has no head office check
     expect(screen.queryByTestId('ho-check')).not.toBeInTheDocument();
@@ -237,7 +238,7 @@ describe('General ledger', () => {
     // no link for an opening entry: label only
     expect(within(screen.getByTestId('gl-row-e2')).queryByRole('link')).not.toBeInTheDocument();
     expect(getAccountLines).toHaveBeenCalledWith('a1', { branch: 'all' });
-    fireEvent.change(screen.getByLabelText('Branch'), { target: { value: MAIN } });
+    changeValue(screen.getByLabelText('Branch'), MAIN);
     await waitFor(() => expect(getAccountLines).toHaveBeenLastCalledWith('a1', { branch: MAIN }));
     fireEvent.click(await screen.findByRole('button', { name: 'Load more' }));
     await waitFor(() =>
@@ -253,7 +254,7 @@ describe('General ledger', () => {
     renderAt('/accounts/ledger/a1');
     fireEvent.click(await screen.findByRole('button', { name: 'Load more' }));
     await screen.findByTestId('gl-row-e3');
-    fireEvent.change(screen.getByLabelText('From'), { target: { value: '2026-12-03' } });
+    changeValue(screen.getByLabelText('From'), '2026-12-03');
     await waitFor(() => expect(getAccountLines).toHaveBeenLastCalledWith('a1', { from: '2026-12-03', branch: 'all' }));
     await waitFor(() => expect(screen.queryByTestId('gl-row-e3')).not.toBeInTheDocument());
     expect(await screen.findByRole('button', { name: 'Load more' })).toBeInTheDocument();
