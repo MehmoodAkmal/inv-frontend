@@ -2188,6 +2188,7 @@
     "moreItems": "{{total}} میں سے {{shown}} دکھائی جا رہی ہیں۔ باقی کے لیے نام لکھیں۔",
     "noMatch": "کوئی چیز نہیں ملی۔ کوئی اور نام یا کوڈ آزمائیں۔",
     "cart": {
+      "discountNote": "رعایت / نوٹ",
       "title": "ٹوکری",
       "items_one": "{{count}} چیز",
       "items_other": "{{count}} چیزیں",
@@ -4543,6 +4544,7 @@
     }
   },
   "salesPage": {
+    "printReceipt": "رسید پرنٹ کریں",
     "leftOnCredit": "سیل کے وقت ادھار پر رہا",
     "customerLedger": "کسٹمر کھاتہ",
     "title": "فروخت",

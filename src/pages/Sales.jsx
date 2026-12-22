@@ -21,6 +21,8 @@ import { rangeIsValid } from './filters/filterRules';
 import { formatDate, formatDateTime } from '../utils/dates';
 import { leftOnCredit } from './sales/saleCredit';
 import { paymentLabel } from './sales/paymentLabel';
+import { useBusinessName } from '../utils/useBusinessName';
+import { printCounterReceipt, receiptFromSale } from './counter/receipt';
 
 // ── Badges ────────────────────────────────────────────────────────────────
 function PaymentBadge({ type, account }) {
@@ -69,12 +71,14 @@ const COLS = ['date', 'customer', 'type', 'total', 'paid', 'credit', 'by', ''];
 const customerIdOf = (sale) => (typeof sale?.customerId === 'object' ? sale.customerId?._id : sale?.customerId) || null;
 
 // ── Sale detail modal ─────────────────────────────────────────────────────
-export function SaleDetail({ sale, onClose, onReturn }) {
+export function SaleDetail({ sale, onClose, onReturn, businessName = '', branchName = '' }) {
   const { t } = useTranslation();
   const { fmtCurr, currencySymbol } = useCurrency();
   // Cost and batch numbers are only for people allowed to see them; the server leaves them out for everyone else
   const canSeeCost = useCanSeeCost();
   if (!sale) return null;
+  const print = () =>
+    printCounterReceipt(receiptFromSale(sale, branchName), { businessName, currencySymbol });
   return (
     <div className="space-y-4">
       {/* Header info */}
@@ -211,7 +215,10 @@ export function SaleDetail({ sale, onClose, onReturn }) {
 
       <SaleReturns sale={sale} onReturn={onReturn} />
 
-      <div className="flex justify-end pt-2">
+      <div className="flex justify-end gap-2 pt-2">
+        <Button variant="secondary" onClick={print}>
+          {t('salesPage.printReceipt')}
+        </Button>
         <Button variant="secondary" onClick={onClose}>
           {t('salesPage.close')}
         </Button>
@@ -226,6 +233,7 @@ export default function Sales() {
   const { user } = useAuth();
   const { fmtCurr } = useCurrency();
   const isAdmin = user?.role === 'admin';
+  const businessName = useBusinessName({ organizationId: user?.organizationId });
 
   // Reference data
   const [branches, setBranches] = useState([]);
@@ -574,6 +582,8 @@ export default function Sales() {
         ) : (
           <SaleDetail
             sale={detailSale}
+            businessName={businessName}
+            branchName={branches.find((b) => b._id === (detailSale?.branchId?._id ?? detailSale?.branchId))?.name ?? ''}
             onClose={() => setDetailOpen(false)}
             onReturn={() => {
               setReturnSale(detailSale);

@@ -2188,6 +2188,7 @@
     "moreItems": "Showing {{shown}} of {{total}}. Type to find the rest.",
     "noMatch": "No product matches. Try another name or code.",
     "cart": {
+      "discountNote": "Discount / note",
       "title": "Cart",
       "items_one": "{{count}} item",
       "items_other": "{{count}} items",
@@ -4543,6 +4544,7 @@
     }
   },
   "salesPage": {
+    "printReceipt": "Print receipt",
     "leftOnCredit": "Left on credit at sale",
     "customerLedger": "Customer ledger",
     "title": "Sales",

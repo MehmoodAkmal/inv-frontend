@@ -156,6 +156,20 @@ export default function CounterScreen({ branchId, branchName }) {
     searchRef,
     onTakePayment: takePayment,
     onStep: (delta) => cart.selectedId && cartDispatch({ type: 'step', itemId: cart.selectedId, delta }),
+    onSelectStep: (delta) => {
+      if (!cart.lines.length) return false;
+      const at = cart.lines.findIndex((l) => l.itemId === cart.selectedId);
+      const from = at >= 0 ? at : delta > 0 ? -1 : cart.lines.length;
+      const next = Math.min(cart.lines.length - 1, Math.max(0, from + delta));
+      dispatch({ type: 'select', itemId: cart.lines[next].itemId });
+      return true;
+    },
+    // Never remove a line nobody can see (phone with the cart closed)
+    onRemove: () => {
+      if (!(sideCart || sheetOpen) || !cart.lines.some((l) => l.itemId === cart.selectedId)) return false;
+      cartDispatch({ type: 'remove', itemId: cart.selectedId });
+      return true;
+    },
     onTypeChar: search.typeChar,
   });
 

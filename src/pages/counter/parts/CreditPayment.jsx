@@ -60,6 +60,7 @@ export default function CreditPayment({ total, payment, onPayment, customers, ca
           value={payment.moneyAccountId ?? ''}
           onChange={(id) => onPayment({ moneyAccountId: id || null })}
           testId="counter-money-accounts"
+          variant="pills"
         />
       )}
       <div className="flex flex-col gap-0.5 rounded-md bg-info/10 px-3 py-2 text-info" aria-live="polite">

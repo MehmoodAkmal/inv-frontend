@@ -29,6 +29,10 @@ export default function CartLine({ line, selected, flash = 0, stockLeft, onSelec
   useEffect(() => {
     if (flash) rowRef.current?.scrollIntoView?.({ block: 'nearest' });
   }, [flash]);
+  // ↑ / ↓ can choose a line that is scrolled out of sight
+  useEffect(() => {
+    if (selected) rowRef.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [selected]);
   // The cart may keep a different number than the one typed (only 20 in stock,
   // typed 25): then the box shows what the cart really holds.
   if (attempt !== null) {

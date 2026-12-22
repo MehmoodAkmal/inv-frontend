@@ -22,6 +22,7 @@ export default function CashPayment({ total, given, onGiven, accounts = [], mone
       value={moneyAccountId ?? ''}
       onChange={(id) => onAccount?.(id || null)}
       testId="counter-money-accounts"
+      variant="pills"
     />
   );
 
@@ -30,24 +31,26 @@ export default function CashPayment({ total, given, onGiven, accounts = [], mone
   return (
     <div className="flex flex-col gap-2">
       {chips}
-      <label htmlFor="counter-given" className="text-body-sm font-medium text-fg">
-        {t('counter.pay.given')}
-      </label>
-      <div className="relative" dir="ltr">
-        <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-body-sm font-medium text-muted" aria-hidden="true">
-          {symbol}
-        </span>
-        <input
-          id="counter-given"
-          type="text"
-          inputMode="decimal"
-          autoComplete="off"
-          placeholder={String(total)}
-          className="money h-12 w-full rounded-md border border-border bg-surface-raised pe-3 text-end text-body text-fg focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/40"
-          style={{ paddingLeft: `calc(${symbol.length}ch + 1.5rem)` }}
-          value={given}
-          onChange={(e) => onGiven(sanitizeMoney(e.target.value))}
-        />
+      <div className="flex items-center gap-2">
+        <label htmlFor="counter-given" className="shrink-0 text-body-sm font-medium text-fg">
+          {t('counter.pay.given')}
+        </label>
+        <div className="relative min-w-0 flex-1" dir="ltr">
+          <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-body-sm font-medium text-muted" aria-hidden="true">
+            {symbol}
+          </span>
+          <input
+            id="counter-given"
+            type="text"
+            inputMode="decimal"
+            autoComplete="off"
+            placeholder={String(total)}
+            className="money h-11 w-full rounded-md border border-border bg-surface-raised pe-3 text-end text-body text-fg focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/40"
+            style={{ paddingLeft: `calc(${symbol.length}ch + 1.5rem)` }}
+            value={given}
+            onChange={(e) => onGiven(sanitizeMoney(e.target.value))}
+          />
+        </div>
       </div>
       {quick.length > 0 && (
         <div className="flex flex-wrap gap-2" role="group" aria-label={t('counter.pay.quick')}>
@@ -57,7 +60,7 @@ export default function CashPayment({ total, given, onGiven, accounts = [], mone
               type="button"
               onClick={() => onGiven(String(amount))}
               className={cn(
-                'money h-12 min-w-[4.5rem] flex-1 rounded-md border border-border bg-surface-raised px-2 text-body-sm font-semibold text-fg hover:bg-fg/5',
+                'money h-11 min-w-[4.5rem] flex-1 rounded-md border border-border bg-surface-raised px-2 text-body-sm font-semibold text-fg hover:bg-fg/5',
                 focusRing
               )}
             >
@@ -68,7 +71,7 @@ export default function CashPayment({ total, given, onGiven, accounts = [], mone
       )}
       <div
         className={cn(
-          'flex items-center justify-between rounded-md px-3 py-2',
+          'flex items-center justify-between rounded-md px-3 py-1',
           cash.short > 0 ? 'bg-danger/10 text-danger' : 'bg-success/10 text-success'
         )}
         aria-live="polite"

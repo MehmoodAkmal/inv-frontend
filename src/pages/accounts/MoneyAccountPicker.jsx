@@ -10,7 +10,7 @@ import { hasChoice, usePickerAccounts } from './moneyAccountQueries';
  * value '' / null = the drawer. `drawerLabel` renames the drawer chip (Stock in
  * after go-live, with no supplier: "Not paid from shop money").
  */
-export function MoneyAccountChips({ accounts, value, onChange, label, error, name, onBlur, ref, disabled, className, testId, drawerLabel }) {
+export function MoneyAccountChips({ accounts, value, onChange, label, error, name, onBlur, ref, disabled, className, testId, drawerLabel, variant }) {
   const { t } = useTranslation();
   if (!hasChoice(accounts)) return null;
   const options = accounts.map((a) =>
@@ -25,6 +25,7 @@ export function MoneyAccountChips({ accounts, value, onChange, label, error, nam
       <RadioGroup
         label={label ?? t('moneyAccounts.picker.label')}
         orientation="horizontal"
+        variant={variant}
         name={name}
         value={value ? String(value) : ''}
         onChange={(v) => onChange?.(v)}

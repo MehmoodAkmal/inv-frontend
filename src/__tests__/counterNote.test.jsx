@@ -60,6 +60,7 @@ describe('Counter sale note', () => {
 
   it('typing in the note box sets the cart note', () => {
     const dispatch = renderPanel({ ...emptyCart(), lines: [LINE], selectedId: 'i1', note: '' });
+    fireEvent.click(screen.getByRole('button', { name: 'Discount / note' }));
     const box = screen.getByRole('textbox', { name: 'Note' });
     expect(box).toHaveAttribute('placeholder', 'Add a note (optional)');
     fireEvent.change(box, { target: { value: 'Paid by son' } });

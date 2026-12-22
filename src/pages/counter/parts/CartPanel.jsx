@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, FormError } from '../../../design-system';
+import { Button, FormError, cn, focusRing } from '../../../design-system';
 import { useCurrency } from '../../../utils/currency';
 import { fmtQty } from '../../../utils/quantity';
+import { discountProblem, discountWarning } from '../discountRules';
 import ConfirmDialog from '../../stock/parts/ConfirmDialog';
 import CartLine from './CartLine';
 import CashPayment from './CashPayment';
@@ -34,7 +35,7 @@ function Row({ label, value, strong }) {
 
 /**
  * The cart and checkout: a fixed header, the scrolling lines, then a footer
- * with discount, Cash / On credit, the totals and "Take payment" (always in view). Used on the right on tablets and in the bottom sheet
+ * with Cash / On credit (discount and note behind a button), the totals and "Take payment" (always in view). Used on the right on tablets and in the bottom sheet
  * on phones. checkoutError (the server refused the sale, or it could not be
  * saved here) shows just above the button; the cart stays as it was.
  */
@@ -61,6 +62,17 @@ export default function CartPanel({
   const { fmtCurr } = useCurrency();
   const [confirmClear, setConfirmClear] = useState(false);
   const { lines, payment } = cart;
+  // Discount and note are tucked away until wanted. They open by themselves when
+  // either is filled in; a discount problem or warning keeps them open.
+  const [extrasChoice, setExtrasChoice] = useState(null);
+  const discountArgs = { subtotal: totals.subtotal, discount: cart.discount, limit: discountLimit, online };
+  const discountNeedsSeeing = Boolean(
+    discountProblem({ ...discountArgs, total: totals.total, enforceLimit: online }) || discountWarning(discountArgs)
+  );
+  const extrasFilled = Boolean(cart.discount?.value) || Boolean(cart.note);
+  if (lines.length === 0 && extrasChoice !== null) setExtrasChoice(null);
+  else if (lines.length > 0 && extrasChoice === null && (extrasFilled || discountNeedsSeeing)) setExtrasChoice(true);
+  const extrasOpen = extrasChoice === true || discountNeedsSeeing;
   const act = (action) => {
     dispatch(action);
     onLineAction?.();
@@ -112,38 +124,59 @@ export default function CartPanel({
       </div>
 
       <footer className="flex min-h-0 flex-col border-t border-border p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-        {/* Discount and payment scroll by themselves on a short screen; totals and Take payment never do */}
+        {/* Payment scrolls by themselves on a short screen; totals and Take payment never do */}
         {lines.length > 0 && (
           <div
-            className="mb-2 flex max-h-[min(45dvh,30rem)] min-h-14 shrink flex-col gap-3 overflow-y-auto border-b border-border pb-2 *:shrink-0"
+            className="mb-2 flex max-h-[min(45dvh,30rem)] min-h-14 shrink flex-col gap-2 overflow-y-auto border-b border-border pb-2 *:shrink-0"
             data-testid="payment-block"
           >
-            <DiscountField
-              discount={cart.discount}
-              amount={totals.discount}
-              subtotal={totals.subtotal}
-              total={totals.total}
-              limit={discountLimit}
-              online={online}
-              onChange={(patch) => dispatch({ type: 'discount', patch })}
-            />
-            <div className="flex items-center gap-2">
-              <label htmlFor="counter-note" className="shrink-0 text-body-sm font-medium text-fg">
-                {t('counter.cart.note')}
-              </label>
-              <input
-                id="counter-note"
-                type="text"
-                autoComplete="off"
-                maxLength={NOTE_MAX}
-                placeholder={t('counter.cart.notePlaceholder')}
-                className="h-12 w-full min-w-0 rounded-md border border-border bg-surface-raised px-3 text-body-sm text-fg placeholder:text-muted focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/40"
-                value={cart.note ?? ''}
-                onChange={(e) => dispatch({ type: 'note', note: e.target.value })}
-                data-testid="counter-note"
-              />
+            <div className="flex items-stretch gap-2">
+              <div className="min-w-0 flex-1">
+                <PaymentToggle value={payment.type} onChange={(type) => dispatch({ type: 'payment', patch: { type } })} />
+              </div>
+              <button
+                type="button"
+                aria-expanded={extrasOpen}
+                aria-controls="counter-extras"
+                onClick={() => setExtrasChoice(!extrasOpen)}
+                className={cn(
+                  'w-24 shrink-0 rounded-lg border px-2 text-caption font-semibold leading-tight',
+                  extrasOpen ? 'border-primary bg-primary/5 text-primary' : 'border-border bg-surface-raised text-fg hover:bg-fg/5',
+                  focusRing
+                )}
+              >
+                {t('counter.cart.discountNote')}
+              </button>
             </div>
-            <PaymentToggle value={payment.type} onChange={(type) => dispatch({ type: 'payment', patch: { type } })} />
+            {extrasOpen && (
+              <div id="counter-extras" className="flex flex-col gap-2">
+              <DiscountField
+                discount={cart.discount}
+                amount={totals.discount}
+                subtotal={totals.subtotal}
+                total={totals.total}
+                limit={discountLimit}
+                online={online}
+                onChange={(patch) => dispatch({ type: 'discount', patch })}
+              />
+              <div className="flex items-center gap-2">
+                <label htmlFor="counter-note" className="shrink-0 text-body-sm font-medium text-fg">
+                  {t('counter.cart.note')}
+                </label>
+                <input
+                  id="counter-note"
+                  type="text"
+                  autoComplete="off"
+                  maxLength={NOTE_MAX}
+                  placeholder={t('counter.cart.notePlaceholder')}
+                  className="h-12 w-full min-w-0 rounded-md border border-border bg-surface-raised px-3 text-body-sm text-fg placeholder:text-muted focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/40"
+                  value={cart.note ?? ''}
+                  onChange={(e) => dispatch({ type: 'note', note: e.target.value })}
+                  data-testid="counter-note"
+                />
+              </div>
+              </div>
+            )}
             {payment.type === 'cash' ? (
               <CashPayment
                 total={totals.total}

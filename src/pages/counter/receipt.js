@@ -1,4 +1,5 @@
 import { printThermalReceipt } from '../../utils/printReceipt';
+import { leftOnCredit } from '../sales/saleCredit';
 import { lineTotal, round2 } from './cartMath';
 
 /**
@@ -54,7 +55,9 @@ export function receiptFromSale(sale, branchName = '') {
     discount: sale.discount ?? 0,
     totalAmount: sale.totalAmount,
     amountPaid: sale.amountPaid,
-    balanceDue: sale.balanceDue ?? 0,
+    balanceDue: leftOnCredit(sale),
+    // The server only keeps an account for money that did not go to the drawer
+    ...(sale.moneyAccountId?.name && sale.amountPaid > 0 ? { paidBy: sale.moneyAccountId.name } : {}),
     tenderedCash: sale.paymentType === 'cash' ? sale.totalAmount : undefined,
     changeDue: 0,
   };
