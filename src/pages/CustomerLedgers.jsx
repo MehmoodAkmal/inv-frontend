@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { FormError, SearchInput } from '../design-system';
+import { Button, FormError, SearchInput } from '../design-system';
 import { BranchFilter } from './filters/FilterParts';
 import { useAuth } from '../context/AuthContext';
 import { getCustomers } from '../services/customerService';
@@ -219,7 +219,7 @@ export default function CustomerLedgers() {
       sortable: true,
       render: (val, row) => (
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-xs font-mono font-bold shrink-0 shadow-sm">
+          <div className="w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-xs money font-bold shrink-0 shadow-sm">
             {(val?.[0] || 'C').toUpperCase()}
           </div>
           <div>
@@ -248,7 +248,7 @@ export default function CustomerLedgers() {
       key: 'phone',
       label: t('ledgersPage.cols.phone'),
       render: (val) => (
-        <span className="font-mono text-xs text-muted" dir="ltr">
+        <span className="money text-xs text-muted" dir="ltr">
           {val || '—'}
         </span>
       ),
@@ -266,7 +266,7 @@ export default function CustomerLedgers() {
         return (
           <div className="flex flex-col items-end">
             <span
-              className={`font-mono text-sm font-bold tracking-tight ${
+              className={`money text-sm font-bold tracking-tight ${
                 isOverdue
                   ? 'text-danger'
                   : balance > 0
@@ -295,7 +295,7 @@ export default function CustomerLedgers() {
           </span>
           {row.daysSince !== null && (
             <span
-              className={`text-[11px] block font-mono ${
+              className={`text-[11px] block money ${
                 row.isOverdue
                   ? 'text-danger font-semibold'
                   : 'text-muted'
@@ -354,10 +354,9 @@ export default function CustomerLedgers() {
           </div>
 
           <div className="flex items-center gap-2.5">
-            <button
+            <Button variant="secondary"
               onClick={fetchData}
               disabled={loading}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-surface-raised border border-border text-xs font-semibold text-fg hover:bg-fg/5 transition-colors shadow-sm"
               title={t('ledgersPage.refreshTitle')}
             >
               <svg
@@ -374,7 +373,7 @@ export default function CustomerLedgers() {
                 />
               </svg>
               <span>{t('ledgersPage.refresh')}</span>
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -577,14 +576,9 @@ export default function CustomerLedgers() {
 
             {/* Right Controls: Sort Toggle */}
             <div className="flex items-center gap-2 shrink-0">
-              <button
+              <Button variant="secondary" className={highestFirst ? 'border-primary/25 bg-primary/10 text-primary' : undefined}
                 type="button"
                 onClick={() => setHighestFirst((prev) => !prev)}
-                className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-md text-xs font-semibold border transition-all ${
-                  highestFirst
-                    ? 'bg-primary/10 text-primary border-primary/25 shadow-sm'
-                    : 'bg-surface-raised text-fg border-border hover:bg-fg/5'
-                }`}
                 title={t('ledgersPage.filters.sortTitle')}
               >
                 <svg
@@ -601,7 +595,7 @@ export default function CustomerLedgers() {
                   />
                 </svg>
                 <span>{highestFirst ? t('ledgersPage.filters.sortHigh') : t('ledgersPage.filters.sortAlpha')}</span>
-              </button>
+              </Button>
             </div>
           </div>
         </div>

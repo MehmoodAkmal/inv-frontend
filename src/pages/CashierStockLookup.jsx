@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FormError, NativeSelect, SearchInput } from '../design-system';
+import { Button, FormError, NativeSelect, SearchInput } from '../design-system';
 import { getStock } from '../services/stockService';
 import MinimalLayout from '../components/layout/MinimalLayout';
 import { StatCard, DataTable } from '../components/ui';
@@ -120,17 +120,17 @@ export default function CashierStockLookup() {
         const item = row.itemId;
         return (
           <div>
-            <div className="font-bold text-neutral-900 dark:text-neutral-100 text-sm">
+            <div className="font-bold text-fg text-sm">
               {item?.name || t('stockLookup.unnamed')}
             </div>
             <div className="flex items-center gap-2 mt-0.5">
               {item?.sku && (
-                <span className="font-mono text-xs text-neutral-500 dark:text-neutral-400">
+                <span className="money text-xs text-muted">
                   {t('stockLookup.sku', { sku: item.sku })}
                 </span>
               )}
               {item?.unit && (
-                <span className="text-[11px] text-neutral-400">({item.unit})</span>
+                <span className="text-[11px] text-muted">({item.unit})</span>
               )}
             </div>
           </div>
@@ -143,7 +143,7 @@ export default function CashierStockLookup() {
       render: (_, row) => {
         const catName = formatCategoryName(row.itemId?.categoryId?.name || t('stockLookup.general'));
         return (
-          <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold capitalize bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 border border-neutral-200 dark:border-neutral-700">
+          <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold capitalize bg-fg/5 text-fg border border-border">
             {catName}
           </span>
         );
@@ -155,7 +155,7 @@ export default function CashierStockLookup() {
       type: 'currency',
       sortable: true,
       render: (_, row) => (
-        <span className="font-mono text-sm font-extrabold text-neutral-900 dark:text-neutral-50">
+        <span className="money text-sm font-extrabold text-fg">
           <bdi dir="ltr">{fmtCurr(row.itemId?.sellingPrice)}</bdi>
         </span>
       ),
@@ -174,12 +174,12 @@ export default function CashierStockLookup() {
         return (
           <div className="flex items-center gap-2">
             <span
-              className={`font-mono text-sm font-black ${
+              className={`money text-sm font-black ${
                 isOut
-                  ? 'text-rose-600 dark:text-rose-400'
+                  ? 'text-danger'
                   : isLow
-                  ? 'text-amber-600 dark:text-amber-400'
-                  : 'text-emerald-700 dark:text-emerald-300'
+                  ? 'text-warning'
+                  : 'text-success'
               }`}
             >
               <bdi dir="ltr">{qty}</bdi> {row.itemId?.unit ? t(`setup.units.${row.itemId.unit}`, { defaultValue: row.itemId.unit }) : t('stockLookup.units')}
@@ -198,23 +198,23 @@ export default function CashierStockLookup() {
 
         if (qty <= 0) {
           return (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold uppercase bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-950/40 dark:text-rose-400 dark:border-rose-900/50">
-              <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-danger/10 text-danger border border-danger/25">
+              <span className="w-1.5 h-1.5 rounded-full bg-danger" />
               {t('stockLookup.outOfStock')}
             </span>
           );
         }
         if (qty <= reorder) {
           return (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold uppercase bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-900/50">
-              <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-warning/10 text-warning border border-warning/25">
+              <span className="w-1.5 h-1.5 rounded-full bg-warning" />
               {t('stockLookup.lowStockBadge', { n: reorder })}
             </span>
           );
         }
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold uppercase bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-900/50">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-success/10 text-success border border-success/25">
+            <span className="w-1.5 h-1.5 rounded-full bg-success" />
             {t('stockLookup.inStock')}
           </span>
         );
@@ -226,31 +226,30 @@ export default function CashierStockLookup() {
     <MinimalLayout>
       <div className="p-4 sm:p-6 space-y-5 overflow-y-auto max-w-[1600px] mx-auto w-full">
         {/* Top Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-neutral-200/80 dark:border-neutral-800">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-border">
           <div>
-            <h1 className="text-xl font-bold text-neutral-900 dark:text-neutral-50 tracking-tight flex items-center gap-2">
-              <span className="p-2 rounded-xl bg-brand-50 dark:bg-brand-900/50 text-brand-800 dark:text-brand-accent">
+            <h1 className="text-xl font-bold text-fg tracking-tight flex items-center gap-2">
+              <span className="p-2 rounded-xl bg-primary/10 text-primary">
                 <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
                 </svg>
               </span>
               <span>{t('stockLookup.title')}</span>
             </h1>
-            <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-1">
+            <p className="text-xs text-muted mt-1">
               {t('stockLookup.subtitle')}
             </p>
           </div>
 
-          <button
+          <Button variant="secondary" className="self-start sm:self-auto"
             type="button"
             onClick={fetchStock}
-            className="btn-secondary self-start sm:self-auto text-xs py-2 px-3 flex items-center gap-1.5 shadow-xs"
           >
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
             </svg>
             <span>{t('stockLookup.refresh')}</span>
-          </button>
+          </Button>
         </div>
 
         {/* ── Summary StatCards ──────────────────────────────────────────────── */}
@@ -260,7 +259,7 @@ export default function CashierStockLookup() {
             value={metrics.totalSKUs}
             subtitle={t('stockLookup.stats.totalHint')}
             icon={
-              <svg className="w-5 h-5 text-brand-800 dark:text-brand-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <svg className="w-5 h-5 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
               </svg>
             }
@@ -270,7 +269,7 @@ export default function CashierStockLookup() {
             value={metrics.inStock}
             subtitle={t('stockLookup.stats.inStockHint')}
             icon={
-              <svg className="w-5 h-5 text-emerald-600 dark:text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <svg className="w-5 h-5 text-success" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
             }
@@ -280,7 +279,7 @@ export default function CashierStockLookup() {
             value={metrics.lowStock}
             subtitle={t('stockLookup.stats.lowHint')}
             icon={
-              <svg className="w-5 h-5 text-amber-600 dark:text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <svg className="w-5 h-5 text-warning" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
               </svg>
             }
@@ -290,7 +289,7 @@ export default function CashierStockLookup() {
             value={metrics.outOfStock}
             subtitle={t('stockLookup.stats.outHint')}
             icon={
-              <svg className="w-5 h-5 text-rose-600 dark:text-rose-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <svg className="w-5 h-5 text-danger" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
             }
@@ -298,7 +297,7 @@ export default function CashierStockLookup() {
         </div>
 
         {/* ── Search & Filters Bar ───────────────────────────────────────────── */}
-        <div className="flex flex-col sm:flex-row items-center gap-3 bg-white dark:bg-neutral-900 p-3 rounded-2xl border border-neutral-200 dark:border-neutral-800 shadow-xs">
+        <div className="flex flex-col sm:flex-row items-center gap-3 bg-surface-raised p-3 rounded-2xl border border-border shadow-xs">
           {/* Large Search Bar */}
           <div className="flex-1 w-full">
             <SearchInput
@@ -334,8 +333,8 @@ export default function CashierStockLookup() {
               onClick={() => setSelectedCategory('ALL')}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
                 selectedCategory === 'ALL'
-                  ? 'bg-brand-800 text-brand-accent dark:bg-brand-accent dark:text-brand-900 shadow-xs'
-                  : 'bg-white dark:bg-neutral-900 text-neutral-600 dark:text-neutral-400 border border-neutral-200 dark:border-neutral-800'
+                  ? 'bg-primary text-primary-foreground shadow-xs'
+                  : 'bg-surface-raised text-muted border border-border'
               }`}
             >
               {t('stockLookup.allCategories')}
@@ -347,8 +346,8 @@ export default function CashierStockLookup() {
                 onClick={() => setSelectedCategory(c.id)}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold capitalize transition-all whitespace-nowrap ${
                   selectedCategory === c.id
-                    ? 'bg-brand-800 text-brand-accent dark:bg-brand-accent dark:text-brand-900 shadow-xs'
-                    : 'bg-white dark:bg-neutral-900 text-neutral-600 dark:text-neutral-400 border border-neutral-200 dark:border-neutral-800'
+                    ? 'bg-primary text-primary-foreground shadow-xs'
+                    : 'bg-surface-raised text-muted border border-border'
                 }`}
               >
                 {formatCategoryName(c.name)}

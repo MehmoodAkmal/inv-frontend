@@ -10,7 +10,7 @@ import {
 import Modal from '../components/ui/Modal';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 import Spinner from '../components/ui/Spinner';
-import { Checkbox, FormError, RowActions } from '../design-system';
+import { Button, Checkbox, FormError, RowActions } from '../design-system';
 import { useAuth } from '../context/AuthContext';
 import { formatCategoryName } from '../utils/formatters';
 import CategoryForm from './categories/CategoryForm';
@@ -126,25 +126,17 @@ export default function Categories() {
       {/* Page header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-fg">{t('categoriesPage.title')}</h1>
-          <p className="text-sm text-gray-500 mt-0.5 dark:text-muted">{t('categoriesPage.subtitle')}</p>
+          <h1 className="text-2xl font-bold text-fg dark:text-fg">{t('categoriesPage.title')}</h1>
+          <p className="text-sm text-muted mt-0.5 dark:text-muted">{t('categoriesPage.subtitle')}</p>
         </div>
         <div className="flex items-center gap-3">
           {(canEdit || canDeactivate) && (
             <Checkbox label={t('filters.showInactive')} checked={includeInactive} onChange={setIncludeInactive} />
           )}
           {canCreate && (
-            <button className="btn-primary" onClick={openCreate}>
-              <svg className="w-4 h-4 me-1.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M12 4v16m8-8H4"
-                />
-              </svg>
+            <Button variant="primary" onClick={openCreate}>
               {t('categoriesPage.add')}
-            </button>
+            </Button>
           )}
         </div>
       </div>
@@ -159,14 +151,14 @@ export default function Categories() {
       <div className="card overflow-hidden">
         {loading ? (
           <div className="flex justify-center py-16">
-            <Spinner size="lg" className="text-primary-600" />
+            <Spinner size="lg" className="text-primary" />
           </div>
         ) : loadFailed ? (
           <div className="p-5">
             <FormError message={t('catalog.loadCategoriesFailed')} onRetry={fetchCategories} />
           </div>
         ) : categories.length === 0 ? (
-          <div className="text-center py-16 text-gray-400">
+          <div className="text-center py-16 text-muted">
             <svg
               className="w-10 h-10 mx-auto mb-3 opacity-40"
               fill="none"
@@ -184,8 +176,8 @@ export default function Categories() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200 dark:divide-border">
-              <thead className="bg-gray-50 dark:bg-surface">
+            <table className="min-w-full divide-y divide-border dark:divide-border">
+              <thead className="bg-surface dark:bg-surface">
                 <tr>
                   {[
                     t('categoriesPage.cols.name'),
@@ -195,17 +187,17 @@ export default function Categories() {
                   ].map((h) => (
                     <th
                       key={h}
-                      className="px-5 py-3 text-start text-xs font-semibold text-gray-500 uppercase tracking-wider dark:text-muted"
+                      className="px-5 py-3 text-start text-xs font-semibold text-muted dark:text-muted"
                     >
                       {h}
                     </th>
                   ))}
                 </tr>
               </thead>
-              <tbody className="bg-white divide-y divide-gray-100 dark:bg-surface-raised dark:divide-border">
+              <tbody className="bg-surface-raised divide-y divide-border dark:bg-surface-raised dark:divide-border">
                 {categories.map((cat) => (
-                  <tr key={cat._id} className="hover:bg-gray-50 transition-colors dark:hover:bg-fg/5">
-                    <td className="px-5 py-4 text-sm font-medium text-gray-900 dark:text-fg">
+                  <tr key={cat._id} className="hover:bg-fg/5 transition-colors dark:hover:bg-fg/5">
+                    <td className="px-5 py-4 text-sm font-medium text-fg dark:text-fg">
                       {formatCategoryName(cat.name)}
                     </td>
                     <td className="px-5 py-4">
@@ -213,7 +205,7 @@ export default function Categories() {
                         {cat.isActive ? t('common.active') : t('common.inactive')}
                       </span>
                     </td>
-                    <td className="px-5 py-4 text-sm text-gray-500 dark:text-muted">
+                    <td className="px-5 py-4 text-sm text-muted dark:text-muted">
                       {formatDate(cat.createdAt)}
                     </td>
                     {(canEdit || canDeactivate) && (

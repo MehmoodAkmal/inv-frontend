@@ -12,7 +12,7 @@ import {
   deactivateEmployee,
 } from '../services/employeeService';
 import { getBranches } from '../services/branchService';
-import { DateInput, FormError, NativeSelect, RowActions } from '../design-system';
+import { Button, DateInput, FormError, NativeSelect, RowActions } from '../design-system';
 import { BranchFilter, SearchFilter } from './filters/FilterParts';
 import { EmployeeForm, SalaryPaymentForm } from './salary/SalaryForms';
 import CorrectPaymentDialog from './salary/CorrectPaymentDialog';
@@ -45,23 +45,23 @@ function PaymentStatusBadge({ status }) {
   const s = String(status || 'pending').toLowerCase();
   if (s === 'paid') {
     return (
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/50">
-        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-success/10 text-success border border-success/25">
+        <span className="w-1.5 h-1.5 rounded-full bg-success shrink-0" />
         {t('salaryPage.status.paid')}
       </span>
     );
   }
   if (s === 'partial') {
     return (
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/50">
-        <span className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0" />
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-warning/10 text-warning border border-warning/25">
+        <span className="w-1.5 h-1.5 rounded-full bg-warning shrink-0" />
         {t('salaryPage.status.partial')}
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/50">
-      <span className="w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0" />
+    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-danger/10 text-danger border border-danger/25">
+      <span className="w-1.5 h-1.5 rounded-full bg-danger shrink-0" />
       {t('salaryPage.status.pending')}
     </span>
   );
@@ -70,13 +70,13 @@ function PaymentStatusBadge({ status }) {
 function ActiveBadge({ active }) {
   const { t } = useTranslation();
   return active ? (
-    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/40">
-      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-success/10 text-success border border-success/25">
+      <span className="w-1.5 h-1.5 rounded-full bg-success" />
       {t('common.active')}
     </span>
   ) : (
-    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-neutral-100 text-neutral-600 border border-neutral-200 dark:bg-neutral-800 dark:text-neutral-400 dark:border-neutral-700">
-      <span className="w-1.5 h-1.5 rounded-full bg-neutral-400" />
+    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-fg/5 text-muted border border-border">
+      <span className="w-1.5 h-1.5 rounded-full bg-muted/40" />
       {t('common.inactive')}
     </span>
   );
@@ -472,15 +472,15 @@ export default function SalaryPayroll() {
       label: t('salaryPage.cols.employee'),
       render: (val, row) => (
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-full bg-brand-100 dark:bg-brand-900/60 text-brand-800 dark:text-brand-accent flex items-center justify-center font-bold text-xs shrink-0 border border-brand-200/50 dark:border-brand-700/50">
+          <div className="w-8 h-8 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-xs shrink-0 border border-primary/25">
             {val.charAt(0).toUpperCase()}
           </div>
           <div className="min-w-0">
-            <span className="text-xs font-semibold text-neutral-900 dark:text-white block truncate">
+            <span className="text-xs font-semibold text-fg block truncate">
               {val}
             </span>
             {row.phone && (
-              <span className="text-[11px] text-neutral-500 dark:text-neutral-400 block truncate">
+              <span className="text-[11px] text-muted block truncate">
                 <bdi dir="ltr">{row.phone}</bdi>
               </span>
             )}
@@ -492,7 +492,7 @@ export default function SalaryPayroll() {
       key: 'designation',
       label: t('salaryPage.cols.designation'),
       render: (val) => (
-        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300">
+        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-fg/5 text-fg">
           {val}
         </span>
       ),
@@ -501,7 +501,7 @@ export default function SalaryPayroll() {
       key: 'branchName',
       label: t('salaryPage.cols.branch'),
       render: (val) => (
-        <span className="text-xs text-neutral-700 dark:text-neutral-300 font-medium">
+        <span className="text-xs text-fg font-medium">
           {val}
         </span>
       ),
@@ -512,7 +512,7 @@ export default function SalaryPayroll() {
       type: 'currency',
       align: 'right',
       render: (val) => (
-        <span dir="ltr" className="font-mono text-xs font-semibold text-neutral-700 dark:text-neutral-300">
+        <span dir="ltr" className="money text-xs font-semibold text-fg">
           {fmtCurr(val)}
         </span>
       ),
@@ -529,18 +529,18 @@ export default function SalaryPayroll() {
           <div className="text-end">
             <span
               dir="ltr"
-              className={`font-mono text-xs font-bold ${
+              className={`money text-xs font-bold ${
                 isPaid
-                  ? 'text-emerald-600 dark:text-emerald-400'
+                  ? 'text-success'
                   : isPartial
-                  ? 'text-amber-600 dark:text-amber-400'
-                  : 'text-neutral-400 dark:text-neutral-500'
+                  ? 'text-warning'
+                  : 'text-muted'
               }`}
             >
               {fmtCurr(val)}
             </span>
             {isPartial && (
-              <span className="text-[10px] block text-neutral-400 font-mono">
+              <span className="text-[10px] block text-muted money">
                 {t('salaryPage.due')} <bdi dir="ltr">{fmtCurr(row.balanceRemaining)}</bdi>
               </span>
             )}
@@ -560,16 +560,12 @@ export default function SalaryPayroll() {
       align: 'right',
       render: (_, row) => (
         <div className="flex items-center justify-end" onClick={(e) => e.stopPropagation()}>
-          <button
+          <Button variant="secondary"
             type="button"
             onClick={() => (row.amountPaid > 0 ? setCorrectRow(row) : openRecordModal(row))}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium bg-brand-50 hover:bg-brand-100 text-brand-800 dark:bg-brand-900/40 dark:hover:bg-brand-900/80 dark:text-brand-accent border border-brand-200/80 dark:border-brand-700/60 transition-colors"
           >
-            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
-            </svg>
             <span>{row.amountPaid > 0 ? t('salaryForms.correct.button') : t('salaryForms.record')}</span>
-          </button>
+          </Button>
         </div>
       ),
     },
@@ -582,15 +578,15 @@ export default function SalaryPayroll() {
       label: t('salaryPage.cols.employeeName'),
       render: (val, row) => (
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-full bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 flex items-center justify-center font-bold text-xs shrink-0 border border-neutral-200 dark:border-neutral-700">
+          <div className="w-8 h-8 rounded-full bg-fg/5 text-fg flex items-center justify-center font-bold text-xs shrink-0 border border-border">
             {val.charAt(0).toUpperCase()}
           </div>
           <div>
-            <span className="text-xs font-semibold text-neutral-900 dark:text-white block">
+            <span className="text-xs font-semibold text-fg block">
               {val}
             </span>
             {row.phone && (
-              <span className="text-[11px] text-neutral-500 dark:text-neutral-400 block">
+              <span className="text-[11px] text-muted block">
                 <bdi dir="ltr">{row.phone}</bdi>
               </span>
             )}
@@ -602,7 +598,7 @@ export default function SalaryPayroll() {
       key: 'designation',
       label: t('salaryPage.cols.designation'),
       render: (val) => (
-        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300">
+        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-fg/5 text-fg">
           {val || '—'}
         </span>
       ),
@@ -618,7 +614,7 @@ export default function SalaryPayroll() {
           const b = branches.find((item) => item._id === bid);
           if (b) name = b.name;
         }
-        return <span className="text-xs text-neutral-700 dark:text-neutral-300">{name}</span>;
+        return <span className="text-xs text-fg">{name}</span>;
       },
     },
     {
@@ -627,7 +623,7 @@ export default function SalaryPayroll() {
       type: 'currency',
       align: 'right',
       render: (val) => (
-        <span dir="ltr" className="font-mono text-xs font-bold text-neutral-900 dark:text-neutral-100">
+        <span dir="ltr" className="money text-xs font-bold text-fg">
           {fmtCurr(val)}
         </span>
       ),
@@ -686,17 +682,17 @@ export default function SalaryPayroll() {
     <DashboardLayout>
       <div className="space-y-6">
         {/* ── Page Header ────────────────────────────────────────────── */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-neutral-200/80 dark:border-neutral-800">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-border">
           <div>
             <div className="flex items-center gap-2.5">
-              <h1 className="text-2xl font-bold tracking-tight text-neutral-900 dark:text-white">
+              <h1 className="text-2xl font-bold tracking-tight text-fg">
                 {t('salaryPage.title')}
               </h1>
-              <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-brand-50 text-brand-800 dark:bg-brand-900/60 dark:text-brand-accent border border-brand-200/60 dark:border-brand-700/50">
+              <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-primary/10 text-primary border border-primary/25">
                 {t('salaryPage.badge')}
               </span>
             </div>
-            <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-1">
+            <p className="text-xs text-muted mt-1">
               {t('salaryPage.subtitle')}
             </p>
           </div>
@@ -704,62 +700,56 @@ export default function SalaryPayroll() {
           {/* Quick Header Actions */}
           <div className="flex items-center gap-2.5">
             {activeTab === 'payroll' && (
-              <button
+              <Button variant="secondary"
                 type="button"
                 onClick={handleExportPayroll}
                 disabled={loading || payrollRows.length === 0}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md text-xs font-semibold bg-white dark:bg-neutral-800 text-neutral-700 dark:text-neutral-200 border border-neutral-200 dark:border-neutral-700 hover:bg-neutral-50 dark:hover:bg-neutral-700 transition-all shadow-sm disabled:opacity-50"
                 title={t('salaryPage.exportTitle')}
               >
-                <svg className="w-4 h-4 text-brand-700 dark:text-brand-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <svg className="w-4 h-4 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
                 </svg>
                 <span>{t('salaryPage.export')}</span>
-              </button>
+              </Button>
             )}
 
             {isAdmin && activeTab === 'employees' && (
-              <button
+              <Button variant="primary"
                 type="button"
                 onClick={openAddEmployeeModal}
-                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-md text-xs font-semibold bg-brand-900 dark:bg-brand-800 text-brand-accent border border-brand-700 hover:bg-brand-950 transition-all shadow-sm"
               >
                 <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.2}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
                 </svg>
                 <span>{t('salaryPage.addEmployee')}</span>
-              </button>
+              </Button>
             )}
 
-            <button
+            <Button variant={isAdmin && activeTab === 'employees' ? 'secondary' : 'primary'}
               type="button"
               onClick={() => openRecordModal()}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-md text-xs font-semibold bg-brand-900 dark:bg-brand-800 text-brand-accent border border-brand-700 hover:bg-brand-950 transition-all shadow-sm"
             >
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
-              </svg>
               <span>{t('salaryPage.record')}</span>
-            </button>
+            </Button>
           </div>
         </div>
 
         {/* ── Tab Switcher ───────────────────────────────────────────── */}
-        <div className="flex items-center gap-2 border-b border-neutral-200 dark:border-neutral-800">
+        <div className="flex items-center gap-2 border-b border-border">
           <button
             type="button"
             onClick={() => setActiveTab('payroll')}
             className={`flex items-center gap-2 px-4 py-2.5 text-xs font-semibold border-b-2 transition-all ${
               activeTab === 'payroll'
-                ? 'border-brand-800 text-brand-900 dark:border-brand-accent dark:text-brand-accent'
-                : 'border-transparent text-neutral-500 hover:text-neutral-800 dark:text-neutral-400 dark:hover:text-neutral-200'
+                ? 'border-primary text-fg'
+                : 'border-transparent text-muted hover:text-fg'
             }`}
           >
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
             </svg>
             <span>{t('salaryPage.tabs.payroll')}</span>
-            <span className="ms-1 px-1.5 py-0.5 rounded-full text-[10px] bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400">
+            <span className="ms-1 px-1.5 py-0.5 rounded-full text-[10px] bg-fg/5 text-muted">
               {payrollRows.length}
             </span>
           </button>
@@ -769,15 +759,15 @@ export default function SalaryPayroll() {
             onClick={() => setActiveTab('employees')}
             className={`flex items-center gap-2 px-4 py-2.5 text-xs font-semibold border-b-2 transition-all ${
               activeTab === 'employees'
-                ? 'border-brand-800 text-brand-900 dark:border-brand-accent dark:text-brand-accent'
-                : 'border-transparent text-neutral-500 hover:text-neutral-800 dark:text-neutral-400 dark:hover:text-neutral-200'
+                ? 'border-primary text-fg'
+                : 'border-transparent text-muted hover:text-fg'
             }`}
           >
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
             </svg>
             <span>{t('salaryPage.tabs.employees')}</span>
-            <span className="ms-1 px-1.5 py-0.5 rounded-full text-[10px] bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400">
+            <span className="ms-1 px-1.5 py-0.5 rounded-full text-[10px] bg-fg/5 text-muted">
               {employees.length}
             </span>
           </button>
@@ -805,7 +795,7 @@ export default function SalaryPayroll() {
                 value={fmtCurr(statMetrics.totalPayrollPaid)}
                 accentColor="brand"
                 icon={
-                  <svg className="w-5 h-5 text-brand-700 dark:text-brand-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <svg className="w-5 h-5 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                     <path strokeLinecap="round" strokeLinejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                   </svg>
                 }
@@ -826,7 +816,7 @@ export default function SalaryPayroll() {
                 value={t('salaryPage.stats.ofTotal', { paid: statMetrics.paidCount, total: statMetrics.totalEmployees })}
                 accentColor="success"
                 icon={
-                  <svg className="w-5 h-5 text-emerald-600 dark:text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <svg className="w-5 h-5 text-success" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                     <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                   </svg>
                 }
@@ -847,7 +837,7 @@ export default function SalaryPayroll() {
                 value={statMetrics.pendingCount}
                 accentColor={statMetrics.pendingCount > 0 ? 'danger' : 'neutral'}
                 icon={
-                  <svg className="w-5 h-5 text-rose-600 dark:text-rose-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <svg className="w-5 h-5 text-danger" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                     <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                   </svg>
                 }
@@ -865,7 +855,7 @@ export default function SalaryPayroll() {
             </div>
 
             {/* ── Filters Bar ───────────────────────────────────────── */}
-            <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-card p-4 shadow-card">
+            <div className="bg-surface-raised border border-border rounded-card p-4 shadow-card">
               <div className="flex flex-wrap items-end gap-3 justify-between">
                 <div className="flex flex-wrap items-end gap-3 flex-1">
                   {/* Month Selector */}
@@ -888,8 +878,8 @@ export default function SalaryPayroll() {
                   ) : (
                     <div className="w-48">
                       <span className="mb-1.5 block text-body-sm font-medium text-fg">{t('filters.branch')}</span>
-                      <div className="flex h-11 items-center gap-1.5 px-2.5 rounded-md bg-neutral-100 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 text-xs text-neutral-600 dark:text-neutral-300">
-                        <svg className="w-3.5 h-3.5 text-neutral-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                      <div className="flex h-11 items-center gap-1.5 px-2.5 rounded-md bg-fg/5 border border-border text-xs text-muted">
+                        <svg className="w-3.5 h-3.5 text-muted shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                           <path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
                         </svg>
                         <span className="truncate max-w-[140px] font-medium" title={userBranchName}>
@@ -924,21 +914,20 @@ export default function SalaryPayroll() {
 
                   {/* Reset Filters */}
                   {(selectedBranch || statusFilter !== 'all' || searchEmployee) && (
-                    <button
+                    <Button variant="secondary"
                       type="button"
                       onClick={() => {
                         setSelectedBranch('');
                         setStatusFilter('all');
                         setSearchEmployee('');
                       }}
-                      className="h-11 px-3 rounded-md text-xs font-medium text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
                     >
                       {t('filters.reset')}
-                    </button>
+                    </Button>
                   )}
                 </div>
 
-                <div className="text-xs text-neutral-400 font-mono self-center">
+                <div className="text-xs text-muted money self-center">
                   <bdi dir="ltr">{payrollRows.length}</bdi> {payrollRows.length === 1 ? t('salaryPage.employee') : t('salaryPage.employees')}
                 </div>
               </div>
@@ -958,18 +947,18 @@ export default function SalaryPayroll() {
         {/* ── Tab 2: Employees Management ─────────────────────────────── */}
         {activeTab === 'employees' && (
           <div className="space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-card shadow-card">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-surface-raised border border-border rounded-card shadow-card">
               <div>
-                <h2 className="text-sm font-bold text-neutral-900 dark:text-white">
+                <h2 className="text-sm font-bold text-fg">
                   {t('salaryPage.dir.title')}
                 </h2>
-                <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
+                <p className="text-xs text-muted mt-0.5">
                   {t('salaryPage.dir.subtitle')}
                 </p>
               </div>
 
               {!isAdmin && (
-                <div className="text-xs text-neutral-500 dark:text-neutral-400 bg-neutral-50 dark:bg-neutral-800 px-3 py-1.5 rounded-md border border-neutral-200 dark:border-neutral-700">
+                <div className="text-xs text-muted bg-surface px-3 py-1.5 rounded-md border border-border">
                   {t('salaryPage.dir.managerNote')}
                 </div>
               )}

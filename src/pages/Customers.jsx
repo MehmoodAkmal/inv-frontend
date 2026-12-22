@@ -96,7 +96,7 @@ function QuickPaymentForm({ customerId, branchId, balance, onDone, onCancel }) {
       noValidate
       className="px-6 py-4 bg-surface-raised border-b border-border space-y-3"
     >
-      <p className="text-xs font-bold text-fg uppercase tracking-wider">{t('customers.page.quick.title')}</p>
+      <p className="text-xs font-bold text-fg">{t('customers.page.quick.title')}</p>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <MoneyInput label={t('customers.page.quick.amount')} required autoFocus placeholder="0.00" {...field('amount')} />
         <DsInput label={t('customers.page.quick.note')} maxLength={500} placeholder={t('customers.page.quick.optional')} {...field('note')} />
@@ -176,7 +176,7 @@ function CustomerDetailDrawer({
   return createPortal(
     <div className="fixed inset-0 z-[100] flex">
       {/* Backdrop */}
-      <div className="flex-1 bg-brand-900/50 backdrop-blur-sm" onClick={onClose} />
+      <div className="flex-1 bg-black/50 backdrop-blur-sm" onClick={onClose} />
 
       {/* Drawer */}
       <div className="w-full max-w-lg bg-surface-raised h-full flex flex-col shadow-card-lg overflow-hidden">
@@ -214,7 +214,7 @@ function CustomerDetailDrawer({
           className={`px-6 py-4 flex items-center justify-between ${balance > 0 ? 'bg-warning/10 border-b border-warning/20' : 'bg-success/10 border-b border-success/20'}`}
         >
           <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-muted">
+            <p className="text-xs font-bold text-muted">
               {t('customers.page.drawer.currentBalance')}
             </p>
             <p
@@ -226,12 +226,11 @@ function CustomerDetailDrawer({
           </div>
           <div className="flex flex-col gap-2 items-end">
             {balance > 0 && (
-              <button
+              <Button variant="primary"
                 onClick={() => setShowPay(!showPay)}
-                className="btn-primary py-2 px-4 text-sm"
               >
                 {showPay ? t('customers.page.drawer.cancel') : t('customers.page.drawer.recordPayment')}
-              </button>
+              </Button>
             )}
             <span
               className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold ${customer.isActive ? 'badge-active' : 'badge-inactive'}`}
@@ -255,7 +254,7 @@ function CustomerDetailDrawer({
         {/* ── Ledger timeline ───────────────────────────────────────── */}
         <div className="flex-1 overflow-y-auto">
           <div className="px-6 py-3 flex items-center justify-between sticky top-0 bg-surface-raised border-b border-border z-10">
-            <h3 className="text-xs font-bold text-fg uppercase tracking-wider">
+            <h3 className="text-xs font-bold text-fg">
               {t('customers.page.drawer.history')}
               {ledgerPag && (
                 <span className="ms-2 font-normal text-muted">({t('customers.page.drawer.entries', { count: ledgerPag.total })})</span>
@@ -341,20 +340,18 @@ function CustomerDetailDrawer({
                     {t('customers.page.drawer.pageOf', { page, pages: ledgerPag.totalPages })}
                   </span>
                   <div className="flex gap-2">
-                    <button
-                      className="btn-secondary py-1 px-3 text-xs"
+                    <Button variant="secondary"
                       disabled={page <= 1}
                       onClick={() => setPage((p) => p - 1)}
                     >
                       {t('customers.page.drawer.prev')}
-                    </button>
-                    <button
-                      className="btn-secondary py-1 px-3 text-xs"
+                    </Button>
+                    <Button variant="secondary"
                       disabled={page >= ledgerPag.totalPages}
                       onClick={() => setPage((p) => p + 1)}
                     >
                       {t('customers.page.drawer.next')}
-                    </button>
+                    </Button>
                   </div>
                 </div>
               )}
@@ -516,23 +513,16 @@ export default function Customers() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
         {isAdmin && (
-          <Link to="/customers/write-offs" className="btn-secondary">
-            {t('customers.writeOffs.link')}
-          </Link>
+          <Button asChild variant="secondary">
+            <Link to="/customers/write-offs">
+              {t('customers.writeOffs.link')}
+            </Link>
+          </Button>
         )}
         {canCreate && (
-          <button className="btn-primary" onClick={() => setCreateOpen(true)}>
-            <svg
-              className="w-4 h-4"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              strokeWidth={2}
-            >
-              <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
-            </svg>
+          <Button variant="primary" onClick={() => setCreateOpen(true)}>
             {t('customers.page.add')}
-          </button>
+          </Button>
         )}
         </div>
       </div>
@@ -551,7 +541,7 @@ export default function Customers() {
           ].map((s) => (
             <div key={s.label} className="card p-4 relative overflow-hidden">
               <div className={`absolute start-0 top-3 bottom-3 w-1 rounded-e-full ${s.color}`} />
-              <p className="text-[10px] font-bold text-muted uppercase tracking-wider ps-3">
+              <p className="text-[10px] font-bold text-muted ps-3">
                 {s.label}
               </p>
               <p className="text-2xl font-extrabold text-fg tracking-tight ps-3 mt-0.5">

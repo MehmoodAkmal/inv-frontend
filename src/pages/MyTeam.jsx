@@ -12,7 +12,7 @@ import {
   deactivateEmployee,
 } from '../services/employeeService';
 import { getBranches } from '../services/branchService';
-import { FormError, NativeSelect, RowActions, SearchInput } from '../design-system';
+import { Button, FormError, NativeSelect, RowActions, SearchInput } from '../design-system';
 import { BranchFilter } from './filters/FilterParts';
 import { EmployeeForm } from './staff/StaffForms';
 
@@ -37,11 +37,11 @@ const getInitials = (name = '') => {
 const AVATAR_COLORS = [
   'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300',
   'bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-300',
-  'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300',
-  'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300',
-  'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300',
+  'bg-success/10 text-success',
+  'bg-warning/10 text-warning',
+  'bg-danger/10 text-danger',
   'bg-cyan-100 text-cyan-700 dark:bg-cyan-900/40 dark:text-cyan-300',
-  'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300',
+  'bg-primary/10 text-primary',
 ];
 
 const getAvatarColor = (str = '') => {
@@ -237,11 +237,11 @@ export default function MyTeam() {
             {getInitials(name)}
           </div>
           <div>
-            <p className="font-semibold text-neutral-900 dark:text-neutral-100 leading-tight">
+            <p className="font-semibold text-fg leading-tight">
               {name}
             </p>
             {emp.phone && (
-              <p className="text-xs text-neutral-400 dark:text-neutral-500 font-mono mt-0.5">
+              <p className="text-xs text-muted money mt-0.5">
                 📞 <bdi dir="ltr">{emp.phone}</bdi>
               </p>
             )}
@@ -253,7 +253,7 @@ export default function MyTeam() {
       label: t('myTeamPage.cols.designation'),
       key: 'designation',
       render: (desig) => (
-        <span className="text-xs font-medium text-neutral-700 dark:text-neutral-300">
+        <span className="text-xs font-medium text-fg">
           {desig || t('myTeamPage.staffMember')}
         </span>
       ),
@@ -264,7 +264,7 @@ export default function MyTeam() {
       render: (b) => {
         const bName = typeof b === 'object' ? b?.name : null;
         return (
-          <span className="text-xs font-medium text-neutral-700 dark:text-neutral-300">
+          <span className="text-xs font-medium text-fg">
             {bName || t('myTeamPage.unassigned')}
           </span>
         );
@@ -274,7 +274,7 @@ export default function MyTeam() {
       label: t('myTeamPage.cols.salary'),
       key: 'monthlySalary',
       render: (val) => (
-        <span dir="ltr" className="font-mono text-xs font-bold text-neutral-900 dark:text-neutral-100">
+        <span dir="ltr" className="money text-xs font-bold text-fg">
           {fmtCurr(val)}
         </span>
       ),
@@ -291,16 +291,16 @@ export default function MyTeam() {
               disabled={isToggling}
               onClick={() => handleToggleStatus(emp)}
               className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-hidden ${
-                isActive ? 'bg-emerald-500' : 'bg-neutral-300 dark:bg-neutral-700'
+                isActive ? 'bg-success' : 'bg-muted/40'
               }`}
             >
               <span
-                className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out ${
+                className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-surface-raised shadow-sm ring-0 transition duration-200 ease-in-out ${
                   isActive ? 'translate-x-4' : 'translate-x-0'
                 } dark:bg-surface-raised`}
               />
             </button>
-            <span className="text-xs font-medium text-neutral-600 dark:text-neutral-400">
+            <span className="text-xs font-medium text-muted">
               {isActive ? t('myTeamPage.status.onRoll') : t('myTeamPage.status.inactive')}
             </span>
           </div>
@@ -339,36 +339,32 @@ export default function MyTeam() {
     <DashboardLayout>
       <div className="space-y-6">
         {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-neutral-200/80 dark:border-neutral-800">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-border">
           <div>
             <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-brand-50 text-brand-800 dark:bg-brand-900/40 dark:text-brand-accent flex items-center justify-center shadow-xs">
+              <div className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center shadow-xs">
                 <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
                 </svg>
               </div>
-              <h1 className="text-xl font-bold text-neutral-900 dark:text-neutral-50 tracking-tight">
+              <h1 className="text-xl font-bold text-fg tracking-tight">
                 {t('myTeamPage.title')}
               </h1>
-              <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-950/40 dark:text-rose-400 dark:border-rose-900/50 uppercase tracking-wide">
+              <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-danger/10 text-danger border border-danger/25">
                 {t('myTeamPage.adminOnly')}
               </span>
             </div>
-            <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-1 max-w-2xl">
+            <p className="text-xs text-muted mt-1 max-w-2xl">
               {t('myTeamPage.subtitle')}
             </p>
           </div>
 
-          <button
+          <Button variant="primary" className="shrink-0"
             type="button"
             onClick={() => setAddOpen(true)}
-            className="btn-primary flex items-center gap-2 shadow-sm px-4 py-2 shrink-0"
           >
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
-            </svg>
             <span>{t('myTeamPage.add')}</span>
-          </button>
+          </Button>
         </div>
 
         {/* Stat Cards */}
@@ -378,7 +374,7 @@ export default function MyTeam() {
             value={fmtNumber(metrics.total)}
             subtitle={t('myTeamPage.stats.totalSub', { active: metrics.active })}
             icon={
-              <svg className="w-5 h-5 text-brand-800 dark:text-brand-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
+              <svg className="w-5 h-5 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
               </svg>
             }
@@ -389,7 +385,7 @@ export default function MyTeam() {
             value={fmtCurr(metrics.totalPayroll)}
             subtitle={t('myTeamPage.stats.payrollSub')}
             icon={
-              <svg className="w-5 h-5 text-emerald-600 dark:text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
+              <svg className="w-5 h-5 text-success" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
             }
@@ -431,7 +427,7 @@ export default function MyTeam() {
         />
 
         {/* Filters */}
-        <div className="flex flex-col sm:flex-row items-center gap-3 bg-white dark:bg-neutral-900 p-3.5 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-xs">
+        <div className="flex flex-col sm:flex-row items-center gap-3 bg-surface-raised p-3.5 rounded-xl border border-border shadow-xs">
           <div className="flex-1 w-full">
             <SearchInput
               label={t('filters.search')}
@@ -463,17 +459,16 @@ export default function MyTeam() {
           />
 
           {(searchQuery || branchFilter || statusFilter) && (
-            <button
+            <Button variant="secondary"
               type="button"
               onClick={() => {
                 setSearchQuery('');
                 setBranchFilter('');
                 setStatusFilter('');
               }}
-              className="px-2.5 py-1.5 text-xs text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200 font-medium whitespace-nowrap"
             >
               {t('filters.reset')}
-            </button>
+            </Button>
           )}
         </div>
 

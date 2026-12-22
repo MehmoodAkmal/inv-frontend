@@ -3,6 +3,28 @@ import customers from '../pages/Customers.jsx?raw';
 import payments from '../pages/Payments.jsx?raw';
 import customerLedgers from '../pages/CustomerLedgers.jsx?raw';
 import accountSettings from '../pages/AccountSettings.jsx?raw';
+import CustomersPage from '../pages/Customers.jsx?raw';
+import PaymentsPage from '../pages/Payments.jsx?raw';
+import CategoriesPage from '../pages/Categories.jsx?raw';
+import SalesPage from '../pages/Sales.jsx?raw';
+import ExpensesPage from '../pages/Expenses.jsx?raw';
+import SalaryPayrollPage from '../pages/SalaryPayroll.jsx?raw';
+import AppUsersStaffPage from '../pages/AppUsersStaff.jsx?raw';
+import AppUsersPage from '../pages/AppUsers.jsx?raw';
+import MyTeamPage from '../pages/MyTeam.jsx?raw';
+import ItemsCatalogPage from '../pages/ItemsCatalog.jsx?raw';
+import CustomerLedgersPage from '../pages/CustomerLedgers.jsx?raw';
+import CustomerStatementPage from '../pages/CustomerStatement.jsx?raw';
+import CashierStockLookupPage from '../pages/CashierStockLookup.jsx?raw';
+import DataTableUi from '../components/ui/DataTable.jsx?raw';
+import StatCardUi from '../components/ui/StatCard.jsx?raw';
+import BadgeUi from '../components/ui/Badge.jsx?raw';
+import EmptyStateUi from '../components/ui/EmptyState.jsx?raw';
+import ModalUi from '../components/ui/Modal.jsx?raw';
+import PaginationUi from '../components/ui/Pagination.jsx?raw';
+import SkeletonCardUi from '../components/ui/SkeletonCard.jsx?raw';
+import NotificationBellUi from '../components/ui/NotificationBell.jsx?raw';
+import ErrorBoundaryUi from '../components/ui/ErrorBoundary.jsx?raw';
 import indexCss from '../index.css?raw';
 
 const FILES = {
@@ -88,4 +110,45 @@ describe('dark mode guard: shared index.css classes', () => {
     expect(rule[1]).toMatch(/\btext-start\b/);
     expect(rule[1]).not.toMatch(/\btext-left\b/);
   });
+});
+
+const THEMED = {
+  'Customers.jsx': CustomersPage,
+  'Payments.jsx': PaymentsPage,
+  'Categories.jsx': CategoriesPage,
+  'Sales.jsx': SalesPage,
+  'Expenses.jsx': ExpensesPage,
+  'SalaryPayroll.jsx': SalaryPayrollPage,
+  'AppUsersStaff.jsx': AppUsersStaffPage,
+  'AppUsers.jsx': AppUsersPage,
+  'MyTeam.jsx': MyTeamPage,
+  'ItemsCatalog.jsx': ItemsCatalogPage,
+  'CustomerLedgers.jsx': CustomerLedgersPage,
+  'CustomerStatement.jsx': CustomerStatementPage,
+  'CashierStockLookup.jsx': CashierStockLookupPage,
+  'ui/DataTable.jsx': DataTableUi,
+  'ui/StatCard.jsx': StatCardUi,
+  'ui/Badge.jsx': BadgeUi,
+  'ui/EmptyState.jsx': EmptyStateUi,
+  'ui/Modal.jsx': ModalUi,
+  'ui/Pagination.jsx': PaginationUi,
+  'ui/SkeletonCard.jsx': SkeletonCardUi,
+  'ui/NotificationBell.jsx': NotificationBellUi,
+  'ui/ErrorBoundary.jsx': ErrorBoundaryUi,
+};
+
+// Category badges in Expenses keep their own colours on purpose.
+const OLD_PALETTE =
+  /(?<![\w-])(?:text|bg|border|divide|ring|from|to|fill|stroke)(?:-[tblrsexy])?-(?:(?:gray|neutral|brand|indigo|rose|emerald|amber)-(?:\d|accent)|white(?![\w-]))/;
+
+describe('theme guard: admin pages and shared ui', () => {
+  for (const [name, src] of Object.entries(THEMED)) {
+    const code = src.split('\n').filter((line) => !/badgeClass: '/.test(line)).join('\n');
+    it(`${name} uses theme tokens`, () => {
+      expect(code.split('\n').filter((line) => OLD_PALETTE.test(line))).toEqual([]);
+    });
+    it(`${name} has no uppercase labels or font-mono`, () => {
+      expect(code).not.toMatch(/(?<![\w-])(uppercase|font-mono)(?![\w-])/);
+    });
+  }
 });

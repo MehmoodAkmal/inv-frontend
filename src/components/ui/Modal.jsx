@@ -30,7 +30,7 @@ export default function Modal({ isOpen, onClose, title, children, maxWidth = 'ma
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm"
+      className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm"
       onClick={(e) => e.target === e.currentTarget && onClose()}
       role="dialog"
       aria-modal="true"
@@ -39,15 +39,15 @@ export default function Modal({ isOpen, onClose, title, children, maxWidth = 'ma
       <div
         ref={panelRef}
         tabIndex={-1}
-        className={`outline-none bg-white dark:bg-neutral-900 rounded-2xl w-full ${maxWidth} shadow-card-lg border border-slate-200/60 dark:border-neutral-800 p-6 max-h-[90vh] overflow-y-auto overflow-x-hidden`}
+        className={`outline-none bg-surface-raised rounded-2xl w-full ${maxWidth} shadow-card-lg border border-border p-6 max-h-[90vh] overflow-y-auto overflow-x-hidden`}
       >
         <div className="flex items-center justify-between mb-5">
-          <h2 id="modal-title" className="text-base font-bold text-slate-900 dark:text-white">
+          <h2 id="modal-title" className="text-base font-bold text-fg">
             {title}
           </h2>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 hover:bg-slate-100 dark:hover:bg-neutral-800 transition-colors"
+            className="p-1.5 rounded-lg text-muted hover:text-fg hover:bg-fg/5 transition-colors"
             aria-label={t('common.closeModal')}
           >
             <svg

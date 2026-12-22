@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Button } from '../../design-system';
 
 /**
  * Standardized responsive pagination control.
@@ -51,12 +52,12 @@ export default function Pagination({ pagination, onPageChange, className = '' })
 
   return (
     <div
-      className={`flex flex-col sm:flex-row items-center justify-between gap-3 px-4 sm:px-6 py-3.5 border-t border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 text-xs text-neutral-600 dark:text-neutral-400 select-none ${className}`}
+      className={`flex flex-col sm:flex-row items-center justify-between gap-3 px-4 sm:px-6 py-3.5 border-t border-border bg-surface-raised text-xs text-muted select-none ${className}`}
     >
       {/* Result range counter */}
       <div>
         <span>
-          <bdi dir="ltr" className="font-semibold text-neutral-800 dark:text-neutral-200">
+          <bdi dir="ltr" className="font-semibold text-fg">
             {t('common.showing', { from: startIdx, to: endIdx, total })}
           </bdi>
         </span>
@@ -64,25 +65,24 @@ export default function Pagination({ pagination, onPageChange, className = '' })
 
       {/* Navigation Buttons */}
       <div className="flex items-center gap-1.5">
-        <button
+        <Button variant="secondary"
           type="button"
           onClick={() => onPageChange(page - 1)}
           disabled={page <= 1}
-          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-medium border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-700/60 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
           aria-label={t('common.prevPage')}
         >
           <svg className="w-3.5 h-3.5 rtl:-scale-x-100" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
           </svg>
           <span className="hidden sm:inline">{t('common.prev')}</span>
-        </button>
+        </Button>
 
         {/* Numeric page pills */}
         <div className="hidden sm:flex items-center gap-1">
           {pageNumbers.map((p, idx) => {
             if (p === '...') {
               return (
-                <span key={`dots-${idx}`} className="px-1.5 text-neutral-400 dark:text-neutral-600">
+                <span key={`dots-${idx}`} className="px-1.5 text-muted">
                   …
                 </span>
               );
@@ -96,8 +96,8 @@ export default function Pagination({ pagination, onPageChange, className = '' })
                 onClick={() => onPageChange(p)}
                 className={`min-w-[2rem] h-7 px-2 rounded-md text-xs font-medium transition-colors ${
                   isActive
-                    ? 'bg-brand-accent text-brand-900 font-bold shadow-sm'
-                    : 'text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800'
+                    ? 'bg-primary text-primary-foreground font-bold shadow-sm'
+                    : 'text-fg hover:bg-fg/5'
                 }`}
                 aria-current={isActive ? 'page' : undefined}
               >
@@ -108,22 +108,21 @@ export default function Pagination({ pagination, onPageChange, className = '' })
         </div>
 
         {/* Mobile current page indicator */}
-        <span className="sm:hidden font-medium text-neutral-800 dark:text-neutral-200 px-2">
+        <span className="sm:hidden font-medium text-fg px-2">
           <bdi dir="ltr">{page} / {totalPages}</bdi>
         </span>
 
-        <button
+        <Button variant="secondary"
           type="button"
           onClick={() => onPageChange(page + 1)}
           disabled={page >= totalPages}
-          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-medium border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-700/60 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
           aria-label={t('common.nextPage')}
         >
           <span className="hidden sm:inline">{t('common.next')}</span>
           <svg className="w-3.5 h-3.5 rtl:-scale-x-100" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
           </svg>
-        </button>
+        </Button>
       </div>
     </div>
   );

@@ -78,7 +78,7 @@ const dialog = () => within(screen.getByRole('dialog'));
 async function openRecord() {
   renderPage();
   await screen.findAllByText('Bilal');
-  fireEvent.click(screen.getByRole('button', { name: /^\+ Record Payment/ }));
+  fireEvent.click(screen.getAllByRole('button', { name: /^Record Payment/ })[0] /* the header button */);
   return dialog();
 }
 

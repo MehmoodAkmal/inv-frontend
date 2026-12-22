@@ -72,13 +72,13 @@ function StatementChartTooltip({ active, payload }) {
   if (!data) return null;
 
   return (
-    <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-lg p-3 shadow-xl text-xs space-y-1 z-50">
-      <div className="flex items-center justify-between gap-4 border-b border-neutral-100 dark:border-neutral-800 pb-1">
-        <span className="font-semibold text-neutral-800 dark:text-neutral-200">{data.formattedDate}</span>
+    <div className="bg-surface-raised border border-border rounded-lg p-3 shadow-xl text-xs space-y-1 z-50">
+      <div className="flex items-center justify-between gap-4 border-b border-border pb-1">
+        <span className="font-semibold text-fg">{data.formattedDate}</span>
         <span
-          className={`inline-flex px-1.5 py-0.2 rounded text-[10px] font-bold uppercase ${
+          className={`inline-flex px-1.5 py-0.2 rounded text-[10px] font-bold ${
             data.kind === 'payment'
-              ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300'
+              ? 'bg-success/10 text-success'
               : data.kind === 'return'
                 ? 'bg-info/10 text-info'
               : data.kind === 'writeoff'
@@ -87,23 +87,23 @@ function StatementChartTooltip({ active, payload }) {
                 ? 'bg-danger/10 text-danger'
               : data.kind === 'sale'
                 ? 'bg-sky-100 dark:bg-sky-950 text-sky-700 dark:text-sky-300'
-                : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600'
+                : 'bg-fg/5 text-muted'
           }`}
         >
           {data.type}
         </span>
       </div>
       {data.amount !== undefined && (
-        <div className="flex items-center justify-between gap-4 text-neutral-600 dark:text-neutral-400">
+        <div className="flex items-center justify-between gap-4 text-muted">
           <span>{t('statementPage.chart.tooltipAmount')}</span>
-          <span className="font-mono font-medium text-neutral-900 dark:text-neutral-100" dir="ltr">
+          <span className="money font-medium text-fg" dir="ltr">
             {getCurrencySymbol()} {fmt(data.amount)}
           </span>
         </div>
       )}
-      <div className="flex items-center justify-between gap-4 text-neutral-600 dark:text-neutral-400">
+      <div className="flex items-center justify-between gap-4 text-muted">
         <span>{t('statementPage.chart.tooltipBalance')}</span>
-        <span className="font-mono font-bold text-brand-800 dark:text-brand-accent" dir="ltr">
+        <span className="money font-bold text-primary" dir="ltr">
           {getCurrencySymbol()} {fmt(data.balanceAfter)}
         </span>
       </div>
@@ -162,20 +162,20 @@ function StatementPaymentForm({
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-4">
       {/* Balance Overview in Modal */}
-      <div className="p-3 bg-neutral-50 dark:bg-neutral-800/60 border border-neutral-200 dark:border-neutral-700/60 rounded-lg flex items-center justify-between">
+      <div className="p-3 bg-surface border border-border rounded-lg flex items-center justify-between">
         <div>
-          <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400 dark:text-neutral-500">
+          <span className="text-[10px] font-bold text-muted">
             {t('statementPage.form.outstanding')}
           </span>
-          <p className="font-mono text-lg font-bold text-rose-600 dark:text-rose-400">
+          <p className="money text-lg font-bold text-danger">
             <bdi dir="ltr">{fmtCurr(balance)}</bdi>
           </p>
         </div>
         <div className="text-end">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400 dark:text-neutral-500">
+          <span className="text-[10px] font-bold text-muted">
             {t('statementPage.form.branch')}
           </span>
-          <p className="text-xs font-semibold text-neutral-700 dark:text-neutral-300">
+          <p className="text-xs font-semibold text-fg">
             {branchName || t('statementPage.assignedBranch')}
           </p>
         </div>
@@ -190,7 +190,7 @@ function StatementPaymentForm({
       />
 
       {loadingSales ? (
-        <div className="flex items-center gap-2 text-xs text-neutral-400 py-1">
+        <div className="flex items-center gap-2 text-xs text-muted py-1">
           <Spinner size="sm" />
           <span>{t('statementPage.form.loadingSales')}</span>
         </div>
@@ -221,7 +221,7 @@ function StatementPaymentForm({
       />
 
       <FormError ref={formErrorRef} message={formError} />
-      <div className="flex flex-wrap items-center justify-end gap-2 pt-3 border-t border-neutral-100 dark:border-neutral-800">
+      <div className="flex flex-wrap items-center justify-end gap-2 pt-3 border-t border-border">
         <Button variant="secondary" onClick={onCancel} disabled={submitting}>
           {t('statementPage.form.cancel')}
         </Button>
@@ -420,7 +420,7 @@ export default function CustomerStatement() {
       key: 'createdAt',
       label: t('statementPage.cols.date'),
       render: (val) => (
-        <span className="text-xs text-neutral-800 dark:text-neutral-200">
+        <span className="text-xs text-fg">
           {fmtd(val)}
         </span>
       ),
@@ -455,7 +455,7 @@ export default function CustomerStatement() {
           const shortId = String(saleId).slice(-6).toUpperCase();
           return (
             <span
-              className="inline-flex items-center gap-1 font-mono text-xs text-brand-800 dark:text-brand-accent font-semibold"
+              className="inline-flex items-center gap-1 money text-xs text-primary font-semibold"
               title={t('statementPage.saleRef', { id: saleId })}
             >
               #INV-{shortId}
@@ -464,12 +464,12 @@ export default function CustomerStatement() {
         }
         if (row.type === 'payment') {
           return (
-            <span className="text-xs text-neutral-400 dark:text-neutral-500 italic">
+            <span className="text-xs text-muted italic">
               {t('statementPage.direct')}
             </span>
           );
         }
-        return <span className="text-xs text-neutral-400 dark:text-neutral-500">—</span>;
+        return <span className="text-xs text-muted">—</span>;
       },
     },
     {
@@ -485,10 +485,10 @@ export default function CustomerStatement() {
             : row.type === 'writeoff_reversal'
               ? 'text-danger'
               : isPayment
-                ? 'text-emerald-600 dark:text-emerald-400'
-                : 'text-neutral-900 dark:text-neutral-100';
+                ? 'text-success'
+                : 'text-fg';
         return (
-          <span className={`font-mono text-sm font-bold ${tone}`} dir="ltr">
+          <span className={`money text-sm font-bold ${tone}`} dir="ltr">
             {isPayment ? '−' : '+'}{fmtCurr(val)}
           </span>
         );
@@ -503,10 +503,10 @@ export default function CustomerStatement() {
         const bal = Number(val || 0);
         return (
           <span
-            className={`font-mono text-sm font-bold ${
+            className={`money text-sm font-bold ${
               bal > 0
-                ? 'text-amber-600 dark:text-amber-400'
-                : 'text-emerald-600 dark:text-emerald-400'
+                ? 'text-warning'
+                : 'text-success'
             }`}
           >
             <bdi dir="ltr">{fmtCurr(bal)}</bdi>
@@ -520,14 +520,14 @@ export default function CustomerStatement() {
       render: (val, row) => (
         <div className="max-w-[180px] truncate text-xs">
           {val ? (
-            <span className="text-neutral-700 dark:text-neutral-300 block truncate" title={val}>
+            <span className="text-fg block truncate" title={val}>
               {val}
             </span>
           ) : (
-            <span className="text-neutral-400 dark:text-neutral-500">—</span>
+            <span className="text-muted">—</span>
           )}
           {row.createdBy && (
-            <span className="text-[10px] text-neutral-400 dark:text-neutral-500 block">
+            <span className="text-[10px] text-muted block">
               {t('statementPage.by', { name: `${row.createdBy.firstName} ${row.createdBy.lastName}` })}
             </span>
           )}
@@ -548,11 +548,10 @@ export default function CustomerStatement() {
       )}
       <div className="space-y-6">
         {/* ── Breadcrumb & Nav Header ───────────────────────────────── */}
-        <div className="flex items-center justify-between pb-2 border-b border-neutral-200/80 dark:border-neutral-800">
+        <div className="flex items-center justify-between pb-2 border-b border-border">
           <div className="flex items-center gap-3">
-            <button
+            <Button variant="secondary" size="icon"
               onClick={() => navigate('/customer-ledgers')}
-              className="inline-flex items-center justify-center p-2 rounded-lg text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
               aria-label={t('statementPage.back')}
               title={t('statementPage.back')}
             >
@@ -565,56 +564,53 @@ export default function CustomerStatement() {
               >
                 <path strokeLinecap="round" strokeLinejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
               </svg>
-            </button>
+            </Button>
             <div>
               <div className="flex items-center gap-2">
                 <Link
                   to="/customer-ledgers"
-                  className="text-xs font-medium text-neutral-500 hover:text-brand-800 dark:hover:text-brand-accent transition-colors"
+                  className="text-xs font-medium text-muted hover:text-primary transition-colors"
                 >
                   {t('statementPage.breadcrumb')}
                 </Link>
-                <span className="text-neutral-400 text-xs">/</span>
-                <span className="text-xs font-semibold text-neutral-800 dark:text-neutral-200">
+                <span className="text-muted text-xs">/</span>
+                <span className="text-xs font-semibold text-fg">
                   {customer?.name || t('statementPage.defaultName')}
                 </span>
               </div>
-              <h1 className="text-xl font-bold tracking-tight text-neutral-900 dark:text-white mt-0.5">
+              <h1 className="text-xl font-bold tracking-tight text-fg mt-0.5">
                 {t('statementPage.title')}
               </h1>
             </div>
           </div>
 
           <div className="flex items-center gap-2 no-print">
-            <button
+            <Button variant="secondary"
               type="button"
               onClick={handlePrintStatement}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 text-xs font-semibold text-neutral-700 dark:text-neutral-200 hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors shadow-sm"
               title={t('statementPage.printTitle')}
             >
-              <svg className="w-3.5 h-3.5 text-neutral-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <svg className="w-3.5 h-3.5 text-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
               </svg>
               <span>{t('statementPage.print')}</span>
-            </button>
+            </Button>
 
-            <button
+            <Button variant="secondary"
               type="button"
               onClick={handleExportStatement}
               disabled={loading || displayEntries.length === 0}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 text-xs font-semibold text-neutral-700 dark:text-neutral-200 hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors shadow-sm disabled:opacity-50"
               title={t('statementPage.exportTitle')}
             >
-              <svg className="w-4 h-4 text-brand-700 dark:text-brand-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <svg className="w-4 h-4 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
               </svg>
               <span>{t('statementPage.exportCsv')}</span>
-            </button>
+            </Button>
 
-            <button
+            <Button variant="secondary"
               onClick={fetchLedger}
               disabled={loading}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 text-xs font-semibold text-neutral-700 dark:text-neutral-200 hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors shadow-sm"
               title={t('statementPage.refreshTitle')}
             >
               <svg
@@ -631,7 +627,7 @@ export default function CustomerStatement() {
                 />
               </svg>
               <span>{t('statementPage.refresh')}</span>
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -641,21 +637,21 @@ export default function CustomerStatement() {
 
         {/* ── Customer Header Card ──────────────────────────────────── */}
         {loading && !customer ? (
-          <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-card p-6 shadow-card animate-pulse">
-            <div className="h-6 bg-neutral-200 dark:bg-neutral-800 rounded w-1/3 mb-4" />
-            <div className="h-10 bg-neutral-100 dark:bg-neutral-800/60 rounded w-1/4" />
+          <div className="bg-surface-raised border border-border rounded-card p-6 shadow-card animate-pulse">
+            <div className="h-6 bg-fg/10 rounded w-1/3 mb-4" />
+            <div className="h-10 bg-fg/5 rounded w-1/4" />
           </div>
         ) : (
-          <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-card p-6 shadow-card">
+          <div className="bg-surface-raised border border-border rounded-card p-6 shadow-card">
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
               {/* Left: Customer Info */}
               <div className="flex items-start gap-4">
-                <div className="w-14 h-14 rounded-xl bg-brand-800 dark:bg-brand-700 text-brand-accent flex items-center justify-center text-xl font-mono font-bold shrink-0 shadow-md">
+                <div className="w-14 h-14 rounded-xl bg-primary text-primary-foreground flex items-center justify-center text-xl money font-bold shrink-0 shadow-md">
                   {(customer?.name?.[0] || 'C').toUpperCase()}
                 </div>
                 <div>
                   <div className="flex items-center gap-2.5 flex-wrap">
-                    <h2 className="text-xl font-bold text-neutral-900 dark:text-white">
+                    <h2 className="text-xl font-bold text-fg">
                       {customer?.name}
                     </h2>
                     <Badge
@@ -664,52 +660,52 @@ export default function CustomerStatement() {
                       dot
                     />
                     {customer?.branch && (
-                      <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300">
+                      <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-fg/5 text-fg">
                         {customer.branch}
                       </span>
                     )}
                   </div>
-                  <div className="flex items-center gap-4 text-xs text-neutral-500 dark:text-neutral-400 mt-2 flex-wrap">
+                  <div className="flex items-center gap-4 text-xs text-muted mt-2 flex-wrap">
                     <span className="flex items-center gap-1">
-                      <svg className="w-3.5 h-3.5 text-neutral-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <svg className="w-3.5 h-3.5 text-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
                       </svg>
-                      <span className="font-mono" dir="ltr">{customer?.phone || t('statementPage.header.noPhone')}</span>
+                      <span className="money" dir="ltr">{customer?.phone || t('statementPage.header.noPhone')}</span>
                     </span>
                     {customer?.address && (
                       <span className="flex items-center gap-1">
-                        <svg className="w-3.5 h-3.5 text-neutral-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <svg className="w-3.5 h-3.5 text-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
                         </svg>
                         <span>{customer.address}</span>
                       </span>
                     )}
-                    <span className="text-neutral-400">
-                      {t('statementPage.header.opening')} <span className="font-mono font-medium" dir="ltr">{fmtCurr(customer?.openingBalance || 0)}</span>
+                    <span className="text-muted">
+                      {t('statementPage.header.opening')} <span className="money font-medium" dir="ltr">{fmtCurr(customer?.openingBalance || 0)}</span>
                     </span>
                   </div>
                 </div>
               </div>
 
               {/* Right: Current Balance + Record Payment CTA */}
-              <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5 border-t lg:border-t-0 pt-4 lg:pt-0 border-neutral-100 dark:border-neutral-800">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5 border-t lg:border-t-0 pt-4 lg:pt-0 border-border">
                 <div className="text-start sm:text-end">
-                  <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-400 dark:text-neutral-500 block">
+                  <span className="text-[11px] font-semibold text-muted block">
                     {t('statementPage.header.currentBalance')}
                   </span>
                   <div className="mt-0.5">
                     <span
-                      className={`font-mono text-3xl font-extrabold tracking-tight ${
+                      className={`money text-3xl font-extrabold tracking-tight ${
                         currentBal > 0
-                          ? 'text-rose-600 dark:text-rose-400'
-                          : 'text-emerald-600 dark:text-emerald-400'
+                          ? 'text-danger'
+                          : 'text-success'
                       }`}
                     >
                       <bdi dir="ltr">{fmtCurr(currentBal)}</bdi>
                     </span>
                   </div>
-                  <span className="text-[11px] text-neutral-400 dark:text-neutral-500 block mt-0.5">
+                  <span className="text-[11px] text-muted block mt-0.5">
                     {currentBal > 0 ? t('statementPage.header.owed') : t('statementPage.header.settled')}
                   </span>
                 </div>
@@ -721,23 +717,13 @@ export default function CustomerStatement() {
                 )}
 
                 {canRecordPayment && (
-                  <button
+                  <Button variant="primary" className="no-print"
                     type="button"
                     onClick={handleOpenPayModal}
                     disabled={currentBal <= 0}
-                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-md text-xs font-semibold bg-brand-900 dark:bg-brand-800 text-brand-accent border border-brand-700 hover:bg-brand-950 transition-all shadow-sm disabled:opacity-50 disabled:cursor-not-allowed no-print"
                   >
-                    <svg
-                      className="w-4 h-4"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      stroke="currentColor"
-                      strokeWidth={2.2}
-                    >
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
-                    </svg>
                     <span>{t('statementPage.header.recordPayment')}</span>
-                  </button>
+                  </Button>
                 )}
               </div>
             </div>
@@ -745,18 +731,18 @@ export default function CustomerStatement() {
         )}
 
         {/* ── Line Chart: Balance Over Time ─────────────────────────── */}
-        <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-card p-5 shadow-card no-print">
+        <div className="bg-surface-raised border border-border rounded-card p-5 shadow-card no-print">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <h3 className="text-sm font-bold text-neutral-900 dark:text-neutral-100 tracking-tight">
+              <h3 className="text-sm font-bold text-fg tracking-tight">
                 {t('statementPage.chart.title')}
               </h3>
-              <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
+              <p className="text-xs text-muted mt-0.5">
                 {t('statementPage.chart.subtitle')}
               </p>
             </div>
             {chartData.length > 0 && (
-              <span className="text-xs font-mono text-neutral-400 dark:text-neutral-500">
+              <span className="text-xs money text-muted">
                 {t('statementPage.chart.records', { count: entries.length })}
               </span>
             )}
@@ -764,10 +750,10 @@ export default function CustomerStatement() {
 
           {loading ? (
             <div className="h-64 flex items-center justify-center">
-              <Spinner size="lg" className="text-brand-800 dark:text-brand-accent" />
+              <Spinner size="lg" className="text-primary" />
             </div>
           ) : chartData.length === 0 ? (
-            <div className="h-48 flex flex-col items-center justify-center text-neutral-400 dark:text-neutral-600">
+            <div className="h-48 flex flex-col items-center justify-center text-muted">
               <svg className="w-10 h-10 mb-2 opacity-50" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z" />
               </svg>
@@ -781,7 +767,7 @@ export default function CustomerStatement() {
                     strokeDasharray="3 3"
                     vertical={false}
                     stroke="currentColor"
-                    className="text-neutral-200 dark:text-neutral-800"
+                    className="text-fg"
                   />
                   <XAxis
                     dataKey="formattedDate"
@@ -800,10 +786,10 @@ export default function CustomerStatement() {
                   <Line
                     type="monotone"
                     dataKey="balanceAfter"
-                    stroke="#0d3b2e"
+                    stroke="rgb(var(--primary))"
                     strokeWidth={2.5}
-                    dot={{ r: 3.5, fill: '#7fd4a8', stroke: '#0d3b2e', strokeWidth: 1.5 }}
-                    activeDot={{ r: 6, fill: '#7fd4a8', stroke: '#0d3b2e', strokeWidth: 2 }}
+                    dot={{ r: 3.5, fill: 'rgb(var(--surface-raised))', stroke: 'rgb(var(--primary))', strokeWidth: 1.5 }}
+                    activeDot={{ r: 6, fill: 'rgb(var(--surface-raised))', stroke: 'rgb(var(--primary))', strokeWidth: 2 }}
                   />
                 </LineChart>
               </ResponsiveContainer>
@@ -815,25 +801,24 @@ export default function CustomerStatement() {
         <div className="space-y-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <h3 className="text-sm font-bold text-neutral-900 dark:text-neutral-100 tracking-tight">
+              <h3 className="text-sm font-bold text-fg tracking-tight">
                 {t('statementPage.list.title')}
               </h3>
-              <span className="text-xs text-neutral-400 font-mono">
+              <span className="text-xs text-muted money">
                 ({t('statementPage.list.entries', { count: entries.length })})
               </span>
             </div>
 
             {/* Sort order toggle */}
-            <button
+            <Button variant="secondary" className="no-print"
               type="button"
               onClick={() => setChronologicalOrder((prev) => !prev)}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 text-neutral-600 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors shadow-sm no-print"
             >
-              <svg className="w-3.5 h-3.5 text-neutral-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <svg className="w-3.5 h-3.5 text-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" />
               </svg>
               <span>{chronologicalOrder ? t('statementPage.list.oldest') : t('statementPage.list.newest')}</span>
-            </button>
+            </Button>
           </div>
 
           <DataTable

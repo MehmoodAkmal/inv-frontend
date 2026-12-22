@@ -11,7 +11,7 @@ import {
   updateOrganizationSettings,
 } from '../services/accountService';
 import Spinner from '../components/ui/Spinner';
-import { FormError } from '../design-system';
+import { Button, FormError } from '../design-system';
 import { ChangePasswordForm, DiscountLimitsForm, OrganizationForm, ProfileForm } from './account/AccountForms';
 import { formatDate } from '../utils/dates';
 import { writeCachedBusinessName } from '../utils/useBusinessName';
@@ -231,16 +231,15 @@ export default function AccountSettings() {
 
         {/* Action button: Back to POS for Cashiers/Managers */}
         {(isCashier || permissions?.sales?.create) && (
-          <button
+          <Button variant="secondary" className="self-start sm:self-auto"
             type="button"
             onClick={() => navigate('/pos')}
-            className="self-start sm:self-auto inline-flex items-center gap-2 px-3.5 py-2 text-xs font-bold text-brand-800 dark:text-brand-accent bg-brand-100/70 dark:bg-brand-900/40 hover:bg-brand-200/70 dark:hover:bg-brand-900/70 border border-brand-300/80 dark:border-brand-700/60 rounded-xl transition-all shadow-xs"
           >
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
             </svg>
             <span>{t('accountPage.backToPos')}</span>
-          </button>
+          </Button>
         )}
       </div>
 
@@ -550,13 +549,12 @@ export default function AccountSettings() {
                     {t('accountPage.work.returnHelp')}
                   </p>
                 </div>
-                <button
+                <Button variant="primary" className="shrink-0"
                   type="button"
                   onClick={() => navigate('/pos')}
-                  className="px-4 py-2 text-xs font-bold text-white bg-brand-800 hover:bg-brand-900 rounded-xl transition-all shadow-xs shrink-0"
                 >
                   {t('accountPage.work.openPos')}
-                </button>
+                </Button>
               </div>
             </div>
           )}

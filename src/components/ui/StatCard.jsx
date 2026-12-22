@@ -14,12 +14,12 @@ export default function StatCard({
   const cardLabel = label || title;
   // Map accent colors to tinted background and icon text colors
   const accentClasses = {
-    brand: 'bg-brand-50 text-brand-800 dark:bg-brand-900/50 dark:text-brand-accent border border-brand-200/50 dark:border-brand-700/40',
-    mint: 'bg-brand-50 text-brand-700 dark:bg-brand-900/60 dark:text-brand-accent border border-brand-300/40 dark:border-brand-700/50',
+    brand: 'bg-primary/10 text-primary border border-primary/25',
+    mint: 'bg-primary/10 text-primary border border-primary/25',
     success: 'bg-success-50 text-success-700 dark:bg-success-900/30 dark:text-success-300 border border-success-200/60 dark:border-success-800/40',
     warning: 'bg-warning-50 text-warning-700 dark:bg-warning-900/30 dark:text-warning-300 border border-warning-200/60 dark:border-warning-800/40',
     danger: 'bg-danger-50 text-danger-700 dark:bg-danger-900/30 dark:text-danger-300 border border-danger-200/60 dark:border-danger-800/40',
-    neutral: 'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300 border border-neutral-200 dark:border-neutral-700',
+    neutral: 'bg-fg/5 text-fg border border-border',
   };
 
   const tintedSquare = accentClasses[accentColor] || accentClasses.brand;
@@ -44,17 +44,17 @@ export default function StatCard({
 
   return (
     <div
-      className={`bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-card p-5 shadow-card transition-shadow hover:shadow-card-md flex flex-col justify-between ${className}`}
+      className={`bg-surface-raised border border-border rounded-card p-5 shadow-card transition-shadow hover:shadow-card-md flex flex-col justify-between ${className}`}
     >
       <div>
         {/* Top Header Row: Label on Left, Tinted Icon Square on Top-Right */}
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400 truncate">
+            <p className="text-[11px] font-semibold text-muted truncate">
               {cardLabel}
             </p>
             <div className="mt-2 flex items-baseline gap-2 flex-wrap">
-              <span className="font-mono text-2xl lg:text-3xl font-bold tracking-tight text-neutral-900 dark:text-neutral-50">
+              <span className="money text-2xl lg:text-3xl font-bold tracking-tight text-fg">
                 <bdi>{value}</bdi>
               </span>
             </div>
@@ -90,25 +90,25 @@ export default function StatCard({
               </span>
             )}
             {trendData.direction === 'neutral' && (
-              <span className="inline-flex items-center gap-1 font-medium text-neutral-600 dark:text-neutral-400 bg-neutral-100 dark:bg-neutral-800 px-1.5 py-0.5 rounded text-[11px]">
+              <span className="inline-flex items-center gap-1 font-medium text-muted bg-fg/5 px-1.5 py-0.5 rounded text-[11px]">
                 <span>•</span>
                 <bdi dir="ltr">{trendData.value}</bdi>
               </span>
             )}
-            <span className="text-[11px] text-neutral-400 dark:text-neutral-500">{t('common.vsLastPeriod')}</span>
+            <span className="text-[11px] text-muted">{t('common.vsLastPeriod')}</span>
           </div>
         )}
       </div>
 
       {/* Secondary Stats Row */}
       {Array.isArray(secondaryStats) && secondaryStats.length > 0 && (
-        <div className="mt-4 pt-3 border-t border-neutral-100 dark:border-neutral-800 grid grid-cols-2 gap-2 text-xs">
+        <div className="mt-4 pt-3 border-t border-border grid grid-cols-2 gap-2 text-xs">
           {secondaryStats.map((stat, idx) => (
             <div key={idx} className="min-w-0">
-              <span className="text-[11px] uppercase tracking-wider text-neutral-400 dark:text-neutral-500 block truncate">
+              <span className="text-[11px] text-muted block truncate">
                 {stat.label}
               </span>
-              <span className="font-mono font-semibold text-neutral-800 dark:text-neutral-200 block truncate mt-0.5">
+              <span className="money font-semibold text-fg block truncate mt-0.5">
                 <bdi>{stat.value}</bdi>
               </span>
             </div>

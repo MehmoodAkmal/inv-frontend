@@ -3660,7 +3660,7 @@
     "title": "Items Catalog",
     "badge": "Master Directory",
     "subtitle": "Browse organization product items, organize category hierarchies, monitor unit pricing, and calculate profit margins.",
-    "addCategory": "+ Add Category",
+    "addCategory": "Add Category",
     "unitPiece": "Piece",
     "noSku": "NO SKU",
     "cols": {
@@ -4905,7 +4905,7 @@
     "title": "Operating Expenses",
     "badge": "Expenditure",
     "subtitle": "Record branch operating costs, categorize recurring overheads, and monitor expenditure trends.",
-    "add": "+ Add Expense",
+    "add": "Add Expense",
     "assignedBranch": "Assigned Branch",
     "staff": "Staff",
     "other": "Other",
@@ -4974,8 +4974,8 @@
     "subtitle": "Process monthly employee wages, track paid/pending statuses, and oversee branch staffing records.",
     "export": "Export Payroll",
     "exportTitle": "Export current payroll to CSV",
-    "addEmployee": "+ Add Employee",
-    "record": "+ Record Payment",
+    "addEmployee": "Add Employee",
+    "record": "Record Payment",
     "assignedBranch": "Assigned Branch",
     "staff": "Staff",
     "tabs": {
@@ -5091,7 +5091,7 @@
     "empty": {
       "title": "No staff accounts yet",
       "message": "Add managers or cashiers so your staff can log in and manage branch sales.",
-      "action": "+ Add Staff User"
+      "action": "Add Staff User"
     },
     "none": "No app users found",
     "noneSub": "No portal accounts match the active filter criteria.",
@@ -5149,7 +5149,7 @@
     "empty": {
       "title": "No team members added yet",
       "message": "Add salaried staff to manage branch operations and track your payroll obligations.",
-      "action": "+ Add Employee"
+      "action": "Add Employee"
     },
     "none": "No employees found",
     "noneSub": "No team members match the active filter criteria.",

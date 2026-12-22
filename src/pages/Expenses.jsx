@@ -23,7 +23,7 @@ import {
   deleteExpense,
 } from '../services/expenseService';
 import { getBranches } from '../services/branchService';
-import { FormError, NativeSelect, RowActions, Textarea } from '../design-system';
+import { Button, FormError, NativeSelect, RowActions, Textarea } from '../design-system';
 import { dayClosedInfo, messageText, parseServerError } from '../forms';
 import { REASON_MAX, closedDayReasonError, dayClosedMessage } from './expenses/expenseFormRules';
 import { BranchFilter, DateRangeFilter } from './filters/FilterParts';
@@ -82,7 +82,7 @@ const categoryLabel = (t, category) =>
 function CategoryBadge({ category }) {
   const { t } = useTranslation();
   const meta = CATEGORY_META[category] || {
-    badgeClass: 'bg-neutral-100 text-neutral-700 border-neutral-200 dark:bg-neutral-800 dark:text-neutral-300 dark:border-neutral-700',
+    badgeClass: 'bg-fg/5 text-fg border-border',
   };
 
   return (
@@ -108,22 +108,22 @@ function ChartTooltip({ active, payload, currencySymbol }) {
   const data = item.payload;
 
   return (
-    <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-lg p-2.5 shadow-xl text-xs space-y-1">
-      <div className="flex items-center gap-2 font-semibold text-neutral-800 dark:text-neutral-200">
+    <div className="bg-surface-raised border border-border rounded-lg p-2.5 shadow-xl text-xs space-y-1">
+      <div className="flex items-center gap-2 font-semibold text-fg">
         <span
           className="w-2.5 h-2.5 rounded-full"
           style={{ backgroundColor: data.color || item.fill }}
         />
         <span>{data.name || data.category}</span>
       </div>
-      <div className="text-neutral-600 dark:text-neutral-400 flex items-center justify-between gap-4">
+      <div className="text-muted flex items-center justify-between gap-4">
         <span>{t('expensesPage.chart.total')}</span>
-        <span dir="ltr" className="font-mono font-bold text-neutral-900 dark:text-neutral-100">
+        <span dir="ltr" className="money font-bold text-fg">
           {formatCurrency(data.amount || data.value, sym)}
         </span>
       </div>
       {data.percentage !== undefined && (
-        <div className="text-neutral-500 dark:text-neutral-400 flex items-center justify-between gap-4 text-[11px]">
+        <div className="text-muted flex items-center justify-between gap-4 text-[11px]">
           <span>{t('expensesPage.chart.share')}</span>
           <span dir="ltr">{data.percentage}%</span>
         </div>
@@ -433,7 +433,7 @@ export default function Expenses() {
       sortable: true,
       render: (val, row) => (
         <span className="flex flex-col items-start gap-0.5">
-          <span className="text-xs font-medium text-neutral-800 dark:text-neutral-200">
+          <span className="text-xs font-medium text-fg">
             {fmtd(val)}
           </span>
           {row.afterDayClose && (
@@ -461,7 +461,7 @@ export default function Expenses() {
           if (match) name = match.name;
         }
         return (
-          <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300">
+          <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-fg/5 text-fg">
             {name}
           </span>
         );
@@ -478,10 +478,10 @@ export default function Expenses() {
       label: t('expensesPage.cols.description'),
       render: (val) => (
         <span
-          className="text-xs text-neutral-600 dark:text-neutral-300 max-w-[220px] truncate block"
+          className="text-xs text-muted max-w-[220px] truncate block"
           title={val || ''}
         >
-          {val || <span className="text-neutral-400 dark:text-neutral-600 italic">—</span>}
+          {val || <span className="text-muted italic">—</span>}
         </span>
       ),
     },
@@ -492,7 +492,7 @@ export default function Expenses() {
       align: 'right',
       sortable: true,
       render: (val) => (
-        <span dir="ltr" className="font-mono text-sm font-bold text-neutral-900 dark:text-neutral-100">
+        <span dir="ltr" className="money text-sm font-bold text-fg">
           {fmtCurr(val)}
         </span>
       ),
@@ -501,9 +501,9 @@ export default function Expenses() {
       key: 'createdBy',
       label: t('expensesPage.cols.recordedBy'),
       render: (val) => {
-        if (!val) return <span className="text-xs text-neutral-400">—</span>;
+        if (!val) return <span className="text-xs text-muted">—</span>;
         const name = typeof val === 'object' ? `${val.firstName || ''} ${val.lastName || ''}`.trim() : t('expensesPage.staff');
-        return <span className="text-xs text-neutral-600 dark:text-neutral-300">{name || t('expensesPage.staff')}</span>;
+        return <span className="text-xs text-muted">{name || t('expensesPage.staff')}</span>;
       },
     },
     {
@@ -542,32 +542,28 @@ export default function Expenses() {
     <DashboardLayout>
       <div className="space-y-6">
         {/* ── Page Header ────────────────────────────────────────────── */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-neutral-200/80 dark:border-neutral-800">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-border">
           <div>
             <div className="flex items-center gap-2.5">
-              <h1 className="text-2xl font-bold tracking-tight text-neutral-900 dark:text-white">
+              <h1 className="text-2xl font-bold tracking-tight text-fg">
                 {t('expensesPage.title')}
               </h1>
-              <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-brand-50 text-brand-800 dark:bg-brand-900/60 dark:text-brand-accent border border-brand-200/60 dark:border-brand-700/50">
+              <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-primary/10 text-primary border border-primary/25">
                 {t('expensesPage.badge')}
               </span>
             </div>
-            <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-1">
+            <p className="text-xs text-muted mt-1">
               {t('expensesPage.subtitle')}
             </p>
           </div>
 
           <div className="flex items-center gap-2.5">
-            <button
+            <Button variant="primary"
               type="button"
               onClick={openCreateModal}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-md text-xs font-semibold bg-brand-900 dark:bg-brand-800 text-brand-accent border border-brand-700 hover:bg-brand-950 transition-all shadow-sm"
             >
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
-              </svg>
               <span>{t('expensesPage.add')}</span>
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -578,7 +574,7 @@ export default function Expenses() {
             value={fmtCurr(thisMonthTotal)}
             accentColor="warning"
             icon={
-              <svg className="w-5 h-5 text-amber-600 dark:text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <svg className="w-5 h-5 text-warning" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M9 14l6-6m-5.5.5h.01m4.99 5h.01M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2z" />
               </svg>
             }
@@ -601,7 +597,7 @@ export default function Expenses() {
             }
             accentColor="brand"
             icon={
-              <svg className="w-5 h-5 text-brand-700 dark:text-brand-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <svg className="w-5 h-5 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
               </svg>
             }
@@ -630,7 +626,7 @@ export default function Expenses() {
             }
             accentColor={momChange.raw > 0 ? 'danger' : momChange.raw < 0 ? 'success' : 'neutral'}
             icon={
-              <svg className="w-5 h-5 text-neutral-600 dark:text-neutral-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <svg className="w-5 h-5 text-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
               </svg>
             }
@@ -648,7 +644,7 @@ export default function Expenses() {
         </div>
 
         {/* ── Filter Bar ─────────────────────────────────────────────── */}
-        <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-card px-4 py-3 shadow-card">
+        <div className="bg-surface-raised border border-border rounded-card px-4 py-3 shadow-card">
           <div className="flex flex-wrap items-start gap-2">
 
             {/* Date Range inline */}
@@ -661,7 +657,7 @@ export default function Expenses() {
             />
 
             {/* Divider */}
-            <span className="mt-3 h-5 w-px bg-neutral-200 dark:bg-neutral-700 hidden sm:block" />
+            <span className="mt-3 h-5 w-px bg-fg/10 hidden sm:block" />
 
             {/* Branch Filter */}
             {isAdmin ? (
@@ -673,7 +669,7 @@ export default function Expenses() {
                 className="w-44"
               />
             ) : (
-              <span className="text-xs text-neutral-600 dark:text-neutral-300 font-medium truncate max-w-[130px]" title={userBranchName}>
+              <span className="text-xs text-muted font-medium truncate max-w-[130px]" title={userBranchName}>
                 {userBranchName}
               </span>
             )}
@@ -693,7 +689,7 @@ export default function Expenses() {
 
             {/* Reset Filters */}
             {(filterStartDate || filterEndDate || filterBranch || filterCategory) && (
-              <button
+              <Button variant="secondary" className="mt-2"
                 type="button"
                 onClick={() => {
                   setFilterStartDate('');
@@ -701,40 +697,39 @@ export default function Expenses() {
                   setFilterBranch('');
                   setFilterCategory('');
                 }}
-                className="mt-2 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors border border-rose-200 dark:border-rose-800/50"
               >
                 {t('filters.clear')}
-              </button>
+              </Button>
             )}
 
             {/* Spacer + Results Count */}
-            <div className="ms-auto mt-3 text-[11px] text-neutral-400 font-mono">
+            <div className="ms-auto mt-3 text-[11px] text-muted money">
               <bdi dir="ltr">{expenses.length}</bdi> {expenses.length === 1 ? t('expensesPage.record') : t('expensesPage.records')}
             </div>
           </div>
         </div>
 
         {/* ── Category Breakdown Chart ────────────────────────────────── */}
-        <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-card p-5 shadow-card">
+        <div className="bg-surface-raised border border-border rounded-card p-5 shadow-card">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
             <div>
-              <h3 className="text-sm font-bold text-neutral-900 dark:text-neutral-100 tracking-tight">
+              <h3 className="text-sm font-bold text-fg tracking-tight">
                 {t('expensesPage.chart.title')}
               </h3>
-              <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
+              <p className="text-xs text-muted mt-0.5">
                 {t('expensesPage.chart.subtitle')}
               </p>
             </div>
 
             {/* Toggle Bar vs Donut */}
-            <div className="flex items-center bg-neutral-100 dark:bg-neutral-800 p-0.5 rounded-md text-xs self-start sm:self-auto">
+            <div className="flex items-center bg-fg/5 p-0.5 rounded-md text-xs self-start sm:self-auto">
               <button
                 type="button"
                 onClick={() => setChartView('bar')}
                 className={`px-2.5 py-1 rounded text-xs font-medium transition-colors ${
                   chartView === 'bar'
-                    ? 'bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 shadow-sm'
-                    : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-200'
+                    ? 'bg-surface-raised text-fg shadow-sm'
+                    : 'text-muted hover:text-fg'
                 }`}
               >
                 {t('expensesPage.chart.bar')}
@@ -744,8 +739,8 @@ export default function Expenses() {
                 onClick={() => setChartView('donut')}
                 className={`px-2.5 py-1 rounded text-xs font-medium transition-colors ${
                   chartView === 'donut'
-                    ? 'bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 shadow-sm'
-                    : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-200'
+                    ? 'bg-surface-raised text-fg shadow-sm'
+                    : 'text-muted hover:text-fg'
                 }`}
               >
                 {t('expensesPage.chart.donut')}
@@ -755,10 +750,10 @@ export default function Expenses() {
 
           {loading ? (
             <div className="h-60 flex items-center justify-center">
-              <Spinner size="lg" className="text-brand-800 dark:text-brand-accent" />
+              <Spinner size="lg" className="text-primary" />
             </div>
           ) : categoryBreakdown.total === 0 ? (
-            <div className="h-44 flex flex-col items-center justify-center text-neutral-400 dark:text-neutral-600">
+            <div className="h-44 flex flex-col items-center justify-center text-muted">
               <svg className="w-10 h-10 mb-2 opacity-40" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 14l6-6m-5.5.5h.01m4.99 5h.01M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2z" />
               </svg>
@@ -772,7 +767,7 @@ export default function Expenses() {
                   layout="vertical"
                   margin={{ top: 5, right: 30, left: 20, bottom: 5 }}
                 >
-                  <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="currentColor" className="text-neutral-200 dark:text-neutral-800" />
+                  <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="currentColor" className="text-fg" />
                   <XAxis
                     type="number"
                     tickLine={false}
@@ -825,8 +820,8 @@ export default function Expenses() {
                 </ResponsiveContainer>
                 {/* Center Total in Donut */}
                 <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                  <span className="text-[10px] uppercase font-bold text-neutral-400">{t('expensesPage.chart.centerTotal')}</span>
-                  <span className="font-mono text-sm font-bold text-neutral-900 dark:text-white" dir="ltr">
+                  <span className="text-[10px] font-bold text-muted">{t('expensesPage.chart.centerTotal')}</span>
+                  <span className="money text-sm font-bold text-fg" dir="ltr">
                     {fmtCurr(categoryBreakdown.total)}
                   </span>
                 </div>
@@ -835,14 +830,14 @@ export default function Expenses() {
               {/* Legend Badges List */}
               <div className="grid grid-cols-2 gap-2 text-xs max-w-sm w-full">
                 {categoryBreakdown.items.map((item) => (
-                  <div key={item.category} className="flex items-center justify-between p-2 rounded-md bg-neutral-50 dark:bg-neutral-800/60 border border-neutral-100 dark:border-neutral-800">
+                  <div key={item.category} className="flex items-center justify-between p-2 rounded-md bg-surface border border-border">
                     <div className="flex items-center gap-2 truncate">
                       <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: item.color }} />
-                      <span className="text-neutral-700 dark:text-neutral-300 font-medium truncate">
+                      <span className="text-fg font-medium truncate">
                         {item.name}
                       </span>
                     </div>
-                    <span className="font-mono font-semibold text-neutral-900 dark:text-neutral-100 ms-2" dir="ltr">
+                    <span className="money font-semibold text-fg ms-2" dir="ltr">
                       {fmtCurr(item.amount)}
                     </span>
                   </div>

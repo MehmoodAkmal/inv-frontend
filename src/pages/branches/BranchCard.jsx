@@ -53,7 +53,7 @@ export default function BranchCard({ branch, colorClass, today, month, lowStock,
 
       {!open && onReopen && (
         <div className="mt-auto flex items-center justify-between gap-2 border-t border-border px-4 py-2 ps-5">
-          <Button size="sm" variant="secondary" loading={reopening} onClick={() => onReopen(branch)}>
+          <Button variant="secondary" loading={reopening} onClick={() => onReopen(branch)}>
             {t('branches.card.reopen')}
           </Button>
         </div>
@@ -61,7 +61,7 @@ export default function BranchCard({ branch, colorClass, today, month, lowStock,
 
       {open && (
         <div className="mt-auto flex items-center justify-between gap-2 border-t border-border px-4 py-2 ps-5">
-          <Button asChild size="sm" variant="primary">
+          <Button asChild variant="primary">
             <Link to={`/branches/${branch._id}`}>{t('branches.card.open')}</Link>
           </Button>
           <RowActions

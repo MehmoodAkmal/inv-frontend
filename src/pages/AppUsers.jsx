@@ -11,7 +11,7 @@ import {
   deactivateStaff,
 } from '../services/staffService';
 import { getBranches } from '../services/branchService';
-import { FormError, NativeSelect, RowActions, SearchInput } from '../design-system';
+import { Button, FormError, NativeSelect, RowActions, SearchInput } from '../design-system';
 import { BranchFilter } from './filters/FilterParts';
 import { StaffCreateForm, StaffEditForm } from './staff/StaffForms';
 
@@ -43,11 +43,11 @@ const getInitials = (name = '') => {
 const AVATAR_COLORS = [
   'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300',
   'bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-300',
-  'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300',
-  'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300',
-  'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300',
+  'bg-success/10 text-success',
+  'bg-warning/10 text-warning',
+  'bg-danger/10 text-danger',
   'bg-cyan-100 text-cyan-700 dark:bg-cyan-900/40 dark:text-cyan-300',
-  'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300',
+  'bg-primary/10 text-primary',
 ];
 
 const getAvatarColor = (str = '') => {
@@ -241,10 +241,10 @@ export default function AppUsers() {
               {getInitials(fullName)}
             </div>
             <div>
-              <p className="font-semibold text-neutral-900 dark:text-neutral-100 leading-tight">
+              <p className="font-semibold text-fg leading-tight">
                 {fullName}
               </p>
-              <p className="text-xs text-neutral-400 dark:text-neutral-500 font-mono mt-0.5">
+              <p className="text-xs text-muted money mt-0.5">
                 {s.email}
               </p>
             </div>
@@ -281,7 +281,7 @@ export default function AppUsers() {
       render: (b) => {
         const bName = typeof b === 'object' ? b?.name : null;
         return (
-          <span className="text-xs font-medium text-neutral-700 dark:text-neutral-300">
+          <span className="text-xs font-medium text-fg">
             {bName || t('appUsersPage.unassigned')}
           </span>
         );
@@ -291,7 +291,7 @@ export default function AppUsers() {
       label: t('appUsersPage.cols.lastLogin'),
       key: 'lastLogin',
       render: (val) => (
-        <span className="text-xs text-neutral-500 dark:text-neutral-400 whitespace-nowrap">
+        <span className="text-xs text-muted whitespace-nowrap">
           <bdi dir="ltr">{formatDateTime(val, t('appUsersPage.never'))}</bdi>
         </span>
       ),
@@ -308,16 +308,16 @@ export default function AppUsers() {
               disabled={isToggling}
               onClick={() => handleToggleStatus(s)}
               className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-hidden ${
-                isActive ? 'bg-emerald-500' : 'bg-neutral-300 dark:bg-neutral-700'
+                isActive ? 'bg-success' : 'bg-muted/40'
               }`}
             >
               <span
-                className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out ${
+                className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-surface-raised shadow-sm ring-0 transition duration-200 ease-in-out ${
                   isActive ? 'translate-x-4' : 'translate-x-0'
                 } dark:bg-surface-raised`}
               />
             </button>
-            <span className="text-xs font-medium text-neutral-600 dark:text-neutral-400">
+            <span className="text-xs font-medium text-muted">
               {isActive ? t('appUsersPage.status.active') : t('appUsersPage.status.disabled')}
             </span>
           </div>
@@ -356,36 +356,32 @@ export default function AppUsers() {
     <DashboardLayout>
       <div className="space-y-6">
         {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-neutral-200/80 dark:border-neutral-800">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-border">
           <div>
             <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-brand-50 text-brand-800 dark:bg-brand-900/40 dark:text-brand-accent flex items-center justify-center shadow-xs">
+              <div className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center shadow-xs">
                 <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
                 </svg>
               </div>
-              <h1 className="text-xl font-bold text-neutral-900 dark:text-neutral-50 tracking-tight">
+              <h1 className="text-xl font-bold text-fg tracking-tight">
                 {t('appUsersPage.title')}
               </h1>
-              <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-950/40 dark:text-rose-400 dark:border-rose-900/50 uppercase tracking-wide">
+              <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-danger/10 text-danger border border-danger/25">
                 {t('appUsersPage.adminOnly')}
               </span>
             </div>
-            <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-1 max-w-2xl">
+            <p className="text-xs text-muted mt-1 max-w-2xl">
               {t('appUsersPage.subtitle')}
             </p>
           </div>
 
-          <button
+          <Button variant="primary" className="shrink-0"
             type="button"
             onClick={() => setAddOpen(true)}
-            className="btn-primary flex items-center gap-2 shadow-sm px-4 py-2 shrink-0"
           >
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
-            </svg>
             <span>{t('appUsersPage.add')}</span>
-          </button>
+          </Button>
         </div>
 
         {/* Stat Cards */}
@@ -395,7 +391,7 @@ export default function AppUsers() {
             value={fmtNumber(metrics.total)}
             subtitle={t('appUsersPage.stats.totalSub', { active: metrics.active, inactive: metrics.inactive })}
             icon={
-              <svg className="w-5 h-5 text-brand-800 dark:text-brand-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
+              <svg className="w-5 h-5 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
               </svg>
             }
@@ -417,7 +413,7 @@ export default function AppUsers() {
             value={fmtNumber(metrics.cashiers)}
             subtitle={t('appUsersPage.stats.cashiersSub')}
             icon={
-              <svg className="w-5 h-5 text-emerald-600 dark:text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
+              <svg className="w-5 h-5 text-success" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
               </svg>
             }
@@ -448,7 +444,7 @@ export default function AppUsers() {
         />
 
         {/* Filters */}
-        <div className="flex flex-col sm:flex-row items-center gap-3 bg-white dark:bg-neutral-900 p-3.5 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-xs">
+        <div className="flex flex-col sm:flex-row items-center gap-3 bg-surface-raised p-3.5 rounded-xl border border-border shadow-xs">
           <div className="flex-1 w-full">
             <SearchInput
               label={t('filters.search')}
@@ -493,7 +489,7 @@ export default function AppUsers() {
           />
 
           {(searchQuery || branchFilter || roleFilter || statusFilter) && (
-            <button
+            <Button variant="secondary"
               type="button"
               onClick={() => {
                 setSearchQuery('');
@@ -501,10 +497,9 @@ export default function AppUsers() {
                 setRoleFilter('');
                 setStatusFilter('');
               }}
-              className="px-2.5 py-1.5 text-xs text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200 font-medium whitespace-nowrap"
             >
               {t('filters.reset')}
-            </button>
+            </Button>
           )}
         </div>
 

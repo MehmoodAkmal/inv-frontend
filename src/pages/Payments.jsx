@@ -238,24 +238,14 @@ export default function Payments() {
           <p className="page-subtitle">{t('paymentsPage.subtitle')}</p>
         </div>
         {canRecord && (
-          <button
-            className="btn-primary"
+          <Button variant="primary"
             onClick={() => {
               setPreselectedCustomer(null);
               setPayOpen(true);
             }}
           >
-            <svg
-              className="w-4 h-4"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              strokeWidth={2}
-            >
-              <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
-            </svg>
             {t('paymentsPage.record')}
-          </button>
+          </Button>
         )}
       </div>
 
@@ -279,7 +269,7 @@ export default function Payments() {
               </svg>
             </div>
             <div>
-              <p className="text-[10px] font-bold text-muted uppercase tracking-wider">
+              <p className="text-[10px] font-bold text-muted">
                 {t('paymentsPage.totalOutstanding')}
               </p>
               <p className="text-2xl font-extrabold text-warning tracking-tight">
@@ -289,7 +279,7 @@ export default function Payments() {
           </div>
           <div className="h-10 w-px bg-fg/10 hidden sm:block" />
           <div>
-            <p className="text-[10px] font-bold text-muted uppercase tracking-wider">
+            <p className="text-[10px] font-bold text-muted">
               {t('paymentsPage.customersWithBalance')}
             </p>
             <p className="text-2xl font-extrabold text-fg tracking-tight">
@@ -327,7 +317,7 @@ export default function Payments() {
       {/* ── Outstanding table ─────────────────────────────────────────── */}
       <div className="card overflow-hidden">
         <div className="px-5 py-3.5 border-b border-border bg-surface">
-          <h3 className="text-xs font-bold text-fg uppercase tracking-wider">
+          <h3 className="text-xs font-bold text-fg">
             {t('paymentsPage.tableTitle')}
           </h3>
         </div>
@@ -403,19 +393,17 @@ export default function Payments() {
                       </td>
                       <td className="table-td">
                         <div className="flex items-center gap-1.5">
-                          <button
-                            className="btn-secondary py-1 px-2.5 text-xs"
+                          <Button variant="secondary"
                             onClick={() => navigate(`/customers/${c._id}/ledger`)}
                           >
                             {t('paymentsPage.ledger')}
-                          </button>
+                          </Button>
                           {canRecord && (
-                            <button
-                              className="btn-primary py-1 px-2.5 text-xs"
+                            <Button variant="secondary"
                               onClick={(e) => openPayFor(c._id, e)}
                             >
                               {t('paymentsPage.pay')}
-                            </button>
+                            </Button>
                           )}
                         </div>
                       </td>

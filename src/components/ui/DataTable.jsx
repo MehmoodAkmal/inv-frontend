@@ -49,12 +49,12 @@ export default function DataTable({
 
   if (loading) {
     return (
-      <div className={`bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-card p-6 shadow-card ${className}`}>
+      <div className={`bg-surface-raised border border-border rounded-card p-6 shadow-card ${className}`}>
         <div className="space-y-4 animate-pulse">
-          <div className="h-5 bg-neutral-200 dark:bg-neutral-800 rounded w-1/4" />
+          <div className="h-5 bg-fg/10 rounded w-1/4" />
           <div className="space-y-2.5">
             {[1, 2, 3, 4, 5].map((i) => (
-              <div key={i} className="h-10 bg-neutral-100 dark:bg-neutral-800/60 rounded w-full" />
+              <div key={i} className="h-10 bg-fg/5 rounded w-full" />
             ))}
           </div>
         </div>
@@ -64,25 +64,25 @@ export default function DataTable({
 
   if (!data || data.length === 0) {
     return (
-      <div className={`bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-card p-12 text-center shadow-card ${className}`}>
-        <div className="w-12 h-12 rounded-full bg-brand-50 dark:bg-brand-900/40 text-brand-800 dark:text-brand-accent flex items-center justify-center mx-auto mb-3">
+      <div className={`bg-surface-raised border border-border rounded-card p-12 text-center shadow-card ${className}`}>
+        <div className="w-12 h-12 rounded-full bg-primary/10 text-primary flex items-center justify-center mx-auto mb-3">
           <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10" />
           </svg>
         </div>
-        <h4 className="text-sm font-semibold text-neutral-800 dark:text-neutral-200">{emptyTitle}</h4>
+        <h4 className="text-sm font-semibold text-fg">{emptyTitle}</h4>
         {emptyHint && (
-          <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-1 max-w-sm mx-auto">{emptyHint}</p>
+          <p className="text-xs text-muted mt-1 max-w-sm mx-auto">{emptyHint}</p>
         )}
       </div>
     );
   }
 
   return (
-    <div className={`bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-card shadow-card overflow-hidden ${className}`}>
+    <div className={`bg-surface-raised border border-border rounded-card shadow-card overflow-hidden ${className}`}>
       <div className="overflow-x-auto">
-        <table className={`min-w-full divide-y divide-neutral-200 dark:divide-neutral-800 text-start ${tableClassName}`}>
-          <thead className="bg-neutral-50 dark:bg-neutral-800/60">
+        <table className={`min-w-full divide-y divide-border text-start ${tableClassName}`}>
+          <thead className="bg-surface">
             <tr>
               {columns.map((col) => {
                 const isNumeric = col.type === 'number' || col.type === 'currency' || col.align === 'right';
@@ -94,14 +94,14 @@ export default function DataTable({
                     key={col.key}
                     scope="col"
                     onClick={() => col.sortable && handleSort(col.key)}
-                    className={`px-4 py-3 text-xs font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400 select-none ${
-                      col.sortable ? 'cursor-pointer hover:text-neutral-800 dark:hover:text-neutral-200 transition-colors' : ''
+                    className={`px-4 py-3 text-xs font-semibold text-muted select-none ${
+                      col.sortable ? 'cursor-pointer hover:text-fg transition-colors' : ''
                     } ${col.headerClassName || ''}`}
                   >
                     <div className={`flex items-center gap-1.5 ${alignClass}`}>
                       <span>{col.label}</span>
                       {col.sortable && (
-                        <span className="text-[10px] text-neutral-400">
+                        <span className="text-[10px] text-muted">
                           {sortKey === col.key ? (sortDir === 'asc' ? '▲' : '▼') : '↕'}
                         </span>
                       )}
@@ -111,15 +111,15 @@ export default function DataTable({
               })}
             </tr>
           </thead>
-          <tbody className="divide-y divide-neutral-100 dark:divide-neutral-800/80 bg-white dark:bg-neutral-900">
+          <tbody className="divide-y divide-border bg-surface-raised">
             {sortedData.map((row, rowIdx) => (
               <tr
                 key={row._id ?? row.id ?? rowIdx}
                 onClick={() => onRowClick?.(row, rowIdx)}
                 className={`transition-colors duration-150 ${
                   onRowClick
-                    ? 'cursor-pointer hover:bg-brand-50/40 dark:hover:bg-brand-900/20'
-                    : 'hover:bg-neutral-50/80 dark:hover:bg-neutral-800/40'
+                    ? 'cursor-pointer hover:bg-primary/10'
+                    : 'hover:bg-fg/5'
                 } ${typeof rowClassName === 'function' ? rowClassName(row, rowIdx) : (rowClassName || '')}`}
               >
                 {columns.map((col) => {
@@ -128,12 +128,12 @@ export default function DataTable({
                   const isCenter = col.align === 'center';
 
                   const alignClass = isNumeric ? 'text-end' : isCenter ? 'text-center' : 'text-start';
-                  const fontClass = isNumeric ? 'font-mono' : '';
+                  const fontClass = isNumeric ? 'money' : '';
 
                   return (
                     <td
                       key={col.key}
-                      className={`px-4 py-3.5 text-sm text-neutral-800 dark:text-neutral-200 whitespace-nowrap ${alignClass} ${fontClass} ${
+                      className={`px-4 py-3.5 text-sm text-fg whitespace-nowrap ${alignClass} ${fontClass} ${
                         col.className || ''
                       }`}
                     >

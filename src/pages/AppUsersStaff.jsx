@@ -18,7 +18,7 @@ import {
   deactivateEmployee,
 } from '../services/employeeService';
 import { getBranches } from '../services/branchService';
-import { FormError, NativeSelect, RowActions, SearchInput } from '../design-system';
+import { Button, FormError, NativeSelect, RowActions, SearchInput } from '../design-system';
 import { BranchFilter } from './filters/FilterParts';
 import { EmployeeForm, StaffCreateForm, StaffEditForm } from './staff/StaffForms';
 
@@ -51,11 +51,11 @@ const getInitials = (name = '') => {
 const AVATAR_COLORS = [
   'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300',
   'bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-300',
-  'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300',
-  'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300',
-  'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300',
+  'bg-success/10 text-success',
+  'bg-warning/10 text-warning',
+  'bg-danger/10 text-danger',
   'bg-cyan-100 text-cyan-700 dark:bg-cyan-900/40 dark:text-cyan-300',
-  'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300',
+  'bg-primary/10 text-primary',
 ];
 
 const getAvatarColor = (str = '') => {
@@ -395,10 +395,10 @@ export default function AppUsersStaff() {
               {initials}
             </div>
             <div>
-              <div className="font-semibold text-neutral-900 dark:text-neutral-100">
+              <div className="font-semibold text-fg">
                 {fullName}
               </div>
-              <div className="text-xs text-neutral-500 dark:text-neutral-400 capitalize">
+              <div className="text-xs text-muted capitalize">
                 {t('staffPage.accountOf', { role: t(`roles.${row.role}`, { defaultValue: row.role }) })}
               </div>
             </div>
@@ -411,8 +411,8 @@ export default function AppUsersStaff() {
       label: t('staffPage.cols.email'),
       sortable: true,
       render: (email) => (
-        <div className="flex items-center gap-1.5 font-mono text-xs text-neutral-700 dark:text-neutral-300">
-          <svg className="w-3.5 h-3.5 text-neutral-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <div className="flex items-center gap-1.5 money text-xs text-fg">
+          <svg className="w-3.5 h-3.5 text-muted shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
           </svg>
           <span className="truncate max-w-[220px]" dir="ltr">{email || '—'}</span>
@@ -450,11 +450,11 @@ export default function AppUsersStaff() {
       render: (_, row) => {
         const branchName = row.branchId?.name;
         if (!branchName) {
-          return <span className="text-xs text-neutral-400 italic">{t('staffPage.unassigned')}</span>;
+          return <span className="text-xs text-muted italic">{t('staffPage.unassigned')}</span>;
         }
         return (
-          <div className="flex items-center gap-1.5 text-xs font-medium text-neutral-800 dark:text-neutral-200">
-            <svg className="w-3.5 h-3.5 text-neutral-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
+          <div className="flex items-center gap-1.5 text-xs font-medium text-fg">
+            <svg className="w-3.5 h-3.5 text-muted shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
             </svg>
             <span>{branchName}</span>
@@ -476,7 +476,7 @@ export default function AppUsersStaff() {
       key: 'updatedAt',
       label: t('staffPage.cols.lastActivity'),
       render: (_, row) => (
-        <span className="text-xs text-neutral-500 dark:text-neutral-400 font-mono">
+        <span className="text-xs text-muted money">
           <bdi dir="ltr">{formatDateTime(row.updatedAt || row.createdAt, t('staffPage.never'))}</bdi>
         </span>
       ),
@@ -532,18 +532,18 @@ export default function AppUsersStaff() {
               {initials}
             </div>
             <div>
-              <div className="font-semibold text-neutral-900 dark:text-neutral-100">
+              <div className="font-semibold text-fg">
                 {row.name}
               </div>
               {row.phone ? (
-                <div className="flex items-center gap-1 text-xs text-neutral-500 dark:text-neutral-400 font-mono">
-                  <svg className="w-3 h-3 text-neutral-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <div className="flex items-center gap-1 text-xs text-muted money">
+                  <svg className="w-3 h-3 text-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
                   </svg>
                   <span dir="ltr">{row.phone}</span>
                 </div>
               ) : (
-                <div className="text-xs text-neutral-400 italic">{t('staffPage.noPhone')}</div>
+                <div className="text-xs text-muted italic">{t('staffPage.noPhone')}</div>
               )}
             </div>
           </div>
@@ -555,7 +555,7 @@ export default function AppUsersStaff() {
       label: t('staffPage.cols.designation'),
       sortable: true,
       render: (desig) => (
-        <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-medium bg-neutral-100 text-neutral-800 border border-neutral-200 dark:bg-neutral-800 dark:text-neutral-200 dark:border-neutral-700">
+        <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-medium bg-fg/5 text-fg border border-border">
           {desig || t('staffPage.generalStaff')}
         </span>
       ),
@@ -566,11 +566,11 @@ export default function AppUsersStaff() {
       render: (_, row) => {
         const branchName = row.branchId?.name;
         if (!branchName) {
-          return <span className="text-xs text-neutral-400 italic">{t('staffPage.unassigned')}</span>;
+          return <span className="text-xs text-muted italic">{t('staffPage.unassigned')}</span>;
         }
         return (
-          <div className="flex items-center gap-1.5 text-xs font-medium text-neutral-800 dark:text-neutral-200">
-            <svg className="w-3.5 h-3.5 text-neutral-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
+          <div className="flex items-center gap-1.5 text-xs font-medium text-fg">
+            <svg className="w-3.5 h-3.5 text-muted shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
             </svg>
             <span>{branchName}</span>
@@ -585,10 +585,10 @@ export default function AppUsersStaff() {
       sortable: true,
       render: (val) => (
         <div className="text-end">
-          <span className="font-mono font-semibold text-neutral-900 dark:text-neutral-100">
+          <span className="money font-semibold text-fg">
             {fmtCurr(val)}
           </span>
-          <span className="block text-[11px] text-neutral-400 font-normal">{t('staffPage.perMonth')}</span>
+          <span className="block text-[11px] text-muted font-normal">{t('staffPage.perMonth')}</span>
         </div>
       ),
     },
@@ -607,27 +607,27 @@ export default function AppUsersStaff() {
               aria-checked={isActive}
               disabled={isToggling}
               onClick={() => handleToggleEmployeeActive(row)}
-              className={`relative inline-flex h-5 w-10 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-brand-accent focus:ring-offset-2 ${
+              className={`relative inline-flex h-5 w-10 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 ${
                 isActive
-                  ? 'bg-emerald-500 dark:bg-emerald-600'
-                  : 'bg-neutral-300 dark:bg-neutral-700'
+                  ? 'bg-success'
+                  : 'bg-muted/40'
               } ${isToggling ? 'opacity-50 cursor-wait' : ''}`}
             >
               <span className="sr-only">{t('staffPage.toggleActive')}</span>
               <span
                 aria-hidden="true"
-                className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out ${
+                className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-surface-raised shadow-sm ring-0 transition duration-200 ease-in-out ${
                   isActive ? 'translate-x-5' : 'translate-x-0'
                 } dark:bg-surface-raised`}
               />
             </button>
-            <span className="text-xs font-medium text-neutral-600 dark:text-neutral-400 w-14 text-start">
+            <span className="text-xs font-medium text-muted w-14 text-start">
               {isToggling ? (
                 <Spinner size="xs" />
               ) : isActive ? (
-                <span className="text-emerald-600 dark:text-emerald-400 font-semibold">{t('common.active')}</span>
+                <span className="text-success font-semibold">{t('common.active')}</span>
               ) : (
-                <span className="text-neutral-400">{t('common.inactive')}</span>
+                <span className="text-muted">{t('common.inactive')}</span>
               )}
             </span>
           </div>
@@ -670,49 +670,41 @@ export default function AppUsersStaff() {
     <DashboardLayout>
       <div className="space-y-6">
         {/* ── Page Header ────────────────────────────────────────────── */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-neutral-200/80 dark:border-neutral-800">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-border">
           <div>
             <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-brand-50 text-brand-800 dark:bg-brand-900/40 dark:text-brand-accent flex items-center justify-center shadow-xs">
+              <div className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center shadow-xs">
                 <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
                 </svg>
               </div>
-              <h1 className="text-xl font-bold text-neutral-900 dark:text-neutral-50 tracking-tight">
+              <h1 className="text-xl font-bold text-fg tracking-tight">
                 {t('staffPage.title')}
               </h1>
-              <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-950/40 dark:text-rose-400 dark:border-rose-900/50 uppercase tracking-wide">
+              <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-danger/10 text-danger border border-danger/25">
                 {t('staffPage.adminOnly')}
               </span>
             </div>
-            <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-1 max-w-2xl">
+            <p className="text-xs text-muted mt-1 max-w-2xl">
               {t('staffPage.subtitle')}
             </p>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
             {activeTab === 'appUsers' ? (
-              <button
+              <Button variant="primary"
                 type="button"
                 onClick={() => setAddStaffOpen(true)}
-                className="btn-primary flex items-center gap-2 shadow-sm px-4 py-2"
               >
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
-                </svg>
                 <span>{t('staffPage.addStaff')}</span>
-              </button>
+              </Button>
             ) : (
-              <button
+              <Button variant="primary"
                 type="button"
                 onClick={() => setAddEmployeeOpen(true)}
-                className="btn-primary flex items-center gap-2 shadow-sm px-4 py-2"
               >
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
-                </svg>
                 <span>{t('staffPage.addEmployee')}</span>
-              </button>
+              </Button>
             )}
           </div>
         </div>
@@ -724,7 +716,7 @@ export default function AppUsersStaff() {
             value={fmtNumber(metrics.totalStaff)}
             subtitle={t('staffPage.stats.activeInactive', { active: metrics.activeStaffCount, inactive: metrics.inactiveStaffCount })}
             icon={
-              <svg className="w-5 h-5 text-brand-800 dark:text-brand-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
+              <svg className="w-5 h-5 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
               </svg>
             }
@@ -746,7 +738,7 @@ export default function AppUsersStaff() {
             value={fmtNumber(metrics.activeEmployeeCount)}
             subtitle={t('staffPage.stats.totalOnRoll', { total: metrics.totalEmployees })}
             icon={
-              <svg className="w-5 h-5 text-emerald-600 dark:text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
+              <svg className="w-5 h-5 text-success" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
               </svg>
             }
@@ -765,21 +757,21 @@ export default function AppUsersStaff() {
         </div>
 
         {/* ── Tabs Navigation ─────────────────────────────────────────── */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-neutral-200 dark:border-neutral-800">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border">
           <div className="flex items-center gap-2">
             <button
               onClick={() => setActiveTab('appUsers')}
               className={`flex items-center gap-2 py-3 px-4 text-sm font-semibold border-b-2 transition-colors ${
                 activeTab === 'appUsers'
-                  ? 'border-brand-800 text-brand-800 dark:border-brand-accent dark:text-brand-accent'
-                  : 'border-transparent text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200'
+                  ? 'border-primary text-primary'
+                  : 'border-transparent text-muted hover:text-fg'
               }`}
             >
               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
               </svg>
               <span>{t('staffPage.tabs.users')}</span>
-              <span className="ms-1 px-2 py-0.5 text-xs rounded-full bg-brand-100 text-brand-800 dark:bg-brand-900/60 dark:text-brand-accent">
+              <span className="ms-1 px-2 py-0.5 text-xs rounded-full bg-primary/10 text-primary">
                 {staffList.length}
               </span>
             </button>
@@ -788,21 +780,21 @@ export default function AppUsersStaff() {
               onClick={() => setActiveTab('employees')}
               className={`flex items-center gap-2 py-3 px-4 text-sm font-semibold border-b-2 transition-colors ${
                 activeTab === 'employees'
-                  ? 'border-brand-800 text-brand-800 dark:border-brand-accent dark:text-brand-accent'
-                  : 'border-transparent text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200'
+                  ? 'border-primary text-primary'
+                  : 'border-transparent text-muted hover:text-fg'
               }`}
             >
               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
               </svg>
               <span>{t('staffPage.tabs.employees')}</span>
-              <span className="ms-1 px-2 py-0.5 text-xs rounded-full bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300">
+              <span className="ms-1 px-2 py-0.5 text-xs rounded-full bg-fg/5 text-fg">
                 {employeeList.length}
               </span>
             </button>
           </div>
 
-          <div className="text-xs text-neutral-500 dark:text-neutral-400">
+          <div className="text-xs text-muted">
             {activeTab === 'appUsers'
               ? t('staffPage.tabs.usersHint')
               : t('staffPage.tabs.employeesHint')}
@@ -830,7 +822,7 @@ export default function AppUsersStaff() {
         )}
 
         {/* ── Filters Bar ─────────────────────────────────────────────── */}
-        <div className="flex flex-col sm:flex-row items-center gap-3 bg-white dark:bg-neutral-900 p-3.5 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-xs">
+        <div className="flex flex-col sm:flex-row items-center gap-3 bg-surface-raised p-3.5 rounded-xl border border-border shadow-xs">
           <div className="flex-1 w-full">
             <SearchInput
               label={t('filters.search')}
@@ -877,17 +869,16 @@ export default function AppUsersStaff() {
           />
 
           {(searchQuery || branchFilter || roleFilter || statusFilter) && (
-            <button
+            <Button variant="secondary"
               onClick={() => {
                 setSearchQuery('');
                 setBranchFilter('');
                 setRoleFilter('');
                 setStatusFilter('');
               }}
-              className="px-2.5 py-1.5 text-xs text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200 font-medium whitespace-nowrap"
             >
               {t('filters.reset')}
-            </button>
+            </Button>
           )}
         </div>
 

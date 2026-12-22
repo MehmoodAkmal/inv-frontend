@@ -115,7 +115,7 @@ export default function NotificationBell({ count: propCount, items: propItems })
       {/* Bell Trigger Button */}
       <button
         onClick={handleToggle}
-        className="relative p-2 rounded-xl text-neutral-600 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+        className="relative p-2 rounded-xl text-muted hover:text-fg hover:bg-fg/5 transition-colors focus:outline-none focus:ring-2 focus:ring-primary/20"
         aria-label={`Notifications${count > 0 ? `, ${count} low stock alerts` : ''}`}
         aria-expanded={open}
       >
@@ -136,12 +136,12 @@ export default function NotificationBell({ count: propCount, items: propItems })
         {/* Dynamic Notification Badge */}
         {count > 0 && (
           <span
-            className={`absolute -top-1 -right-1 h-[18px] ${
+            className={`absolute -top-1 -end-1 h-[18px] ${
               count > 9 ? 'min-w-[18px] px-1.5' : 'w-[18px]'
-            } rounded-full text-[10px] font-sans font-bold leading-none grid place-items-center text-center text-white ring-2 ring-white dark:ring-neutral-900 shadow-xs pointer-events-none select-none transition-colors ${
+            } rounded-full text-[10px] font-sans font-bold leading-none grid place-items-center text-center text-primary-foreground ring-2 ring-surface-raised shadow-xs pointer-events-none select-none transition-colors ${
               hasViewed
-                ? 'bg-amber-500'
-                : 'bg-rose-500 animate-pulse'
+                ? 'bg-warning'
+                : 'bg-danger animate-pulse'
             }`}
           >
             {count > 99 ? '99+' : count}
@@ -151,15 +151,15 @@ export default function NotificationBell({ count: propCount, items: propItems })
 
       {/* Notifications Popover Menu */}
       {open && (
-        <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white dark:bg-neutral-900 rounded-2xl shadow-2xl border border-neutral-200/90 dark:border-neutral-800 z-50 overflow-hidden flex flex-col animate-in fade-in zoom-in-95 duration-150">
+        <div className="absolute end-0 mt-2 w-80 sm:w-96 bg-surface-raised rounded-2xl shadow-2xl border border-border z-50 overflow-hidden flex flex-col animate-in fade-in zoom-in-95 duration-150">
           {/* Popover Header */}
-          <div className="p-3.5 px-4 border-b border-neutral-100 dark:border-neutral-800 flex items-center justify-between bg-neutral-50/50 dark:bg-neutral-900/50">
+          <div className="p-3.5 px-4 border-b border-border flex items-center justify-between bg-surface">
             <div className="flex items-center gap-2">
-              <span className="text-sm font-bold text-neutral-900 dark:text-neutral-100">
+              <span className="text-sm font-bold text-fg">
                 Notifications
               </span>
               {count > 0 && (
-                <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-900/40">
+                <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-danger/10 text-danger border border-danger/25">
                   {count} {count === 1 ? 'Alert' : 'Alerts'}
                 </span>
               )}
@@ -169,10 +169,10 @@ export default function NotificationBell({ count: propCount, items: propItems })
               onClick={fetchAlerts}
               title="Refresh alerts"
               disabled={loading}
-              className="p-1 rounded-lg text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors disabled:opacity-50"
+              className="p-1 rounded-lg text-muted hover:text-fg hover:bg-fg/5 transition-colors disabled:opacity-50"
             >
               <svg
-                className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-brand-600' : ''}`}
+                className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-primary' : ''}`}
                 fill="none"
                 viewBox="0 0 24 24"
                 stroke="currentColor"
@@ -184,21 +184,21 @@ export default function NotificationBell({ count: propCount, items: propItems })
           </div>
 
           {/* Popover Body List */}
-          <div className="max-h-80 overflow-y-auto divide-y divide-neutral-100 dark:divide-neutral-800/60">
+          <div className="max-h-80 overflow-y-auto divide-y divide-border">
             {loading && displayedItems.length === 0 ? (
               <div className="p-6 text-center">
-                <div className="w-6 h-6 border-2 border-brand-700 border-t-transparent rounded-full animate-spin mx-auto mb-2" />
-                <p className="text-xs text-neutral-500 dark:text-neutral-400">Checking stock levels...</p>
+                <div className="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-2" />
+                <p className="text-xs text-muted">Checking stock levels...</p>
               </div>
             ) : displayedItems.length === 0 ? (
               <div className="p-6 text-center flex flex-col items-center">
-                <div className="w-10 h-10 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mb-2">
+                <div className="w-10 h-10 rounded-full bg-success/10 text-success flex items-center justify-center mb-2">
                   <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                     <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
                   </svg>
                 </div>
-                <p className="text-sm font-semibold text-neutral-800 dark:text-neutral-200">All Stock Levels Healthy</p>
-                <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-1 max-w-[220px]">
+                <p className="text-sm font-semibold text-fg">All Stock Levels Healthy</p>
+                <p className="text-xs text-muted mt-1 max-w-[220px]">
                   No items are currently running below their reorder levels.
                 </p>
               </div>
@@ -207,14 +207,14 @@ export default function NotificationBell({ count: propCount, items: propItems })
                 <button
                   key={`${item.id}-${item.branchName}`}
                   onClick={() => handleNavigate(stockPath)}
-                  className="w-full text-left p-3.5 px-4 hover:bg-neutral-50 dark:hover:bg-neutral-800/50 transition-colors flex items-start gap-3 group"
+                  className="w-full text-start p-3.5 px-4 hover:bg-fg/5 transition-colors flex items-start gap-3 group"
                 >
                   {/* Warning / Critical Icon */}
                   <span
                     className={`shrink-0 w-8 h-8 rounded-xl flex items-center justify-center mt-0.5 ${
                       item.isCritical
-                        ? 'bg-rose-100 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400'
-                        : 'bg-amber-100 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400'
+                        ? 'bg-danger/10 text-danger'
+                        : 'bg-warning/10 text-warning'
                     }`}
                   >
                     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.2}>
@@ -229,30 +229,30 @@ export default function NotificationBell({ count: propCount, items: propItems })
                   {/* Item Details */}
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-1">
-                      <p className="text-xs font-bold text-neutral-900 dark:text-white truncate group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors">
+                      <p className="text-xs font-bold text-fg truncate group-hover:text-primary transition-colors">
                         {item.name}
                       </p>
                       <span
                         className={`shrink-0 text-[10px] font-semibold px-1.5 py-0.5 rounded ${
                           item.isCritical
-                            ? 'bg-rose-50 dark:bg-rose-950 text-rose-700 dark:text-rose-300'
-                            : 'bg-amber-50 dark:bg-amber-950 text-amber-700 dark:text-amber-300'
+                            ? 'bg-danger/10 text-danger'
+                            : 'bg-warning/10 text-warning'
                         }`}
                       >
                         {item.isCritical ? 'Out of Stock' : 'Low Stock'}
                       </span>
                     </div>
 
-                    <div className="flex items-center gap-2 mt-1 text-[11px] text-neutral-500 dark:text-neutral-400">
+                    <div className="flex items-center gap-2 mt-1 text-[11px] text-muted">
                       <span>
-                        Qty: <strong className="font-semibold text-neutral-700 dark:text-neutral-300">{item.quantity} {item.unit}</strong>
+                        Qty: <strong className="font-semibold text-fg">{item.quantity} {item.unit}</strong>
                       </span>
                       <span>•</span>
                       <span>Reorder: {item.reorderLevel}</span>
                     </div>
 
                     {item.branchName && (
-                      <div className="mt-1 text-[10px] text-neutral-400 dark:text-neutral-500 truncate">
+                      <div className="mt-1 text-[10px] text-muted truncate">
                         📍 {item.branchName}
                       </div>
                     )}
@@ -263,10 +263,10 @@ export default function NotificationBell({ count: propCount, items: propItems })
           </div>
 
           {/* Popover Footer: Link to Stock page */}
-          <div className="p-2.5 px-4 bg-neutral-50 dark:bg-neutral-900/80 border-t border-neutral-100 dark:border-neutral-800 text-center">
+          <div className="p-2.5 px-4 bg-surface border-t border-border text-center">
             <button
               onClick={() => handleNavigate(stockPath)}
-              className="w-full py-1.5 text-xs font-semibold text-brand-700 dark:text-brand-accent hover:text-brand-800 dark:hover:text-brand-300 flex items-center justify-center gap-1.5 rounded-lg hover:bg-neutral-100/70 dark:hover:bg-neutral-800/70 transition-colors"
+              className="w-full py-1.5 text-xs font-semibold text-primary hover:text-primary flex items-center justify-center gap-1.5 rounded-lg hover:bg-fg/5 transition-colors"
             >
               <span>View All in Stock Inventory</span>
               <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>

@@ -276,19 +276,19 @@ export default function ItemsCatalog() {
       sortable: true,
       render: (val, row) => (
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg bg-brand-50 dark:bg-brand-900/40 text-brand-800 dark:text-brand-accent flex items-center justify-center font-bold text-xs shrink-0 border border-brand-200/50 dark:border-brand-700/40">
+          <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center font-bold text-xs shrink-0 border border-primary/25">
             {val.charAt(0).toUpperCase()}
           </div>
           <div>
-            <span className="text-xs font-bold text-neutral-900 dark:text-white block">
+            <span className="text-xs font-bold text-fg block">
               {val}
             </span>
             <div className="flex items-center gap-1.5 mt-0.5">
-              <span className="font-mono text-[10px] text-neutral-400 dark:text-neutral-500">
+              <span className="money text-[10px] text-muted">
                 {row.sku ? row.sku : t('catalog.noSku')}
               </span>
               {row.barcode && (
-                <span className="font-mono text-[9px] px-1 py-0.2 rounded bg-neutral-100 dark:bg-neutral-800 text-neutral-500">
+                <span className="money text-[9px] px-1 py-0.2 rounded bg-fg/5 text-muted">
                   🏷️ {row.barcode}
                 </span>
               )}
@@ -303,7 +303,7 @@ export default function ItemsCatalog() {
       render: (val) => {
         const catName = formatCategoryName(val?.name || categories.find((c) => c._id === val)?.name || t('catalog.general'));
         return (
-          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium capitalize bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 border border-neutral-200/80 dark:border-neutral-700">
+          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium capitalize bg-fg/5 text-fg border border-border">
             {catName}
           </span>
         );
@@ -314,7 +314,7 @@ export default function ItemsCatalog() {
       label: t('catalog.cols.unit'),
       align: 'center',
       render: (val) => (
-        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-brand-50/60 text-brand-800 dark:bg-brand-900/30 dark:text-brand-accent">
+        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-primary/10 text-primary">
           {unitName(val)}
         </span>
       ),
@@ -326,7 +326,7 @@ export default function ItemsCatalog() {
       align: 'right',
       sortable: true,
       render: (val) => (
-        <span className="font-mono text-xs text-neutral-600 dark:text-neutral-400">
+        <span className="money text-xs text-muted">
           {fmtCurr(val)}
         </span>
       ),
@@ -338,7 +338,7 @@ export default function ItemsCatalog() {
       align: 'right',
       sortable: true,
       render: (val) => (
-        <span className="font-mono text-xs font-bold text-neutral-900 dark:text-neutral-100">
+        <span className="money text-xs font-bold text-fg">
           {fmtCurr(val)}
         </span>
       ),
@@ -352,12 +352,12 @@ export default function ItemsCatalog() {
         const margin = calcMargin(row.costPrice, row.sellingPrice);
         return (
           <span
-            className={`font-mono text-xs font-bold ${
+            className={`money text-xs font-bold ${
               margin.raw > 0
-                ? 'text-emerald-600 dark:text-emerald-400'
+                ? 'text-success'
                 : margin.raw < 0
-                ? 'text-rose-600 dark:text-rose-400'
-                : 'text-neutral-500 dark:text-neutral-400'
+                ? 'text-danger'
+                : 'text-muted'
             }`}
           >
             <bdi dir="ltr">{margin.value}</bdi>
@@ -372,7 +372,7 @@ export default function ItemsCatalog() {
       align: 'right',
       sortable: true,
       render: (val, row) => (
-        <span className="font-mono text-xs text-neutral-600 dark:text-neutral-400">
+        <span className="money text-xs text-muted">
           <bdi dir="ltr">{fmt(val)}</bdi> {unitName(row.unit)}
         </span>
       ),
@@ -393,17 +393,17 @@ export default function ItemsCatalog() {
     <DashboardLayout>
       <div className="space-y-6">
         {/* ── Page Header ────────────────────────────────────────────── */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-neutral-200/80 dark:border-neutral-800">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-border">
           <div>
             <div className="flex items-center gap-2.5">
-              <h1 className="text-2xl font-bold tracking-tight text-neutral-900 dark:text-white">
+              <h1 className="text-2xl font-bold tracking-tight text-fg">
                 {t('catalog.title')}
               </h1>
-              <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-brand-50 text-brand-800 dark:bg-brand-900/60 dark:text-brand-accent border border-brand-200/60 dark:border-brand-700/50">
+              <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-primary/10 text-primary border border-primary/25">
                 {t('catalog.badge')}
               </span>
             </div>
-            <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-1">
+            <p className="text-xs text-muted mt-1">
               {t('catalog.subtitle')}
             </p>
           </div>
@@ -412,16 +412,12 @@ export default function ItemsCatalog() {
           {(canCreate || canCreateCategory) && (
             <div className="flex items-center gap-2.5">
               {canCreateCategory && (
-                <button
+                <Button variant="secondary"
                   type="button"
                   onClick={() => setCatModalOpen(true)}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md text-xs font-medium text-neutral-700 dark:text-neutral-200 bg-white dark:bg-neutral-800 hover:bg-neutral-50 dark:hover:bg-neutral-700 border border-neutral-300 dark:border-neutral-700 shadow-sm transition-colors"
                 >
-                  <svg className="w-3.5 h-3.5 text-neutral-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
-                  </svg>
                   <span>{t('catalog.addCategory')}</span>
-                </button>
+                </Button>
               )}
 
               {canCreate && (
@@ -448,7 +444,7 @@ export default function ItemsCatalog() {
             value={fmtInt(stats.totalItems)}
             accentColor="brand"
             icon={
-              <svg className="w-5 h-5 text-brand-700 dark:text-brand-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <svg className="w-5 h-5 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10" />
               </svg>
             }
@@ -470,7 +466,7 @@ export default function ItemsCatalog() {
             value={<bdi dir="ltr">{stats.avgMargin}</bdi>}
             accentColor={stats.avgMarginRaw > 0 ? 'success' : stats.avgMarginRaw < 0 ? 'danger' : 'neutral'}
             icon={
-              <svg className="w-5 h-5 text-emerald-600 dark:text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <svg className="w-5 h-5 text-success" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
               </svg>
             }
@@ -488,7 +484,7 @@ export default function ItemsCatalog() {
             value={t('catalog.breakdownValue', { count: stats.totalCategories })}
             accentColor="neutral"
             icon={
-              <svg className="w-5 h-5 text-neutral-600 dark:text-neutral-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <svg className="w-5 h-5 text-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
               </svg>
             }
@@ -509,15 +505,15 @@ export default function ItemsCatalog() {
             onClick={() => setSelectedCategory('all')}
             className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all flex items-center gap-1.5 border ${
               selectedCategory === 'all'
-                ? 'bg-brand-900 dark:bg-brand-800 text-brand-accent border-brand-700 shadow-sm'
-                : 'bg-white dark:bg-neutral-900 text-neutral-600 dark:text-neutral-400 hover:bg-neutral-50 dark:hover:bg-neutral-800 border-neutral-200 dark:border-neutral-800'
+                ? 'bg-primary text-primary-foreground border-primary shadow-sm'
+                : 'bg-surface-raised text-muted hover:bg-fg/5 border-border'
             }`}
           >
             <span>{t('catalog.tabAll')}</span>
-            <span className={`px-1.5 py-0.2 text-[10px] rounded-full font-mono ${
+            <span className={`px-1.5 py-0.2 text-[10px] rounded-full money ${
               selectedCategory === 'all'
-                ? 'bg-brand-800 text-brand-accent'
-                : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-500'
+                ? 'bg-primary text-primary-foreground'
+                : 'bg-fg/5 text-muted'
             }`}>
               {items.length}
             </span>
@@ -535,16 +531,16 @@ export default function ItemsCatalog() {
                   onClick={() => setSelectedCategory(cat._id)}
                   className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all flex items-center gap-1.5 border ${
                     isSelected
-                      ? 'bg-brand-900 dark:bg-brand-800 text-brand-accent border-brand-700 shadow-sm'
-                      : 'bg-white dark:bg-neutral-900 text-neutral-600 dark:text-neutral-400 hover:bg-neutral-50 dark:hover:bg-neutral-800 border-neutral-200 dark:border-neutral-800'
+                      ? 'bg-primary text-primary-foreground border-primary shadow-sm'
+                      : 'bg-surface-raised text-muted hover:bg-fg/5 border-border'
                   }`}
                 >
                   <span className="capitalize">{formatCategoryName(cat.name)}</span>
                   {count > 0 && (
-                    <span className={`px-1.5 py-0.2 text-[10px] rounded-full font-mono ${
+                    <span className={`px-1.5 py-0.2 text-[10px] rounded-full money ${
                       isSelected
-                        ? 'bg-brand-800 text-brand-accent'
-                        : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-500'
+                        ? 'bg-primary text-primary-foreground'
+                        : 'bg-fg/5 text-muted'
                     }`}>
                       {count}
                     </span>
@@ -555,7 +551,7 @@ export default function ItemsCatalog() {
         </div>
 
         {/* ── Search & View Mode Switcher Toolbar ─────────────────────── */}
-        <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-card p-3 shadow-card flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="bg-surface-raised border border-border rounded-card p-3 shadow-card flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           {/* Search Input */}
           <div className="flex-1 max-w-md">
             <SearchInput
@@ -567,19 +563,19 @@ export default function ItemsCatalog() {
           </div>
 
           <div className="flex items-center justify-between sm:justify-end gap-3">
-            <span className="text-xs text-neutral-400 font-mono">
+            <span className="text-xs text-muted money">
               {t('catalog.count', { count: filteredItems.length })}
             </span>
 
             {/* View Mode Toggle */}
-            <div className="flex items-center bg-neutral-100 dark:bg-neutral-800 p-0.5 rounded-md text-xs">
+            <div className="flex items-center bg-fg/5 p-0.5 rounded-md text-xs">
               <button
                 type="button"
                 onClick={() => setViewMode('grid')}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-medium transition-colors ${
                   viewMode === 'grid'
-                    ? 'bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 shadow-sm'
-                    : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-200'
+                    ? 'bg-surface-raised text-fg shadow-sm'
+                    : 'text-muted hover:text-fg'
                 }`}
                 title={t('catalog.gridTitle')}
               >
@@ -594,8 +590,8 @@ export default function ItemsCatalog() {
                 onClick={() => setViewMode('table')}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-medium transition-colors ${
                   viewMode === 'table'
-                    ? 'bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 shadow-sm'
-                    : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-200'
+                    ? 'bg-surface-raised text-fg shadow-sm'
+                    : 'text-muted hover:text-fg'
                 }`}
                 title={t('catalog.tableTitle')}
               >
@@ -613,26 +609,26 @@ export default function ItemsCatalog() {
           viewMode === 'grid' ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 animate-pulse">
               {Array.from({ length: 8 }).map((_, idx) => (
-                <div key={idx} className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-card p-4 shadow-card">
+                <div key={idx} className="bg-surface-raised border border-border rounded-card p-4 shadow-card">
                   <div className="flex justify-between mb-3">
-                    <div className="h-4 bg-neutral-200 dark:bg-neutral-800 rounded w-16" />
-                    <div className="w-5 h-5 bg-neutral-100 dark:bg-neutral-800 rounded" />
+                    <div className="h-4 bg-fg/10 rounded w-16" />
+                    <div className="w-5 h-5 bg-fg/5 rounded" />
                   </div>
-                  <div className="h-5 bg-neutral-200 dark:bg-neutral-800 rounded w-3/4 mb-2" />
-                  <div className="h-3 bg-neutral-100 dark:bg-neutral-800 rounded w-20 mb-4" />
-                  <div className="h-12 bg-neutral-50 dark:bg-neutral-800/60 rounded mb-3" />
-                  <div className="h-6 bg-neutral-100 dark:bg-neutral-800 rounded w-24" />
+                  <div className="h-5 bg-fg/10 rounded w-3/4 mb-2" />
+                  <div className="h-3 bg-fg/5 rounded w-20 mb-4" />
+                  <div className="h-12 bg-surface rounded mb-3" />
+                  <div className="h-6 bg-fg/5 rounded w-24" />
                 </div>
               ))}
             </div>
           ) : (
-            <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-card p-6 shadow-card overflow-hidden">
+            <div className="bg-surface-raised border border-border rounded-card p-6 shadow-card overflow-hidden">
               <div className="overflow-x-auto">
-                <table className="min-w-full divide-y divide-neutral-200 dark:divide-neutral-800">
-                  <thead className="bg-neutral-50 dark:bg-neutral-800/60">
+                <table className="min-w-full divide-y divide-border">
+                  <thead className="bg-surface">
                     <tr>
                       {[t('catalog.cols.name'), t('catalog.cols.category'), t('catalog.cols.unit'), t('catalog.cols.cost'), t('catalog.cols.price'), t('catalog.cols.margin'), t('catalog.cols.actions')].map((h) => (
-                        <th key={h} className="px-4 py-3 text-start text-xs font-semibold uppercase tracking-wider text-neutral-500">
+                        <th key={h} className="px-4 py-3 text-start text-xs font-semibold text-muted">
                           {h}
                         </th>
                       ))}
@@ -646,14 +642,14 @@ export default function ItemsCatalog() {
         ) : loadFailed ? (
           <FormError message={t('catalog.loadItemsFailed')} onRetry={fetchItemsData} />
         ) : filteredItems.length === 0 ? (
-          <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-card p-12 text-center shadow-card">
-            <div className="w-12 h-12 rounded-full bg-brand-50 dark:bg-brand-900/40 text-brand-800 dark:text-brand-accent flex items-center justify-center mx-auto mb-3">
+          <div className="bg-surface-raised border border-border rounded-card p-12 text-center shadow-card">
+            <div className="w-12 h-12 rounded-full bg-primary/10 text-primary flex items-center justify-center mx-auto mb-3">
               <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10" />
               </svg>
             </div>
-            <h4 className="text-sm font-semibold text-neutral-800 dark:text-neutral-200">{t('catalog.emptyTitle')}</h4>
-            <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-1 max-w-sm mx-auto">
+            <h4 className="text-sm font-semibold text-fg">{t('catalog.emptyTitle')}</h4>
+            <p className="text-xs text-muted mt-1 max-w-sm mx-auto">
               {searchQuery
                 ? t('catalog.emptySearch', { q: searchQuery })
                 : selectedCategory !== 'all'
@@ -680,12 +676,12 @@ export default function ItemsCatalog() {
               return (
                 <div
                   key={item._id}
-                  className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-card p-4 shadow-card hover:shadow-card-md transition-shadow flex flex-col justify-between"
+                  className="bg-surface-raised border border-border rounded-card p-4 shadow-card hover:shadow-card-md transition-shadow flex flex-col justify-between"
                 >
                   <div>
                     {/* Card Header: Category & Admin Edit Action */}
                     <div className="flex items-start justify-between gap-2 mb-2.5">
-                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 border border-neutral-200/80 dark:border-neutral-700">
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-fg/5 text-fg border border-border">
                         {catName}
                       </span>
 
@@ -693,38 +689,38 @@ export default function ItemsCatalog() {
                     </div>
 
                     {/* Item Name & SKU */}
-                    <h3 className="text-sm font-bold text-neutral-900 dark:text-white tracking-tight mb-1">
+                    <h3 className="text-sm font-bold text-fg tracking-tight mb-1">
                       {item.name}
                     </h3>
                     <div className="flex flex-wrap items-center gap-1.5 mb-3">
                       {item.sku && (
-                        <span className="font-mono text-[10px] text-neutral-500 dark:text-neutral-400 bg-neutral-100 dark:bg-neutral-800 px-1.5 py-0.5 rounded">
+                        <span className="money text-[10px] text-muted bg-fg/5 px-1.5 py-0.5 rounded">
                           {item.sku}
                         </span>
                       )}
                       {item.barcode && (
-                        <span className="font-mono text-[9px] text-neutral-500 dark:text-neutral-400 bg-neutral-100 dark:bg-neutral-800 px-1.5 py-0.5 rounded">
+                        <span className="money text-[9px] text-muted bg-fg/5 px-1.5 py-0.5 rounded">
                           🏷️ {item.barcode}
                         </span>
                       )}
-                      <span className="text-[11px] text-neutral-400 font-sans">
-                        {t('catalog.unitLine')} <strong className="text-neutral-600 dark:text-neutral-300 font-medium">{unitName(item.unit)}</strong>
+                      <span className="text-[11px] text-muted font-sans">
+                        {t('catalog.unitLine')} <strong className="text-muted font-medium">{unitName(item.unit)}</strong>
                       </span>
                     </div>
 
                     {/* Pricing Grid */}
-                    <div className="grid grid-cols-2 gap-2 p-2.5 rounded-md bg-neutral-50 dark:bg-neutral-800/60 border border-neutral-100 dark:border-neutral-800 text-xs mb-3">
+                    <div className="grid grid-cols-2 gap-2 p-2.5 rounded-md bg-surface border border-border text-xs mb-3">
                       {canSeeCost && (
                         <div>
-                          <span className="text-[10px] text-neutral-400 uppercase tracking-wider block">{t('catalog.cols.cost')}</span>
-                          <span className="font-mono font-semibold text-neutral-700 dark:text-neutral-300">
+                          <span className="text-[10px] text-muted block">{t('catalog.cols.cost')}</span>
+                          <span className="money font-semibold text-fg">
                             {fmtCurr(item.costPrice)}
                           </span>
                         </div>
                       )}
                       <div>
-                        <span className="text-[10px] text-neutral-400 uppercase tracking-wider block">{t('catalog.cols.price')}</span>
-                        <span className="font-mono font-bold text-neutral-900 dark:text-white">
+                        <span className="text-[10px] text-muted block">{t('catalog.cols.price')}</span>
+                        <span className="money font-bold text-fg">
                           {fmtCurr(item.sellingPrice)}
                         </span>
                       </div>
@@ -732,17 +728,17 @@ export default function ItemsCatalog() {
                   </div>
 
                   {/* Card Footer: Margin % & Reorder Level */}
-                  <div className="pt-2 border-t border-neutral-100 dark:border-neutral-800 flex items-center justify-between text-xs">
+                  <div className="pt-2 border-t border-border flex items-center justify-between text-xs">
                     {canSeeCost && (
                     <div>
-                      <span className="text-[10px] text-neutral-400 block">{t('catalog.cols.margin')}</span>
+                      <span className="text-[10px] text-muted block">{t('catalog.cols.margin')}</span>
                       <span
-                        className={`font-mono font-bold ${
+                        className={`money font-bold ${
                           margin.raw > 0
-                            ? 'text-emerald-600 dark:text-emerald-400'
+                            ? 'text-success'
                             : margin.raw < 0
-                            ? 'text-rose-600 dark:text-rose-400'
-                            : 'text-neutral-500 dark:text-neutral-400'
+                            ? 'text-danger'
+                            : 'text-muted'
                         }`}
                       >
                         <bdi dir="ltr">{margin.value}</bdi>
@@ -751,8 +747,8 @@ export default function ItemsCatalog() {
                     )}
 
                     <div className="text-end">
-                      <span className="text-[10px] text-neutral-400 block">{t('catalog.cols.reorder')}</span>
-                      <span className="font-mono font-medium text-neutral-600 dark:text-neutral-400">
+                      <span className="text-[10px] text-muted block">{t('catalog.cols.reorder')}</span>
+                      <span className="money font-medium text-muted">
                         <bdi dir="ltr">{item.reorderLevel ?? 0}</bdi> {unitName(item.unit)}
                       </span>
                     </div>
@@ -762,7 +758,7 @@ export default function ItemsCatalog() {
             })}
           </div>
           {pagination && pagination.totalPages > 1 && (
-            <div className="mt-4 rounded-card border border-neutral-200 dark:border-neutral-800 overflow-hidden">
+            <div className="mt-4 rounded-card border border-border overflow-hidden">
               <Pagination pagination={pagination} onPageChange={setPage} />
             </div>
           )}
