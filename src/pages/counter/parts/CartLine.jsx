@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn, focusRing } from '../../../design-system';
 import { useCurrency } from '../../../utils/currency';
@@ -7,34 +7,28 @@ import { lineTotal } from '../cartMath';
 import CounterIcon from './CounterIcon';
 
 const stepClass = cn(
-  'flex h-12 w-12 shrink-0 items-center justify-center rounded-md border border-border bg-surface-raised text-fg hover:bg-fg/5 active:bg-fg/10',
+  'flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-border bg-surface-raised text-fg hover:bg-fg/5 active:bg-fg/10 disabled:cursor-not-allowed disabled:opacity-40',
   focusRing
 );
 
-/** Price of one: plain text for everyone. Prices come from the catalog and can't be changed at the Counter. */
-function LinePrice({ line }) {
-  const { t } = useTranslation();
-  const { fmtCurr } = useCurrency();
-  return (
-    <span className="flex min-h-12 items-center">
-      <span className="money text-body-sm font-medium text-fg">{t('counter.cart.each', { price: fmtCurr(line.price) })}</span>
-    </span>
-  );
-}
-
 /**
- * One line in the cart: name, price, − qty +,
- * line total and remove. `stockLeft` shows a warning when selling more than
- * the branch has (only possible offline).
+ * One line in the cart: name with "price × qty" under it, − qty +, line total
+ * and remove. Only the x removes a line; "−" stops at one step. `flash` is a
+ * counter that changes each time this item is added. `stockLeft` shows a
+ * warning when selling more than the branch has (only possible offline).
  */
-export default function CartLine({ line, selected, stockLeft, onSelect, onStep, onQty, onQtyDone, onRemove }) {
+export default function CartLine({ line, selected, flash = 0, stockLeft, onSelect, onStep, onQty, onQtyDone, onRemove }) {
   const { t } = useTranslation();
   const { fmtCurr } = useCurrency();
+  const rowRef = useRef(null);
   const [draft, setDraft] = useState(null);
   const [attempt, setAttempt] = useState(null); // the number last typed and sent to the cart
   const last = line.qty <= qtyStep(line.unit);
   const over = stockLeft !== null && stockLeft !== undefined && line.qty > Math.max(0, stockLeft);
 
+  useEffect(() => {
+    if (flash) rowRef.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [flash]);
   // The cart may keep a different number than the one typed (only 20 in stock,
   // typed 25): then the box shows what the cart really holds.
   if (attempt !== null) {
@@ -44,43 +38,47 @@ export default function CartLine({ line, selected, stockLeft, onSelect, onStep, 
 
   return (
     <li
-      className={cn('flex flex-col gap-1 border-s-4 px-3 py-2', selected ? 'border-primary bg-primary/5' : 'border-transparent')}
+      ref={rowRef}
+      className={cn(
+        'border-s-4 px-2 py-1 transition-colors motion-reduce:transition-none',
+        selected ? 'border-primary' : 'border-transparent',
+        flash ? 'bg-success/15' : selected && 'bg-primary/5'
+      )}
       onClick={onSelect}
       data-testid="cart-line"
+      data-flash={flash ? true : undefined}
       aria-current={selected || undefined}
     >
-      <div className="flex items-start justify-between gap-2">
-        <p className="ds-name min-w-0 pt-1 text-body-sm font-semibold text-fg">{line.name}</p>
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            onRemove();
-          }}
-          className={cn('-me-2 flex h-12 w-12 shrink-0 items-center justify-center rounded-md text-muted hover:text-danger', focusRing)}
-          aria-label={t('counter.cart.remove', { name: line.name })}
-        >
-          <CounterIcon name="close" />
-        </button>
-      </div>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <LinePrice line={line} />
-        <div className="flex items-center gap-1" dir="ltr">
-          {/* At 1, "one less" takes the line out of the cart: say so with a red bin */}
+      <div className="cart-row">
+        <div className="min-w-0 [grid-area:name]">
+          <p className="ds-name break-words text-body-sm font-semibold leading-tight text-fg">{line.name}</p>
+          <p className="text-caption text-muted">
+            <bdi className="money" dir="ltr">
+              {fmtCurr(line.price)} × {fmtQty(line.qty)}
+            </bdi>
+            {flash > 0 && (
+              <span className="ms-2 font-bold text-success" dir="ltr" aria-hidden="true">
+                +1
+              </span>
+            )}
+          </p>
+        </div>
+        <div className="flex items-center [grid-area:stepper]" dir="ltr">
           <button
             type="button"
-            className={cn(stepClass, last && 'border-danger/40 text-danger hover:bg-danger/10 active:bg-danger/15')}
+            className={stepClass}
             onClick={() => onStep(-1)}
-            aria-label={t(last ? 'counter.cart.remove' : 'counter.cart.less', { name: line.name })}
+            disabled={last}
+            aria-label={t('counter.cart.less', { name: line.name })}
             data-testid="line-less"
           >
-            <CounterIcon name={last ? 'trash' : 'minus'} />
+            <CounterIcon name="minus" />
           </button>
           <input
             type="text"
             inputMode={qtyInputMode(line.unit)}
             aria-label={t('counter.cart.qtyFor', { name: line.name })}
-            className="money h-12 w-16 rounded-md border border-border bg-surface-raised text-center text-body font-semibold text-fg focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/40"
+            className="money h-11 w-11 rounded-md border border-border bg-surface-raised text-center text-body-sm font-semibold text-fg focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/40"
             value={draft ?? fmtQty(line.qty)}
             onFocus={(e) => e.target.select()}
             onChange={(e) => {
@@ -105,7 +103,18 @@ export default function CartLine({ line, selected, stockLeft, onSelect, onStep, 
             <CounterIcon name="plus" />
           </button>
         </div>
-        <span className="money ms-auto min-w-[5.5rem] text-end text-body font-bold text-fg">{fmtCurr(lineTotal(line))}</span>
+        <span className="money min-w-0 text-end text-body-sm font-bold text-fg [grid-area:total]">{fmtCurr(lineTotal(line))}</span>
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onRemove();
+          }}
+          className={cn('flex h-11 w-11 items-center justify-center rounded-md text-muted [grid-area:remove] hover:text-danger', focusRing)}
+          aria-label={t('counter.cart.remove', { name: line.name })}
+        >
+          <CounterIcon name="close" />
+        </button>
       </div>
       {over && (
         <p className="text-caption font-medium text-warning">

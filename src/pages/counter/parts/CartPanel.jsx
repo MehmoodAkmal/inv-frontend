@@ -13,6 +13,14 @@ import PaymentToggle from './PaymentToggle';
 /** Longest sale note the server accepts. */
 const NOTE_MAX = 500;
 
+const UNIT_WORDS = ['piece', 'bag', 'box', 'kg', 'litre'];
+
+/** The unit every line is sold in, or "units" when they differ. */
+function sharedUnit(lines) {
+  const [first, ...rest] = lines.map((l) => String(l.unit ?? '').toLowerCase());
+  return UNIT_WORDS.includes(first) && rest.every((u) => u === first) ? first : 'units';
+}
+
 function Row({ label, value, strong }) {
   return (
     <div className="flex items-center justify-between gap-2">
@@ -25,8 +33,8 @@ function Row({ label, value, strong }) {
 }
 
 /**
- * The cart and checkout: lines, discount, Cash / On credit, then a footer
- * with the totals and the "Take payment" button (always in view). Used on the right on tablets and in the bottom sheet
+ * The cart and checkout: a fixed header, the scrolling lines, then a footer
+ * with discount, Cash / On credit, the totals and "Take payment" (always in view). Used on the right on tablets and in the bottom sheet
  * on phones. checkoutError (the server refused the sale, or it could not be
  * saved here) shows just above the button; the cart stays as it was.
  */
@@ -47,6 +55,7 @@ export default function CartPanel({
   onLineAction,
   moneyAccounts = [],
   discountLimit = null,
+  flash = null,
 }) {
   const { t } = useTranslation();
   const { fmtCurr } = useCurrency();
@@ -60,10 +69,14 @@ export default function CartPanel({
   return (
     <section className="flex h-full min-h-0 flex-col bg-surface-raised" aria-label={t('counter.cart.title')}>
       <header className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border px-3">
-        <h2 className="text-body font-semibold text-fg">
+        <h2 className="min-w-0 text-body font-semibold text-fg">
           {t('counter.cart.title')}
           {totals.count > 0 && (
-            <span className="ms-2 text-body-sm font-normal text-muted">{t('counter.cart.items', { count: Number(fmtQty(totals.count)) })}</span>
+            <span className="ms-2 text-body-sm font-normal text-muted" data-testid="cart-summary">
+              {t('counter.cart.products', { count: lines.length })}
+              {' · '}
+              {t(`counter.cart.unitCount.${sharedUnit(lines)}`, { count: Number(fmtQty(totals.count)) })}
+            </span>
           )}
         </h2>
         {lines.length > 0 && (
@@ -73,7 +86,8 @@ export default function CartPanel({
         )}
       </header>
 
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      {/* The only place the items scroll; it always keeps room for two of them */}
+      <div className="cart-lines min-h-28 flex-1 overflow-y-auto">
         {lines.length === 0 ? (
           <p className="px-4 py-10 text-center text-body-sm text-muted">{t('counter.cart.empty')}</p>
         ) : (
@@ -83,6 +97,7 @@ export default function CartPanel({
                 key={line.itemId}
                 line={line}
                 selected={cart.selectedId === line.itemId}
+                flash={flash?.itemId === line.itemId ? flash.n : 0}
                 stockLeft={online ? null : stockOf(line.itemId)}
                 onSelect={() => dispatch({ type: 'select', itemId: line.itemId })}
                 onStep={(delta) => act({ type: 'step', itemId: line.itemId, delta })}
@@ -94,9 +109,15 @@ export default function CartPanel({
             ))}
           </ul>
         )}
+      </div>
 
+      <footer className="flex min-h-0 flex-col border-t border-border p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        {/* Discount and payment scroll by themselves on a short screen; totals and Take payment never do */}
         {lines.length > 0 && (
-          <div className="flex flex-col gap-3 border-t border-border p-3">
+          <div
+            className="mb-2 flex max-h-[min(45dvh,30rem)] min-h-14 shrink flex-col gap-3 overflow-y-auto border-b border-border pb-2 *:shrink-0"
+            data-testid="payment-block"
+          >
             <DiscountField
               discount={cart.discount}
               amount={totals.discount}
@@ -147,29 +168,26 @@ export default function CartPanel({
             )}
           </div>
         )}
-      </div>
-
-      <footer className="shrink-0 border-t border-border p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         {/* Totals stay in the footer so they never scroll away from Take payment */}
         {lines.length > 0 && (
-          <div className="mb-2 flex flex-col" data-testid="cart-totals">
+          <div className="mb-2 flex shrink-0 flex-col" data-testid="cart-totals">
             <Row label={t('counter.cart.subtotal')} value={fmtCurr(totals.subtotal)} />
             {totals.discount > 0 && <Row label={t('counter.cart.discount')} value={`−${fmtCurr(totals.discount)}`} />}
             <Row label={t('counter.cart.total')} value={fmtCurr(totals.total)} strong />
           </div>
         )}
         {checkoutError ? (
-          <div className="mb-2" data-testid="checkout-error">
+          <div className="mb-2 shrink-0" data-testid="checkout-error">
             <FormError message={checkoutError} />
           </div>
         ) : (
-          <p className="mb-1 h-5 truncate text-caption font-medium text-muted" aria-live="polite">
+          <p className="mb-1 h-5 shrink-0 truncate text-caption font-medium text-muted" aria-live="polite">
             {lines.length > 0 && problem ? t(`counter.errors.${problem}`) : ''}
           </p>
         )}
         <Button
           size="lg"
-          className="h-14 w-full justify-between text-body"
+          className="h-14 w-full shrink-0 justify-between text-body"
           onClick={onTakePayment}
           loading={busy}
           disabled={Boolean(problem) || busy}

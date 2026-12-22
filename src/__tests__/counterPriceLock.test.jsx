@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, renderHook, screen, act, within } from '@testing-library/react';
+import { render, renderHook, screen, act, fireEvent, within } from '@testing-library/react';
 import { setLanguage } from '../i18n';
 import CounterScreen from '../pages/counter/CounterScreen';
 import { cartReducer, emptyCart, repricedLines, useCart } from '../pages/counter/useCart';
@@ -122,13 +122,13 @@ describe('Counter screen price updates', () => {
     window.localStorage.setItem(CART_KEY, JSON.stringify({ ...emptyCart(), lines: [line(UREA, { qty: 2 })] }));
     const { rerender } = render(<CounterScreen branchId="b1" branchName="Lahore" />);
     const cartLine = screen.getByTestId('cart-line');
-    expect(within(cartLine).getByText('Rs. 4,900.00 each')).toBeInTheDocument();
+    expect(within(cartLine).getByText((_, el) => el.tagName === 'BDI' && el.textContent.startsWith('Rs. 4,900.00 × '))).toBeInTheDocument();
     expect(screen.queryByText(/is now/)).not.toBeInTheDocument();
 
     mockCatalog = { ...mockCatalog, items: { ...mockCatalog.items, i1: { ...UREA, sellingPrice: 5100 } } };
     rerender(<CounterScreen branchId="b1" branchName="Lahore" />);
 
-    expect(within(screen.getByTestId('cart-line')).getByText('Rs. 5,100.00 each')).toBeInTheDocument();
+    expect(within(screen.getByTestId('cart-line')).getByText((_, el) => el.tagName === 'BDI' && el.textContent.startsWith('Rs. 5,100.00 × '))).toBeInTheDocument();
     expect(within(screen.getByTestId('cart-line')).getByText('Rs. 10,200.00')).toBeInTheDocument();
     expect(screen.getByText('Price of Urea 50kg is now Rs. 5,100.00')).toBeInTheDocument();
     // No way to change the price in the cart
@@ -141,7 +141,39 @@ describe('Counter screen price updates', () => {
       JSON.stringify({ ...emptyCart(), lines: [line({ ...UREA, sellingPrice: 4700 }, { price: 4500 })] })
     );
     render(<CounterScreen branchId="b1" branchName="Lahore" />);
-    expect(within(screen.getByTestId('cart-line')).getByText('Rs. 4,900.00 each')).toBeInTheDocument();
+    expect(within(screen.getByTestId('cart-line')).getByText((_, el) => el.tagName === 'BDI' && el.textContent.startsWith('Rs. 4,900.00 × '))).toBeInTheDocument();
     expect(screen.getByText('Price of Urea 50kg is now Rs. 4,900.00')).toBeInTheDocument();
+  });
+});
+
+describe('Adding and stepping on the Counter', () => {
+  const tile = () => screen.getByRole('button', { name: /^Urea 50kg, / });
+
+  it('lights up the added line with +1 for a second, and keeps "Added" for screen readers', () => {
+    vi.useFakeTimers();
+    try {
+      render(<CounterScreen branchId="b1" branchName="Lahore" />);
+      fireEvent.click(tile());
+      const cartLine = screen.getByTestId('cart-line');
+      expect(cartLine).toHaveAttribute('data-flash');
+      expect(within(cartLine).getByText('+1')).toBeInTheDocument();
+      expect(screen.getByText('Added Urea 50kg')).toHaveClass('sr-only');
+      expect(tile()).toHaveTextContent('19 left');
+      act(() => vi.advanceTimersByTime(1000));
+      expect(cartLine).not.toHaveAttribute('data-flash');
+      expect(within(cartLine).queryByText('+1')).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('never deletes with five quick "−" presses; x deletes', () => {
+    render(<CounterScreen branchId="b1" branchName="Lahore" />);
+    fireEvent.click(tile());
+    fireEvent.click(tile());
+    for (let i = 0; i < 5; i += 1) fireEvent.keyDown(document.body, { key: '-' });
+    expect(screen.getByRole('textbox', { name: 'Quantity of Urea 50kg' })).toHaveValue('1');
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Urea 50kg' }));
+    expect(screen.queryByTestId('cart-line')).not.toBeInTheDocument();
   });
 });

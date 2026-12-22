@@ -79,9 +79,9 @@ describe('Counter quantity box (item 5)', () => {
     expect(box).toHaveValue('2.');
   });
 
-  it('a half kilo at the minus button is the last step: a red bin', () => {
+  it('a half kilo is the last step: the minus button is disabled', () => {
     renderLine({ ...SUGAR, qty: 0.5 });
-    expect(screen.getByTestId('line-less')).toHaveAccessibleName(/Remove Sugar/i);
+    expect(screen.getByTestId('line-less')).toBeDisabled();
   });
 
   it('shows the stock left with decimals when selling over it offline', () => {

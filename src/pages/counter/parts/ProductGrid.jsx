@@ -1,14 +1,16 @@
 import { useTranslation } from 'react-i18next';
 import { Skeleton, cn, focusRing } from '../../../design-system';
 import { useCurrency } from '../../../utils/currency';
-import { floorQty } from '../../../utils/quantity';
+import { floorQty, fmtQty, roundQty } from '../../../utils/quantity';
 
 export const LOW_STOCK = 5;
 const MAX_TILES = 120;
 
-function StockLabel({ stock, unit, online }) {
+/** As many tiles as fit; a fixed 5 or 6 columns on wide screens. */
+const GRID = 'grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-2 xl:grid-cols-5 2xl:grid-cols-6';
+
+function StockLabel({ left, online }) {
   const { t } = useTranslation();
-  const left = Math.max(0, floorQty(stock, unit));
   if (left <= 0) {
     return (
       <span className={cn('text-caption font-semibold', online ? 'text-danger' : 'text-warning')}>
@@ -27,10 +29,10 @@ function StockLabel({ stock, unit, online }) {
 export function ProductTile({ item, inCart, online, onAdd }) {
   const { fmtCurr } = useCurrency();
   const { t } = useTranslation();
-  const out = Number(item.stock) <= 0;
-  const blocked = out && online;
+  // What is still free to sell: the branch's stock less what is already in this cart
+  const left = Math.max(0, floorQty(roundQty(Number(item.stock ?? 0) - inCart), item.unit));
+  const blocked = left <= 0 && online;
   // The button's name: "Urea 50kg, Rs. 4,500, 12 left" (+ how many are in the cart)
-  const left = Math.max(0, floorQty(item.stock, item.unit));
   const stockText = left <= 0 ? t('counter.tile.out') : t('counter.tile.left', { count: left });
   const label = [
     t('counter.tile.label', { name: item.name, price: fmtCurr(item.sellingPrice), stock: stockText }),
@@ -50,21 +52,20 @@ export function ProductTile({ item, inCart, online, onAdd }) {
         blocked
           ? 'cursor-not-allowed border-border bg-fg/5 opacity-70'
           : 'border-border bg-surface-raised hover:border-primary active:bg-primary/5',
-        inCart > 0 && 'border-primary ring-1 ring-primary',
         focusRing
       )}
     >
       <span className="ds-name line-clamp-2 pe-7 text-body-sm font-semibold leading-snug text-fg">{item.name}</span>
       <span className="flex flex-wrap items-end justify-between gap-x-2 gap-y-0.5">
         <span className="money text-body font-bold text-fg">{fmtCurr(item.sellingPrice)}</span>
-        <StockLabel stock={item.stock} unit={item.unit} online={online} />
+        <StockLabel left={left} online={online} />
       </span>
       {inCart > 0 && (
         <span
           className="money absolute end-2 top-2 flex h-6 min-w-6 items-center justify-center rounded-full bg-primary px-1.5 text-caption font-bold text-primary-foreground"
           aria-label={t('counter.tile.inCart', { count: inCart })}
         >
-          {inCart}
+          {fmtQty(inCart)}
         </span>
       )}
     </button>
@@ -76,8 +77,8 @@ export default function ProductGrid({ items, loading, cartQty, online, onAdd, em
   const { t } = useTranslation();
   if (loading) {
     return (
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
-        {Array.from({ length: 8 }, (_, i) => (
+      <div className={GRID}>
+        {Array.from({ length: 12 }, (_, i) => (
           <Skeleton key={i} className="h-[6.5rem]" />
         ))}
       </div>
@@ -89,7 +90,7 @@ export default function ProductGrid({ items, loading, cartQty, online, onAdd, em
   const shown = items.slice(0, MAX_TILES);
   return (
     <>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4" data-testid="product-grid">
+      <div className={GRID} data-testid="product-grid">
         {shown.map((item) => (
           <ProductTile key={item.id} item={item} inCart={cartQty[item.id] ?? 0} online={online} onAdd={onAdd} />
         ))}

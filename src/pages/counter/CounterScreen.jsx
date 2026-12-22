@@ -40,6 +40,7 @@ export default function CounterScreen({ branchId, branchName }) {
   const { accounts: moneyAccounts } = useCounterMoneyAccounts({ organizationId: user?.organizationId, branchId, online });
   const [categoryId, setCategoryId] = useState('all');
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [flash, setFlash] = useState(null); // the item just added: its cart line lights up for a second
   const searchRef = useRef(null);
   const sideCart = useMediaQuery(SIDE_CART_QUERY);
   const finePointer = useMediaQuery('(pointer: fine)');
@@ -53,6 +54,12 @@ export default function CounterScreen({ branchId, branchName }) {
   const canAddCustomer = user?.role === 'admin' || Boolean(permissions?.customers?.create);
   const focusSearch = () => finePointer && searchRef.current?.focus();
 
+  useEffect(() => {
+    if (!flash) return undefined;
+    const timer = setTimeout(() => setFlash(null), 1000);
+    return () => clearTimeout(timer);
+  }, [flash]);
+
   const addItem = (item) => {
     const next = (cartQty[item.id] ?? 0) + 1;
     const stock = Number(item.stock ?? 0);
@@ -62,6 +69,7 @@ export default function CounterScreen({ branchId, branchName }) {
         : { tone: 'danger', text: t('counter.msg.onlyLeft', { name: item.name, count: floorQty(stock, item.unit) }) };
     }
     dispatch({ type: 'add', item });
+    setFlash((f) => ({ itemId: item.id, n: (f?.n ?? 0) + 1 }));
     if (next > stock) return { tone: 'warning', text: t('counter.msg.offlineOverStock', { name: item.name }) };
     return { tone: 'success', text: t('counter.msg.added', { name: item.name }) };
   };
@@ -98,6 +106,11 @@ export default function CounterScreen({ branchId, branchName }) {
 
   // Online, the cart can't hold more than the branch has (offline it can, with a warning).
   const cartDispatch = (action) => {
+    // "−" (button or key) never takes a line out; only its x does.
+    if (action.type === 'step' && action.delta < 0) {
+      const last = cart.lines.find((l) => l.itemId === action.itemId);
+      if (last && last.qty <= qtyStep(last.unit)) return;
+    }
     const growing = (action.type === 'step' && action.delta > 0) || action.type === 'setQty';
     const line = growing && cart.lines.find((l) => l.itemId === action.itemId);
     if (online && line) {
@@ -182,6 +195,7 @@ export default function CounterScreen({ branchId, branchName }) {
       onLineAction={focusSearch}
       moneyAccounts={moneyAccounts}
       discountLimit={discountLimit}
+      flash={flash}
     />
   );
 
@@ -201,6 +215,7 @@ export default function CounterScreen({ branchId, branchName }) {
               searchRef.current?.focus();
             }}
             message={search.message}
+            quietSuccess={sideCart}
             updatedLabel={updatedLabel}
           />
           <CategoryChips categories={catalog.categories} value={categoryId} onChange={setCategoryId} />
@@ -227,7 +242,7 @@ export default function CounterScreen({ branchId, branchName }) {
           </div>
         </div>
         {sideCart && (
-          <aside className="flex w-[340px] shrink-0 flex-col border-s border-border lg:w-[400px]">{panel}</aside>
+          <aside className="flex w-[340px] shrink-0 flex-col border-s border-border lg:w-[400px] xl:w-[440px]">{panel}</aside>
         )}
       </div>
       {!sideCart && (

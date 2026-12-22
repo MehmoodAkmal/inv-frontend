@@ -108,7 +108,7 @@ describe('Accessible names', () => {
     const { rerender } = render(<ProductTile item={{ id: 'i1', name: 'Rice', sellingPrice: 100, stock: 0 }} inCart={0} online onAdd={() => {}} />);
     expect(screen.getByRole('button', { name: /Rice.*Out of stock/ })).toBeInTheDocument();
     rerender(<ProductTile item={{ id: 'i1', name: 'Rice', sellingPrice: 100, stock: 5 }} inCart={2} online onAdd={() => {}} />);
-    expect(screen.getByRole('button', { name: /Rice.*5 left.*2 in the cart/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Rice.*3 left.*2 in the cart/ })).toBeInTheDocument();
   });
 });
 

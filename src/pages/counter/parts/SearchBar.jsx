@@ -13,7 +13,7 @@ const TONES = {
  * Search / scan box with a one-line message under it. The message line has a
  * fixed height so showing "Added …" or "Not found" never moves the grid.
  */
-export default function SearchBar({ inputRef, value, onChange, onKeyDown, onClear, message, updatedLabel }) {
+export default function SearchBar({ inputRef, value, onChange, onKeyDown, onClear, message, updatedLabel, quietSuccess = false }) {
   const { t } = useTranslation();
   const flash = message?.tone === 'danger';
   return (
@@ -66,7 +66,8 @@ export default function SearchBar({ inputRef, value, onChange, onKeyDown, onClea
       </div>
       <div className="flex h-6 items-center justify-between gap-3 px-1 text-caption">
         <p role="status" aria-live="polite" className={cn('min-w-0 truncate font-semibold', TONES[message?.tone])}>
-          {message?.text ?? ''}
+          {/* With the cart on screen its line lights up, so "Added …" is only read out */}
+          <span className={quietSuccess && message?.tone === 'success' ? 'sr-only' : undefined}>{message?.text ?? ''}</span>
         </p>
         {updatedLabel && <p className="shrink-0 text-muted">{updatedLabel}</p>}
       </div>

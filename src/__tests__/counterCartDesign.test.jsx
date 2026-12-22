@@ -68,39 +68,80 @@ describe('Cart totals', () => {
 });
 
 describe('One less at quantity 1', () => {
-  const renderLine = (line, onStep = vi.fn()) => {
+  const renderLine = (line) =>
     render(
       <ul>
-        <CartLine line={line} selected stockLeft={null} onSelect={() => {}} onStep={onStep} onQty={() => {}} onRemove={() => {}} />
+        <CartLine line={line} selected stockLeft={null} onSelect={() => {}} onStep={() => {}} onQty={() => {}} onRemove={() => {}} />
       </ul>
     );
-    return onStep;
-  };
 
-  it('shows a red bin labelled Remove, and a minus above 1', () => {
+  it('is disabled, not a bin, and enabled above 1', () => {
     renderLine({ ...UREA, qty: 1 });
     const less = screen.getByTestId('line-less');
-    expect(less).toHaveAccessibleName('Remove Urea 50kg');
-    expect(less.querySelector('[data-icon="trash"]')).not.toBeNull();
-    expect(less.className).toMatch(/text-danger/);
-  });
-
-  it('shows the minus while there is more than one', () => {
-    renderLine(UREA);
-    const less = screen.getByTestId('line-less');
+    expect(less).toBeDisabled();
     expect(less).toHaveAccessibleName('One less Urea 50kg');
-    expect(less.querySelector('[data-icon="minus"]')).not.toBeNull();
-    expect(less.className).not.toMatch(/text-danger/);
+    expect(less.querySelector('[data-icon="trash"]')).toBeNull();
   });
 
-  it('takes the line out of the cart when pressed', () => {
+  it('works while there is more than one', () => {
+    renderLine(UREA);
+    expect(screen.getByTestId('line-less')).toBeEnabled();
+  });
+
+  it('only the x takes the line out of the cart', () => {
     render(<LivePanel initial={{ ...emptyCart(), lines: [UREA, DAP], selectedId: 'i2' }} />);
-    expect(screen.getAllByTestId('cart-line')).toHaveLength(2);
     const dapLine = screen.getAllByTestId('cart-line')[1];
     fireEvent.click(within(dapLine).getByTestId('line-less'));
+    expect(screen.getAllByTestId('cart-line')).toHaveLength(2);
+    fireEvent.click(within(dapLine).getByRole('button', { name: 'Remove DAP 50kg' }));
     const left = screen.getAllByTestId('cart-line');
     expect(left).toHaveLength(1);
     expect(left[0]).toHaveTextContent('Urea 50kg');
+  });
+});
+
+describe('Cart header', () => {
+  const summary = (lines) => {
+    render(<LivePanel initial={{ ...emptyCart(), lines }} />);
+    return screen.getByTestId('cart-summary').textContent;
+  };
+
+  it('counts products and uses the unit all lines share', () => {
+    expect(summary([UREA, DAP])).toBe('2 products · 3 bags');
+  });
+
+  it('says units when the lines differ', () => {
+    expect(summary([UREA, { ...DAP, unit: 'kg', qty: 0.5 }])).toBe('2 products · 2.5 units');
+  });
+
+  it('is in Urdu', async () => {
+    await act(() => setLanguage('ur'));
+    expect(summary([UREA, DAP])).toBe('2 چیزیں · 3 بوریاں');
+  });
+});
+
+describe('Stock left on a tile', () => {
+  const item = { id: 'i1', name: 'Sugar', unit: 'kg', sellingPrice: 200, stock: 3 };
+  const tile = (inCart, online = true) => <ProductTile item={item} inCart={inCart} online={online} onAdd={() => {}} />;
+
+  it('goes down with the cart and back up, with decimals', () => {
+    const { rerender } = render(tile(0.5));
+    const button = screen.getByTestId('product-tile');
+    expect(button).toHaveTextContent('2.5 left');
+    rerender(tile(2.875));
+    expect(button).toHaveTextContent('0.125 left');
+    rerender(tile(0));
+    expect(button).toHaveTextContent('3 left');
+  });
+
+  it('is out of stock once the cart holds it all: disabled online only', () => {
+    const { rerender } = render(tile(3));
+    const button = screen.getByTestId('product-tile');
+    expect(button).toHaveTextContent('Out of stock');
+    expect(button).toHaveAttribute('aria-disabled', 'true');
+    rerender(tile(4, false));
+    expect(button).toHaveTextContent('Out of stock');
+    expect(button).not.toHaveAttribute('aria-disabled');
   });
 });
 

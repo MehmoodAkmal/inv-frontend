@@ -225,3 +225,25 @@ input:-webkit-autofill:active {
     border: 1px solid #e5e7eb !important;
   }
 }
+
+/* Counter cart line: one row when the cart is wide enough, otherwise the name gets its own line. */
+.cart-lines {
+  container-type: inline-size;
+}
+
+.cart-row {
+  display: grid;
+  align-items: center;
+  column-gap: 0.25rem;
+  grid-template-columns: auto minmax(0, 1fr) 2.75rem;
+  grid-template-areas:
+    'name name remove'
+    'stepper total total';
+}
+
+@container (min-width: 398px) {
+  .cart-row {
+    grid-template-columns: minmax(0, 1fr) 8.25rem 5.75rem 2.75rem;
+    grid-template-areas: 'name stepper total remove';
+  }
+}

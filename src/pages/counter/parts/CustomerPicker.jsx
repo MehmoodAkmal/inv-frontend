@@ -52,7 +52,7 @@ export default function CustomerPicker({ customers, value, onChange, canAdd, onl
         value={q}
         onChange={(e) => setQ(e.target.value)}
       />
-      <ul className="flex flex-col gap-1" aria-label={t('counter.customer.results')}>
+      <ul className="flex max-h-40 flex-col gap-1 overflow-y-auto p-0.5 *:shrink-0" aria-label={t('counter.customer.results')}>
         {matches.map((c) => (
           <li key={c.id}>
             <button

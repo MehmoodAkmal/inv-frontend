@@ -79,7 +79,7 @@ function renderLine(user, handlers = {}) {
 describe('Counter cart line', () => {
   it.each(['admin', 'manager', 'cashier'])('shows the price as plain text for %s, with no way to change it', (role) => {
     renderLine({ role });
-    expect(screen.getByText('Rs. 4,900.00 each')).toBeInTheDocument();
+    expect(screen.getByText((_, el) => el.tagName === 'BDI' && el.textContent === 'Rs. 4,900.00 × 2')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Change price/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('textbox', { name: /Price of/ })).not.toBeInTheDocument();
   });
