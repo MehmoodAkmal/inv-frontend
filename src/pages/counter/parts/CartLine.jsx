@@ -7,7 +7,8 @@ import { lineTotal } from '../cartMath';
 import CounterIcon from './CounterIcon';
 
 const stepClass = cn(
-  'flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-border bg-surface-raised text-fg hover:bg-fg/5 active:bg-fg/10 disabled:cursor-not-allowed disabled:opacity-40',
+  // Drawn at 36px so the row stays compact; ::after keeps the 44px touch area.
+  'relative flex h-9 w-9 shrink-0 items-center justify-center rounded-md after:absolute after:-inset-1 border border-border bg-surface-raised text-fg hover:bg-fg/5 active:bg-fg/10 disabled:cursor-not-allowed disabled:opacity-40',
   focusRing
 );
 
@@ -67,7 +68,7 @@ export default function CartLine({ line, selected, flash = 0, stockLeft, onSelec
             )}
           </p>
         </div>
-        <div className="flex items-center [grid-area:stepper]" dir="ltr">
+        <div className="flex items-center gap-1 [grid-area:stepper]" dir="ltr">
           <button
             type="button"
             className={stepClass}
@@ -82,7 +83,7 @@ export default function CartLine({ line, selected, flash = 0, stockLeft, onSelec
             type="text"
             inputMode={qtyInputMode(line.unit)}
             aria-label={t('counter.cart.qtyFor', { name: line.name })}
-            className="money h-11 w-11 rounded-md border border-border bg-surface-raised text-center text-body-sm font-semibold text-fg focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/40"
+            className="money h-9 w-14 rounded-md border border-border bg-surface-raised text-center text-body-sm font-semibold text-fg focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/40"
             value={draft ?? fmtQty(line.qty)}
             onFocus={(e) => e.target.select()}
             onChange={(e) => {

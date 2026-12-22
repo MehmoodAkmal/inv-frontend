@@ -243,7 +243,7 @@ input:-webkit-autofill:active {
 
 @container (min-width: 398px) {
   .cart-row {
-    grid-template-columns: minmax(0, 1fr) 8.25rem 5.75rem 2.75rem;
+    grid-template-columns: minmax(0, 1fr) 8.5rem 5.75rem 2.75rem;
     grid-template-areas: 'name stepper total remove';
   }
 }
