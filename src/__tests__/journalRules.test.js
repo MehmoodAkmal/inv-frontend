@@ -303,7 +303,7 @@ describe('other screens learn the new things', () => {
     const liabs = groupLines([{ group: 'payable', amount: 5 }, { group: 'other', amount: 7 }], 'liabilities');
     expect(liabs.map((g) => g.key)).toEqual(['supplierDues', 'accruals']);
     expect(en.ledger.bs.groups.fixed).toBe('Fixed assets');
-    expect(en.ledger.bs.groups.accruals).toBe('Accrued expenses and other payables');
+    expect(en.ledger.bs.groups.accruals).toBe('Expenses and other money still to pay');
   });
 
   it('the Checks bridge has seven codes, in order, and still adds up', () => {

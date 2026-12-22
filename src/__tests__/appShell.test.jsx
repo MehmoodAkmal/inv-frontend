@@ -67,7 +67,7 @@ describe('AppShell (new design)', () => {
     // Panel follows the current page (/sales -> Sell)
     expect(within(nav).getByRole('button', { name: 'Sell' })).toHaveAttribute('aria-expanded', 'true');
     expect(within(nav).getByRole('heading', { name: 'Sell' })).toBeInTheDocument();
-    for (const label of ['Customers', 'Receive payment', 'Customer dues']) {
+    for (const label of ['Customers', 'Receive payment', 'Money to receive']) {
       expect(within(nav).getByRole('link', { name: label })).toBeInTheDocument();
     }
     // The Counter opens from the top-bar "New sale", not the rail
@@ -78,7 +78,7 @@ describe('AppShell (new design)', () => {
     // Opening another section shows its pages without leaving the current one
     fireEvent.click(within(nav).getByRole('button', { name: 'Stock' }));
     expect(within(nav).getByRole('link', { name: 'Stock in' })).toBeInTheDocument();
-    expect(within(nav).queryByRole('link', { name: 'Customer dues' })).not.toBeInTheDocument();
+    expect(within(nav).queryByRole('link', { name: 'Money to receive' })).not.toBeInTheDocument();
     fireEvent.click(within(nav).getByRole('button', { name: 'Settings' }));
     expect(within(nav).getByRole('link', { name: 'Access rights' })).toBeInTheDocument();
 
@@ -126,7 +126,7 @@ describe('AppShell (new design)', () => {
     expect(document.documentElement).toHaveAttribute('dir', 'rtl');
     expect(document.documentElement).toHaveAttribute('lang', 'ur');
     expect(window.localStorage.getItem('language')).toBe('ur');
-    expect(within(screen.getByRole('navigation', { name: 'مرکزی مینو' })).getByRole('link', { name: 'گاہکوں کا ادھار' })).toBeInTheDocument();
+    expect(within(screen.getByRole('navigation', { name: 'مرکزی مینو' })).getByRole('link', { name: 'لینے والے پیسے' })).toBeInTheDocument();
     expect(await screen.findByRole('combobox', { name: 'برانچ منتخب کریں' })).toHaveTextContent('تمام برانچیں');
     expect(screen.getByRole('link', { name: 'نئی سیل' })).toHaveAttribute('href', '/pos');
   });

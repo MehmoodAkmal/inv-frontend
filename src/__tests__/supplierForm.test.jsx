@@ -42,7 +42,7 @@ describe('Supplier form', () => {
     const onDone = renderForm();
     fireEvent.change(field('Name'), { target: { value: ' Punjab Seeds ' } });
     fireEvent.change(screen.getByLabelText('Phone'), { target: { value: '0300 1234567' } });
-    fireEvent.change(screen.getByLabelText(/already owe/i), { target: { value: '2500' } });
+    fireEvent.change(screen.getByLabelText(/old amount to pay/i), { target: { value: '2500' } });
     fireEvent.click(screen.getByRole('button', { name: 'Add supplier' }));
     await waitFor(() => expect(onDone).toHaveBeenCalledWith({ _id: 's1', name: 'Punjab Seeds' }));
     expect(svc.createSupplier).toHaveBeenCalledWith({

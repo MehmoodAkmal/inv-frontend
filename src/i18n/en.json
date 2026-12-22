@@ -26,7 +26,7 @@
       "sales": "Sales",
       "customers": "Customers",
       "receivePayment": "Receive payment",
-      "customerDues": "Customer dues",
+      "customerDues": "Money to receive",
       "products": "Products",
       "categories": "Categories",
       "stockLevels": "Stock levels",
@@ -47,12 +47,12 @@
       "stockCounts": "Stock counts",
       "stockReport": "Stock report",
       "productSales": "Product sales",
-      "duesReport": "Customer dues",
+      "duesReport": "Money to receive",
       "salesReview": "Sales to review",
       "dayClose": "Close the day",
       "dayCloseHistory": "Day close history",
       "suppliers": "Suppliers",
-      "supplierDues": "Supplier dues",
+      "supplierDues": "Money to pay",
       "clients": "Clients",
       "people": "People",
       "newClients": "New clients",
@@ -198,7 +198,7 @@
       "lowStock_other": "{{count}} items are running low",
       "lowStockDetail": "Lowest: {{name}}, {{qty}} left at {{branch}}",
       "reorder": "Reorder",
-      "owed": "Customers owe you {{amount}}",
+      "owed": "You have {{amount}} to receive from customers",
       "owedDetail": "Most: {{name}}, {{amount}}",
       "collect": "Collect",
       "noSales_one": "{{count}} branch has no sale yet today",
@@ -384,11 +384,11 @@
     },
     "accounts": {
       "cash_with_owner": "Cash with owner",
-      "ar": "Customer dues (Udhaar)",
+      "ar": "To receive from customers (Udhaar)",
       "inventory": "Stock (Inventory)",
       "stock_in_transit": "Stock in transit",
       "ho_account": "Head office account",
-      "ap": "Supplier dues",
+      "ap": "To pay suppliers",
       "owner_capital": "Owner capital",
       "drawings": "Owner drawings",
       "opening_balance_equity": "Opening balance equity",
@@ -407,7 +407,7 @@
       "expense_misc": "Other expenses",
       "fixed_assets": "Fixed assets",
       "accrued_expenses": "Accrued expenses",
-      "loans_payable": "Loans and other payables",
+      "loans_payable": "Loans and other money to pay",
       "other_income": "Other income",
       "depreciation": "Depreciation",
       "bank_charges": "Bank charges",
@@ -432,11 +432,11 @@
     },
     "bs": {
       "title": "Balance sheet",
-      "question": "What you have, what you owe and what is yours, on one day.",
+      "question": "What you have, what you have to pay and what is yours, on one day.",
       "amount": "Amount",
       "summary": {
         "assets": "What you have",
-        "liabilities": "What you owe",
+        "liabilities": "What you have to pay",
         "equity": "Your capital"
       },
       "sections": {
@@ -457,14 +457,14 @@
       "none": "Nothing here.",
       "groups": {
         "money": "Money",
-        "customerDues": "Customer dues",
+        "customerDues": "To receive from customers",
         "stock": "Stock",
         "transit": "Stock in transit",
         "ho": "Head office accounts",
-        "supplierDues": "Supplier dues",
+        "supplierDues": "To pay suppliers",
         "advances": "Advances",
         "fixed": "Fixed assets",
-        "accruals": "Accrued expenses and other payables"
+        "accruals": "Expenses and other money still to pay"
       },
       "lines": {
         "dueToHo": "Due to Head office",
@@ -485,7 +485,7 @@
       "hoTip": "What this branch holds on behalf of Head office: mostly stock and money that Head office paid for.",
       "partitions": {
         "title": "How the branches add up",
-        "note": "Each branch balances on its own. Head office and the branches together make the All branches totals. What branches owe Head office cancels out.",
+        "note": "Each branch balances on its own. Head office and the branches together make the All branches totals. What branches have to pay Head office cancels out.",
         "branch": "Branch",
         "assets": "Total assets",
         "liabilities": "Total liabilities",
@@ -495,7 +495,7 @@
       },
       "warn": {
         "negative": "{{name}} is below zero. Check the stock, cash or bank balance.",
-        "reclassified": "{{name}} moved to the other side because its balance runs the other way (for example a customer paid more than they owed).",
+        "reclassified": "{{name}} moved to the other side because its balance runs the other way (for example a customer paid more than they had to).",
         "inactive": "{{name}} is closed but still has a balance."
       },
       "startLink": "Start ledger",
@@ -649,7 +649,7 @@
         "records": {
           "default": "Your records",
           "balanced": "Credits",
-          "sheet": "What you owe and your capital",
+          "sheet": "What you have to pay and your capital",
           "branchSum": "Whole shop"
         },
         "part": "Part"
@@ -1489,7 +1489,7 @@
     "refund": "Refund",
     "discountShare": "{{gross}} less {{discount}} share of the discount",
     "giveCash": "Give {{amount}} back in cash.",
-    "lowersBalance": "Lowers {{name}}'s balance by {{amount}}. If they owe less, give the rest back in cash.",
+    "lowersBalance": "Lowers {{name}}'s balance by {{amount}}. If they have less than that to pay, give the rest back in cash.",
     "theCustomer": "the customer",
     "confirm": "Return items",
     "totalBack": "{{amount}} given back so far",
@@ -1764,7 +1764,7 @@
       },
       "home": {
         "title": "See today",
-        "body": "Today's sales, money owed and what needs you."
+        "body": "Today's sales, money to receive and what needs you."
       }
     }
   },
@@ -1837,7 +1837,7 @@
       "PENDING_DAY_CLOSE": "{{count}} day close is waiting for the owner. Approve or send it back.",
       "CASH_IN_DRAWER": "There is {{amount}} in the cash drawer. Take the cash out first.",
       "MONEY_ACCOUNTS": "Other money accounts of this branch still hold {{amount}}. Move the money out first.",
-      "CUSTOMER_DUES": "{{count}} customers of this branch still owe {{amount}}. They stay in your customer list.",
+      "CUSTOMER_DUES": "You still have to receive {{amount}} from {{count}} customers of this branch. They stay in your customer list.",
       "fix": {
         "STOCK": "Open stock",
         "TRANSFERS_IN_TRANSIT": "Open transfers",
@@ -1908,8 +1908,8 @@
       "profitLoss": "Am I making money?",
       "stock": "What stock do I have, and what moved?",
       "products": "What sells, and what makes money?",
-      "dues": "Who owes me, and for how long?",
-      "supplierDues": "What do I owe my suppliers?"
+      "dues": "Who do I need to receive money from, and since when?",
+      "supplierDues": "How much do I have to pay my suppliers?"
     },
     "compare": {
       "label": "Compare with",
@@ -1963,8 +1963,8 @@
       "netProfit": "Net profit",
       "netMarginPct": "Net margin",
       "cashCollected": "Cash collected",
-      "moneyOwedNow": "Money owed to you now",
-      "owedToSuppliers": "Owed to suppliers now",
+      "moneyOwedNow": "Money to receive now",
+      "owedToSuppliers": "To pay suppliers now",
       "stockLost": "Stock lost or damaged",
       "stockFound": "Stock found"
     },
@@ -2085,12 +2085,12 @@
     "dues": {
       "asOf": "As of today, {{date}} — the period does not change this report",
       "asOfShort": "As of {{date}}",
-      "totalOwed": "Customers owe you",
+      "totalOwed": "To receive from customers",
       "customerCount_one": "{{formatted}} customer",
       "customerCount_other": "{{formatted}} customers",
       "overdue": "Older than 60 days",
       "overdueDetail": "Worth a phone call",
-      "ageingTitle": "How old the dues are",
+      "ageingTitle": "How old the money to receive is",
       "ageingHint": "Payments clear the oldest amount first",
       "age": "Age",
       "buckets": {
@@ -2099,10 +2099,10 @@
         "days61to90": "61–90 days",
         "over90": "Over 90 days"
       },
-      "customersTitle": "Customers who owe",
+      "customersTitle": "Customers you need to receive money from",
       "customer": "Customer",
       "phone": "Phone",
-      "owes": "Owes",
+      "owes": "To receive",
       "oldest": "Oldest unpaid",
       "oldestDate": "Oldest unpaid date",
       "oldestDays": "Days unpaid",
@@ -2111,7 +2111,7 @@
       "inactive": "Inactive",
       "search": "Search customer or phone",
       "statementHint": "Click a customer to open their statement.",
-      "noneTitle": "Nobody owes you money",
+      "noneTitle": "No money to receive from anyone",
       "noneDetail": "All customer accounts are settled."
     },
     "close": {
@@ -2127,18 +2127,18 @@
     },
     "supplierDues": {
       "supplier": "Supplier",
-      "balance": "You owe",
+      "balance": "To pay",
       "ahead": "{{amount}} paid ahead",
       "lastPurchase": "Last stock in",
       "lastPayment": "Last payment",
       "listTitle": "Suppliers with a balance",
-      "totalOwed": "You owe suppliers",
+      "totalOwed": "To pay suppliers",
       "totalAhead": "Paid in advance",
       "count_one": "{{formatted}} supplier to pay",
       "count_other": "{{formatted}} suppliers to pay",
       "aheadDetail": "Paid before the stock came; it comes off the next stock in",
       "asOf": "As of now, {{date}} — the whole business, every branch",
-      "noneTitle": "You owe no supplier anything",
+      "noneTitle": "No money to pay any supplier",
       "noneDetail": "When you receive stock from a supplier and don't pay it all, it shows here.",
       "openHint": "Click a supplier to see their account and pay them."
     }
@@ -2243,7 +2243,7 @@
       "search": "Search name or phone",
       "results": "Customers",
       "none": "No customer found.",
-      "owes": "owes {{amount}}",
+      "owes": "to receive {{amount}}",
       "change": "Change",
       "add": "Add customer",
       "needsInternet": "Adding a customer needs the internet.",
@@ -2688,8 +2688,8 @@
   },
   "suppliers": {
     "title": "Suppliers",
-    "description": "Who you buy stock from, and what you owe each of them.",
-    "totalOwed": "You owe suppliers",
+    "description": "Who you buy stock from, and how much you have to pay each of them.",
+    "totalOwed": "To pay suppliers",
     "owingCount_one": "{{count}} supplier to pay",
     "owingCount_other": "{{count}} suppliers to pay",
     "search": "Search name or phone",
@@ -2700,9 +2700,9 @@
     },
     "inactive": "Inactive",
     "balance": {
-      "youOwe": "You owe",
+      "youOwe": "To pay",
       "paidAhead": "Paid ahead",
-      "clear": "Nothing owed"
+      "clear": "Nothing to pay"
     },
     "actions": {
       "add": "Add supplier",
@@ -2714,7 +2714,7 @@
     },
     "empty": {
       "title": "No suppliers yet",
-      "message": "Add the people you buy stock from to keep track of what you owe them.",
+      "message": "Add the people you buy stock from, so you know how much you have to pay them.",
       "noMatchTitle": "No supplier found",
       "noMatch": "Try another name, or show inactive suppliers too."
     },
@@ -2731,9 +2731,9 @@
       "name": "Name",
       "phone": "Phone",
       "address": "Address",
-      "opening": "Already owed to them",
-      "openingHint": "What you owe this supplier today, before using the app. Leave empty if nothing.",
-      "balanceNote": "What you owe changes only with stock in and payments.",
+      "opening": "Old amount to pay",
+      "openingHint": "Do you already have to pay this supplier some money? Write it here. If not, leave it empty.",
+      "balanceNote": "The amount to pay changes only with stock in and payments.",
       "add": "Add supplier",
       "saveChanges": "Save changes",
       "errors": {
@@ -2752,11 +2752,11 @@
     },
     "deactivate": {
       "title": "Deactivate {{name}}?",
-      "description": "They won't show when you receive stock. What you owe them and their history stay."
+      "description": "They won't show when you receive stock. The money to pay them and their history stay."
     },
     "ledger": {
       "title": "Account",
-      "hint": "Newest first. Stock in raises what you owe; payments lower it.",
+      "hint": "Newest first. Stock in adds to what you have to pay; payments lower it.",
       "types": {
         "opening": "Opening balance",
         "purchase": "Stock bought",
@@ -2768,24 +2768,24 @@
     },
     "pay": {
       "title": "Pay {{name}}",
-      "owedNow": "You owe {{amount}} now.",
+      "owedNow": "You have to pay {{amount}} now.",
       "aheadNow": "You have already paid {{amount}} ahead.",
-      "nothingNow": "You owe nothing now.",
+      "nothingNow": "Nothing to pay now.",
       "amount": "Amount",
       "advance": "Pay in advance",
-      "advanceHint": "Allow paying more than you owe; the extra comes off the next stock in.",
+      "advanceHint": "Allow paying more than you have to; the extra comes off the next stock in.",
       "branch": "Paid from branch",
       "branchHint": "Which branch's cash paid this.",
       "note": "Note (optional)",
-      "afterOwe": "After this you will still owe {{amount}}.",
+      "afterOwe": "After this you will still have to pay {{amount}}.",
       "afterAhead": "After this you will have paid {{amount}} ahead.",
-      "afterClear": "After this you will owe nothing.",
+      "afterClear": "After this you will have nothing to pay.",
       "confirm": "Save payment",
       "errors": {
         "amount": "Enter an amount more than 0.",
-        "moreThanOwed": "That is more than you owe ({{owed}}). Tick “Pay in advance” to pay more.",
-        "overpaidNow": "The balance changed: this is now more than you owe. Tick “Pay in advance” to pay more.",
-        "nothingOwed": "You owe nothing now. Tick “Pay in advance” to pay ahead.",
+        "moreThanOwed": "That is more than you have to pay ({{owed}}). Tick “Pay in advance” to pay more.",
+        "overpaidNow": "The balance changed: this is now more than you have to pay. Tick “Pay in advance” to pay more.",
+        "nothingOwed": "Nothing to pay now. Tick “Pay in advance” to pay ahead.",
         "branch": "Choose the branch that paid."
       }
     }
@@ -2812,7 +2812,7 @@
     },
     "supplier": {
       "title": "Supplier (optional)",
-      "hint": "Who sent this stock. What you don't pay now is added to what you owe them.",
+      "hint": "Who sent this stock. What you don't pay now is added to the money you have to pay them.",
       "find": "Search suppliers",
       "noMatch": "No supplier with that name.",
       "change": "Change"
@@ -2822,7 +2822,7 @@
       "products_other": "{{count}} products",
       "paidNow": "Paid now",
       "paidHint": "Leave empty or 0 if you will pay later.",
-      "added": "{{amount}} will be added to what you owe {{name}}."
+      "added": "{{amount}} will be added to the money you have to pay {{name}}."
     },
     "saving": "Saving {{done}} of {{total}}…",
     "save": "Save stock in",
@@ -2852,7 +2852,7 @@
       "value": "Value",
       "supplier": "Supplier",
       "paid": "Paid now",
-      "added": "Added to what you owe",
+      "added": "Added to money to pay",
       "toStock": "Go to stock",
       "toSupplier": "Open supplier",
       "again": "Stock in more"
@@ -2899,7 +2899,7 @@
         "home": {
           "tab": "Owner Home",
           "title": "Your whole business, first thing in the morning",
-          "desc": "Owner Home shows today's till for all branches and a short list of things that need you: low stock, days not closed, money owed and sales to check.",
+          "desc": "Owner Home shows today's till for all branches and a short list of things that need you: low stock, days not closed, money to receive and sales to check.",
           "p1": "Today's cash and credit sales, all branches together",
           "p2": "A Needs your attention list with a button for each item",
           "p3": "Each branch's sales and profit this month",
@@ -2944,20 +2944,20 @@
         "reports": {
           "tab": "Reports",
           "title": "Know how the business is doing",
-          "desc": "Business summary, profit and loss, stock, product sales and dues, by month, quarter or year. The year runs from July to June.",
+          "desc": "Business summary, profit and loss, stock, product sales and money to receive and pay, by month, quarter or year. The year runs from July to June.",
           "p1": "Compare with the previous period or the same time last year",
           "p2": "Download as PDF or Excel (CSV)",
           "p3": "Close a month so its numbers stay fixed",
-          "alt": "Business summary report with sales, profit and dues cards and a chart of sales by month"
+          "alt": "Business summary report with sales, profit and money to receive cards and a chart of sales by month"
         },
         "dues": {
-          "tab": "Customer dues",
+          "tab": "Money to receive",
           "title": "Keep track of udhaar",
-          "desc": "See who owes you, how much and for how long. Payments clear the oldest amount first, and every customer has a statement.",
-          "p1": "Dues grouped by age: up to 30, 60, 90 and over 90 days",
+          "desc": "See who you need to receive money from, how much and since when. Payments clear the oldest amount first, and every customer has a statement.",
+          "p1": "Money to receive grouped by age: up to 30, 60, 90 and over 90 days",
           "p2": "A statement for each customer",
           "p3": "Take payments at the counter or later",
-          "alt": "Customer dues report with the total owed, an ageing bar and a list of customers who owe"
+          "alt": "Money to receive report with the total, an ageing bar and a list of customers"
         },
         "dayClose": {
           "tab": "Close the day",
@@ -2993,7 +2993,7 @@
         },
         "suppliers": {
           "title": "Suppliers",
-          "desc": "Record stock you buy and see what you owe each supplier."
+          "desc": "Record stock you buy and see how much you have to pay each supplier."
         },
         "fifo": {
           "title": "True profit per sale",
@@ -3075,7 +3075,7 @@
         },
         "hardware": {
           "title": "Hardware and building materials",
-          "desc": "Units like bags, kg and pieces, with supplier dues in one place."
+          "desc": "Units like bags, kg and pieces, with money to pay suppliers in one place."
         }
       }
     },
@@ -3726,10 +3726,10 @@
   "customerForms": {
     "loadCustomersFailed": "Could not load the customers.",
     "loadLedgerFailed": "Could not load the ledger.",
-    "loadOutstandingFailed": "Could not load the outstanding balances.",
+    "loadOutstandingFailed": "Could not load the amounts to receive.",
     "loadStatementFailed": "Could not load the statement.",
-    "overBalance": "This is more than the customer owes ({{balance}}).",
-    "overpaidNow": "The customer now owes only {{balance}}. Enter that amount or less.",
+    "overBalance": "This is more than you have to receive from this customer ({{balance}}).",
+    "overpaidNow": "You now have to receive only {{balance}} from this customer. Enter that amount or less.",
     "noBranch": "Could not find the branch for this payment. Reload the page and try again.",
     "form": {
       "branch": "Branch",
@@ -3737,8 +3737,8 @@
       "name": "Name",
       "namePh": "Customer full name",
       "phone": "Phone",
-      "opening": "Opening balance",
-      "openingHint": "Set if migrating an existing customer with prior dues.",
+      "opening": "Old amount to receive",
+      "openingHint": "Do you already have to receive money from this customer? Write it here. If not, leave it empty.",
       "address": "Address",
       "optional": "Optional",
       "cancel": "Cancel",
@@ -3966,7 +3966,7 @@
       "total": "Total",
       "amountPaid": "Amount paid",
       "amountPaidCash": "Amount paid (auto-filled for cash)",
-      "balanceDue": "Balance due after sale: {{amount}}",
+      "balanceDue": "To receive after this sale: {{amount}}",
       "note": "Note",
       "notePh": "Optional note",
       "cancel": "Cancel",
@@ -4222,16 +4222,16 @@
       "groups": {
         "stock": "Stock",
         "transit": "Stock on the way",
-        "customerDues": "Customer dues (Udhaar)",
-        "supplierDues": "Supplier dues",
+        "customerDues": "To receive from customers (Udhaar)",
+        "supplierDues": "To pay suppliers",
         "cash": "Cash",
         "other": "Other"
       },
       "groupHints": {
         "stock": "What your stock is worth at cost, by branch.",
         "transit": "Stock sent between branches and not received yet.",
-        "customerDues": "What customers still owe you.",
-        "supplierDues": "What you still owe suppliers.",
+        "customerDues": "Money you still have to receive from customers.",
+        "supplierDues": "Money you still have to pay suppliers.",
         "cash": "Cash in drawers.",
         "other": "Other opening figures."
       },
@@ -4253,10 +4253,10 @@
       },
       "review": {
         "capitalTitle": "Owner's capital at start",
-        "capitalHow": "What you own in the business: stock, dues and money, minus what you owe suppliers.",
-        "assets": "Stock and customer dues",
+        "capitalHow": "What you own in the business: stock, money to receive and cash, minus the money to pay suppliers.",
+        "assets": "Stock and money to receive",
         "typedMoney": "Money you entered",
-        "supplierDues": "Less: supplier dues",
+        "supplierDues": "Less: money to pay suppliers",
         "willHappen": "What will happen",
         "p1": "Your books start today with these opening figures.",
         "p2": "From now on every sale, payment, expense and stock change is also written in the ledger.",
@@ -4356,8 +4356,8 @@
     "writeOff": {
       "action": "Write off balance",
       "title": "Write off balance",
-      "owes": "Owes you",
-      "explain": "This lowers what the customer owes you and books the amount as a loss (bad debt). No cash moves, so Day close is not affected.",
+      "owes": "To receive",
+      "explain": "This lowers the money you have to receive from this customer and books the amount as a loss (bad debt). No cash moves, so Day close is not affected.",
       "amount": "Amount to write off",
       "fullBalance": "Write off full balance",
       "balanceAfter": "Balance after: {{amount}}",
@@ -4375,8 +4375,8 @@
         "amountFormat": "Use numbers only, with up to 2 decimals.",
         "amountPositive": "The amount must be more than 0.",
         "amountMax": "That amount is too large.",
-        "amountOver": "You cannot write off more than the customer owes.",
-        "amountTooMuch": "This customer owes less than that now. Close this window and open it again to see the current balance.",
+        "amountOver": "You cannot write off more than you have to receive from this customer.",
+        "amountTooMuch": "There is now less to receive from this customer. Close this window and open it again to see the current balance.",
         "reasonRequired": "Write a reason (at least 3 characters).",
         "reasonLong": "The reason can be {{max}} characters at most.",
         "IDEMPOTENCY_KEY_REUSED": "This request was already used with other details. Please check the amount and reason, then try again."
@@ -4386,7 +4386,7 @@
       "title": "Bad debts",
       "description": "Customer balances you have written off.",
       "link": "Bad debts",
-      "hint": "A write-off lowers what the customer owes and books a loss. If a customer pays later, reverse the write-off first, then record the payment as usual.",
+      "hint": "A write-off lowers the money to receive from the customer and books a loss. If a customer pays later, reverse the write-off first, then record the payment as usual.",
       "status": {
         "active": "Written off",
         "reversed": "Reversed"
@@ -4464,7 +4464,7 @@
       "stats": {
         "total": "Total Customers",
         "withBalance": "With Balance",
-        "outstanding": "Outstanding"
+        "outstanding": "To receive"
       },
       "cols": {
         "customer": "Customer",
@@ -4540,7 +4540,7 @@
       "inactive": "{{name}} is already in your list but is turned off. Turn it back on instead of adding again.",
       "sameNameActive": "A supplier named {{name}} is already in your list. If this is a different supplier, tap Turn on anyway.",
       "turnOnTitle": "Turn {{name}} back on?",
-      "turnOnBody": "This supplier will show again for stock in and payments. What you owe them and their history are kept."
+      "turnOnBody": "This supplier will show again for stock in and payments. The money to pay them and their history are kept."
     }
   },
   "salesPage": {
@@ -4729,13 +4729,13 @@
     "subtitle": "Collect credit payments and view customer ledgers",
     "record": "Record payment",
     "recorded": "Payment recorded",
-    "totalOutstanding": "Total Outstanding",
+    "totalOutstanding": "Total to receive",
     "customersWithBalance": "Customers with Balance",
-    "tableTitle": "Outstanding Balances",
+    "tableTitle": "Customers you need to receive money from",
     "emptyMatchTitle": "No matching balances",
     "emptyAllTitle": "All settled",
     "emptyMatchBody": "No customers match \"{{q}}\".",
-    "emptyAllBody": "No outstanding credit balances",
+    "emptyAllBody": "No money to receive from anyone right now",
     "cols": {
       "customer": "Customer",
       "phone": "Phone",
@@ -4750,8 +4750,8 @@
       "selectBranch": "Select branch",
       "customer": "Customer",
       "selectCustomer": "Select customer",
-      "outstanding": "Outstanding: {{amount}}",
-      "owes": "owes {{amount}}",
+      "outstanding": "To receive: {{amount}}",
+      "owes": "to receive {{amount}}",
       "amount": "Amount",
       "note": "Note",
       "optional": "Optional",
@@ -4760,14 +4760,14 @@
     }
   },
   "ledgersPage": {
-    "title": "Money Owed to Me",
+    "title": "Money to receive",
     "badge": "Credit Tracking",
-    "subtitle": "See how much each customer owes you and their full payment history.",
+    "subtitle": "See how much you need to receive from each customer and their full payment history.",
     "refresh": "Refresh",
     "refreshTitle": "Refresh ledger data",
     "assignedBranch": "Assigned Branch",
     "stats": {
-      "totalOutstanding": "Total Outstanding Across Customers",
+      "totalOutstanding": "Total to receive from customers",
       "activeDebtors": "Active Debtors",
       "totalAccounts": "Total Accounts",
       "overdueTitle": "Accounts Overdue >30 Days",
@@ -4779,7 +4779,7 @@
       "collected": "Total Collected This Month",
       "period": "Month",
       "inflow": "Cash Inflow",
-      "recovered": "Recovered Dues"
+      "recovered": "Money received back"
     },
     "cols": {
       "name": "Customer Name",
@@ -4849,7 +4849,7 @@
       "active": "Active Account",
       "inactive": "Inactive",
       "currentBalance": "Current Balance",
-      "owed": "Outstanding balance owed",
+      "owed": "Still to receive",
       "settled": "Account is fully settled",
       "recordPayment": "Record Payment"
     },
@@ -4871,7 +4871,7 @@
       "emptyHint": "When credit sales or payments occur, they will appear chronologically here."
     },
     "form": {
-      "outstanding": "Current Outstanding",
+      "outstanding": "To receive now",
       "branch": "Branch",
       "amount": "Payment Amount ({{symbol}})",
       "loadingSales": "Loading sales...",

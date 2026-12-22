@@ -174,7 +174,7 @@ describe('Add customer form', () => {
     const d = await openAddCustomer();
     changeValue(d.getByLabelText(/^Branch/), 'b'.repeat(24));
     changeValue(d.getByLabelText(/^Name/), 'Bilal');
-    changeValue(d.getByLabelText(/^Opening balance/), '250');
+    changeValue(d.getByLabelText(/^Old amount to receive/), '250');
     fireEvent.click(d.getByRole('button', { name: 'Add customer' }));
 
     expect(await d.findByRole('alert')).toHaveTextContent('Something went wrong. Please try again.');
@@ -292,7 +292,7 @@ describe('Record payment on the Payments page', () => {
     fireEvent.click(d.getByRole('button', { name: 'Record payment' }));
 
     changeValue(d.getByLabelText(/^Amount/), '900');
-    expect(await d.findByText(/more than the customer owes/)).toBeInTheDocument();
+    expect(await d.findByText(/more than you have to receive from this customer/)).toBeInTheDocument();
     expect(recordPayment).not.toHaveBeenCalled();
   });
 
@@ -302,7 +302,7 @@ describe('Record payment on the Payments page', () => {
     changeValue(d.getByLabelText(/^Amount/), '400');
     fireEvent.click(d.getByRole('button', { name: 'Record payment' }));
 
-    expect(await d.findByText(/The customer now owes only .*300\.00/)).toBeInTheDocument();
+    expect(await d.findByText(/You now have to receive only .*300\.00/)).toBeInTheDocument();
     const amount = d.getByLabelText(/^Amount/);
     expect(amount).toHaveAttribute('aria-invalid', 'true');
     expect(toast.error).not.toHaveBeenCalled();
@@ -335,7 +335,7 @@ describe('Record payment on the Payments page', () => {
     getOutstandingBalance.mockImplementationOnce(() => fail(500, {}));
     renderAt(<Payments />);
     const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent('Could not load the outstanding balances.');
+    expect(alert).toHaveTextContent('Could not load the amounts to receive.');
     fireEvent.click(within(alert).getByRole('button', { name: 'Try again' }));
     expect(await screen.findByText('Ali Khan')).toBeInTheDocument();
     expect(toast.error).not.toHaveBeenCalled();
@@ -364,7 +364,7 @@ describe('Quick payment in the customer drawer', () => {
     const amount = await openDrawerPay();
     changeValue(amount, '400');
     fireEvent.click(screen.getByRole('button', { name: 'Record' }));
-    expect(await screen.findByText(/The customer now owes only .*300\.00/)).toBeInTheDocument();
+    expect(await screen.findByText(/You now have to receive only .*300\.00/)).toBeInTheDocument();
     expect(toast.error).not.toHaveBeenCalled();
     expect(recordPayment).toHaveBeenCalledWith({
       customerId: ali._id,
@@ -467,7 +467,7 @@ describe('Customer statement', () => {
     const d = dialog();
     changeValue(d.getByLabelText(/^Payment Amount/), '400');
     fireEvent.click(d.getByRole('button', { name: 'Record Payment' }));
-    expect(await d.findByText(/The customer now owes only .*300\.00/)).toBeInTheDocument();
+    expect(await d.findByText(/You now have to receive only .*300\.00/)).toBeInTheDocument();
     expect(toast.error).not.toHaveBeenCalled();
   });
 

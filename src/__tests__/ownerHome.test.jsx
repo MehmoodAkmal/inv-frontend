@@ -152,7 +152,7 @@ describe('OwnerHome', () => {
     expect(within(till).getByText('20% vs yesterday')).toBeInTheDocument();
 
     expect(await screen.findByText('3 items are running low')).toBeInTheDocument();
-    expect(screen.getByText(/Customers owe you/)).toBeInTheDocument();
+    expect(screen.getByText(/to receive from customers/)).toBeInTheDocument();
     expect(await screen.findByText('1 branch has no sale yet today')).toBeInTheDocument();
     // A finished month the owner can close
     expect(await screen.findByText('Close November 2026')).toBeInTheDocument();

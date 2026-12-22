@@ -275,7 +275,7 @@ describe('Close a branch: what is still inside (item 1)', () => {
     deactivateBranch.mockImplementationOnce(() => Promise.resolve({ data: { success: true } }));
     const dialog = await openCloseDialog();
     const warn = await within(dialog).findByTestId('close-warnings');
-    expect(warn).toHaveTextContent('4 customers of this branch still owe Rs. 8,000');
+    expect(warn).toHaveTextContent('You still have to receive Rs. 8,000 from 4 customers of this branch');
     const close = within(dialog).getByRole('button', { name: 'Close branch' });
     expect(close).toBeEnabled();
     fireEvent.click(close);

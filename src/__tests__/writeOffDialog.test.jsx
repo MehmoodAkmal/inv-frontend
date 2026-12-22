@@ -57,7 +57,7 @@ describe('Write off dialog', () => {
     renderDialog();
     expect(dialog().getByTestId('writeoff-summary')).toHaveTextContent('Ali Khan');
     expect(dialog().getByTestId('writeoff-summary')).toHaveTextContent('Rs. 1,250.50');
-    expect(dialog().getByTestId('writeoff-explain')).toHaveTextContent('lowers what the customer owes you');
+    expect(dialog().getByTestId('writeoff-explain')).toHaveTextContent('lowers the money you have to receive from this customer');
     expect(dialog().getByTestId('writeoff-explain')).toHaveTextContent('loss');
     expect(amountBox()).toHaveValue('1250.5');
     expect(plain(dialog().getByTestId('writeoff-after'))).toBe('Balance after: Rs. 0.00');
@@ -93,7 +93,7 @@ describe('Write off dialog', () => {
     fireEvent.change(amountBox(), { target: { value: '2000' } });
     fireEvent.change(reasonBox(), { target: { value: 'gone' } });
     fireEvent.click(confirm());
-    expect(await dialog().findByText('You cannot write off more than the customer owes.')).toBeInTheDocument();
+    expect(await dialog().findByText('You cannot write off more than you have to receive from this customer.')).toBeInTheDocument();
     expect(createWriteOff).not.toHaveBeenCalled();
   });
 
@@ -145,7 +145,7 @@ describe('Write off dialog', () => {
     renderDialog();
     fireEvent.change(reasonBox(), { target: { value: 'gone' } });
     fireEvent.click(confirm());
-    expect(await dialog().findByText(/owes less than that now/)).toBeInTheDocument();
+    expect(await dialog().findByText(/less to receive from this customer/)).toBeInTheDocument();
     expect(toast.error).not.toHaveBeenCalled();
     expect(onDone).not.toHaveBeenCalled();
   });

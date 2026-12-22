@@ -57,7 +57,7 @@ describe('FeatureCarousel', () => {
 
   it('jumps to a slide from its dot', () => {
     render(<FeatureCarousel />);
-    const dot = screen.getByRole('button', { name: 'Show Customer dues' });
+    const dot = screen.getByRole('button', { name: 'Show Money to receive' });
     fireEvent.click(dot);
     expect(status()).toHaveTextContent('7 of 9: Keep track of udhaar');
     expect(dot).toHaveAttribute('aria-current', 'true');

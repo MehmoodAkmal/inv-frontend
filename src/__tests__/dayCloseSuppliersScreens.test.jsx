@@ -421,7 +421,7 @@ describe('Pay supplier', () => {
     expect(amount).toHaveValue('5000');
     fireEvent.change(amount, { target: { value: '6000' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save payment' }));
-    expect(await screen.findByText(/That is more than you owe \(Rs\. 5,000\)/)).toBeInTheDocument();
+    expect(await screen.findByText(/That is more than you have to pay \(Rs\. 5,000\)/)).toBeInTheDocument();
     expect(supplierService.paySupplier).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole('checkbox', { name: /Pay in advance/ }));
@@ -451,7 +451,7 @@ describe('Pay supplier', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save payment' }));
 
     // The server's overpayment rule gets a simpler, translated line
-    expect(await screen.findByText(/The balance changed: this is now more than you owe/)).toBeInTheDocument();
+    expect(await screen.findByText(/The balance changed: this is now more than you have to pay/)).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: /Amount/ })).toHaveAttribute('aria-invalid', 'true');
     expect(toast.error).not.toHaveBeenCalled();
 
@@ -529,7 +529,7 @@ describe('Stock in with a supplier', () => {
     expect(screen.getByTestId('stockin-total')).toHaveTextContent('Rs. 7,200');
 
     fireEvent.change(screen.getByRole('textbox', { name: /Paid now/ }), { target: { value: '3000' } });
-    expect(screen.getByTestId('stockin-added')).toHaveTextContent('Rs. 4,200 will be added to what you owe Punjab Seeds.');
+    expect(screen.getByTestId('stockin-added')).toHaveTextContent('Rs. 4,200 will be added to the money you have to pay Punjab Seeds.');
 
     fireEvent.click(screen.getByRole('button', { name: 'Save stock in' }));
     expect(await screen.findByTestId('stockin-done')).toHaveTextContent('Rs. 4,200');

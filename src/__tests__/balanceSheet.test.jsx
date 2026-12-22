@@ -172,7 +172,7 @@ describe('Balance sheet layout and figures', () => {
   it('groups lines under headings and shows totals', async () => {
     renderAt('/accounts/balance-sheet');
     const assets = await screen.findByTestId('bs-assets');
-    for (const h of ['Money', 'Customer dues', 'Stock']) expect(within(assets).getByRole('heading', { name: h })).toBeInTheDocument();
+    for (const h of ['Money', 'To receive from customers', 'Stock']) expect(within(assets).getByRole('heading', { name: h })).toBeInTheDocument();
     expect(within(screen.getByTestId('bs-total-assets')).getByText('Rs. 3,021,850.00')).toBeInTheDocument();
     expect(within(screen.getByTestId('bs-total-equity')).getByText('Rs. 2,611,850.00')).toBeInTheDocument();
   });
@@ -399,7 +399,7 @@ describe('CSV and print', () => {
     expect(args.rows.map((r) => r.kind)).toContain('heading');
   });
 
-  const t = (k, o) => ({ 'ledger.bs.sections.assets': 'Assets', 'ledger.bs.sections.liabilities': 'Liabilities', 'ledger.bs.sections.equity': 'Equity', 'ledger.bs.groups.money': 'Money', 'ledger.bs.groups.customerDues': 'Customer dues', 'ledger.bs.groups.stock': 'Stock', 'ledger.bs.groups.supplierDues': 'Supplier dues', 'ledger.bs.differenceZero': 'Difference 0' }[k] ?? (o?.defaultValue ?? k));
+  const t = (k, o) => ({ 'ledger.bs.sections.assets': 'Assets', 'ledger.bs.sections.liabilities': 'Liabilities', 'ledger.bs.sections.equity': 'Equity', 'ledger.bs.groups.money': 'Money', 'ledger.bs.groups.customerDues': 'To receive from customers', 'ledger.bs.groups.stock': 'Stock', 'ledger.bs.groups.supplierDues': 'Supplier dues', 'ledger.bs.differenceZero': 'Difference 0' }[k] ?? (o?.defaultValue ?? k));
   it('the CSV spec balances: Assets = Liabilities + Equity, and rows are plain numbers', () => {
     const spec = balanceSheetSpec(SHEET, { t, lang: 'en' });
     const totals = spec.sections[3].rows;
@@ -443,7 +443,7 @@ describe('Urdu', () => {
     expect(within(sheet).getByText('ابتدائی سرمایہ')).toBeInTheDocument();
     expect(within(sheet).getByText('مالک کی نکلوائی')).toBeInTheDocument();
     expect(within(sheet).getByText('پچھلے سالوں کا منافع')).toBeInTheDocument();
-    expect(within(sheet).getByText('گاہکوں کا ادھار', { selector: 'h3' })).toBeInTheDocument();
+    expect(within(sheet).getByText('گاہکوں سے لینے ہیں', { selector: 'h3' })).toBeInTheDocument();
     expect(within(sheet).getByText('HBL bank')).toBeInTheDocument();
     expect(screen.getByText('فرق 0')).toBeInTheDocument();
   });
