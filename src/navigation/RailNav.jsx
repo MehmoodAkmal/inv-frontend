@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { cn, focusRing } from '../design-system/cn';
 import NavIcon from './navIcons';
 import { LogoMark } from '../design-system/Logo';
-import { sectionForPath } from './navConfig';
+import { matchesExactly, sectionForPath } from './navConfig';
 
 const PANEL_KEY = 'nav-panel-hidden';
 
@@ -161,7 +161,7 @@ export default function RailNav({ sections, onNavigate, inDrawer = false }) {
               <li key={item.to}>
                 <NavLink
                   to={item.to}
-                  end={item.end ?? false}
+                  end={matchesExactly(item, active.items, pathname)}
                   onClick={() => {
                     setPicked(null);
                     onNavigate?.();

@@ -391,6 +391,14 @@ export function filterNav(
 const matchesPath = (item, path) =>
   item.end ? path === item.to : path === item.to || path.startsWith(`${item.to}/`);
 
+/**
+ * Should this item be highlighted only on its exact path? Also when a deeper
+ * item owns the current page (/customers/write-offs), so one item lights up.
+ */
+export function matchesExactly(item, items, path) {
+  return Boolean(item.end) || items.some((o) => o.to.startsWith(`${item.to}/`) && matchesPath(o, path));
+}
+
 /** The (filtered) section that holds the current page; falls back to the first one. */
 export function sectionForPath(sections, path) {
   return sections.find((s) => s.items.some((i) => matchesPath(i, path))) ?? sections[0] ?? null;
