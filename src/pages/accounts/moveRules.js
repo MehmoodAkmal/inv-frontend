@@ -43,6 +43,9 @@ export function accountsFor(preset, side, accounts) {
 
 const looksLikeCode = (name) => /^drawer[-_ ]?[0-9a-f]{6,}$/i.test(String(name ?? '').trim());
 
+/** Adds the "(inactive)" marker for a turned-off account. */
+const mark = (label, account, t) => (account.isActive === false ? `${label} ${t('ledger.moves.inactiveMark')}` : label);
+
 /**
  * What the owner sees for an account: its friendly name and branch
  * ("Cash drawer (Main)", "Meezan Bank · Head office"). A drawer is never shown
@@ -54,12 +57,15 @@ export function accountLabel(account, t) {
   let name = String(account.name ?? '').trim();
   if (account.isDrawer && (!name || looksLikeCode(name))) {
     name = t('ledger.moves.drawerOf', { branch: branch ?? '' }).trim();
-    return name;
+    return mark(name, account, t);
   }
   if (!name) name = t('ledger.moves.account');
   const place = branch || t('ledger.branch.head');
-  if (branch && name.toLowerCase().includes(String(branch).toLowerCase())) return name;
-  return `${name} · ${place}`;
+  // A drawer always shows its branch, unless the name already ends with "(Branch)".
+  const named = branch && name.toLowerCase().includes(String(branch).toLowerCase());
+  const inBrackets = branch && name.toLowerCase().endsWith(`(${String(branch).toLowerCase()})`);
+  if (named && (!account.isDrawer || inBrackets)) return mark(name, account, t);
+  return mark(`${name} · ${place}`, account, t);
 }
 
 /** A side of a move from the server ({ name, isDrawer, branchName }) as one label; '' when none. */

@@ -107,7 +107,7 @@ function Actions({ submitting, onCancel, label }) {
 /** Where the money came from: the branch's drawer or another account. */
 function PaidFrom({ branchId, field }) {
   const { t } = useTranslation();
-  return <MoneyAccountPicker branchId={branchId} label={t('moneyAccounts.picker.paidFrom')} {...field('moneyAccountId')} />;
+  return <MoneyAccountPicker showWhenEmpty branchId={branchId} label={t('moneyAccounts.picker.paidFrom')} {...field('moneyAccountId')} />;
 }
 
 function CommonFields({ field, categories, max }) {

@@ -93,7 +93,20 @@ function CheckStep({ proposal, resuming, ack, onAck }) {
           <ul className="flex flex-col gap-2">
             {warnings.map((w) => (
               <li key={w.code} className="rounded-md border border-warning/40 bg-warning/10 p-3 text-body-sm text-fg" data-testid={`warning-${w.code}`}>
-                {t(`accounts.start.warnings.${w.code}`, { defaultValue: w.message })}
+                {w.code === 'INACTIVE_MONEY_ACCOUNTS' && w.accounts?.length
+                  ? (
+                    <>
+                      {t('accounts.start.warnings.INACTIVE_MONEY_ACCOUNTS_LIST')}
+                      <ul className="mt-1 list-disc ps-5">
+                        {w.accounts.map((a, i) => (
+                          <li key={`${a.name}-${i}`} className="ds-name">
+                            {a.branchName ? `${a.name} · ${label(a.branchName)}` : a.name}
+                          </li>
+                        ))}
+                      </ul>
+                    </>
+                  )
+                  : t(`accounts.start.warnings.${w.code}`, { defaultValue: w.message })}
               </li>
             ))}
           </ul>

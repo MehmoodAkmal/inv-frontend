@@ -739,6 +739,7 @@
       "add": "Add money move",
       "toMoneyAccounts": "Go to Money accounts",
       "loadFailed": "Could not load the money moves.",
+      "inactiveMark": "(inactive)",
       "drawerOf": "Cash drawer ({{branch}})",
       "account": "Account",
       "prev": "Previous",
@@ -4180,7 +4181,8 @@
         "EXCESS_LOTS": "Some products have more purchase lots than stock. We count only the stock you have.",
         "BRANCH_NOT_CLOSED_TODAY": "A branch has sales today but has not closed its day yet.",
         "NEGATIVE_BALANCES": "Some customers or suppliers have a negative balance.",
-        "INACTIVE_MONEY_ACCOUNTS": "Some money accounts are turned off. They will not be in the opening."
+        "INACTIVE_MONEY_ACCOUNTS": "Some money accounts are turned off. They will not be in the opening.",
+        "INACTIVE_MONEY_ACCOUNTS_LIST": "Some money accounts are turned off and will not be in the opening:"
       },
       "computed": {
         "intro": "These figures are worked out by the app as of {{date}}. You do not need to type them.",
@@ -4313,6 +4315,7 @@
       "paidFrom": "Paid from",
       "refundFrom": "Refund given from",
       "drawer": "Cash (drawer)",
+      "chooseBranch": "Choose a branch first",
       "paidBy": "Paid by {{name}}"
     },
     "system": "System",
@@ -4536,6 +4539,7 @@
     },
     "detail": {
       "date": "Date",
+      "paidInto": "Paid into",
       "paymentType": "Payment type",
       "customer": "Customer",
       "recordedBy": "Recorded by",

@@ -124,6 +124,9 @@ describe('Category form', () => {
     expect(await screen.findByRole('status')).toHaveTextContent('seeds: already there as "Seeds"');
     expect(screen.getByLabelText(/Category name/)).toHaveValue('seeds');
     expect(toast.success).not.toHaveBeenCalled();
+    // Typing again clears the old list
+    fireEvent.change(screen.getByLabelText(/Category name/), { target: { value: 'seedsx' } });
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
     expect(toast.error).not.toHaveBeenCalled();
   });
 

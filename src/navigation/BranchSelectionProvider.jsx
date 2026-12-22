@@ -1,12 +1,16 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useContext, useEffect, useMemo, useState } from 'react';
+import { QueryClient, QueryClientContext, useQuery } from '@tanstack/react-query';
 import { useAuth } from '../context/AuthContext';
-import { getBranchById, getBranchDirectory, getBranches } from '../services/branchService';
+import { getBranchById, getBranchDirectory } from '../services/branchService';
+import { BRANCHES_STALE_MS, branchesListQuery } from './branchesQuery';
 import {
   BranchSelectionContext,
   ownBranchOf,
   readStoredBranch,
   storeBranch,
 } from './branchSelection';
+
+const EMPTY = [];
 
 /** Loads the branch list (when allowed) and keeps the top-bar branch choice. */
 export default function BranchSelectionProvider({ children }) {
@@ -16,35 +20,37 @@ export default function BranchSelectionProvider({ children }) {
   const canListBranches = isOwner || Boolean(permissions?.branches?.view);
   const own = useMemo(() => ownBranchOf(user), [user]);
 
-  const [branches, setBranches] = useState([]);
   const [fetchedName, setFetchedName] = useState('');
   const [selected, setSelected] = useState(readStoredBranch);
-  const [version, setVersion] = useState(0); // bumped by reloadBranches()
+
+  // Full list when allowed (shared with Owner Home and the Branches page);
+  // otherwise just the active branch names (enough for branch colours and the
+  // transfer form's destination). The Super Admin belongs to no shop.
+  // Without a QueryClientProvider (some tests) a private client per provider.
+  const contextClient = useContext(QueryClientContext);
+  const [ownClient] = useState(() =>
+    contextClient ? null : new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  );
+  const client = contextClient ?? ownClient;
+  const listQuery = useQuery(
+    canListBranches
+      ? { ...branchesListQuery(), enabled: !isSuperAdmin }
+      : {
+          queryKey: ['branches', 'directory'],
+          queryFn: () => getBranchDirectory().then((res) => res?.data?.data),
+          staleTime: BRANCHES_STALE_MS,
+          enabled: !isSuperAdmin,
+        },
+    client
+  );
+  const branches = useMemo(
+    () => (Array.isArray(listQuery.data) ? listQuery.data : EMPTY),
+    [listQuery.data]
+  );
   // 'loading' until the first list arrives, then 'ready'. 'error' only when the
   // list never loaded (multi-branch screens then fail open). A reload keeps the
   // old list and status until the new one arrives, so nothing flickers.
-  const [status, setStatus] = useState('loading');
-
-  useEffect(() => {
-    // The Super Admin belongs to no shop, so there are no branches to load.
-    if (isSuperAdmin) return undefined;
-    let alive = true;
-    // Full list when allowed; otherwise just the active branch names (enough
-    // for branch colours and the transfer form's destination).
-    const load = canListBranches ? getBranches({ includeInactive: true }) : getBranchDirectory();
-    load
-      .then((res) => {
-        if (!alive) return;
-        setBranches(Array.isArray(res?.data?.data) ? res.data.data : []);
-        setStatus('ready');
-      })
-      .catch(() => {
-        if (alive) setStatus((s) => (s === 'ready' ? s : 'error'));
-      });
-    return () => {
-      alive = false;
-    };
-  }, [isSuperAdmin, canListBranches, user?.organizationId, version]);
+  const status = listQuery.data !== undefined ? 'ready' : listQuery.isError ? 'error' : 'loading';
 
   useEffect(() => {
     if (isOwner || isSuperAdmin || !own?.id || own.name) return undefined;
@@ -75,9 +81,10 @@ export default function BranchSelectionProvider({ children }) {
       },
       ownBranch: own ? { ...own, name: own.name || listedOwn?.name || fetchedName } : null,
       // Pages that add, rename or close a branch call this so the top bar follows.
-      reloadBranches: () => setVersion((v) => v + 1),
+      reloadBranches: () =>
+        client.invalidateQueries({ queryKey: ['branches', 'list'] }, { cancelRefetch: false }),
     };
-  }, [branches, status, isSuperAdmin, selected, isOwner, own, fetchedName]);
+  }, [branches, status, isSuperAdmin, selected, isOwner, own, fetchedName, client]);
 
   return (
     <BranchSelectionContext.Provider value={value}>{children}</BranchSelectionContext.Provider>

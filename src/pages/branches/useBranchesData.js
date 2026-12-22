@@ -1,5 +1,5 @@
 import { useQueries } from '@tanstack/react-query';
-import { getBranches } from '../../services/branchService';
+import { branchesListQuery } from '../../navigation/branchesQuery';
 import { getAccountProfile } from '../../services/accountService';
 import { getBranchComparison, getLowStock } from '../../services/reportService';
 import { getStaff } from '../../services/staffService';
@@ -12,7 +12,7 @@ export function useBranchesData() {
   const r = monthToDateRanges();
   const [branches, profile, today, month, lowStock, staff] = useQueries({
     queries: [
-      { queryKey: ['branches', 'list'], queryFn: () => getBranches({ includeInactive: true }).then(unwrap) },
+      branchesListQuery(),
       { queryKey: ['account', 'profile'], queryFn: () => getAccountProfile().then(unwrap) },
       { queryKey: ['branches', 'compare', r.today], queryFn: () => getBranchComparison({ startDate: r.today, endDate: r.today }).then(unwrap) },
       { queryKey: ['branches', 'compare', r.month], queryFn: () => getBranchComparison(r.month).then(unwrap) },

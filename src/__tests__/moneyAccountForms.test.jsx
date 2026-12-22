@@ -98,6 +98,14 @@ describe('MoneyAccountPicker', () => {
     expect(screen.queryByTestId('money-account-picker')).toBeNull();
   });
 
+  it('with showWhenEmpty and no branch: a disabled hint, and no request', async () => {
+    getPickerAccounts.mockClear();
+    withProviders(<MoneyAccountPicker showWhenEmpty branchId="" value="" onChange={() => {}} label="Paid from" />);
+    expect(screen.getByText('Choose a branch first')).toBeInTheDocument();
+    expect(screen.queryAllByRole('radio')).toHaveLength(0);
+    expect(getPickerAccounts).not.toHaveBeenCalled();
+  });
+
   it('shows nothing when the accounts cannot be read (the money goes to the drawer)', async () => {
     getPickerAccounts.mockImplementation(() => Promise.reject(new Error('403')));
     withProviders(<MoneyAccountPicker branchId={MAIN} value="" onChange={() => {}} />);

@@ -5,7 +5,7 @@ import { useCanSeeCost } from '../utils/useCanSeeCost';
 import { useCurrency } from '../utils/currency';
 import { useTranslation } from 'react-i18next';
 import { getItems, deactivateItem } from '../services/itemService';
-import { getCategories, createCategory } from '../services/categoryService';
+import { getCategories, createCategories } from '../services/categoryService';
 import { formatCategoryName } from '../utils/formatters';
 
 import {
@@ -253,13 +253,19 @@ export default function ItemsCatalog() {
 
   // ── 9. Add Category Handlers ──────────────────────────────────────────────
   // Errors stay in the form (CategoryForm); only success is a toast.
-  const afterCategoryCreated = async (res, name) => {
-    const created = res?.data?.data;
-    toast.success(t('catalog.categoryAdded', { name }));
-    setCatModalOpen(false);
-    await fetchCategoriesData();
-    // Auto-select the new category
-    if (created?._id) setSelectedCategory(created._id);
+  const afterCategoriesCreated = async ({ created, skipped }) => {
+    if (created.length) {
+      toast.success(
+        created.length === 1
+          ? t('catalog.categoryAdded', { name: created[0].name })
+          : t('categoryForm.result.created', { count: created.length })
+      );
+      await fetchCategoriesData();
+      // Auto-select the first new category
+      if (created[0]?._id) setSelectedCategory(created[0]._id);
+    }
+    // Skipped names stay listed in the dialog until it is closed
+    if (!skipped.length) setCatModalOpen(false);
   };
 
   // ── 10. Table Columns ─────────────────────────────────────────────────────
@@ -790,8 +796,9 @@ export default function ItemsCatalog() {
           title={t('categoryForm.addTitle')}
         >
           <CategoryForm
-            onSave={(name) => createCategory({ name })}
-            onSaved={afterCategoryCreated}
+            allowMany
+            onSaveMany={(names) => createCategories(names)}
+            onSavedMany={afterCategoriesCreated}
             onCancel={() => setCatModalOpen(false)}
           />
         </Modal>

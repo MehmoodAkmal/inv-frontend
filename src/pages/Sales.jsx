@@ -20,13 +20,14 @@ import { BranchFilter, DateRangeFilter } from './filters/FilterParts';
 import { rangeIsValid } from './filters/filterRules';
 import { formatDate, formatDateTime } from '../utils/dates';
 import { leftOnCredit } from './sales/saleCredit';
+import { paymentLabel } from './sales/paymentLabel';
 
 // ── Badges ────────────────────────────────────────────────────────────────
-function PaymentBadge({ type }) {
+function PaymentBadge({ type, account }) {
   const { t } = useTranslation();
   return type === 'cash' ? (
     <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
-      {t('filters.cash')}
+      {paymentLabel(type, account, t)}
     </span>
   ) : (
     <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-violet-100 text-violet-800">
@@ -86,8 +87,17 @@ export function SaleDetail({ sale, onClose, onReturn }) {
         </div>
         <div>
           <p className="text-gray-500 dark:text-muted">{t('salesPage.detail.paymentType')}</p>
-          <PaymentBadge type={sale.paymentType} />
+          <PaymentBadge type={sale.paymentType} account={sale.moneyAccountId} />
         </div>
+        {sale.paymentType === 'cash' && sale.moneyAccountId?.name && (
+          <div>
+            <p className="text-gray-500 dark:text-muted">{t('salesPage.detail.paidInto')}</p>
+            <p className="font-medium">
+              {sale.moneyAccountId.name}
+              {sale.moneyAccountId.last4 && <bdi dir="ltr"> ····{sale.moneyAccountId.last4}</bdi>}
+            </p>
+          </div>
+        )}
         <div>
           <p className="text-gray-500 dark:text-muted">{t('salesPage.detail.customer')}</p>
           <p className="font-medium">{sale.customerId?.name ?? '—'}</p>
@@ -478,7 +488,7 @@ export default function Sales() {
                       </td>
                       <td className="px-4 py-3">
                         <span className="inline-flex flex-wrap items-center gap-1">
-                          <PaymentBadge type={sale.paymentType} />
+                          <PaymentBadge type={sale.paymentType} account={sale.moneyAccountId} />
                           <ReturnBadge sale={sale} />
                         </span>
                       </td>

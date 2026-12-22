@@ -50,6 +50,7 @@ function AccountForm({ account, branches, defaultBranchId, onSave, onSaved, onCa
 
   const kindField = field('moneyKind');
   const placeField = field('branchId');
+  const last4Field = field('last4');
   const cash = values.moneyKind === 'cash';
   const kinds = MONEY_KINDS.map((k) => ({ value: k, label: t(`moneyAccounts.kinds.${k}`) }));
 
@@ -120,7 +121,8 @@ function AccountForm({ account, branches, defaultBranchId, onSave, onSaved, onCa
           maxLength={4}
           autoComplete="off"
           dir="ltr"
-          {...field('last4')}
+          {...last4Field}
+          onChange={(e) => last4Field.onChange((e?.target?.value ?? e ?? '').toString().replace(/\D/g, ''))}
         />
       )}
 

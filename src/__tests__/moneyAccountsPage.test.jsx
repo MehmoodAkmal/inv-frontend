@@ -166,7 +166,8 @@ describe('Money accounts page', () => {
     expect(place).toHaveValue(CANTT);
 
     fireEvent.change(d.getByLabelText(/^Name/), { target: { value: 'M' } });
-    fireEvent.change(d.getByLabelText(/^Last 4 digits/), { target: { value: '12' } });
+    fireEvent.change(d.getByLabelText(/^Last 4 digits/), { target: { value: '1a2-b' } });
+    expect(d.getByLabelText(/^Last 4 digits/)).toHaveValue('12');
     fireEvent.click(d.getByRole('button', { name: 'Add account' }));
     expect(await d.findByText('Use at least 2 letters')).toBeInTheDocument();
     expect(d.getByText('Type exactly 4 digits, or leave it empty.')).toBeInTheDocument();

@@ -127,7 +127,7 @@ describe('AppShell (new design)', () => {
     expect(document.documentElement).toHaveAttribute('lang', 'ur');
     expect(window.localStorage.getItem('language')).toBe('ur');
     expect(within(screen.getByRole('navigation', { name: 'مرکزی مینو' })).getByRole('link', { name: 'گاہکوں کا ادھار' })).toBeInTheDocument();
-    expect(screen.getByRole('combobox', { name: 'برانچ منتخب کریں' })).toHaveTextContent('تمام برانچیں');
+    expect(await screen.findByRole('combobox', { name: 'برانچ منتخب کریں' })).toHaveTextContent('تمام برانچیں');
     expect(screen.getByRole('link', { name: 'نئی سیل' })).toHaveAttribute('href', '/pos');
   });
 });

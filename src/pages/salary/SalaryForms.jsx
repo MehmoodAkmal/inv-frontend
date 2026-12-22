@@ -134,6 +134,7 @@ export function SalaryPaymentForm({ employees, initialValues, paidSoFar, onSave,
         onChange={(v) => setValue('isBonus', Boolean(v))}
       />
       <MoneyAccountPicker
+        showWhenEmpty
         branchId={employeeBranchId(employees.find((e) => e._id === values.employeeId))}
         label={t('moneyAccounts.picker.paidFrom')}
         {...field('moneyAccountId')}

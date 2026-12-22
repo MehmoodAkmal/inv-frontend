@@ -25,7 +25,7 @@ const JAZZ = acct({ _id: '4'.repeat(24), name: 'JazzCash', moneyKind: 'jazzcash'
 const OFF = acct({ _id: '5'.repeat(24), name: 'Old bank', moneyKind: 'bank', isActive: false });
 const ALL = [DRAWER, OWNER, BANK, JAZZ, OFF];
 
-const t = (key, o = {}) => ({ 'ledger.branch.head': 'Head office', 'ledger.moves.drawerOf': `Cash drawer (${o.branch ?? ''})`, 'ledger.moves.account': 'Account' }[key] ?? key);
+const t = (key, o = {}) => ({ 'ledger.branch.head': 'Head office', 'ledger.moves.drawerOf': `Cash drawer (${o.branch ?? ''})`, 'ledger.moves.account': 'Account', 'ledger.moves.inactiveMark': '(inactive)' }[key] ?? key);
 
 describe('presets', () => {
   it('maps the five presets to the three server kinds', () => {
@@ -99,6 +99,11 @@ describe('labels', () => {
     const coded = accountLabel({ name: 'DRAWER-64abc123def456', isDrawer: true, branchName: 'Main' }, t);
     expect(coded).toBe('Cash drawer (Main)');
     expect(coded).not.toMatch(/DRAWER-/);
+  });
+  it('marks an inactive account and always shows the branch of a named drawer', () => {
+    expect(accountLabel(OFF, t)).toBe('Old bank · Head office (inactive)');
+    expect(accountLabel(acct({ name: 'Main drawer', isDrawer: true, branchName: 'Main' }), t)).toBe('Main drawer · Main');
+    expect(accountLabel(acct({ name: 'Main drawer', isDrawer: true, branchName: 'Main', isActive: false }), t)).toBe('Main drawer · Main (inactive)');
   });
   it('titles a move by what it was', () => {
     expect(moveTitleKey({ kind: 'capital' })).toBe('ledger.moves.kinds.capital');

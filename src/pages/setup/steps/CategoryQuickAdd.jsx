@@ -57,6 +57,8 @@ export default function CategoryQuickAdd({ onAdded }) {
     },
   });
 
+  const nameField = field('name');
+
   return (
     <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-2">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
@@ -66,7 +68,11 @@ export default function CategoryQuickAdd({ onAdded }) {
           maxLength={MANY_MAX_LENGTH}
           autoComplete="off"
           className="flex-1"
-          {...field('name')}
+          {...nameField}
+          onChange={(e) => {
+            setSkipped([]);
+            nameField.onChange(e);
+          }}
         />
         <Button type="submit" variant="secondary" loading={submitting} className="sm:mt-7">
           {t('setup.products.addCategory')}

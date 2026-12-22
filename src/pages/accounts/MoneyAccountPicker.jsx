@@ -48,10 +48,23 @@ function LoadedPicker({ branchId, ...props }) {
   return <MoneyAccountChips accounts={accounts} {...props} />;
 }
 
-export default function MoneyAccountPicker(props) {
+function ChooseBranchFirst({ label, className, testId }) {
+  const { t } = useTranslation();
+  return (
+    <div data-testid={testId ?? 'money-account-picker-empty'} className={className}>
+      <p className="text-body-sm font-medium text-fg">{label ?? t('moneyAccounts.picker.label')}</p>
+      <p aria-disabled="true" className="mt-1 text-caption text-muted">
+        {t('moneyAccounts.picker.chooseBranch')}
+      </p>
+    </div>
+  );
+}
+
+export default function MoneyAccountPicker({ showWhenEmpty, ...props }) {
   // Without a query client (a page mounted on its own) there is nothing to
   // read: the money goes to the drawer, as before.
   const qc = useContext(QueryClientContext);
+  if (!props.branchId && showWhenEmpty) return <ChooseBranchFirst label={props.label} className={props.className} />;
   if (!qc || !props.branchId) return null;
   return <LoadedPicker {...props} />;
 }

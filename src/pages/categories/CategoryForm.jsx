@@ -77,6 +77,7 @@ export default function CategoryForm({
     },
   });
 
+  const nameField = field('name');
   const names = allowMany ? splitCategoryNames(values.name) : [];
 
   return (
@@ -89,7 +90,11 @@ export default function CategoryForm({
         autoFocus
         maxLength={allowMany ? MANY_MAX_LENGTH : NAME_MAX}
         autoComplete="off"
-        {...field('name')}
+        {...nameField}
+        onChange={(e) => {
+          setSkipped([]);
+          nameField.onChange(e);
+        }}
       />
       {names.length > 1 && (
         <p className="ds-name text-body-sm text-muted">

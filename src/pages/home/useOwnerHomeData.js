@@ -2,7 +2,7 @@ import { useQueries } from '@tanstack/react-query';
 import { useAuth } from '../../context/AuthContext';
 import { getDashboardSummary, getProfitLoss, getLowStock, getBranchComparison, getMonthCloseStatus } from '../../services/reportService';
 import { getOutstandingBalance } from '../../services/paymentService';
-import { getBranches } from '../../services/branchService';
+import { branchesListQuery } from '../../navigation/branchesQuery';
 import { getSales, getSalesForReview } from '../../services/saleService';
 import { getTransfers } from '../../services/transferService';
 import { getAdjustments } from '../../services/adjustmentService';
@@ -95,7 +95,8 @@ export function useOwnerHomeData() {
       { queryKey: ['home', 'pnl', r.prevMonth, branchId], queryFn: () => getProfitLoss({ ...r.prevMonth, ...b }).then(unwrap), enabled: can('reports', 'profitLoss') },
       { queryKey: ['home', 'lowStock', branchId], queryFn: () => getLowStock(b).then(unwrap), enabled: can('reports', 'lowStock') },
       { queryKey: ['home', 'dues'], queryFn: () => getOutstandingBalance({ limit: 5 }).then(unwrap), enabled: can('payments', 'viewLedger') },
-      { queryKey: ['home', 'branches'], queryFn: () => getBranches().then(unwrap), enabled: isOwner },
+      // Shared with the top bar and the Branches page (one request)
+      { ...branchesListQuery(), enabled: isOwner },
       { queryKey: ['home', 'branchesToday', r.today], queryFn: () => getBranchComparison({ startDate: r.today, endDate: r.today }).then(unwrap), enabled: isOwner && isMultiBranch, staleTime: HOME_FRESH_MS },
       { queryKey: ['home', 'branchesMonth', r.month], queryFn: () => getBranchComparison(r.month).then(unwrap), enabled: isOwner && isMultiBranch },
       { queryKey: ['home', 'recentSales', branchId], queryFn: () => getSales({ limit: 6, ...b }).then(unwrap), enabled: can('sales', 'view'), staleTime: HOME_FRESH_MS },

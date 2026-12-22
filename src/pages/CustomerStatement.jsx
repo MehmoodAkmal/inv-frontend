@@ -748,7 +748,7 @@ export default function CustomerStatement() {
             </div>
             {chartData.length > 0 && (
               <span className="text-xs font-mono text-neutral-400 dark:text-neutral-500">
-                {t('statementPage.chart.records', { count: chartData.length })}
+                {t('statementPage.chart.records', { count: entries.length })}
               </span>
             )}
           </div>

@@ -126,6 +126,7 @@ function RecordPaymentForm({
       <MoneyInput label={t('paymentsPage.form.amount')} required placeholder="0.00" {...field('amount')} />
 
       <MoneyAccountPicker
+        showWhenEmpty
         branchId={values.branchId || allowedBranchId}
         label={t('moneyAccounts.picker.receivedIn')}
         {...field('moneyAccountId')}
