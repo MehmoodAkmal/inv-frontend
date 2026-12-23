@@ -13,6 +13,7 @@ import ShellTopBar from './ShellTopBar';
 import RailNav from './RailNav';
 import { hasFeature } from '../utils/features';
 import SubscriptionBanner from './SubscriptionBanner';
+import UpdateBanner from '../pwa/UpdateBanner';
 
 /** New app shell (Phase 2): side menu, top bar, mobile drawer, main area. */
 export default function AppShell({ children }) {
@@ -88,6 +89,7 @@ function ShellLayout({ children, ledgerStarted }) {
 
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <ShellTopBar onMenuClick={() => setMenuOpen(true)} />
+        <UpdateBanner />
         <SubscriptionBanner />
         <main id="main-content" tabIndex={-1} className="flex-1 overflow-y-auto focus:outline-none">
           <div className="mx-auto w-full max-w-[1600px] px-4 py-6 lg:px-6">{children}</div>

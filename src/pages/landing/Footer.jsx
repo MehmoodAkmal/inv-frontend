@@ -5,6 +5,7 @@ import ContactCta from './ContactCta';
 import { CONTAINER } from './Section';
 import { NAV_LINKS } from './data/content';
 import { useContactAvailable } from './useContactAvailable';
+import { useInstallAction } from '../../pwa/useInstallAction';
 
 const linkClass = cn('inline-flex min-h-touch items-center rounded-md text-body-sm text-muted hover:text-fg', focusRing);
 
@@ -12,6 +13,7 @@ const linkClass = cn('inline-flex min-h-touch items-center rounded-md text-body-
 export default function Footer() {
   const { t } = useTranslation();
   const contact = useContactAvailable();
+  const installApp = useInstallAction();
   return (
     <footer className="border-t border-border bg-surface-raised">
       <div className={cn(CONTAINER, 'grid gap-8 py-12 sm:grid-cols-2 lg:grid-cols-4')}>
@@ -37,6 +39,13 @@ export default function Footer() {
             <li>
               <Link to="/login" className={linkClass}>{t('landing.nav.signIn')}</Link>
             </li>
+            {installApp.visible && (
+              <li>
+                <button type="button" onClick={installApp.install} className={linkClass}>
+                  {t('installApp.button')}
+                </button>
+              </li>
+            )}
             {contact && (
               <li className="mt-2">
                 <ContactCta size="md" variant="secondary" />
@@ -50,6 +59,7 @@ export default function Footer() {
           {t('landing.footer.rights', { year: new Date().getFullYear() })}
         </p>
       </div>
+      {installApp.dialog}
     </footer>
   );
 }

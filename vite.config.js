@@ -1,35 +1,18 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
+import manifest from "./pwa.manifest.js";
 
 // Installable app shell that also opens offline (the Counter keeps its own
 // data in IndexedDB). The service worker is registered only in production
-// builds (src/main.jsx); API answers are never cached by it.
+// builds (src/main.jsx); API answers are never cached by it. A new version
+// waits for "Update now" (src/pwa/updates.js); it never reloads by itself.
 const pwa = VitePWA({
   strategies: "generateSW",
-  registerType: "autoUpdate",
+  registerType: "prompt",
   injectRegister: false,
   includeAssets: ["favicon.svg", "logo.svg", "apple-touch-icon.png"],
-  manifest: {
-    name: "Dukaan Plus",
-    short_name: "Dukaan Plus",
-    description: "Every branch, one place: counter, stock and sales for your shops",
-    start_url: "/pos",
-    scope: "/",
-    display: "standalone",
-    orientation: "any",
-    // --primary / --surface from src/design-system/tokens.css
-    theme_color: "#4F46E5",
-    background_color: "#F8FAFC",
-    // Generated from public/app-icon*.svg (logo B+, see design-system/Logo.jsx)
-    icons: [
-      { src: "/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
-      { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
-      { src: "/maskable-192.png", sizes: "192x192", type: "image/png", purpose: "maskable" },
-      { src: "/maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
-      { src: "/app-icon-rounded.svg", sizes: "any", type: "image/svg+xml", purpose: "any" },
-    ],
-  },
+  manifest,
   workbox: {
     // wasm: the camera scanner's reader, so it also works offline
     globPatterns: ["**/*.{js,css,html,svg,png,ico,woff2,wasm}"],

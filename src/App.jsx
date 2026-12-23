@@ -13,6 +13,7 @@ import { LEGACY_REDIRECTS } from './navigation/legacyRedirects';
 import SaleSyncProvider from './pages/counter/offline/SaleSyncProvider';
 
 import Login from './pages/Login';
+import { isOnline } from './pages/counter/offline/connectivity';
 
 const OwnerHome = lazy(() => import('./pages/home/OwnerHome'));
 const BranchesPage = lazy(() => import('./pages/branches/BranchesPage'));
@@ -94,6 +95,15 @@ function HomeRedirect() {
   return <Navigate to="/dashboard" replace />;
 }
 
+/** Where the installed app opens (start_url in pwa.manifest.js). */
+function AppStart() {
+  const { user, isAuthenticated } = useAuth();
+  if (!isAuthenticated) return <Navigate to="/login" replace />;
+  // Without internet only the Counter works
+  if (user && user.role !== 'superAdmin' && !isOnline()) return <Navigate to="/pos" replace />;
+  return <HomeRedirect />;
+}
+
 export function AppContent() {
   const { user } = useAuth();
 
@@ -141,6 +151,7 @@ export function AppContent() {
       <div className="min-h-screen bg-brand-50 dark:bg-dark-900 transition-colors duration-200">
         <Routes>
           <Route path="/login" element={<Login />} />
+          <Route path="/app" element={<AppStart />} />
           {/* Accounts are created by the Dukaan Plus team; there is no public sign up */}
           <Route path="/signup" element={<Navigate to="/login" replace />} />
           {ComponentGallery && <Route path="/dev/components" element={<ComponentGallery />} />}

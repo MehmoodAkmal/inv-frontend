@@ -5,6 +5,7 @@ import DirectionProvider from '../../i18n/DirectionProvider';
 import BranchSelectionProvider from '../../navigation/BranchSelectionProvider';
 import SubscriptionBanner from '../../navigation/SubscriptionBanner';
 import CounterTopBar from './parts/CounterTopBar';
+import UpdateBanner from '../../pwa/UpdateBanner';
 
 /**
  * Full-screen Counter (new design): no side menu, just the counter top bar and
@@ -24,6 +25,7 @@ export default function CounterLayout({ children }) {
       <BranchSelectionProvider>
         <div className="flex h-dvh flex-col overflow-hidden bg-surface font-sans text-fg antialiased" data-testid="counter-layout">
           <CounterTopBar />
+          <UpdateBanner />
           <SubscriptionBanner />
           <main className="flex min-h-0 flex-1 flex-col">{children}</main>
         </div>

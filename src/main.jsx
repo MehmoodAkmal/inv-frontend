@@ -2,6 +2,8 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './index.css';
 import './i18n';
+import './pwa/installPrompt'; // early: the browser sends its install prompt only once
+import { startUpdates } from './pwa/updates';
 import App from './App.jsx';
 
 // One-time cleanup: settings the removed old design kept in this browser.
@@ -38,6 +40,6 @@ createRoot(document.getElementById('root')).render(
 // always loads fresh files.
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   import('virtual:pwa-register')
-    .then(({ registerSW }) => registerSW({ immediate: true }))
+    .then(({ registerSW }) => startUpdates(registerSW))
     .catch(() => {});
 }

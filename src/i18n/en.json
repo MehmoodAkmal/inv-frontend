@@ -5233,5 +5233,45 @@
       "busy": "The camera could not start. Close other apps that use the camera, then try again.",
       "decoder": "The scanner could not load. Check the internet, then try again."
     }
+  },
+  "appUpdate": {
+    "message": "A new version is ready. Finish what you are typing, then update.",
+    "now": "Update now",
+    "later": "Later"
+  },
+  "installApp": {
+    "button": "Install app",
+    "title": "Install Dukaan Plus",
+    "why": "Open it from its own icon, like any other app.",
+    "waiting_one": "{{count}} sale is still waiting to be sent.",
+    "waiting_other": "{{count}} sales are still waiting to be sent.",
+    "waitingHelp": "Send waiting sales first, then add the app. You may need to sign in to send them.",
+    "sendNow": "Send now",
+    "signInAgain": "The app keeps its own data. Finish your current bill first, then sign in again inside the app.",
+    "ios": {
+      "step1": "Open this page in Safari.",
+      "step2": "Tap the Share button.",
+      "step3": "Tap “Add to Home Screen”, then “Add”."
+    },
+    "macSafari": {
+      "step1": "Open the File menu in Safari.",
+      "step2": "Choose “Add to Dock”."
+    },
+    "firefoxWindows": {
+      "step1": "Look for the “web app” button in the address bar and click it.",
+      "step2": "If you do not see it, open this page in Chrome or Edge."
+    },
+    "chromiumManual": {
+      "step1": "Open the browser menu (⋮ or …) and choose “Install app” or “Add to Home screen”.",
+      "step2": "Already installed? Open it from your home screen or apps list."
+    },
+    "inApp": {
+      "step1": "You are inside another app, such as WhatsApp or Facebook.",
+      "step2": "Open this page in Chrome or Safari, then press “Install app” again."
+    },
+    "unsupported": {
+      "step1": "This browser cannot add the app.",
+      "step2": "Open this page in Chrome or Edge."
+    }
   }
 }

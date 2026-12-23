@@ -8,6 +8,7 @@ import LandingIcon from '../landing/LandingIcon';
 import Screenshot from '../landing/Screenshot';
 import { BrowserFrame } from '../landing/ScreenFrame';
 import '../landing/site.css';
+import UpdateBanner from '../../pwa/UpdateBanner';
 
 const POINTS = ['p1', 'p2', 'p3', 'p4'];
 
@@ -43,6 +44,7 @@ export default function AuthLayout({ children }) {
         </aside>
 
         <div className="flex min-h-screen flex-col">
+          <UpdateBanner />
           <header className="flex h-16 items-center justify-between gap-2 px-4 sm:px-6">
             <Link to="/" aria-label={t('landing.nav.home')} className={cn('rounded-md lg:hidden', focusRing)}>
               <Logo size="sm" />

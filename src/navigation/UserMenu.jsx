@@ -8,6 +8,7 @@ import { useAuth } from '../context/AuthContext';
 import { cn, focusRing } from '../design-system/cn';
 import NavIcon from './navIcons';
 import { showSetupLink } from './navConfig';
+import { useInstallAction } from '../pwa/useInstallAction';
 import { useSetupStatus } from '../pages/setup/useSetupStatus';
 
 const itemClass =
@@ -42,6 +43,8 @@ export default function UserMenu() {
   // Pages rendered without a QueryClient (some older tests) simply skip the setup link
   const hasQueryClient = Boolean(useContext(QueryClientContext));
 
+  const installApp = useInstallAction();
+
   const signOut = () => {
     logout?.();
     toast.success(t('shell.signedOut'));
@@ -49,55 +52,64 @@ export default function UserMenu() {
   };
 
   return (
-    <Menu.Root>
-      {hasQueryClient && user?.role === 'admin' && <SetupStatusPrefetch />}
-      <Menu.Trigger
-        className={cn(
-          'flex min-h-touch items-center gap-2 rounded-md px-1.5 hover:bg-fg/5 sm:px-2',
-          focusRing
-        )}
-        aria-label={t('shell.userMenu')}
-      >
-        <span
-          className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-body-sm font-bold text-primary-foreground"
-          aria-hidden="true"
+    <>
+      <Menu.Root>
+        {hasQueryClient && user?.role === 'admin' && <SetupStatusPrefetch />}
+        <Menu.Trigger
+          className={cn(
+            'flex min-h-touch items-center gap-2 rounded-md px-1.5 hover:bg-fg/5 sm:px-2',
+            focusRing
+          )}
+          aria-label={t('shell.userMenu')}
         >
-          {(user?.firstName?.[0] || user?.email?.[0] || 'U').toUpperCase()}
-        </span>
-        <span className="hidden min-w-0 text-start xl:block">
-          <span className="block max-w-[10rem] truncate text-body-sm font-semibold text-fg">
-            {name}
+          <span
+            className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-body-sm font-bold text-primary-foreground"
+            aria-hidden="true"
+          >
+            {(user?.firstName?.[0] || user?.email?.[0] || 'U').toUpperCase()}
           </span>
-          <span className="block text-caption text-muted">
-            {t(`roles.${user?.role}`, user?.role ?? '')}
+          <span className="hidden min-w-0 text-start xl:block">
+            <span className="block max-w-[10rem] truncate text-body-sm font-semibold text-fg">
+              {name}
+            </span>
+            <span className="block text-caption text-muted">
+              {t(`roles.${user?.role}`, user?.role ?? '')}
+            </span>
           </span>
-        </span>
-        <NavIcon name="chevronDown" className="h-4 w-4 text-muted" />
-      </Menu.Trigger>
-      <Menu.Portal>
-        <Menu.Content
-          align="end"
-          sideOffset={6}
-          className="z-50 w-64 rounded-lg border border-border bg-surface-raised p-1 text-fg shadow-lg"
-        >
-          <div className="border-b border-border px-3 py-2">
-            <p className="truncate text-body-sm font-semibold">{name}</p>
-            {user?.email && <p className="truncate text-caption text-muted">{user.email}</p>}
-          </div>
-          <Menu.Group className="py-1">
-            {hasQueryClient && user?.role === 'admin' && <SetupMenuItem onSelect={() => navigate('/setup')} />}
-            <Menu.Item className={itemClass} onSelect={() => navigate('/account-settings')}>
-              <NavIcon name="settings" className="h-4 w-4 text-muted" />
-              {t('shell.accountSettings')}
+          <NavIcon name="chevronDown" className="h-4 w-4 text-muted" />
+        </Menu.Trigger>
+        <Menu.Portal>
+          <Menu.Content
+            align="end"
+            sideOffset={6}
+            className="z-50 w-64 rounded-lg border border-border bg-surface-raised p-1 text-fg shadow-lg"
+          >
+            <div className="border-b border-border px-3 py-2">
+              <p className="truncate text-body-sm font-semibold">{name}</p>
+              {user?.email && <p className="truncate text-caption text-muted">{user.email}</p>}
+            </div>
+            <Menu.Group className="py-1">
+              {hasQueryClient && user?.role === 'admin' && <SetupMenuItem onSelect={() => navigate('/setup')} />}
+              <Menu.Item className={itemClass} onSelect={() => navigate('/account-settings')}>
+                <NavIcon name="settings" className="h-4 w-4 text-muted" />
+                {t('shell.accountSettings')}
+              </Menu.Item>
+              {installApp.visible && (
+                <Menu.Item className={itemClass} onSelect={installApp.install}>
+                  <NavIcon name="download" className="h-4 w-4 text-muted" />
+                  {t('installApp.button')}
+                </Menu.Item>
+              )}
+            </Menu.Group>
+            <Menu.Separator className="my-1 h-px bg-border" />
+            <Menu.Item className={cn(itemClass, 'text-danger')} onSelect={signOut}>
+              <NavIcon name="logout" className="h-4 w-4" />
+              {t('shell.signOut')}
             </Menu.Item>
-          </Menu.Group>
-          <Menu.Separator className="my-1 h-px bg-border" />
-          <Menu.Item className={cn(itemClass, 'text-danger')} onSelect={signOut}>
-            <NavIcon name="logout" className="h-4 w-4" />
-            {t('shell.signOut')}
-          </Menu.Item>
-        </Menu.Content>
-      </Menu.Portal>
-    </Menu.Root>
+          </Menu.Content>
+        </Menu.Portal>
+      </Menu.Root>
+      {installApp.dialog}
+    </>
   );
 }

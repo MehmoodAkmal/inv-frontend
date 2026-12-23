@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import { Button, Card, FormError, Input, PasswordInput } from '../design-system';
 import { compose, email, required, useForm, validateWith } from '../forms';
 import AuthLayout from './auth/AuthLayout';
+import InstallAppButton from '../pwa/InstallAppButton';
 
 // Only "filled in" and "looks like an email": the server checks the rest.
 const validate = validateWith({
@@ -100,6 +101,7 @@ export default function Login() {
           {t('auth.login.byTeam')}
         </p>
       </Card>
+      <InstallAppButton variant="ghost" className="mt-3 w-full" />
     </AuthLayout>
   );
 }

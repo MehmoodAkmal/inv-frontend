@@ -12,6 +12,7 @@ import NavIcon from '../../../navigation/navIcons';
 import ConfirmDialog from '../../stock/parts/ConfirmDialog';
 import { useSaleSync } from '../offline/saleSyncContext';
 import CounterIcon from './CounterIcon';
+import { useInstallAction } from '../../../pwa/useInstallAction';
 
 const itemClass =
   'flex min-h-12 cursor-pointer select-none items-center gap-3 rounded-md px-3 text-body-sm text-fg outline-none data-[highlighted]:bg-fg/5';
@@ -29,6 +30,8 @@ export default function CounterUserMenu() {
   const canReview = can(user, permissions, 'sales', 'review');
   const canCloseDay = can(user, permissions, 'dayClose', 'view');
   const onSales = pathname.startsWith('/pos/sales');
+
+  const installApp = useInstallAction();
 
   const signOut = () => {
     logout?.();
@@ -92,6 +95,12 @@ export default function CounterUserMenu() {
                   {theme.isDark ? t('shell.lightMode') : t('shell.darkMode')}
                 </Menu.Item>
               )}
+              {installApp.visible && (
+                <Menu.Item className={itemClass} onSelect={installApp.install}>
+                  <NavIcon name="download" className="h-4 w-4 text-muted" />
+                  {t('installApp.button')}
+                </Menu.Item>
+              )}
             </Menu.Group>
             <Menu.Separator className="my-1 h-px bg-border" />
             <Menu.Item
@@ -104,6 +113,7 @@ export default function CounterUserMenu() {
           </Menu.Content>
         </Menu.Portal>
       </Menu.Root>
+      {installApp.dialog}
       <ConfirmDialog
         open={confirmOut}
         onOpenChange={setConfirmOut}
