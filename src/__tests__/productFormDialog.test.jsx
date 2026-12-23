@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, within, act, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -9,6 +9,7 @@ import toast from 'react-hot-toast';
 import { createItem, updateItem, generateSku } from '../services/itemService';
 import { buildPayload, initialForm, validateProduct } from '../pages/stock/products/productFormUtils';
 import { scan } from './scanHelper';
+import { installCamera, removeCamera } from './cameraHelper';
 
 let mockUser;
 let mockPermissions;
@@ -422,5 +423,37 @@ describe('Product form dialog — barcode scanner', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add product' }));
     await waitFor(() => expect(createItem).toHaveBeenCalled());
     expect(createItem.mock.calls[0][0]).toMatchObject({ sku: 'ab-01', barcode: '000456' });
+  });
+});
+
+describe('Product form dialog — camera', () => {
+  let camera;
+  beforeEach(() => {
+    mockUser = { id: 'u1', role: 'admin' };
+    mockPermissions = null;
+    camera = installCamera();
+  });
+  afterEach(() => {
+    removeCamera();
+    vi.restoreAllMocks();
+  });
+
+  it('fills the barcode from one read and closes only the camera', async () => {
+    const { onOpenChange } = renderDialog();
+    fireEvent.click(await screen.findByRole('button', { name: 'Scan with camera' }));
+    camera.show('000456');
+    await waitFor(() => expect(screen.queryByTestId('camera-scanner')).not.toBeInTheDocument());
+    expect(screen.getByLabelText('Barcode')).toHaveValue('000456');
+    expect(onOpenChange).not.toHaveBeenCalled();
+    expect(createItem).not.toHaveBeenCalled();
+  });
+
+  it('Escape closes the camera, not the product form', async () => {
+    const { onOpenChange } = renderDialog();
+    fireEvent.click(await screen.findByRole('button', { name: 'Scan with camera' }));
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Done' }), { key: 'Escape' });
+    expect(screen.queryByTestId('camera-scanner')).not.toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Add a product' })).toBeInTheDocument();
+    expect(onOpenChange).not.toHaveBeenCalled();
   });
 });

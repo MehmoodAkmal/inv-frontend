@@ -1,9 +1,11 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, within, act, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { setLanguage } from '../i18n';
 import { BranchSelectionContext } from '../navigation/branchSelection';
+import CounterScreen from '../pages/counter/CounterScreen';
+import { installCamera, removeCamera } from './cameraHelper';
 import CartLine from '../pages/counter/parts/CartLine';
 import CartPanel from '../pages/counter/parts/CartPanel';
 import CashPayment from '../pages/counter/parts/CashPayment';
@@ -33,6 +35,39 @@ const FLAGGED = {
   reviewStatus: 'pending',
   shortLines: [{ itemId: 'i1', itemName: 'Pesticide Spray 1L', quantity: 16, shortQuantity: 2 }],
 };
+
+vi.mock('../pages/counter/offline/connectivity', async (importOriginal) => ({
+  ...(await importOriginal()),
+  useOnline: () => true,
+}));
+vi.mock('../pages/counter/offline/saleSyncContext', () => ({
+  useSaleSync: () => ({ syncVersion: 0, enqueue: async () => {} }),
+}));
+const CATALOG = {
+  i1: { id: 'i1', name: 'Urea 50kg', barcode: '111222', sellingPrice: 4900, stock: 20, unit: 'bag' },
+  i2: { id: 'i2', name: 'Sugar', barcode: '555000', sellingPrice: 120, stock: 50, unit: 'kg' },
+};
+vi.mock('../pages/counter/offline/useCounterCatalog', () => {
+  const catalog = () => ({ items: CATALOG, categories: [], customers: {} });
+  let saved;
+  return {
+    useCounterCatalog: () => {
+      saved ??= catalog();
+      return {
+        items: Object.values(CATALOG),
+        customers: [],
+        categories: [],
+        catalog: saved,
+        loading: false,
+        error: null,
+        updatedAt: null,
+        refresh: () => {},
+        applySale: () => {},
+        addCustomer: () => {},
+      };
+    },
+  };
+});
 
 vi.mock('../services/saleService', () => ({
   getSalesForReview: vi.fn(() => ok([FLAGGED], { pagination: { total: 1 } })),
@@ -216,5 +251,52 @@ describe('Sales to review', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(screen.getByRole('alert')).toHaveTextContent('This sale was already reviewed');
     expect(toast.error).not.toHaveBeenCalled();
+  });
+});
+
+describe('Counter: camera scanning', () => {
+  let camera;
+  beforeEach(() => {
+    window.localStorage.clear();
+    camera = installCamera();
+  });
+  afterEach(() => {
+    removeCamera();
+    vi.restoreAllMocks();
+  });
+
+  const openCamera = async () => {
+    wrap(<CounterScreen branchId="b1" branchName="Lahore" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Scan with camera' }));
+    return screen.getByRole('dialog', { name: 'Scan with camera' });
+  };
+
+  it('adds to the cart, shows count and total, and adds one more', async () => {
+    const dialog = await openCamera();
+    camera.show('111222');
+    await waitFor(() => expect(within(dialog).getByTestId('camera-message')).toHaveTextContent('Added Urea 50kg'));
+    expect(within(dialog).getByTestId('camera-cart')).toHaveTextContent('Items in cart: 1');
+    expect(within(dialog).getByTestId('camera-cart')).toHaveTextContent('4,900');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add one more' }));
+    expect(within(dialog).getByTestId('camera-cart')).toHaveTextContent('Items in cart: 2');
+    expect(within(dialog).getByTestId('camera-cart')).toHaveTextContent('9,800');
+  });
+
+  it('adds 1 of a kg product, without "Add one more"', async () => {
+    const dialog = await openCamera();
+    camera.show('555000');
+    await waitFor(() => expect(within(dialog).getByTestId('camera-message')).toHaveTextContent('Added Sugar'));
+    expect(within(dialog).getByTestId('camera-cart')).toHaveTextContent('Items in cart: 1');
+    expect(within(dialog).queryByRole('button', { name: 'Add one more' })).not.toBeInTheDocument();
+  });
+
+  it('only says "not found" for an unknown code, and counter keys wait', async () => {
+    const dialog = await openCamera();
+    camera.show('000999');
+    await waitFor(() => expect(within(dialog).getByTestId('camera-message')).toHaveTextContent('No product with code “000999”'));
+    fireEvent.keyDown(document.body, { key: 'F2' });
+    fireEvent.keyDown(document.body, { key: 'a' });
+    expect(screen.getByTestId('counter-search')).toHaveValue('');
+    expect(within(dialog).getByTestId('camera-cart')).toHaveTextContent('Items in cart: 0');
   });
 });

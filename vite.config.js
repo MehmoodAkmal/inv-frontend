@@ -31,7 +31,8 @@ const pwa = VitePWA({
     ],
   },
   workbox: {
-    globPatterns: ["**/*.{js,css,html,svg,png,ico,woff2}"],
+    // wasm: the camera scanner's reader, so it also works offline
+    globPatterns: ["**/*.{js,css,html,svg,png,ico,woff2,wasm}"],
     maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
     navigateFallback: "/index.html",
     navigateFallbackDenylist: [/^\/api\//],
@@ -62,6 +63,8 @@ export default defineConfig({
       output: {
         manualChunks(id) {
           if (id.includes("node_modules")) {
+            // Its own chunk, loaded only when the camera needs it (not in "vendor")
+            if (/[\\/]node_modules[\\/](barcode-detector|zxing-wasm)[\\/]/.test(id)) return "barcode";
             if (id.includes("recharts")) return "recharts";
             if (id.includes("react-router")) return "router";
             if (id.includes("@tanstack")) return "query";

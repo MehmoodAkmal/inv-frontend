@@ -28,6 +28,7 @@
     "@tanstack/react-query": "^5.102.8",
     "autoprefixer": "^10.5.4",
     "axios": "^1.20.0",
+    "barcode-detector": "3.2.6",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "i18next": "^27.2.10",
@@ -42,7 +43,8 @@
     "react-router-dom": "^6.30.6",
     "recharts": "^3.10.1",
     "tailwind-merge": "^2.6.2",
-    "tailwindcss": "^3.4.19"
+    "tailwindcss": "^3.4.19",
+    "zxing-wasm": "3.1.9"
   },
   "devDependencies": {
     "@testing-library/jest-dom": "^6.6.3",

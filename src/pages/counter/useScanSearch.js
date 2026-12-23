@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { findByCameraCode } from '../../components/camera-scan/cameraCodes';
 import { createScanTracker, filterItems, findByCode } from './scanner';
 
 const GRID_DELAY_MS = 150;
@@ -76,6 +77,14 @@ export function useScanSearch({ items, categoryId, onAdd, notFoundText }) {
     if (scanned) clear();
   };
 
+  /** A code read by the camera: exact barcode or SKU only. Returns { item, message }. */
+  const handleCode = (code) => {
+    const item = findByCameraCode(items, code);
+    const msg = item ? onAdd(item, { scanned: true }) : { tone: 'danger', text: notFoundText(code) };
+    show(msg);
+    return { item, message: msg };
+  };
+
   const onKeyDown = (e) => {
     if (e.key === 'Enter') {
       e.preventDefault();
@@ -91,5 +100,5 @@ export function useScanSearch({ items, categoryId, onAdd, notFoundText }) {
     }
   };
 
-  return { query, gridQuery, message, show, change, clear, typeChar, onKeyDown };
+  return { query, gridQuery, message, show, change, clear, typeChar, onKeyDown, handleCode };
 }

@@ -3,6 +3,9 @@ import { useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
+import CameraButton from '../../../components/camera-scan/CameraButton';
+import CameraScanner from '../../../components/camera-scan/CameraScanner';
+import { findByCameraCode } from '../../../components/camera-scan/cameraCodes';
 import {
   BranchDot,
   Button,
@@ -97,6 +100,9 @@ export default function StockInPage() {
   const [lookups, setLookups] = useState(0); // codes still being checked
   const [newCode, setNewCode] = useState(null); // barcode for the "add new product" dialog
   const searchRef = useRef(null);
+  const [camera, setCamera] = useState(false);
+  const cameraOpen = useRef(false); // while open, focus stays in the camera
+  const addingFromCamera = useRef(false); // the camera closes to open "add new product"
   const formNumber = useRef(0); // a late answer must not add to the next stock in
 
   const items = useQuery({ queryKey: ['items', 'active'], queryFn: () => getItems().then(unwrap) });
@@ -142,13 +148,13 @@ export default function StockInPage() {
     setLastScan({ itemId: id });
   });
 
-  const lookUp = async (code) => {
+  const lookUp = async (code, find) => {
     const form = formNumber.current;
     setLookups((n) => n + 1);
     let result;
     try {
       const all = (await getItems({ includeInactive: true }).then(unwrap)) ?? [];
-      const item = findByCode(all.filter((x) => x.isActive !== false), code) ?? findByCode(all, code);
+      const item = find(all.filter((x) => x.isActive !== false), code) ?? find(all, code);
       if (!item) result = { kind: 'notFound', code };
       else if (item.isActive === false) result = { kind: 'archived', code, item };
       else result = { item };
@@ -166,11 +172,36 @@ export default function StockInPage() {
     }
   };
 
-  const handleCode = (code) => {
+  const handleCode = (code, find = findByCode) => {
     if (done || saving) return;
-    const item = findByCode(items.data ?? [], code);
+    const item = find(items.data ?? [], code);
     if (item) addScanned(item);
-    else lookUp(code);
+    else lookUp(code, find);
+  };
+
+  const openCamera = () => {
+    cameraOpen.current = true;
+    addingFromCamera.current = false;
+    setLastScan(null);
+    setCamera(true);
+  };
+  const changeCamera = (open) => {
+    cameraOpen.current = open;
+    setCamera(open);
+  };
+  // After the camera closes, go to a quantity still to be typed (kg, litre)
+  const afterCamera = (e) => {
+    if (addingFromCamera.current) {
+      e.preventDefault();
+      return;
+    }
+    if (!lastScan) return;
+    const waiting = [...(formRef.current?.querySelectorAll('[data-line]') ?? [])]
+      .map((line) => line.querySelector('input'))
+      .find((input) => input && !input.value);
+    if (!waiting) return;
+    e.preventDefault();
+    waiting.focus();
   };
 
   const turnOn = useMutation({
@@ -189,7 +220,7 @@ export default function StockInPage() {
 
   // After a scan: back to the search box, or to the quantity for kg / litre
   useEffect(() => {
-    if (!lastScan) return;
+    if (!lastScan || cameraOpen.current) return;
     const line = formRef.current?.querySelector(`[data-line="${lastScan.itemId}"]`);
     const quantity = line?.querySelector('input');
     if (quantity && !quantity.value) quantity.focus();
@@ -205,6 +236,38 @@ export default function StockInPage() {
       qty: scanned.quantity,
     }),
   };
+
+  const unknownCode = (fromCamera) =>
+    unknown && (
+      <UnknownCode
+        result={unknown}
+        canCreate={can('items', 'create')}
+        canEdit={can('items', 'edit')}
+        busy={turnOn.isPending}
+        error={turnOn.isError ? say(parseServerError(turnOn.error).formError) ?? t('scan.turnOnFailed') : null}
+        onAdd={() => {
+          if (fromCamera) {
+            addingFromCamera.current = true;
+            changeCamera(false);
+          }
+          setNewCode(unknown.code);
+        }}
+        onTurnOn={() => turnOn.mutate({ item: unknown.item, form: formNumber.current })}
+        onClose={() => setUnknown(null)}
+      />
+    );
+
+  const checking = lookups ? { tone: 'warning', text: t('scan.checking') } : null;
+  const scannedItem = scanned && itemById.get(scanned.itemId);
+  const cameraMessage =
+    checking ??
+    (unknown || !scanMessage
+      ? null
+      : {
+          ...scanMessage,
+          // "Add one more"; kg and litre are typed, not counted
+          onAddOne: scannedItem && !unitAllowsDecimals(scannedItem.unit) ? () => addScanned(scannedItem) : undefined,
+        });
 
   const submit = async (e) => {
     e.preventDefault();
@@ -364,21 +427,11 @@ export default function StockInPage() {
                   inputRef={searchRef}
                   label={t('stockIn.findProduct')}
                   disabled={saving}
+                  action={<CameraButton onClick={openCamera} disabled={saving} />}
                 />
               )}
-              <ScanMessage message={lookups ? { tone: 'warning', text: t('scan.checking') } : scanMessage} />
-              {unknown && (
-                <UnknownCode
-                  result={unknown}
-                  canCreate={can('items', 'create')}
-                  canEdit={can('items', 'edit')}
-                  busy={turnOn.isPending}
-                  error={turnOn.isError ? say(parseServerError(turnOn.error).formError) ?? t('scan.turnOnFailed') : null}
-                  onAdd={() => setNewCode(unknown.code)}
-                  onTurnOn={() => turnOn.mutate({ item: unknown.item, form: formNumber.current })}
-                  onClose={() => setUnknown(null)}
-                />
-              )}
+              <ScanMessage message={checking ?? scanMessage} />
+              {!camera && unknownCode(false)}
               {showErrors && errors.items && (
                 <p className="text-caption font-medium text-danger" role="alert">
                   {t(errors.items)}
@@ -503,7 +556,16 @@ export default function StockInPage() {
           </Card>
         </aside>
       </form>
-      {/* Outside the stock-in form, so its Save never saves the stock in */}
+      {/* Outside the stock-in form, so nothing in them saves the stock in */}
+      <CameraScanner
+        open={camera}
+        onOpenChange={changeCamera}
+        onCode={(code) => handleCode(code, findByCameraCode)}
+        message={cameraMessage}
+        paused={Boolean(unknown) || lookups > 0}
+        footer={unknownCode(true)}
+        onCloseAutoFocus={afterCamera}
+      />
       <ProductFormDialog
         open={newCode !== null}
         onOpenChange={(open) => !open && setNewCode(null)}

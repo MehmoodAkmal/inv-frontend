@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, EmptyState } from '../../design-system';
+import CameraButton from '../../components/camera-scan/CameraButton';
+import CameraScanner from '../../components/camera-scan/CameraScanner';
 import { useAuth } from '../../context/AuthContext';
 import { useSubscription } from '../../navigation/useSubscription';
 import { useBusinessName } from '../../utils/useBusinessName';
 import { useCurrency } from '../../utils/currency';
-import { floorQty, fmtQty, minQty, qtyStep, roundQty } from '../../utils/quantity';
+import { floorQty, fmtQty, minQty, qtyStep, roundQty, unitAllowsDecimals } from '../../utils/quantity';
 import { cartTotals } from './cartMath';
 import { useOnline } from './offline/connectivity';
 import { useSaleSync } from './offline/saleSyncContext';
@@ -53,6 +55,8 @@ export default function CounterScreen({ branchId, branchName }) {
   const [categoryId, setCategoryId] = useState('all');
   const [sheetOpen, setSheetOpen] = useState(false);
   const [flash, setFlash] = useState(null); // the item just added: its cart line lights up for a second
+  const [cameraOpen, setCameraOpen] = useState(false);
+  const [cameraRead, setCameraRead] = useState(null); // what the last camera scan did: { itemId, message, at }
   const searchRef = useRef(null);
   const sideCart = useMediaQuery(SIDE_CART_QUERY);
   const finePointer = useMediaQuery('(pointer: fine)');
@@ -92,6 +96,22 @@ export default function CounterScreen({ branchId, branchName }) {
     onAdd: addItem,
     notFoundText: (code) => t('counter.msg.notFound', { code }),
   });
+
+  const cameraResult = (item, message) => setCameraRead({ itemId: item?.id, message, at: (cameraRead?.at ?? 0) + 1 });
+  const cameraScan = (code) => {
+    const { item, message } = search.handleCode(code);
+    cameraResult(item, message);
+  };
+  // "Add one more" for what was just scanned; not for kg and litre
+  const lastItem = cameraRead?.itemId ? catalog.items.find((i) => i.id === cameraRead.itemId) : null;
+  const addOne =
+    lastItem && !unitAllowsDecimals(lastItem.unit) && cameraRead.message?.tone !== 'danger'
+      ? () => {
+          const message = addItem(lastItem);
+          search.show(message);
+          cameraResult(lastItem, message);
+        }
+      : undefined;
 
   // Prices come only from the catalog. When it brings a new price (a refresh,
   // a sync, or a cart saved before the price changed), the cart follows it and
@@ -172,7 +192,7 @@ export default function CounterScreen({ branchId, branchName }) {
   };
 
   useCounterKeys({
-    enabled: !checkout.done,
+    enabled: !checkout.done && !cameraOpen,
     searchRef,
     onTakePayment: takePayment,
     onStep: (delta) => cart.selectedId && cartDispatch({ type: 'step', itemId: cart.selectedId, delta }),
@@ -253,6 +273,15 @@ export default function CounterScreen({ branchId, branchName }) {
             message={search.message}
             quietSuccess={sideCart}
             updatedLabel={updatedLabel}
+            action={
+              <CameraButton
+                className="h-14 w-14"
+                onClick={() => {
+                  setCameraRead(null);
+                  setCameraOpen(true);
+                }}
+              />
+            }
           />
           <CategoryChips categories={catalog.categories} value={categoryId} onChange={setCategoryId} />
           <div className="min-h-0 flex-1 overflow-y-auto pb-3 pt-1">
@@ -289,6 +318,24 @@ export default function CounterScreen({ branchId, branchName }) {
           </CartSheet>
         </>
       )}
+      <CameraScanner
+        open={cameraOpen}
+        onOpenChange={setCameraOpen}
+        onCode={cameraScan}
+        message={cameraRead?.message ? { ...cameraRead.message, at: cameraRead.at, onAddOne: addOne } : null}
+        onCloseAutoFocus={(e) => {
+          // With a mouse and keyboard, back to the search box; on touch it would open the keyboard
+          if (!finePointer) return;
+          e.preventDefault();
+          searchRef.current?.focus();
+        }}
+        footer={
+          <p className="flex items-center justify-between gap-3 border-t border-border pt-2 text-body-sm" data-testid="camera-cart">
+            <span className="text-muted">{t('camera.cart', { count: Number(fmtQty(totals.count)) })}</span>
+            <span className="money text-title-sm font-bold text-fg">{fmtCurr(totals.total)}</span>
+          </p>
+        }
+      />
       <SuccessPanel done={checkout.done} onPrint={print} onNewSale={newSale} />
     </>
   );

@@ -3,18 +3,23 @@ import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
+import CameraButton from '../../../components/camera-scan/CameraButton';
+import CameraScanner from '../../../components/camera-scan/CameraScanner';
 import {
   BranchDot,
   Button,
   Dialog,
   DialogContent,
   DialogFooter,
+  Field,
   FormError,
   Input,
   MoneyInput,
   NumberInput,
   Select,
   branchColorClass,
+  cn,
+  controlClasses,
 } from '../../../design-system';
 import { messageText, parseServerError, useFocusOnError } from '../../../forms';
 import { useCurrency } from '../../../utils/currency';
@@ -212,6 +217,7 @@ function ProductForm({
     });
   };
   const say = (m) => messageText(t, m);
+  const [camera, setCamera] = useState(false);
   // A scan fills the SKU or barcode box it lands in; anywhere else it is ignored
   useScanGuard({ scopeRef: formRef });
 
@@ -289,153 +295,163 @@ function ProductForm({
   };
 
   return (
-    <form ref={formRef} noValidate onSubmit={submit} className="flex flex-col gap-4">
-      <Input
-        label={t('productForm.name')}
-        required
-        autoFocus
-        maxLength={150}
-        value={form.name}
-        onChange={(e) => set('name')(e.target.value)}
-        error={err('name')}
-      />
-
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="flex flex-col gap-1.5">
-          <Select
-            label={t('productForm.category')}
-            required
-            value={categoryId}
-            onValueChange={set('categoryId')}
-            placeholder={t('productForm.chooseCategory')}
-            disabled={!categories.length}
-            options={categories.map((c) => ({ value: String(c._id), label: c.name }))}
-            error={err('categoryId')}
-          />
-          {!categories.length && !categoriesQuery.isLoading && (
-            <p className="text-caption text-muted">
-              {t('productForm.noCategories')}{' '}
-              <Link
-                to="/categories"
-                target={categoryInNewTab ? '_blank' : undefined}
-                className={linkClass}
-              >
-                {t('productForm.addCategory')}
-              </Link>
-            </p>
-          )}
-        </div>
-        <Select
-          label={t('productForm.unit')}
+    <>
+      <form ref={formRef} noValidate onSubmit={submit} className="flex flex-col gap-4">
+        <Input
+          label={t('productForm.name')}
           required
-          value={form.unit}
-          onValueChange={set('unit')}
-          options={UNITS.map((u) => ({ value: u, label: t(`setup.units.${u}`) }))}
-          error={err('unit')}
+          autoFocus
+          maxLength={150}
+          value={form.name}
+          onChange={(e) => set('name')(e.target.value)}
+          error={err('name')}
         />
-      </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Input
-          label={t('productForm.sku')}
-          hint={isEdit ? undefined : t('productForm.skuHint')}
-          maxLength={50}
-          dir="ltr"
-          data-scan="field"
-          inputClassName="uppercase"
-          value={form.sku}
-          onChange={(e) => {
-            setSkuEdited(true);
-            set('sku')(e.target.value);
-          }}
-          error={err('sku')}
-        />
-        <Input
-          label={t('productForm.barcode')}
-          hint={t('productForm.barcodeHint')}
-          maxLength={100}
-          dir="ltr"
-          data-scan="field"
-          value={form.barcode}
-          onChange={(e) => set('barcode')(e.target.value)}
-          error={err('barcode')}
-        />
-      </div>
-
-      <div className="grid gap-4 sm:grid-cols-2">
-        {!costHidden && (
-          <MoneyInput
-            label={t('productForm.cost')}
-            hint={t('productForm.costHint')}
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="flex flex-col gap-1.5">
+            <Select
+              label={t('productForm.category')}
+              required
+              value={categoryId}
+              onValueChange={set('categoryId')}
+              placeholder={t('productForm.chooseCategory')}
+              disabled={!categories.length}
+              options={categories.map((c) => ({ value: String(c._id), label: c.name }))}
+              error={err('categoryId')}
+            />
+            {!categories.length && !categoriesQuery.isLoading && (
+              <p className="text-caption text-muted">
+                {t('productForm.noCategories')}{' '}
+                <Link
+                  to="/categories"
+                  target={categoryInNewTab ? '_blank' : undefined}
+                  className={linkClass}
+                >
+                  {t('productForm.addCategory')}
+                </Link>
+              </p>
+            )}
+          </div>
+          <Select
+            label={t('productForm.unit')}
             required
-            value={form.costPrice}
-            onChange={set('costPrice')}
-            error={err('costPrice')}
+            value={form.unit}
+            onValueChange={set('unit')}
+            options={UNITS.map((u) => ({ value: u, label: t(`setup.units.${u}`) }))}
+            error={err('unit')}
+          />
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Input
+            label={t('productForm.sku')}
+            hint={isEdit ? undefined : t('productForm.skuHint')}
+            maxLength={50}
+            dir="ltr"
+            data-scan="field"
+            inputClassName="uppercase"
+            value={form.sku}
+            onChange={(e) => {
+              setSkuEdited(true);
+              set('sku')(e.target.value);
+            }}
+            error={err('sku')}
+          />
+          <Field label={t('productForm.barcode')} hint={t('productForm.barcodeHint')} error={err('barcode')}>
+            {(fieldProps) => (
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  className={cn(controlClasses, 'min-w-0 flex-1')}
+                  {...fieldProps}
+                  maxLength={100}
+                  dir="ltr"
+                  data-scan="field"
+                  value={form.barcode}
+                  onChange={(e) => set('barcode')(e.target.value)}
+                />
+                <CameraButton onClick={() => setCamera(true)} />
+              </div>
+            )}
+          </Field>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          {!costHidden && (
+            <MoneyInput
+              label={t('productForm.cost')}
+              hint={t('productForm.costHint')}
+              required
+              value={form.costPrice}
+              onChange={set('costPrice')}
+              error={err('costPrice')}
+            />
+          )}
+          <MoneyInput
+            label={t('productForm.price')}
+            hint={t('productForm.priceHint')}
+            required
+            value={form.sellingPrice}
+            onChange={set('sellingPrice')}
+            error={err('sellingPrice')}
+          />
+        </div>
+        {legacyBelowCost && (
+          <p className="rounded-md bg-warning/10 p-3 text-body-sm text-warning" role="status">
+            {t('productForm.belowCost')}
+          </p>
+        )}
+
+        <NumberInput
+          decimals={3}
+          label={t('productForm.reorder')}
+          hint={t('productForm.reorderHint')}
+          inputClassName="sm:w-40"
+          value={form.reorderLevel}
+          onChange={set('reorderLevel')}
+          error={err('reorderLevel')}
+        />
+
+        {withStock && (
+          <StockSection
+            rows={form.stockRows}
+            setRows={set('stockRows')}
+            errors={errors}
+            tried={tried}
+            serverRowErrors={serverRowErrors}
+            costPrice={form.costPrice}
+            unit={form.unit}
           />
         )}
-        <MoneyInput
-          label={t('productForm.price')}
-          hint={t('productForm.priceHint')}
-          required
-          value={form.sellingPrice}
-          onChange={set('sellingPrice')}
-          error={err('sellingPrice')}
-        />
-      </div>
-      {legacyBelowCost && (
-        <p className="rounded-md bg-warning/10 p-3 text-body-sm text-warning" role="status">
-          {t('productForm.belowCost')}
-        </p>
-      )}
 
-      <NumberInput
-        decimals={3}
-        label={t('productForm.reorder')}
-        hint={t('productForm.reorderHint')}
-        inputClassName="sm:w-40"
-        value={form.reorderLevel}
-        onChange={set('reorderLevel')}
-        error={err('reorderLevel')}
-      />
+        {isEdit && (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md bg-fg/5 p-3 text-body-sm text-muted" data-testid="edit-stock-hint">
+            <span>{t('productForm.editStockHint')}</span>
+            {can('stock', 'addPurchase') && (
+              <Link to="/stock/in" className={linkClass}>
+                {t('nav.items.stockIn')}
+              </Link>
+            )}
+            {can('adjustments', 'view') && (
+              <Link to="/stock/adjustments" className={linkClass}>
+                {t('nav.items.adjustments')}
+              </Link>
+            )}
+          </div>
+        )}
 
-      {withStock && (
-        <StockSection
-          rows={form.stockRows}
-          setRows={set('stockRows')}
-          errors={errors}
-          tried={tried}
-          serverRowErrors={serverRowErrors}
-          costPrice={form.costPrice}
-          unit={form.unit}
-        />
-      )}
-
-      {isEdit && (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md bg-fg/5 p-3 text-body-sm text-muted" data-testid="edit-stock-hint">
-          <span>{t('productForm.editStockHint')}</span>
-          {can('stock', 'addPurchase') && (
-            <Link to="/stock/in" className={linkClass}>
-              {t('nav.items.stockIn')}
-            </Link>
-          )}
-          {can('adjustments', 'view') && (
-            <Link to="/stock/adjustments" className={linkClass}>
-              {t('nav.items.adjustments')}
-            </Link>
-          )}
-        </div>
-      )}
-
-      <FormError ref={formErrorRef} message={say(serverError.formError)} />
-      <DialogFooter>
-        <Button variant="secondary" onClick={onClose} disabled={save.isPending}>
-          {t('productForm.cancel')}
-        </Button>
-        <Button type="submit" loading={save.isPending}>
-          {isEdit ? t('productForm.saveChanges') : t('productForm.add')}
-        </Button>
-      </DialogFooter>
-    </form>
+        <FormError ref={formErrorRef} message={say(serverError.formError)} />
+        <DialogFooter>
+          <Button variant="secondary" onClick={onClose} disabled={save.isPending}>
+            {t('productForm.cancel')}
+          </Button>
+          <Button type="submit" loading={save.isPending}>
+            {isEdit ? t('productForm.saveChanges') : t('productForm.add')}
+          </Button>
+        </DialogFooter>
+      </form>
+      <CameraScanner once open={camera} onOpenChange={setCamera} onCode={(code) => set('barcode')(code.slice(0, 100))} />
+    </>
   );
 }
 

@@ -11,7 +11,7 @@ import { formatQty } from '../stockShared';
  * SKU (`onCode`, also for one already added; `onPick` when not given), else the
  * only match.
  */
-export default function ItemPicker({ options, onPick, onCode, excludeIds = [], label, disabled, inputRef }) {
+export default function ItemPicker({ options, onPick, onCode, excludeIds = [], label, disabled, inputRef, action }) {
   const { t } = useTranslation();
   const [query, setQuery] = useState('');
   const q = query.trim().toLowerCase();
@@ -37,14 +37,18 @@ export default function ItemPicker({ options, onPick, onCode, excludeIds = [], l
 
   return (
     <div>
-      <SearchInput
-        label={label ?? t('transfers.form.findProduct')}
-        value={query}
-        onChange={setQuery}
-        onKeyDown={onKeyDown}
-        disabled={disabled}
-        ref={inputRef}
-      />
+      <div className="flex items-end gap-2">
+        <SearchInput
+          className="min-w-0 flex-1"
+          label={label ?? t('transfers.form.findProduct')}
+          value={query}
+          onChange={setQuery}
+          onKeyDown={onKeyDown}
+          disabled={disabled}
+          ref={inputRef}
+        />
+        {action}
+      </div>
       {q && (
         <ul className="mt-1 max-h-64 overflow-y-auto rounded-md border border-border bg-surface-raised">
           {matches.length === 0 ? (

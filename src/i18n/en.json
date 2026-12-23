@@ -2173,7 +2173,7 @@
     },
     "search": {
       "label": "Search or scan",
-      "placeholder": "Scan or type a name or code"
+      "placeholder": "Scan or type a name"
     },
     "categories": "Categories",
     "allCategories": "All",
@@ -5212,5 +5212,26 @@
     "stockFailed": "Could not load the stock. Check the internet and try again.",
     "onlyAvailable": "{{name}}: only {{qty}} available.",
     "notInCount": "{{name}} is not in this count."
+  },
+  "camera": {
+    "open": "Scan with camera",
+    "title": "Scan with camera",
+    "hint": "Hold the barcode inside the box.",
+    "video": "Camera picture",
+    "starting": "Opening the camera…",
+    "loading": "Getting the scanner ready…",
+    "addOne": "Add one more",
+    "lightOn": "Light on",
+    "lightOff": "Light off",
+    "switch": "Change camera",
+    "done": "Done",
+    "retry": "Try again",
+    "cart": "Items in cart: {{count}}",
+    "errors": {
+      "permission": "The camera is not allowed. Allow the camera for this site in your browser settings, then try again.",
+      "none": "No camera was found on this device.",
+      "busy": "The camera could not start. Close other apps that use the camera, then try again.",
+      "decoder": "The scanner could not load. Check the internet, then try again."
+    }
   }
 }

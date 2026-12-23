@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, within, act, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -8,6 +8,7 @@ import StockInPage from '../pages/stock/stockin/StockInPage';
 import { addStock } from '../services/stockService';
 import { getItems, updateItem, createItem } from '../services/itemService';
 import { scan, press } from './scanHelper';
+import { installCamera, removeCamera } from './cameraHelper';
 
 let mockAuth;
 vi.mock('../context/AuthContext', () => ({ useAuth: () => mockAuth }));
@@ -181,5 +182,81 @@ describe('Stock in: scanning', () => {
     const panel = await screen.findByTestId('scan-unknown');
     expect(panel).toHaveTextContent('اس کوڈ کی کوئی چیز نہیں ملی');
     expect(within(panel).getByText('000999')).toHaveAttribute('dir', 'ltr');
+  });
+});
+
+describe('Stock in: camera', () => {
+  let camera;
+  beforeEach(() => {
+    camera = installCamera();
+  });
+  afterEach(() => {
+    removeCamera();
+    vi.restoreAllMocks();
+  });
+
+  const openCamera = async () => {
+    fireEvent.click(await screen.findByRole('button', { name: 'Scan with camera' }));
+    return screen.getByRole('dialog', { name: 'Scan with camera' });
+  };
+  const done = () => fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+
+  it('adds a line, offers one more, and never saves', async () => {
+    await renderPage();
+    const dialog = await openCamera();
+    camera.show('000123');
+    await waitFor(() => expect(within(dialog).getByTestId('camera-message')).toHaveTextContent('Maize Seed: quantity 1'));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add one more' }));
+    expect(within(dialog).getByTestId('camera-message')).toHaveTextContent('Maize Seed: quantity 2');
+    expect(dialog.closest('form')).toBeNull();
+    done();
+    expect(quantities()).toEqual(['2']);
+    expect(addStock).not.toHaveBeenCalled();
+  });
+
+  it('leaves a kg quantity empty and focuses it after closing', async () => {
+    await renderPage();
+    const dialog = await openCamera();
+    camera.show('555000');
+    await waitFor(() => expect(within(dialog).getByTestId('camera-message')).toHaveTextContent('Sugar: type the quantity.'));
+    expect(within(dialog).queryByRole('button', { name: 'Add one more' })).not.toBeInTheDocument();
+    done();
+    expect(quantities()).toEqual(['']);
+    await waitFor(() => expect(screen.getByRole('textbox', { name: /^Quantity/ })).toHaveFocus());
+  });
+
+  it('pauses on an unknown code, and closes the camera to add the product', async () => {
+    await renderPage();
+    const dialog = await openCamera();
+    camera.show('000999');
+    const panel = await within(dialog).findByTestId('scan-unknown');
+    camera.show('000123');
+    await act(() => new Promise((r) => setTimeout(r, 500)));
+    fireEvent.click(within(panel).getByRole('button', { name: 'Add new product' }));
+    expect(screen.queryByTestId('camera-scanner')).not.toBeInTheDocument();
+    const form = await screen.findByRole('dialog', { name: 'Add a product' });
+    expect(within(form).getByLabelText('Barcode')).toHaveValue('000999');
+    expect(quantities()).toEqual([]);
+  });
+
+  it('reads again after the unknown code is closed', async () => {
+    await renderPage();
+    const dialog = await openCamera();
+    camera.show('000999');
+    const panel = await within(dialog).findByTestId('scan-unknown');
+    fireEvent.click(within(panel).getByRole('button', { name: 'Close' }));
+    await act(() => new Promise((r) => setTimeout(r, 500)));
+    // The same packet still in front of the camera does not ask again
+    expect(within(dialog).queryByTestId('scan-unknown')).not.toBeInTheDocument();
+    camera.show('000123');
+    await waitFor(() => expect(within(dialog).getByTestId('camera-message')).toHaveTextContent('Maize Seed: quantity 1'));
+  });
+
+  it('finds a 12-digit product from a 13-digit read', async () => {
+    getItems.mockImplementation(() => Promise.resolve({ data: { data: [{ ...SEED, barcode: '012345678905' }] } }));
+    await renderPage();
+    const dialog = await openCamera();
+    camera.show('0012345678905');
+    await waitFor(() => expect(within(dialog).getByTestId('camera-message')).toHaveTextContent('Maize Seed: quantity 1'));
   });
 });
