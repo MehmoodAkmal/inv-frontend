@@ -8,6 +8,7 @@ import ProductFormDialog from '../pages/stock/products/ProductFormDialog';
 import toast from 'react-hot-toast';
 import { createItem, updateItem, generateSku } from '../services/itemService';
 import { buildPayload, initialForm, validateProduct } from '../pages/stock/products/productFormUtils';
+import { scan } from './scanHelper';
 
 let mockUser;
 let mockPermissions;
@@ -398,5 +399,28 @@ describe('Product form helpers', () => {
     expect(validateProduct({ ...initial, sellingPrice: '45' }, { initial }).sellingPrice).toBe('validation.priceBelowCost');
     expect(validateProduct({ ...initial, sellingPrice: '45' }).sellingPrice).toBe('validation.priceBelowCost');
     expect(validateProduct({ ...initial, sellingPrice: '50' }, { initial }).sellingPrice).toBeUndefined();
+  });
+});
+
+describe('Product form dialog — barcode scanner', () => {
+  it('fills the SKU or barcode box, keeps leading zeros and does not save', async () => {
+    mockUser = { id: 'u1', role: 'admin' };
+    mockPermissions = null;
+    renderDialog();
+    await fillBasics();
+    const barcode = screen.getByLabelText('Barcode');
+    fireEvent.change(barcode, { target: { value: '111' } });
+    scan('000456', { target: barcode });
+    expect(barcode).toHaveValue('000456');
+    const sku = screen.getByLabelText(/Product code/);
+    scan('ab-01', { target: sku });
+    expect(sku).toHaveValue('ab-01');
+    scan('000456', { target: screen.getByLabelText(/Cost price/) });
+    expect(screen.getByLabelText(/Cost price/)).toHaveValue('4000');
+    expect(createItem).not.toHaveBeenCalled();
+    // A scanned SKU counts as typed, so it is sent
+    fireEvent.click(screen.getByRole('button', { name: 'Add product' }));
+    await waitFor(() => expect(createItem).toHaveBeenCalled());
+    expect(createItem.mock.calls[0][0]).toMatchObject({ sku: 'ab-01', barcode: '000456' });
   });
 });

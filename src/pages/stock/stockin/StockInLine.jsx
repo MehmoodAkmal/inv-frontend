@@ -16,6 +16,7 @@ export default function StockInLine({
   onRemove,
   disabled,
   canSetPrice = true,
+  highlight = false,
 }) {
   const { t } = useTranslation();
   const money = useMoney();
@@ -25,8 +26,12 @@ export default function StockInLine({
 
   return (
     <li
-      className="rounded-lg border border-border bg-surface-raised p-3 shadow-sm"
+      className={cn(
+        'rounded-lg border border-border bg-surface-raised p-3 shadow-sm',
+        highlight && 'border-primary ring-2 ring-primary/40'
+      )}
       data-testid="stockin-line"
+      data-line={line.itemId}
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 pt-2">

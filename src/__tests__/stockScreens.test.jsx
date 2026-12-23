@@ -20,6 +20,7 @@ import { buildStockRows, filterStockRows, describeMovement, stockLevel } from '.
 import { validateTransfer, hasErrors, receiveSummary, transferRights } from '../pages/stock/transfers/transferUtils';
 import { needsApproval, adjustmentValue, validateAdjustment } from '../pages/stock/adjustments/adjustmentUtils';
 import { countSummary, changedLines, lineDifference } from '../pages/stock/counts/countUtils';
+import { scan } from './scanHelper';
 
 let mockUser;
 let mockPermissions;
@@ -31,8 +32,8 @@ vi.mock('../context/AuthContext', () => ({
 const ok = (data) => Promise.resolve({ data: { success: true, data } });
 
 const ITEMS = [
-  { _id: 'i1', name: 'Urea 50kg', sku: 'FERT-1', categoryId: { _id: 'c1', name: 'Fertilizer' }, reorderLevel: 10, costPrice: 4000, isActive: true },
-  { _id: 'i2', name: 'Cotton Seed', sku: 'SEED-1', categoryId: { _id: 'c2', name: 'Seeds' }, reorderLevel: 5, costPrice: 1000, isActive: true },
+  { _id: 'i1', name: 'Urea 50kg', sku: 'FERT-1', barcode: '000111', categoryId: { _id: 'c1', name: 'Fertilizer' }, reorderLevel: 10, costPrice: 4000, isActive: true },
+  { _id: 'i2', name: 'Cotton Seed', sku: 'SEED-1', barcode: '000222', categoryId: { _id: 'c2', name: 'Seeds' }, reorderLevel: 5, costPrice: 1000, isActive: true },
   { _id: 'i3', name: 'Spray 1L', sku: 'PEST-1', categoryId: { _id: 'c3', name: 'Pesticides' }, reorderLevel: 5, costPrice: 1800, isActive: true },
 ];
 const STOCK = [
@@ -531,5 +532,93 @@ describe('Transfers for a shop with one open branch', () => {
     expect(screen.queryByRole('button', { name: 'New transfer' })).not.toBeInTheDocument();
     expect(document.querySelector('.animate-pulse')).toBeInTheDocument();
     expect(getTransfers).not.toHaveBeenCalled();
+  });
+});
+
+describe('Barcode scanning on stock forms', () => {
+  beforeEach(() => {
+    mockUser = { id: 'u1', role: 'admin' };
+    mockPermissions = null;
+  });
+
+  it('transfer: a scan adds 1 then 1 more, stops at the stock there is, and never sends', async () => {
+    renderWith(<NewTransferDrawer open onOpenChange={() => {}} />, { selectedBranchId: 'b2' });
+    const search = await screen.findByLabelText('Find a product');
+    await screen.findByText('Send stock');
+    await waitFor(() => expect(search).not.toBeDisabled());
+    // Multan has 4 Urea; wait for the stock to load
+    await waitFor(() => {
+      scan('000111', { target: search });
+      expect(screen.getByRole('textbox', { name: 'How many to send' })).toBeInTheDocument();
+    });
+    const quantity = screen.getByRole('textbox', { name: 'How many to send' });
+    expect(quantity).toHaveValue('1');
+    scan('000111', { target: quantity });
+    expect(quantity).toHaveValue('2');
+    scan('000111');
+    scan('000111');
+    scan('000111');
+    expect(quantity).toHaveValue('4');
+    expect(screen.getByTestId('scan-message')).toHaveTextContent('Urea 50kg: only 4 available.');
+    scan('000222');
+    expect(screen.getByTestId('scan-message')).toHaveTextContent('Cotton Seed has no stock at this branch.');
+    expect(sendTransfer).not.toHaveBeenCalled();
+  });
+
+  it('transfer: a stray scan does not change the key used to retry a failed send', async () => {
+    sendTransfer.mockImplementationOnce(() => failWith(400, { success: false, message: 'Server error' }));
+    renderWith(<NewTransferDrawer open onOpenChange={() => {}} presetItemId="i1" />, { selectedBranchId: 'b1' });
+    const quantity = await screen.findByRole('textbox', { name: 'How many to send' });
+    choose(screen.getByRole('combobox', { name: /To branch/ }), 'b2');
+    fireEvent.change(quantity, { target: { value: '2' } });
+    await screen.findByText('Available: 30');
+    fireEvent.click(screen.getByRole('button', { name: 'Send stock' }));
+    expect(await screen.findByText('Server error')).toBeInTheDocument();
+    scan('424242', { target: quantity });
+    expect(quantity).toHaveValue('2');
+    fireEvent.click(screen.getByRole('button', { name: 'Send stock' }));
+    await waitFor(() => expect(sendTransfer).toHaveBeenCalledTimes(2));
+    expect(sendTransfer.mock.calls[1][1]).toBe(sendTransfer.mock.calls[0][1]);
+  });
+
+  it('correction: a scan only chooses the product', async () => {
+    renderWith(<AdjustDrawer open onOpenChange={() => {}} />, { selectedBranchId: 'b1' });
+    const quantity = await screen.findByRole('textbox', { name: /Quantity/ });
+    await waitFor(() => {
+      scan('000111', { target: quantity });
+      expect(screen.getByText('Urea 50kg')).toBeInTheDocument();
+    });
+    scan('000111', { target: quantity });
+    expect(quantity).toHaveValue('');
+    scan('424242', { target: quantity });
+    expect(screen.getByTestId('scan-message')).toHaveTextContent('No product has this code:424242');
+    expect(createAdjustment).not.toHaveBeenCalled();
+  });
+
+  it('stock count: each scan counts one more on that product, without saving', async () => {
+    const count = {
+      _id: 'k1',
+      status: 'draft',
+      lines: [
+        { itemId: 'i1', itemName: 'Urea 50kg', countedQuantity: null },
+        { itemId: 'i2', itemName: 'Cotton Seed', countedQuantity: 3 },
+      ],
+    };
+    renderWith(<CountSheet count={count} />);
+    const seed = screen.getByLabelText('Cotton Seed');
+    await waitFor(() => {
+      scan('424242', { target: document.body });
+      expect(screen.getByTestId('scan-message')).toHaveTextContent('No product has this code:');
+    });
+    scan('000222', { target: document.body });
+    expect(seed).toHaveValue('4');
+    // The scan lands in another product's box: that box is left as it was
+    const urea = screen.getByLabelText('Urea 50kg');
+    scan('000222', { target: urea });
+    expect(urea).toHaveValue('');
+    expect(seed).toHaveValue('5');
+    scan('PEST-1', { target: document.body });
+    expect(screen.getByTestId('scan-message')).toHaveTextContent('Spray 1L is not in this count.');
+    expect(saveStockCountLines).not.toHaveBeenCalled();
   });
 });

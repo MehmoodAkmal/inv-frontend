@@ -1,10 +1,14 @@
-import { useState } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useRef, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { Button, FormError, SearchInput, cn } from '../../../design-system';
 import { messageText, parseServerError } from '../../../forms';
-import { qtyInputMode, sanitizeQty } from '../../../utils/quantity';
+import { qtyInputMode, roundQty, sanitizeQty, unitAllowsDecimals } from '../../../utils/quantity';
+import { useScanGuard } from '../../../utils/useScanGuard';
+import { getItems } from '../../../services/itemService';
+import { findByCode } from '../../counter/scanner';
+import ScanMessage from '../parts/ScanMessage';
 import { saveStockCountLines, submitStockCount } from '../../../services/stockCountService';
 import { idOf, unwrap } from '../stockShared';
 import { changedLines, keepPopulated } from './countUtils';
@@ -68,6 +72,55 @@ export default function CountSheet({ count }) {
     },
   });
 
+  // Barcode scanning: each scan counts one more (kg / litre: the quantity is typed)
+  const items = useQuery({ queryKey: ['items', 'active'], queryFn: () => getItems().then(unwrap) });
+  const [lastScan, setLastScan] = useState(null); // { id } of the row a scan found
+  const [scanProblem, setScanProblem] = useState(null);
+  const rootRef = useRef(null);
+
+  useScanGuard({
+    scopeRef: rootRef,
+    onScan: (code) => {
+      if (save.isPending || submit.isPending) return;
+      const problem = (tone, key, extra) => {
+        setLastScan(null);
+        setScanProblem({ tone, text: t(key, extra), code: extra ? undefined : code });
+      };
+      if (items.isLoading) return problem('warning', 'scan.wait', {});
+      if (items.isError) return problem('danger', 'scan.failed');
+      const item = findByCode(items.data ?? [], code);
+      if (!item) return problem('danger', 'scan.notFound');
+      const id = idOf(item);
+      const line = lines.find((l) => idOf(l.itemId) === id);
+      if (!line) return problem('warning', 'scan.notInCount', { name: item.name });
+      const decimal = unitAllowsDecimals(item.unit);
+      setScanProblem(null);
+      setSearch('');
+      setShow('all');
+      if (!decimal) {
+        save.reset();
+        submit.reset();
+        setValues((s) => ({ ...s, [id]: String(roundQty((Number(s[id] ?? line.countedQuantity) || 0) + 1)) }));
+      }
+      setLastScan({ id, decimal });
+    },
+  });
+
+  useEffect(() => {
+    if (!lastScan) return;
+    const box = rootRef.current?.querySelector(`[id="count-${lastScan.id}"]`);
+    box?.scrollIntoView?.({ block: 'center' });
+    if (lastScan.decimal) box?.focus();
+  }, [lastScan]);
+
+  const scannedLine = lastScan && lines.find((l) => idOf(l.itemId) === lastScan.id);
+  const scanMessage =
+    scanProblem ??
+    (scannedLine && {
+      tone: 'success',
+      text: t(lastScan.decimal ? 'scan.enterQty' : 'scan.added', { name: scannedLine.itemName, qty: valueOf(scannedLine) }),
+    });
+
   const onSave = () => {
     if (save.isPending) return;
     submit.reset();
@@ -94,7 +147,7 @@ export default function CountSheet({ count }) {
   };
 
   return (
-    <div>
+    <div ref={rootRef}>
       <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-center">
         <SearchInput label={t('counts.sheet.search')} value={search} onChange={setSearch} className="sm:max-w-xs sm:flex-1" />
         <QuickFilter
@@ -124,7 +177,10 @@ export default function CountSheet({ count }) {
             const inputId = `count-${id}`;
             const error = lineError(id);
             return (
-              <li key={id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2">
+              <li
+                key={id}
+                className={cn('flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2', lastScan?.id === id && 'bg-primary/10')}
+              >
                 <label htmlFor={inputId} className="min-w-0 flex-1 text-body font-medium text-fg">
                   {l.itemName}
                 </label>
@@ -157,6 +213,7 @@ export default function CountSheet({ count }) {
       )}
 
       <div className="sticky bottom-0 z-10 -mx-4 -mb-6 mt-4 border-t border-border bg-surface-raised px-4 py-3 lg:-mx-6 lg:px-6">
+        <ScanMessage message={scanMessage} className="mb-2" />
         <FormError
           className="mb-2"
           message={say(saveError?.formError) ?? (saveError && hasLineErrors ? t('validation.fixErrors') : undefined)}

@@ -19,6 +19,7 @@ import {
 import { messageText, parseServerError, useFocusOnError } from '../../../forms';
 import { useCurrency } from '../../../utils/currency';
 import { useCanSeeCost } from '../../../utils/useCanSeeCost';
+import { useScanGuard } from '../../../utils/useScanGuard';
 import { getCategories } from '../../../services/categoryService';
 import { createItem, generateSku, updateItem } from '../../../services/itemService';
 import { newIdempotencyKey, unwrap, useStockAccess } from '../stockShared';
@@ -154,7 +155,16 @@ function StockSection({ rows, setRows, errors, tried, serverRowErrors, costPrice
   );
 }
 
-function ProductForm({ item, categories: categoriesProp, defaultCategoryId, onClose, onSaved }) {
+function ProductForm({
+  item,
+  categories: categoriesProp,
+  defaultCategoryId,
+  initialBarcode,
+  allowStock,
+  categoryInNewTab,
+  onClose,
+  onSaved,
+}) {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const { can, isOwner, branchId: topBarBranch, activeBranches, ownBranch } = useStockAccess();
@@ -162,7 +172,7 @@ function ProductForm({ item, categories: categoriesProp, defaultCategoryId, onCl
   // The server leaves the cost out for people who may not see it: they edit the rest and the saved cost stays
   const canSeeCost = useCanSeeCost();
   const costHidden = isEdit && !canSeeCost;
-  const withStock = !isEdit && can('stock', 'addPurchase');
+  const withStock = allowStock && !isEdit && can('stock', 'addPurchase');
 
   const categoriesQuery = useQuery({
     queryKey: ['categories', 'active'],
@@ -180,7 +190,8 @@ function ProductForm({ item, categories: categoriesProp, defaultCategoryId, onCl
     else if (topBarBranch && topBarBranch !== 'all') branch = topBarBranch;
     else if (activeBranches.length === 1) branch = String(activeBranches[0]._id);
     const firstCategory = defaultCategoryId && defaultCategoryId !== 'all' ? defaultCategoryId : '';
-    return initialForm({ item, categoryId: firstCategory, branchId: branch });
+    const start = initialForm({ item, categoryId: firstCategory, branchId: branch });
+    return !item && initialBarcode ? { ...start, barcode: initialBarcode } : start;
   });
   // The saved product (edit): the below-cost rule only fires when a price changes.
   const [initial] = useState(() => (item ? initialForm({ item }) : null));
@@ -201,6 +212,8 @@ function ProductForm({ item, categories: categoriesProp, defaultCategoryId, onCl
     });
   };
   const say = (m) => messageText(t, m);
+  // A scan fills the SKU or barcode box it lands in; anywhere else it is ignored
+  useScanGuard({ scopeRef: formRef });
 
   // Pick the only category when there is just one.
   const categoryId = form.categoryId || (categories.length === 1 ? String(categories[0]._id) : '');
@@ -302,7 +315,11 @@ function ProductForm({ item, categories: categoriesProp, defaultCategoryId, onCl
           {!categories.length && !categoriesQuery.isLoading && (
             <p className="text-caption text-muted">
               {t('productForm.noCategories')}{' '}
-              <Link to="/categories" className={linkClass}>
+              <Link
+                to="/categories"
+                target={categoryInNewTab ? '_blank' : undefined}
+                className={linkClass}
+              >
                 {t('productForm.addCategory')}
               </Link>
             </p>
@@ -324,6 +341,7 @@ function ProductForm({ item, categories: categoriesProp, defaultCategoryId, onCl
           hint={isEdit ? undefined : t('productForm.skuHint')}
           maxLength={50}
           dir="ltr"
+          data-scan="field"
           inputClassName="uppercase"
           value={form.sku}
           onChange={(e) => {
@@ -337,6 +355,7 @@ function ProductForm({ item, categories: categoriesProp, defaultCategoryId, onCl
           hint={t('productForm.barcodeHint')}
           maxLength={100}
           dir="ltr"
+          data-scan="field"
           value={form.barcode}
           onChange={(e) => set('barcode')(e.target.value)}
           error={err('barcode')}
@@ -424,7 +443,17 @@ function ProductForm({ item, categories: categoriesProp, defaultCategoryId, onCl
  * Add a product (item = null) — with the stock the shop already has — or edit
  * one. Saves with one request; on success refreshes the product and stock lists.
  */
-export default function ProductFormDialog({ open, onOpenChange, item = null, categories, defaultCategoryId, onSaved }) {
+export default function ProductFormDialog({
+  open,
+  onOpenChange,
+  item = null,
+  categories,
+  defaultCategoryId,
+  initialBarcode,
+  withStock = true,
+  categoryInNewTab = false,
+  onSaved,
+}) {
   const { t } = useTranslation();
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -439,6 +468,9 @@ export default function ProductFormDialog({ open, onOpenChange, item = null, cat
             item={item}
             categories={categories}
             defaultCategoryId={defaultCategoryId}
+            initialBarcode={initialBarcode}
+            allowStock={withStock}
+            categoryInNewTab={categoryInNewTab}
             onClose={() => onOpenChange(false)}
             onSaved={onSaved}
           />

@@ -7,6 +7,9 @@ import { messageText, parseServerError, useFocusOnError } from '../../../forms';
 import { useCurrency } from '../../../utils/currency';
 import { useCanSeeCost } from '../../../utils/useCanSeeCost';
 import { qtyDecimals, roundQty } from '../../../utils/quantity';
+import { useScanGuard } from '../../../utils/useScanGuard';
+import { findByCode } from '../../counter/scanner';
+import ScanMessage from '../parts/ScanMessage';
 import { getStock } from '../../../services/stockService';
 import { getItems } from '../../../services/itemService';
 import { createAdjustment } from '../../../services/adjustmentService';
@@ -83,6 +86,23 @@ function AdjustForm({ presetItemId, onDone }) {
     },
   });
 
+  // Barcode scanning: a scan only chooses the product, never the quantity
+  const [scanNote, setScanNote] = useState(null);
+  useScanGuard({
+    scopeRef: formRef,
+    blockEnter: true,
+    onScan: (code) => {
+      if (mutation.isPending) return;
+      if (items.isLoading) return setScanNote({ tone: 'warning', text: t('scan.wait') });
+      const found = findByCode(items.data ?? [], code);
+      if (!found) return setScanNote({ tone: 'danger', text: t('scan.notFound'), code });
+      setScanNote(null);
+      if (idOf(found) === itemId) return;
+      edit(setItemId)(idOf(found));
+      if (itemId) setQtyRaw(''); // the number typed was for the other product
+    },
+  });
+
   const submit = (e) => {
     e.preventDefault();
     if (mutation.isPending) return;
@@ -105,6 +125,7 @@ function AdjustForm({ presetItemId, onDone }) {
     id: idOf(it),
     name: it.name,
     sku: it.sku,
+    barcode: it.barcode,
     available: branchId ? (available.get(idOf(it)) ?? 0) : undefined,
   }));
   const reasonOptions = REASONS_FOR[direction].map((r) => ({ value: r, label: t(`adjustments.reasons.${r}`) }));
@@ -159,6 +180,7 @@ function AdjustForm({ presetItemId, onDone }) {
         {err('item') && (
           <p className="mt-1 text-caption font-medium text-danger" role="alert">{err('item')}</p>
         )}
+        <ScanMessage message={scanNote} className="mt-2" />
       </div>
 
       <QuickFilter

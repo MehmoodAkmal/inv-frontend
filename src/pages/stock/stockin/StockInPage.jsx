@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import {
@@ -17,7 +17,13 @@ import {
   branchColorClass,
 } from '../../../design-system';
 import { messageText, parseServerError, useFocusOnError } from '../../../forms';
-import { getItems } from '../../../services/itemService';
+import { getItems, updateItem } from '../../../services/itemService';
+import { roundQty, unitAllowsDecimals } from '../../../utils/quantity';
+import { useScanGuard } from '../../../utils/useScanGuard';
+import { findByCode } from '../../counter/scanner';
+import ProductFormDialog from '../products/ProductFormDialog';
+import ScanMessage from '../parts/ScanMessage';
+import UnknownCode from './UnknownCode';
 import { idOf, unwrap, useStockAccess } from '../stockShared';
 import ItemPicker from '../parts/ItemPicker';
 import StockSubnav from '../parts/StockSubnav';
@@ -84,6 +90,15 @@ export default function StockInPage() {
       fn(...args);
     };
 
+  // Barcode scanning
+  const qc = useQueryClient();
+  const [lastScan, setLastScan] = useState(null); // { itemId } of the line a scan just touched
+  const [unknown, setUnknown] = useState(null); // see UnknownCode
+  const [lookups, setLookups] = useState(0); // codes still being checked
+  const [newCode, setNewCode] = useState(null); // barcode for the "add new product" dialog
+  const searchRef = useRef(null);
+  const formNumber = useRef(0); // a late answer must not add to the next stock in
+
   const items = useQuery({ queryKey: ['items', 'active'], queryFn: () => getItems().then(unwrap) });
   const suppliers = useQuery({ ...suppliersQuery(), enabled: canSuppliers });
   const itemById = new Map((items.data ?? []).map((it) => [idOf(it), it]));
@@ -109,9 +124,91 @@ export default function StockInPage() {
 
   const pickItem = edited((o) => setLines((ls) => [...ls, newLine(itemById.get(o.id) ?? { _id: o.id })]));
 
+  // Keep a product we just learned about in the list, so its line shows its name
+  const remember = (item) =>
+    qc.setQueryData(['items', 'active'], (old) =>
+      old && [...old.filter((x) => idOf(x) !== idOf(item)), item]
+    );
+
+  // A new product gets a line with 1; scanning it again adds 1. kg / litre wait for typing.
+  const addScanned = edited((item) => {
+    const id = idOf(item);
+    const decimal = unitAllowsDecimals(item.unit);
+    setLines((ls) => {
+      if (!ls.some((l) => l.itemId === id)) return [...ls, { ...newLine(item), quantity: decimal ? '' : '1' }];
+      if (decimal) return ls;
+      return ls.map((l) => (l.itemId === id ? { ...l, quantity: String(roundQty((Number(l.quantity) || 0) + 1)) } : l));
+    });
+    setLastScan({ itemId: id });
+  });
+
+  const lookUp = async (code) => {
+    const form = formNumber.current;
+    setLookups((n) => n + 1);
+    let result;
+    try {
+      const all = (await getItems({ includeInactive: true }).then(unwrap)) ?? [];
+      const item = findByCode(all.filter((x) => x.isActive !== false), code) ?? findByCode(all, code);
+      if (!item) result = { kind: 'notFound', code };
+      else if (item.isActive === false) result = { kind: 'archived', code, item };
+      else result = { item };
+    } catch {
+      result = { kind: 'failed', code };
+    }
+    setLookups((n) => n - 1);
+    if (form !== formNumber.current) return;
+    if (result.kind) {
+      turnOn.reset();
+      setUnknown(result);
+    } else {
+      remember(result.item);
+      addScanned(result.item);
+    }
+  };
+
+  const handleCode = (code) => {
+    if (done || saving) return;
+    const item = findByCode(items.data ?? [], code);
+    if (item) addScanned(item);
+    else lookUp(code);
+  };
+
+  const turnOn = useMutation({
+    mutationFn: ({ item }) => updateItem(idOf(item), { isActive: true }).then(unwrap),
+    onSuccess: (_saved, { item, form }) => {
+      const active = { ...item, isActive: true };
+      remember(active);
+      qc.invalidateQueries({ queryKey: ['items'] });
+      if (form !== formNumber.current) return;
+      setUnknown(null);
+      addScanned(active);
+    },
+  });
+
+  useScanGuard({ onScan: handleCode, scopeRef: formRef, blockEnter: true });
+
+  // After a scan: back to the search box, or to the quantity for kg / litre
+  useEffect(() => {
+    if (!lastScan) return;
+    const line = formRef.current?.querySelector(`[data-line="${lastScan.itemId}"]`);
+    const quantity = line?.querySelector('input');
+    if (quantity && !quantity.value) quantity.focus();
+    else searchRef.current?.focus({ preventScroll: true });
+    line?.scrollIntoView?.({ block: 'nearest' });
+  }, [lastScan, formRef]);
+
+  const scanned = lastScan && lines.find((l) => l.itemId === lastScan.itemId);
+  const scanMessage = scanned && {
+    tone: 'success',
+    text: t(scanned.quantity ? 'scan.added' : 'scan.enterQty', {
+      name: itemById.get(scanned.itemId)?.name ?? '',
+      qty: scanned.quantity,
+    }),
+  };
+
   const submit = async (e) => {
     e.preventDefault();
-    if (saving) return;
+    if (saving || lookups) return;
     setShowErrors(true);
     setServerError(NO_SERVER_ERROR);
     if (hasErrors(errors)) {
@@ -136,6 +233,7 @@ export default function StockInPage() {
     // A paid part saved after today's close: an info toast (never blocks)
     noticeIfSavedLate(Boolean(result.afterDayClose));
     if (result.failedIndex === null) {
+      formNumber.current += 1;
       toast.success(t('stockIn.toast.saved', { count: lines.length }));
       setDone({
         branchName,
@@ -181,6 +279,9 @@ export default function StockInPage() {
     setNote('');
     setShowErrors(false);
     setServerError(NO_SERVER_ERROR);
+    setLastScan(null);
+    setUnknown(null);
+    formNumber.current += 1;
   };
 
   if (done) {
@@ -193,7 +294,12 @@ export default function StockInPage() {
     );
   }
 
-  const itemOptions = (items.data ?? []).map((it) => ({ id: idOf(it), name: it.name, sku: it.sku }));
+  const itemOptions = (items.data ?? []).map((it) => ({
+    id: idOf(it),
+    name: it.name,
+    sku: it.sku,
+    barcode: it.barcode,
+  }));
 
   return (
     <div className="mx-auto max-w-[1280px]">
@@ -254,8 +360,23 @@ export default function StockInPage() {
                   options={itemOptions}
                   excludeIds={lines.map((l) => l.itemId)}
                   onPick={pickItem}
+                  onCode={(o) => addScanned(itemById.get(o.id))}
+                  inputRef={searchRef}
                   label={t('stockIn.findProduct')}
                   disabled={saving}
+                />
+              )}
+              <ScanMessage message={lookups ? { tone: 'warning', text: t('scan.checking') } : scanMessage} />
+              {unknown && (
+                <UnknownCode
+                  result={unknown}
+                  canCreate={can('items', 'create')}
+                  canEdit={can('items', 'edit')}
+                  busy={turnOn.isPending}
+                  error={turnOn.isError ? say(parseServerError(turnOn.error).formError) ?? t('scan.turnOnFailed') : null}
+                  onAdd={() => setNewCode(unknown.code)}
+                  onTurnOn={() => turnOn.mutate({ item: unknown.item, form: formNumber.current })}
+                  onClose={() => setUnknown(null)}
                 />
               )}
               {showErrors && errors.items && (
@@ -283,7 +404,11 @@ export default function StockInPage() {
                       }
                       disabled={saving}
                       canSetPrice={canSetPrice}
-                      onChange={edited((next) => setLines((ls) => ls.map((x) => (x.key === l.key ? next : x))))}
+                      highlight={lastScan?.itemId === l.itemId}
+                      onChange={edited((next) => {
+                        setLastScan(null);
+                        setLines((ls) => ls.map((x) => (x.key === l.key ? next : x)));
+                      })}
                       onRemove={edited(() => setLines((ls) => ls.filter((x) => x.key !== l.key)))}
                     />
                   ))}
@@ -372,12 +497,25 @@ export default function StockInPage() {
               </div>
             )}
             <FormError ref={formErrorRef} message={say(serverError.form)} />
-            <Button type="submit" size="lg" loading={saving} className="w-full">
+            <Button type="submit" size="lg" loading={saving} disabled={lookups > 0} className="w-full">
               {t('stockIn.save')}
             </Button>
           </Card>
         </aside>
       </form>
+      {/* Outside the stock-in form, so its Save never saves the stock in */}
+      <ProductFormDialog
+        open={newCode !== null}
+        onOpenChange={(open) => !open && setNewCode(null)}
+        initialBarcode={newCode ?? ''}
+        withStock={false}
+        categoryInNewTab
+        onSaved={(saved) => {
+          remember(saved);
+          setUnknown(null);
+          addScanned(saved);
+        }}
+      />
     </div>
   );
 }

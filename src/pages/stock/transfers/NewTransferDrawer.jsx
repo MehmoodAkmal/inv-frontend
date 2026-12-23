@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
@@ -10,7 +10,10 @@ import { sendTransfer } from '../../../services/transferService';
 import { formatQty, idOf, newIdempotencyKey, unwrap, useStockAccess } from '../stockShared';
 import { hasErrors, validateTransfer } from './transferUtils';
 import ItemPicker from '../parts/ItemPicker';
-import { qtyDecimals } from '../../../utils/quantity';
+import { qtyDecimals, roundQty, unitAllowsDecimals } from '../../../utils/quantity';
+import { useScanGuard } from '../../../utils/useScanGuard';
+import { findByCode } from '../../counter/scanner';
+import ScanMessage from '../parts/ScanMessage';
 import NumberInput from '../parts/NumberInput';
 import TextArea from '../parts/TextArea';
 
@@ -47,6 +50,7 @@ function TransferForm({ presetItemId, onDone }) {
     id: idOf(it),
     name: it.name,
     sku: it.sku,
+    barcode: it.barcode,
     available: fromBranchId ? (available.get(idOf(it)) ?? 0) : undefined,
   }));
   const nameById = new Map(options.map((o) => [o.id, o.name]));
@@ -84,6 +88,64 @@ function TransferForm({ presetItemId, onDone }) {
       focusError();
     },
   });
+
+  // Barcode scanning: a scan adds 1 of the product (kg / litre: the quantity is typed)
+  const [scanNote, setScanNote] = useState(null);
+  const [focusLine, setFocusLine] = useState(null); // { itemId } after a scan
+  const searchRef = useRef(null);
+  const tell = (tone, key, values, code) => setScanNote({ tone, text: t(key, values), code });
+
+  const addScanned = (item) => {
+    const id = idOf(item);
+    const { name, unit } = item;
+    if (stock.isLoading) return tell('warning', 'scan.wait');
+    if (stock.isError) return tell('danger', 'scan.stockFailed');
+    const inStock = available.get(id) ?? 0;
+    if (inStock <= 0) return tell('warning', 'scan.noStock', { name });
+    const line = lines.find((l) => l.itemId === id);
+    if (unitAllowsDecimals(unit)) {
+      if (!line) changed(setLines)((ls) => [...ls, { itemId: id, quantity: '' }]);
+      tell('success', 'scan.enterQty', { name });
+    } else {
+      const next = roundQty((Number(line?.quantity) || 0) + 1);
+      if (next > inStock) return tell('warning', 'scan.onlyAvailable', { name, qty: formatQty(inStock) });
+      const quantity = String(next);
+      changed(setLines)((ls) =>
+        line ? ls.map((l) => (l.itemId === id ? { ...l, quantity } : l)) : [...ls, { itemId: id, quantity }]
+      );
+      tell('success', 'scan.added', { name, qty: quantity });
+    }
+    setFocusLine({ itemId: id });
+  };
+
+  useScanGuard({
+    scopeRef: formRef,
+    blockEnter: true,
+    // Characters a scanner drops into a box must not start a new send attempt by themselves
+    snapshot: () => {
+      const key = keyRef.current;
+      return () => {
+        keyRef.current = key;
+      };
+    },
+    onScan: (code) => {
+      if (mutation.isPending) return;
+      if (!fromBranchId) return tell('warning', 'scan.pickFrom');
+      if (items.isLoading) return tell('warning', 'scan.wait');
+      const item = findByCode(items.data ?? [], code);
+      if (!item) return tell('danger', 'scan.notFound', undefined, code);
+      addScanned(item);
+    },
+  });
+
+  useEffect(() => {
+    if (!focusLine) return;
+    const row = formRef.current?.querySelector(`[data-line="${focusLine.itemId}"]`);
+    const quantity = row?.querySelector('input');
+    if (quantity && !quantity.value) quantity.focus();
+    else searchRef.current?.focus({ preventScroll: true });
+    row?.scrollIntoView?.({ block: 'nearest' });
+  }, [focusLine, formRef]);
 
   const submit = (e) => {
     e.preventDefault();
@@ -160,7 +222,10 @@ function TransferForm({ presetItemId, onDone }) {
           excludeIds={lines.map((l) => l.itemId)}
           disabled={!fromBranchId}
           onPick={changed((o) => setLines((ls) => [...ls, { itemId: o.id, quantity: '' }]))}
+          onCode={(o) => addScanned((items.data ?? []).find((it) => idOf(it) === o.id))}
+          inputRef={searchRef}
         />
+        <ScanMessage message={scanNote} />
         {!fromBranchId && <p className="text-caption text-muted">{t('transfers.form.pickFromFirst')}</p>}
         {showErrors && errors.items ? (
           <p className="text-caption font-medium text-danger" role="alert">{t(errors.items)}</p>
@@ -173,7 +238,11 @@ function TransferForm({ presetItemId, onDone }) {
           {fullLines.map((l) => {
             const err = errors.lines[l.itemId];
             return (
-              <li key={l.itemId} className="rounded-md border border-border p-3">
+              <li
+                key={l.itemId}
+                data-line={l.itemId}
+                className={cn('rounded-md border border-border p-3', focusLine?.itemId === l.itemId && 'border-primary ring-2 ring-primary/40')}
+              >
                 <div className="flex items-start justify-between gap-2">
                   <p className="min-w-0 pt-2 text-body-sm font-semibold text-fg">{nameById.get(l.itemId) ?? '…'}</p>
                   <button

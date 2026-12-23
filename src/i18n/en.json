@@ -5193,5 +5193,24 @@
   },
   "print": {
     "developedBy": "Developed by Dukaan Plus"
+  },
+  "scan": {
+    "added": "{{name}}: quantity {{qty}}",
+    "enterQty": "{{name}}: type the quantity.",
+    "checking": "Checking the code…",
+    "notFound": "No product has this code:",
+    "failed": "Could not check this code. Check the internet and scan again:",
+    "archived": "{{name}} is turned off. Code:",
+    "addNew": "Add new product",
+    "turnOn": "Turn on again and add",
+    "turnOnFailed": "Could not turn it on. Try again.",
+    "askOwnerAdd": "Ask the owner to add this product.",
+    "askOwnerOn": "Ask the owner to turn it on.",
+    "wait": "Products are still loading. Scan again.",
+    "pickFrom": "Choose the sending branch, then scan again.",
+    "noStock": "{{name}} has no stock at this branch.",
+    "stockFailed": "Could not load the stock. Check the internet and try again.",
+    "onlyAvailable": "{{name}}: only {{qty}} available.",
+    "notInCount": "{{name}} is not in this count."
   }
 }
