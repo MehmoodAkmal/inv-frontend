@@ -297,6 +297,18 @@ describe('Plan ended page: staff', () => {
 });
 
 describe('Support contact', () => {
+  it('builds a wa.me link with the country code, or nothing for a partial number', () => {
+    const href = (raw) => supportWhatsApp(raw)?.href ?? null;
+    expect(href('0300 1234567')).toBe('https://wa.me/923001234567');
+    expect(href('0092 300 1234567')).toBe('https://wa.me/923001234567');
+    expect(href('+92 (300) 123-4567')).toBe('https://wa.me/923001234567');
+    expect(href('1234567')).toBeNull();
+    expect(href('300 1234567')).toBeNull();
+    expect(href('1234567890123456')).toBeNull();
+    expect(href('  ')).toBeNull();
+    expect(href(undefined)).toBeNull();
+  });
+
   it('links to WhatsApp when VITE_SUPPORT_WHATSAPP is set', async () => {
     vi.stubEnv('VITE_SUPPORT_WHATSAPP', '+92 300 1234567');
     expect(supportWhatsApp()).toEqual({ number: '+92 300 1234567', href: 'https://wa.me/923001234567' });

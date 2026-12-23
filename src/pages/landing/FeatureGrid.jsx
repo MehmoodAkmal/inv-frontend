@@ -8,7 +8,7 @@ export default function FeatureGrid() {
   const { t } = useTranslation();
   return (
     <Section id="more-features" raised eyebrow={t('landing.grid.eyebrow')} title={t('landing.grid.title')}>
-      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {GRID_ITEMS.map((item) => (
           <li key={item.id}>
             <IconTile

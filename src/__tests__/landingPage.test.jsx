@@ -2,6 +2,10 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, act, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import LandingPage from '../pages/LandingPage';
+import Pricing from '../pages/landing/Pricing';
+import { PLANS, PRICING_MODE } from '../pages/landing/data/plans';
+import en from '../i18n/en.json';
+import ur from '../i18n/ur.json';
 import { setLanguage } from '../i18n';
 
 let mockUser = null;
@@ -11,6 +15,15 @@ vi.mock('../context/AuthContext', () => ({
     user: mockUser,
   }),
 }));
+
+// A made-up number, only for these tests.
+const TEST_NUMBER = '0300 0000000';
+const waLinks = (root = document.body) => [...root.querySelectorAll('a[href*="wa.me"]')];
+const prices = (plans) => render(
+  <MemoryRouter>
+    <Pricing mode="prices" plans={plans} />
+  </MemoryRouter>
+);
 
 const renderPage = () =>
   render(
@@ -25,9 +38,12 @@ describe('LandingPage', () => {
     vi.clearAllMocks();
     document.documentElement.classList.remove('dark');
     localStorage.clear();
+    // Never depend on a number from the developer's own environment
+    vi.stubEnv('VITE_SUPPORT_WHATSAPP', '');
   });
 
   afterEach(async () => {
+    vi.unstubAllEnvs();
     await act(() => setLanguage('en'));
   });
 
@@ -35,7 +51,7 @@ describe('LandingPage', () => {
     renderPage();
     const h1 = screen.getAllByRole('heading', { level: 1 });
     expect(h1).toHaveLength(1);
-    expect(h1[0]).toHaveTextContent('Run every branch from one place');
+    expect(h1[0]).toHaveTextContent("Your shop's stock, sales and udhaar in one place");
     expect(screen.getByRole('banner')).toBeInTheDocument();
     expect(screen.getByRole('main')).toBeInTheDocument();
     expect(screen.getByRole('contentinfo')).toBeInTheDocument();
@@ -46,11 +62,11 @@ describe('LandingPage', () => {
     for (const name of [
       'See the app at work',
       "Everything a shop needs, nothing it doesn't",
-      'From first sign in to first sale in six steps',
+      'From first sign in to first sale in three steps',
       'Made for shops like yours',
       'Simple plans',
       'Questions owners ask',
-      'Bring all your branches into one place',
+      "Keep your shop's records in one place",
     ]) {
       expect(screen.getByRole('heading', { level: 2, name })).toBeInTheDocument();
     }
@@ -66,17 +82,70 @@ describe('LandingPage', () => {
     expect(text).not.toMatch(/calculator|profit boost|hours saved/i);
   });
 
-  it('sends every call to action to sign in, with no sign up anywhere', () => {
+  it('without a number: only sign in, no WhatsApp, no dead links, no sign up', () => {
     const { container } = renderPage();
     const signIn = screen.getAllByRole('link', { name: /^Sign in$/i });
-    // header, hero, how it works, three plans, closing band and footer
-    expect(signIn.length).toBeGreaterThanOrEqual(8);
+    // header, hero, closing band and footer
+    expect(signIn).toHaveLength(4);
     signIn.forEach((l) => expect(l).toHaveAttribute('href', '/login'));
-
+    expect(waLinks()).toHaveLength(0);
+    expect(container.querySelector('a[href="#"]')).toBeNull();
+    container.querySelectorAll('a[href^="#"]').forEach((a) => {
+      expect(document.getElementById(a.getAttribute('href').slice(1)), a.getAttribute('href')).not.toBeNull();
+    });
+    expect(screen.queryByRole('link', { name: /demo|WhatsApp/i })).toBeNull();
+    expect(screen.getByText('Accounts are set up by the Dukaan Plus team.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'See the features' }).className).toContain('bg-primary');
     expect(screen.queryByRole('link', { name: /Start free|Sign up|Create an account/i })).toBeNull();
     expect(container.querySelector('a[href="/signup"]')).toBeNull();
     expect(container.textContent).not.toMatch(/sign up|free to start|start free/i);
     expect(screen.queryByRole('link', { name: /Go to dashboard/i })).toBeNull();
+  });
+
+  it('with a number: WhatsApp buttons that open safely with a ready message', () => {
+    vi.stubEnv('VITE_SUPPORT_WHATSAPP', TEST_NUMBER);
+    const { container } = renderPage();
+    // hero and how it works
+    expect(screen.getAllByRole('link', { name: 'Ask for a demo' })).toHaveLength(2);
+    // three plans, closing band and footer
+    expect(screen.getAllByRole('link', { name: 'Contact us on WhatsApp' })).toHaveLength(5);
+    const links = waLinks();
+    expect(links).toHaveLength(7);
+    links.forEach((l) => {
+      expect(l.getAttribute('href')).toBe(
+        `https://wa.me/923000000000?text=${encodeURIComponent('Assalam o alaikum, I would like a demo of Dukaan Plus.')}`
+      );
+      expect(l).toHaveAttribute('target', '_blank');
+      expect(l).toHaveAttribute('rel', 'noopener noreferrer');
+    });
+    expect(container.querySelector('a[href="#"]')).toBeNull();
+    // hero and closing band
+    expect(screen.getAllByText(/Already have an account/)).toHaveLength(2);
+    expect(screen.queryByText('Accounts are set up by the Dukaan Plus team.')).toBeNull();
+  });
+
+  it('adds WhatsApp to the mobile menu when there is a number', () => {
+    vi.stubEnv('VITE_SUPPORT_WHATSAPP', TEST_NUMBER);
+    renderPage();
+    fireEvent.click(screen.getByRole('button', { name: 'Open menu' }));
+    const menu = screen.getByRole('dialog');
+    expect(within(menu).getByRole('link', { name: 'Contact us on WhatsApp' })).toBeInTheDocument();
+    expect(within(menu).getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/login');
+  });
+
+  it('writes the ready message in Urdu when the page is in Urdu', async () => {
+    vi.stubEnv('VITE_SUPPORT_WHATSAPP', TEST_NUMBER);
+    renderPage();
+    await act(() => setLanguage('ur'));
+    const href = waLinks()[0].getAttribute('href');
+    expect(decodeURIComponent(href.split('?text=')[1])).toBe('السلام علیکم، مجھے دکان پلس کا ڈیمو چاہیے۔');
+  });
+
+  it('shows no WhatsApp buttons to signed-in people', () => {
+    vi.stubEnv('VITE_SUPPORT_WHATSAPP', TEST_NUMBER);
+    mockUser = { id: 'u1', role: 'admin' };
+    renderPage();
+    expect(waLinks()).toHaveLength(0);
   });
 
   it('shows Go to dashboard for a signed-in owner', () => {
@@ -100,14 +169,47 @@ describe('LandingPage', () => {
     expect(screen.getAllByRole('link', { name: /Go to dashboard/i })[0]).toHaveAttribute('href', '/superadmin');
   });
 
-  it('shows plans with a "not final" note and a monthly / yearly switch', () => {
-    renderPage();
+  it('asks visitors to contact us for price, with no amounts, switch or banner', () => {
+    expect(PRICING_MODE).toBe('contact');
+    const { container } = renderPage();
+    expect(screen.getAllByText('Contact us for price')).toHaveLength(3);
+    for (const name of ['One shop', 'A few branches', 'Many branches', 'Every plan']) {
+      expect(screen.getByRole('heading', { level: 3, name })).toBeInTheDocument();
+    }
+    expect(screen.queryByRole('button', { name: 'Yearly' })).toBeNull();
+    expect(container.textContent).not.toMatch(/not final|\$|Rs \d|per month/i);
+  });
+
+  it('shows rupee prices with a monthly / yearly switch in prices mode', () => {
+    prices(PLANS.map((p, i) => ({ ...p, price: { monthly: 2500 * (i + 1), yearly: 2000 * (i + 1) } })));
+    expect(screen.getByText('Rs 2,500')).toBeInTheDocument();
     expect(screen.getByText(/Prices are not final/i)).toBeInTheDocument();
-    expect(screen.getByText('$29')).toBeInTheDocument();
+    expect(screen.queryByText('Contact us for price')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Yearly' }));
     expect(screen.getByRole('button', { name: 'Yearly' })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByText('$24')).toBeInTheDocument();
-    expect(screen.queryByText('$29')).toBeNull();
+    expect(screen.getByText('Rs 2,000')).toBeInTheDocument();
+    expect(screen.queryByText('Rs 2,500')).toBeNull();
+  });
+
+  it('falls back to contact when any amount is missing', () => {
+    prices(PLANS.map((p, i) => ({ ...p, price: { monthly: 2500, yearly: i === 2 ? null : 2000 } })));
+    expect(screen.getAllByText('Contact us for price')).toHaveLength(3);
+    expect(screen.queryByText('Rs 2,500')).toBeNull();
+  });
+
+  it('no longer claims things the app does not do', () => {
+    const removed =
+      /100 products|100 پروڈکٹس|community support|priority support|account manager|free starter|enterprise|most popular|all your shops|کمیونٹی سپورٹ|ترجیحی سپورٹ|اکاؤنٹ مینیجر|تمام دکانوں/i;
+    expect(JSON.stringify(en.landing)).not.toMatch(removed);
+    expect(JSON.stringify(ur.landing)).not.toMatch(removed);
+  });
+
+  it('shows the shorter page: six tiles, three steps, six shop chips and six questions', () => {
+    renderPage();
+    expect(document.querySelectorAll('#more-features li')).toHaveLength(6);
+    expect(document.querySelectorAll('#how-it-works ol li')).toHaveLength(3);
+    expect(document.querySelectorAll('#for-whom li')).toHaveLength(6);
+    expect(document.querySelectorAll('#faq h3')).toHaveLength(6);
   });
 
   it('opens and closes FAQ answers', () => {
@@ -135,7 +237,7 @@ describe('LandingPage', () => {
     renderPage();
     await act(() => setLanguage('ur'));
     expect(document.documentElement).toHaveAttribute('dir', 'rtl');
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('ہر برانچ ایک جگہ سے چلائیں');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('آپ کی دکان کا اسٹاک، بکری اور ادھار، سب ایک جگہ');
   });
 
   it('sizes every screenshot and lazy-loads all but the hero', () => {

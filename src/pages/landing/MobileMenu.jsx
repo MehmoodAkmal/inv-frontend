@@ -2,11 +2,12 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, Drawer, DrawerContent, DrawerTrigger, cn, focusRing } from '../../design-system';
 import NavIcon from '../../navigation/navIcons';
+import ContactCta from './ContactCta';
 import CtaLink from './CtaLink';
 import { NAV_LINKS } from './data/content';
 import { scrollToSection } from './scrollToSection';
 
-/** Phone and tablet menu: section links and sign in, in a side drawer. */
+/** Phone and tablet menu: section links, sign in and contact, in a side drawer. */
 export default function MobileMenu() {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
@@ -46,6 +47,7 @@ export default function MobileMenu() {
         </nav>
         <div className="mt-4 flex flex-col gap-2 border-t border-border p-4">
           <CtaLink size="md" className="w-full" onClick={() => setOpen(false)} />
+          <ContactCta size="md" variant="secondary" className="w-full" onClick={() => setOpen(false)} />
         </div>
       </DrawerContent>
     </Drawer>

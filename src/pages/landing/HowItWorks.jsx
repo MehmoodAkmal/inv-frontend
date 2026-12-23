@@ -1,14 +1,16 @@
 import { useTranslation } from 'react-i18next';
-import CtaLink from './CtaLink';
+import ContactCta from './ContactCta';
 import Section from './Section';
 import { SETUP_STEPS } from './data/content';
+import { useContactAvailable } from './useContactAvailable';
 
-/** The six steps of the guided setup. */
+/** Three steps from setting up to selling. */
 export default function HowItWorks() {
   const { t } = useTranslation();
+  const contact = useContactAvailable();
   return (
     <Section id="how-it-works" eyebrow={t('landing.how.eyebrow')} title={t('landing.how.title')} sub={t('landing.how.sub')}>
-      <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <ol className="grid gap-4 md:grid-cols-3">
         {SETUP_STEPS.map((id, i) => (
           <li key={id} className="flex gap-4 rounded-lg border border-border bg-surface-raised p-5 shadow-sm">
             <span
@@ -27,9 +29,11 @@ export default function HowItWorks() {
           </li>
         ))}
       </ol>
-      <div className="mt-10 flex justify-center">
-        <CtaLink />
-      </div>
+      {contact && (
+        <div className="mt-10 flex justify-center">
+          <ContactCta label="demo" />
+        </div>
+      )}
     </Section>
   );
 }

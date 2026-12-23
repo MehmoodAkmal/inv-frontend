@@ -11,18 +11,16 @@ export const NAV_LINKS = [
 
 /** Feature grid: what the carousel does not show. */
 export const GRID_ITEMS = [
-  { id: 'counts', icon: 'count' },
-  { id: 'returns', icon: 'returns' },
+  { id: 'transfers', icon: 'transfer' },
+  { id: 'reports', icon: 'download' },
   { id: 'suppliers', icon: 'truck' },
-  { id: 'fifo', icon: 'layers' },
+  { id: 'money', icon: 'cash' },
   { id: 'roles', icon: 'lock' },
-  { id: 'exports', icon: 'download' },
-  { id: 'urdu', icon: 'language' },
-  { id: 'dark', icon: 'moon' },
+  { id: 'counts', icon: 'count' },
 ];
 
-/** The six steps of the guided setup (same order as the app's setup wizard). */
-export const SETUP_STEPS = ['business', 'branches', 'products', 'openingStock', 'team', 'firstSale'];
+/** From sign in to selling: landing.how.steps.<id>. */
+export const SETUP_STEPS = ['shop', 'stock', 'sell'];
 
 /** Types of shops (not customers). */
 export const SHOP_TYPES = [
@@ -34,4 +32,4 @@ export const SHOP_TYPES = [
   { id: 'hardware', icon: 'wrench' },
 ];
 
-export const FAQ_IDS = ['hardware', 'offline', 'branches', 'credit', 'profit', 'import', 'urdu', 'year', 'price'];
+export const FAQ_IDS = ['hardware', 'offline', 'branches', 'credit', 'import', 'price'];

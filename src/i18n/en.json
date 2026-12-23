@@ -2878,13 +2878,14 @@
       "dashboard": "Go to dashboard"
     },
     "hero": {
-      "eyebrow": "Stock, counter and accounts for shops with one branch or many",
-      "title": "Run every branch from one place",
-      "sub": "See the stock, sales, credit and cash of all your shops in one app. Sell at the counter even when the internet is down, and start each day with a short list of what needs you.",
+      "eyebrow": "For shops with one branch or many",
+      "title": "Your shop's stock, sales and udhaar in one place",
+      "sub": "See your stock, sales, credit and cash in one app. Sell at the counter even when the internet is down, and start each day with a short list of what needs you.",
       "secondary": "See the features",
       "note": "In English and Urdu, on a computer, tablet or phone.",
       "frameLabel": "Owner Home",
-      "alt": "Owner Home screen showing today's till, a Needs your attention list and today's sales for three branches"
+      "alt": "Owner Home screen showing today's till, a Needs your attention list and today's sales for three branches",
+      "setupNote": "Accounts are set up by the Dukaan Plus team."
     },
     "carousel": {
       "eyebrow": "A look inside",
@@ -2897,15 +2898,6 @@
       "slideOf": "{{n}} of {{total}}",
       "goTo": "Show {{title}}",
       "slides": {
-        "home": {
-          "tab": "Owner Home",
-          "title": "Your whole business, first thing in the morning",
-          "desc": "Owner Home shows today's till for all branches and a short list of things that need you: low stock, days not closed, money to receive and sales to check.",
-          "p1": "Today's cash and credit sales, all branches together",
-          "p2": "A Needs your attention list with a button for each item",
-          "p3": "Each branch's sales and profit this month",
-          "alt": "Owner Home screen showing today's till, a Needs your attention list and sales for three branches"
-        },
         "counter": {
           "tab": "Counter",
           "title": "A quick counter for busy hours",
@@ -2933,24 +2925,6 @@
           "p3": "Stock is kept in lots at the price you paid, first in, first out",
           "alt": "Stock table with a column for each of three branches and low stock labels"
         },
-        "transfers": {
-          "tab": "Transfers",
-          "title": "Move stock between branches",
-          "desc": "Send stock from a branch that has extra to one that is running low. The other branch confirms what arrived, and any shortfall is recorded.",
-          "p1": "See what is available before you send",
-          "p2": "Follow each transfer: in transit, received or cancelled",
-          "p3": "If less arrives than was sent, the shortfall is recorded",
-          "alt": "Send stock form moving two products from Lahore Branch to Multan Branch, over the stock table"
-        },
-        "reports": {
-          "tab": "Reports",
-          "title": "Know how the business is doing",
-          "desc": "Business summary, profit and loss, stock, product sales and money to receive and pay, by month, quarter or year. The year runs from July to June.",
-          "p1": "Compare with the previous period or the same time last year",
-          "p2": "Download as PDF or Excel (CSV)",
-          "p3": "Close a month so its numbers stay fixed",
-          "alt": "Business summary report with sales, profit and money to receive cards and a chart of sales by month"
-        },
         "dues": {
           "tab": "Money to receive",
           "title": "Keep track of udhaar",
@@ -2968,15 +2942,6 @@
           "p2": "Count by note to add it up quickly",
           "p3": "Days not closed yet are listed, so none are missed",
           "alt": "Close the day screen with the expected cash, a box for the counted cash and a list of days not closed yet"
-        },
-        "setup": {
-          "tab": "Guided setup",
-          "title": "Guided setup gets you selling",
-          "desc": "Six short steps ask for your business, branches, products, opening stock and team. Bring your product list from a spreadsheet instead of typing it.",
-          "p1": "Save and continue later at any step",
-          "p2": "Import products from a CSV file or paste from Excel",
-          "p3": "Try one sale at the end so the counter feels familiar",
-          "alt": "Setup step for adding products, with a product form, an import button and the product list"
         }
       }
     },
@@ -2984,68 +2949,48 @@
       "eyebrow": "And there is more",
       "title": "Everything a shop needs, nothing it doesn't",
       "items": {
-        "counts": {
-          "title": "Stock counts and corrections",
-          "desc": "Count the shelves and fix differences. Big corrections wait for the owner's approval."
+        "transfers": {
+          "title": "Move stock between branches",
+          "desc": "Send stock from one branch to another. The other branch confirms what arrived."
         },
-        "returns": {
-          "title": "Sale returns",
-          "desc": "Take back items from a sale. Stock and the customer's balance update on their own."
+        "reports": {
+          "title": "Reports in PDF and Excel",
+          "desc": "Reports by month, quarter or year, ready to download and share."
         },
         "suppliers": {
           "title": "Suppliers",
           "desc": "Record stock you buy and see how much you have to pay each supplier."
         },
-        "fifo": {
-          "title": "True profit per sale",
-          "desc": "Each sale is costed from the lots it came from, first in, first out."
+        "money": {
+          "title": "Cash, bank and wallets",
+          "desc": "Keep track of your cash, bank, JazzCash and Easypaisa accounts. An accounting ledger is available if you need it."
         },
         "roles": {
           "title": "Staff roles",
           "desc": "Owner, branch manager and cashier, each with their own sign in and permissions."
         },
-        "exports": {
-          "title": "PDF and Excel",
-          "desc": "Download reports to share with a partner or your accountant."
-        },
-        "urdu": {
-          "title": "English and Urdu",
-          "desc": "Switch language at any time. Each person's choice is remembered."
-        },
-        "dark": {
-          "title": "Light and dark",
-          "desc": "A dark screen for late evenings, and large buttons for touch screens."
+        "counts": {
+          "title": "Stock counts and corrections",
+          "desc": "Count the shelves and fix differences. Big corrections wait for the owner's approval."
         }
       }
     },
     "how": {
       "eyebrow": "How it works",
-      "title": "From first sign in to first sale in six steps",
-      "sub": "The setup guide walks you through each step. You can stop and come back at any time.",
+      "title": "From first sign in to first sale in three steps",
+      "sub": "A setup guide walks you through. You can stop and come back at any time.",
       "steps": {
-        "business": {
-          "title": "Your business",
-          "desc": "Your shop's name and the currency you count in."
+        "shop": {
+          "title": "Set up your shop",
+          "desc": "Add your shop's name and each branch."
         },
-        "branches": {
-          "title": "Branches",
-          "desc": "Add each shop or godown where you keep or sell stock."
+        "stock": {
+          "title": "Add products and stock",
+          "desc": "Type your products or import them from a spreadsheet, then enter what each branch has."
         },
-        "products": {
-          "title": "Products",
-          "desc": "Type a few by hand, or import your list from a spreadsheet."
-        },
-        "openingStock": {
-          "title": "Opening stock",
-          "desc": "Enter what each branch has today and what you paid."
-        },
-        "team": {
-          "title": "Your team",
-          "desc": "Give a manager or cashier their own sign in."
-        },
-        "firstSale": {
-          "title": "First sale",
-          "desc": "Try the counter once, and you are ready."
+        "sell": {
+          "title": "Start selling",
+          "desc": "Open the counter and make your first sale."
         }
       }
     },
@@ -3054,78 +2999,51 @@
       "title": "Made for shops like yours",
       "sub": "For owners who run one shop or several, and want stock, counter and credit in one place.",
       "types": {
-        "retail": {
-          "title": "General and grocery stores",
-          "desc": "Quick barcode checkout, low stock list and daily cash count."
-        },
-        "wholesale": {
-          "title": "Wholesale and distribution",
-          "desc": "Credit customers with statements and ageing, and stock across godowns."
-        },
-        "agri": {
-          "title": "Seed, fertilizer and pesticide dealers",
-          "desc": "Seasonal credit to farmers, and stock moved between branches."
-        },
-        "pharmacy": {
-          "title": "Pharmacies and medical stores",
-          "desc": "Fast counter, stock per branch and a clear list of what is running low."
-        },
-        "electronics": {
-          "title": "Mobile and electronics shops",
-          "desc": "Profit worked out on every sale from what you actually paid."
-        },
-        "hardware": {
-          "title": "Hardware and building materials",
-          "desc": "Units like bags, kg and pieces, with money to pay suppliers in one place."
-        }
+        "retail": "General and grocery stores",
+        "wholesale": "Wholesale and distribution",
+        "agri": "Seed, fertilizer and pesticide dealers",
+        "pharmacy": "Pharmacies and medical stores",
+        "electronics": "Mobile and electronics shops",
+        "hardware": "Hardware and building materials"
       }
     },
     "pricing": {
       "eyebrow": "Pricing",
       "title": "Simple plans",
-      "sub": "Begin with one branch. Move up when you add branches and staff.",
       "notFinal": "Prices are not final. Plans are still being decided, so these may change.",
       "billing": "Billing period",
       "monthly": "Monthly",
       "yearly": "Yearly",
       "perMonth": "per month",
       "perMonthYearly": "per month, paid yearly",
-      "forever": "free, no time limit",
-      "popular": "Most popular",
+      "sub": "Choose by the size of your business.",
+      "contact": "Contact us for price",
+      "chosen": "Features are chosen with you",
+      "everyTitle": "Every plan",
+      "featuresNote": "Features are chosen for each business.",
+      "every": {
+        "counter": "Counter and receipts",
+        "stock": "Stock levels",
+        "products": "Unlimited products",
+        "staff": "Staff sign ins",
+        "languages": "English and Urdu",
+        "import": "Import your product list from a spreadsheet"
+      },
       "plans": {
-        "starter": {
-          "name": "Free Starter",
-          "desc": "For a single shop that is just getting started.",
-          "f1": "1 branch",
-          "f2": "Up to 100 products",
-          "f3": "Counter (POS) with receipts",
-          "f4": "Stock levels",
-          "f5": "Sales history",
-          "f6": "Thermal receipt printing",
-          "f7": "Community support"
+        "one": {
+          "name": "One shop",
+          "desc": "For a single shop.",
+          "branches": "1 branch"
         },
-        "growth": {
-          "name": "Growth Store",
-          "desc": "For growing shops with a few branches and staff at the counter.",
-          "f1": "Up to 3 branches",
-          "f2": "Unlimited products and categories",
-          "f3": "Customer credit (udhaar) with statements",
-          "f4": "Profit from stock lots, first in, first out",
-          "f5": "Expenses and profit and loss reports",
-          "f6": "Manager and cashier roles",
-          "f7": "Salary records",
-          "f8": "Priority support"
+        "few": {
+          "name": "A few branches",
+          "desc": "For shops with staff at a few places.",
+          "branches": "2 to 3 branches"
         },
-        "enterprise": {
-          "name": "Enterprise Multi Branch",
-          "desc": "For chains, wholesalers and businesses in several cities.",
-          "f1": "Unlimited branches",
-          "f2": "Unlimited staff and cashier accounts",
-          "f3": "Branch comparison reports",
-          "f4": "PDF and Excel (CSV) downloads",
-          "f5": "Your own currency",
-          "f6": "A dedicated account manager",
-          "f7": "Help moving your data in"
+        "many": {
+          "name": "Many branches",
+          "desc": "For larger shops, wholesalers and businesses in more than one city.",
+          "branches": "4 or more branches"
         }
       }
     },
@@ -3149,37 +3067,31 @@
           "q": "How does customer credit (udhaar) work?",
           "a": "Choose a customer at the counter and sell on credit. Their balance goes up, and you can see how old each amount is. Payments clear the oldest amount first, and every customer has a statement."
         },
-        "profit": {
-          "q": "How is profit worked out?",
-          "a": "Stock is kept in lots at the price you paid. Each sale uses the oldest lot first, so gross profit uses what that stock really cost. Net profit also takes off expenses and salaries."
-        },
         "import": {
           "q": "Can I bring in my product list?",
           "a": "Yes. In setup you can import products from a CSV file, or paste rows copied from Excel. Every row is checked before anything is saved."
         },
-        "urdu": {
-          "q": "Can I use it in Urdu?",
-          "a": "Yes. Switch between English and Urdu at any time with the button at the top. Each person's choice is remembered on their device."
-        },
-        "year": {
-          "q": "Do reports follow the financial year?",
-          "a": "Yes. Reports work by month, quarter or year, and the year runs from July to June. You can compare with an earlier period and close a month when its numbers are final."
-        },
         "price": {
           "q": "What will it cost?",
-          "a": "Plans are still being decided, so the prices on this page are not final. The Dukaan Plus team sets up every account and agrees the plan with you."
+          "a": "It depends on the size of your business. The Dukaan Plus team sets up every account and agrees the plan and price with you."
         }
       }
     },
     "cta": {
-      "title": "Bring all your branches into one place",
-      "sub": "The Dukaan Plus team sets up your account for you. Already have one? Sign in and get going."
+      "title": "Keep your shop's records in one place",
+      "sub": "The Dukaan Plus team sets up your account for you."
     },
     "footer": {
       "product": "Product",
       "account": "Account",
       "madeFor": "Made for shop owners in Pakistan.",
       "rights": "© {{year}} Dukaan Plus"
+    },
+    "contact": {
+      "demo": "Ask for a demo",
+      "whatsapp": "Contact us on WhatsApp",
+      "message": "Assalam o alaikum, I would like a demo of Dukaan Plus.",
+      "haveAccount": "Already have an account?"
     }
   },
   "auth": {
