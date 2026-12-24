@@ -53,7 +53,8 @@ export function overpaymentMessage(err, fmtCurr) {
   if (data?.code !== 'BUSINESS_RULE' || !data?.errors?.amount) return null;
   const text = String(data.errors.amount);
   const match = /balance:\s*(-?[\d.]+)/i.exec(text);
-  if (!match) return { text };
+  // Another branch's customer: the server does not say the balance
+  if (!match) return { key: 'customerForms.overpaidUnknown', text };
   return {
     key: 'customerForms.overpaidNow',
     values: { balance: fmtCurr(Number(match[1])) },

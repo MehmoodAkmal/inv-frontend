@@ -12,9 +12,10 @@ import {
 } from '../services/accountService';
 import Spinner from '../components/ui/Spinner';
 import { Button, FormError } from '../design-system';
-import { ChangePasswordForm, DiscountLimitsForm, OrganizationForm, ProfileForm } from './account/AccountForms';
+import { ChangePasswordForm, DiscountLimitsForm, OrganizationForm, ProfileForm, ShareCustomersForm } from './account/AccountForms';
 import { formatDate } from '../utils/dates';
 import { hasFeature } from '../utils/features';
+import { useBranchCount } from '../navigation/branchSelection';
 import { writeCachedBusinessName } from '../utils/useBusinessName';
 
 const CURRENCY_PRESETS = [
@@ -54,6 +55,7 @@ export default function AccountSettings() {
   const navigate = useNavigate();
   const location = useLocation();
   const queryClient = useContext(QueryClientContext);
+  const { isMultiBranch } = useBranchCount();
 
   const isAdmin = user?.role === 'admin';
   const isManager = user?.role === 'manager';
@@ -205,6 +207,10 @@ export default function AccountSettings() {
     (typeof user?.branchId === 'object' && user?.branchId?.name) ||
     user?.branchName ||
     (isAdmin ? t('accountPage.allBranches') : t('accountPage.assignedBranch'));
+
+  // An older server does not send it (and would refuse it). One branch has nobody to share with.
+  const shareCustomers = profileData?.organization?.shareCustomers;
+  const showSharing = hasFeature(user, 'udhaar') && (shareCustomers === false || (shareCustomers === true && isMultiBranch));
 
   const joinedDate = profileData?.user?.createdAt
     ? formatDate(profileData.user.createdAt)
@@ -478,6 +484,17 @@ export default function AccountSettings() {
                     orgName={orgValues.name}
                     onSave={updateOrganizationSettings}
                     onSaved={handleLimitsSaved}
+                  />
+                </div>
+              )}
+
+              {showSharing && (
+                <div className="mt-8 border-t border-neutral-100 pt-6 dark:border-neutral-800/80">
+                  <ShareCustomersForm
+                    initialValue={shareCustomers}
+                    orgName={orgValues.name}
+                    onSave={updateOrganizationSettings}
+                    onSaved={() => toast.success(t('accountForms.share.saved'))}
                   />
                 </div>
               )}

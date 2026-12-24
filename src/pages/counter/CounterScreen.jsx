@@ -167,6 +167,8 @@ export default function CounterScreen({ branchId, branchName }) {
   };
 
   const discountLimit = useDiscountLimit({ user, online });
+  const savedCustomers = catalog.catalog?.customers;
+  const customerGone = Boolean(savedCustomers && cart.payment.customerId) && !savedCustomers[cart.payment.customerId];
   const checkout = useCheckout({
     user,
     branchId,
@@ -183,6 +185,7 @@ export default function CounterScreen({ branchId, branchName }) {
     moneyAccounts,
     discountLimit,
     online,
+    customerGone,
   });
 
   // F4 on a phone with a keyboard: if the sale is refused, open the cart so the reason is seen.

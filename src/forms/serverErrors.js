@@ -60,6 +60,13 @@ export function parseServerError(err, { fieldNames = [], fieldMap = {}, lists } 
     return null;
   };
 
+  // Another branch's customer, and the shop does not share them: in plain words, in both languages
+  if (data.code === 'CUSTOMERS_NOT_SHARED') {
+    const message = { key: 'validation.customersNotShared', text: serverMessage ?? undefined };
+    const field = toField('customerId');
+    return field ? { ...none, fieldErrors: { [field]: message } } : { ...none, formError: message };
+  }
+
   const fieldErrors = {};
   const lineErrors = {};
   const listSet = new Set(lists ?? []);
