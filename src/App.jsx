@@ -8,6 +8,7 @@ import { ThemeProvider } from './context/ThemeContext';
 import PrivateRoute from './components/layout/PrivateRoute';
 import RoleRoute from './components/layout/RoleRoute';
 import DashboardLayout from './components/layout/DashboardLayout';
+import TabSessionGuard from './components/layout/TabSessionGuard';
 import ErrorBoundary from './components/ui/ErrorBoundary';
 import { LEGACY_REDIRECTS } from './navigation/legacyRedirects';
 import SaleSyncProvider from './pages/counter/offline/SaleSyncProvider';
@@ -537,6 +538,7 @@ export default function App() {
               </SaleSyncProvider>
             </Suspense>
           </BrowserRouter>
+          <TabSessionGuard />
         </AuthProvider>
       </ThemeProvider>
     </QueryClientProvider>

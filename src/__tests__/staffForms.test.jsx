@@ -486,3 +486,41 @@ describe('Load problems show inline with "Try again"', () => {
     expect(toast.error).not.toHaveBeenCalled();
   });
 });
+
+describe('Changes that sign the person out say so first', () => {
+  const openEdit = async (Page) => {
+    render(
+      <MemoryRouter>
+        <Page />
+      </MemoryRouter>
+    );
+    await screen.findAllByText('Ali Khan');
+    await chooseRowAction('More actions for Ali Khan', /edit/i);
+    return dialog();
+  };
+
+  it.each([['/staff', AppUsersStaff], ['/app-users', AppUsers]])('edit form on %s: branch and switch off', async (_, Page) => {
+    const d = await openEdit(Page);
+    const note = () => d.getByRole('status');
+    changeValue(d.getByLabelText(/^First Name/), 'Aly');
+    expect(note()).toBeEmptyDOMElement();
+    changeValue(d.getByLabelText(/^Assigned Branch/), OTHER);
+    expect(note()).toHaveTextContent('Ali Khan will be signed out and must sign in again to work in the new branch.');
+    fireEvent.click(d.getByRole('checkbox'));
+    expect(note()).toHaveTextContent('cannot sign in until you turn the account on again');
+  });
+
+  it('switching off asks first and says they are signed out', async () => {
+    render(
+      <MemoryRouter>
+        <AppUsers />
+      </MemoryRouter>
+    );
+    const label = (await screen.findAllByText('Active')).find((el) => el.previousElementSibling?.tagName === 'BUTTON');
+    fireEvent.click(label.previousElementSibling);
+    expect(updateStaff).not.toHaveBeenCalled();
+    expect(dialog().getByText(/Ali Khan will be signed out/)).toBeInTheDocument();
+    fireEvent.click(dialog().getByRole('button', { name: 'Confirm' }));
+    await waitFor(() => expect(deactivateStaff).toHaveBeenCalledWith(ali._id));
+  });
+});

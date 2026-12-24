@@ -3184,6 +3184,8 @@
       "failed": "Sign in failed. Please try again.",
       "byTeam": "Accounts are set up by the Dukaan Plus team.",
       "sessionEnded": "Your session has ended. Please sign in again.",
+      "sessionEndedWhy": "This happens when your password or branch was changed, your account was switched off, or you were signed in for a long time.",
+      "sessionEndedSales": "Sales not sent yet stay saved on this device.",
       "invalid": "Wrong email or password. Please try again.",
       "wait": {
         "title": "Too many tries",
@@ -3879,7 +3881,11 @@
       "whatsapp": "Send on WhatsApp"
     },
     "passwordShort": "Use at least {{min}} characters",
-    "passwordLong": "Use {{max}} characters or fewer"
+    "passwordLong": "Use {{max}} characters or fewer",
+    "signOut": {
+      "moved": "{{name}} will be signed out and must sign in again to work in the new branch. Sales not sent yet from their device are kept.",
+      "off": "{{name}} will be signed out and cannot sign in until you turn the account on again. Sales not sent yet from their device are kept."
+    }
   },
   "accountPage": {
     "title": "Account Settings",
@@ -4759,7 +4765,7 @@
     },
     "confirm": {
       "staffTitle": "Deactivate Staff User Account?",
-      "staffBody": "Are you sure you want to deactivate {{name}}'s account? They will immediately lose login access to the portal.",
+      "staffBody": "{{name}} will be signed out and cannot sign in until you turn the account on again. Sales not sent yet from their device are kept.",
       "employeeTitle": "Deactivate Salaried Employee?",
       "employeeBody": "Are you sure you want to deactivate employee {{name}}? They will be marked inactive in payroll rosters."
     },
@@ -5208,7 +5214,7 @@
     },
     "confirm": {
       "title": "Deactivate Portal Account",
-      "message": "Are you sure you want to deactivate {{name}}? They will immediately lose login access.",
+      "message": "{{name}} will be signed out and cannot sign in until you turn the account on again. Sales not sent yet from their device are kept.",
       "thisAccount": "this account",
       "action": "Deactivate Account"
     },
@@ -5361,5 +5367,20 @@
       "step1": "This browser cannot add the app.",
       "step2": "Open this page in Chrome or Edge."
     }
+  },
+  "tabSession": {
+    "other": {
+      "title": "Another person signed in here",
+      "named": "{{name}} is now signed in on this device. This page has stopped, so nothing is saved under the wrong name.",
+      "body": "Someone else is now signed in on this device. This page has stopped, so nothing is saved under the wrong name."
+    },
+    "signedOut": {
+      "title": "You are signed out",
+      "body": "You were signed out in another tab. This page has stopped until you sign in again."
+    },
+    "carryOnNamed": "To carry on with this page, sign in again as {{name}} in another tab.",
+    "carryOn": "To carry on with this page, sign in again with the same account in another tab.",
+    "loss": "If you reload, anything you typed here and did not save is lost. Sales not sent yet stay saved on this device.",
+    "reload": "Reload"
   }
 }

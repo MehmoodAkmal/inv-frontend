@@ -179,6 +179,12 @@ export default function AppUsers() {
 
   // Quick Toggle Active
   const handleToggleStatus = async (s) => {
+    if (s.isActive) {
+      // Switching off signs the person out: ask first, like the row menu
+      setDeactivateTarget(s);
+      setDeactivateOpen(true);
+      return;
+    }
     const newStatus = !s.isActive;
     setTogglingIds((prev) => new Set(prev).add(s._id));
     setActionError(null);

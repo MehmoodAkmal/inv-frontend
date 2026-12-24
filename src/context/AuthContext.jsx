@@ -1,11 +1,11 @@
-import { createContext, useContext, useState, useCallback, useEffect, useRef } from 'react';
+import { createContext, useContext, useState, useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import { QueryClientContext } from '@tanstack/react-query';
 import { login as loginApi } from '../services/authService';
 import { getSubscription } from '../services/accountService';
 import { getMyPermissions } from '../services/permissionService';
 import { SUBSCRIPTION_KEY } from './subscriptionKey';
 import { catalogStore } from '../pages/counter/offline/db';
-import { signedInAs } from '../utils/session';
+import { setShownPerson, signedInAs, storedUser, tabProblem, tokenPerson } from '../utils/session';
 
 /** Why the app is blocked, from a subscription summary (null when it is not). */
 function blockedFromSummary(summary) {
@@ -34,22 +34,38 @@ function forgetLoadedData(qc) {
   (async () => catalogStore.clear())().catch(() => {}); // storage blocked: nothing was saved
 }
 
-function loadPersistedUser() {
-  try {
-    const raw = localStorage.getItem('user');
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
+/**
+ * The sign-in this tab starts with. When the saved token and the saved user are
+ * two different people (an old version of the app could mix them), neither can
+ * be trusted: start signed out.
+ */
+function loadSession() {
+  const user = storedUser();
+  const token = localStorage.getItem('token') || null;
+  const owner = token && tokenPerson(token);
+  if (owner && user?.id && String(user.id) !== owner) {
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    return { user: null, token: null, notice: 'sessionEnded' };
   }
+  return { user, token, notice: null };
+}
+
+/** Save the shown person's details, unless another person signed in meanwhile. */
+function saveUser(user) {
+  if (!tabProblem()) localStorage.setItem('user', JSON.stringify(user));
 }
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(loadPersistedUser);
-  const [token, setToken] = useState(() => localStorage.getItem('token') || null);
+  const [start] = useState(loadSession);
+  const [user, setUser] = useState(start.user);
+  // The token this tab signed in with. Requests read the saved one instead (api.js):
+  // it may be newer, and changing this one would reload the screens.
+  const [token, setToken] = useState(start.token);
   const [permissions, setPermissions] = useState(null);
   const [permissionsLoading, setPermissionsLoading] = useState(Boolean(token));
   // Why the person was signed out (e.g. 'sessionEnded'), shown on the sign in page.
-  const [authNotice, setAuthNotice] = useState(null);
+  const [authNotice, setAuthNotice] = useState(start.notice);
   // The organization can't use the app: { code: 'SUBSCRIPTION_EXPIRED' | 'ORG_SUSPENDED',
   // type, paidUntil, graceEndsOn } or null. PrivateRoute shows SubscriptionBlockedPage.
   const [blocked, setBlocked] = useState(null);
@@ -57,6 +73,13 @@ export function AuthProvider({ children }) {
   const qc = useContext(QueryClientContext);
   // When permissions were last asked for
   const permissionsAskedAt = useRef(0);
+
+  // Before any screen asks the server: who this tab shows. Later changes are
+  // told by persist and logout, at the same moment as the saved sign-in.
+  useLayoutEffect(() => {
+    setShownPerson(start.token ? start.user?.id : null);
+    return () => setShownPerson(null);
+  }, [start]);
 
   useEffect(() => {
     if (!token || !user || ['admin', 'superAdmin'].includes(user.role)) {
@@ -104,8 +127,10 @@ export function AuthProvider({ children }) {
   }, [token, user?.id, user?.role]);
 
   const persist = (userData, jwt) => {
-    localStorage.setItem('token', jwt);
+    setShownPerson(userData?.id);
+    // The token last: when other tabs notice it, the new name is already there
     localStorage.setItem('user', JSON.stringify(userData));
+    localStorage.setItem('token', jwt);
     setToken(jwt);
     setUser(userData);
   };
@@ -127,8 +152,12 @@ export function AuthProvider({ children }) {
   );
 
   const logout = useCallback(() => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
+    // Never sign out another person who signed in in another tab
+    if (tabProblem() !== 'other') {
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+    }
+    setShownPerson(null);
     setToken(null);
     setUser(null);
     setPermissions(null);
@@ -171,7 +200,7 @@ export function AuthProvider({ children }) {
     setUser((prev) => {
       if (!prev || JSON.stringify(prev.disabledFeatures ?? []) === JSON.stringify(list)) return prev;
       const updated = { ...prev, disabledFeatures: list };
-      localStorage.setItem('user', JSON.stringify(updated));
+      saveUser(updated);
       return updated;
     });
   }, []);
@@ -213,13 +242,30 @@ export function AuthProvider({ children }) {
     return () => window.removeEventListener('auth:logout', onSessionEnded);
   }, [logout]);
 
+  // The same person signed in again, or changed their details, in another tab:
+  // carry on with the new details. (Someone else, or signed out: TabSessionGuard.)
+  useEffect(() => {
+    const onStorage = (event) => {
+      if (event.key !== null && event.key !== 'user' && event.key !== 'token') return;
+      const saved = storedUser();
+      if (!saved || tabProblem()) return;
+      setUser((prev) =>
+        prev?.id && String(prev.id) === String(saved.id) && JSON.stringify(prev) !== JSON.stringify(saved)
+          ? saved
+          : prev
+      );
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
+
   const updateUser = useCallback((nextUserOrUpdater) => {
     setUser((prev) => {
       const updated =
         typeof nextUserOrUpdater === 'function'
           ? nextUserOrUpdater(prev)
           : { ...prev, ...nextUserOrUpdater };
-      localStorage.setItem('user', JSON.stringify(updated));
+      saveUser(updated);
       return updated;
     });
   }, []);

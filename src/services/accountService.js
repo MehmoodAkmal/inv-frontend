@@ -1,4 +1,5 @@
 import api from './api';
+import { saveNewToken } from '../utils/session';
 
 /**
  * GET /api/v1/account/profile
@@ -24,9 +25,15 @@ export const updateAccountProfile = (data) => api.put('/account/profile', data);
 /**
  * PUT /api/v1/account/change-password
  * Changes the current user's password after verifying their current password.
+ * Every older session ends; the answer brings a new token (data.token), saved
+ * here so this device stays signed in.
  * @param {{ currentPassword: string, newPassword: string, confirmPassword: string }} data
  */
-export const changePassword = (data) => api.put('/account/change-password', data);
+export const changePassword = async (data) => {
+  const res = await api.put('/account/change-password', data);
+  saveNewToken(res.data?.data?.token);
+  return res;
+};
 
 /**
  * PUT /api/v1/account/organization

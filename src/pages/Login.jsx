@@ -85,12 +85,14 @@ export default function Login() {
         <p className="mt-1 text-body-sm text-muted">{t('auth.login.sub')}</p>
 
         {authNotice === 'sessionEnded' && (
-          <p
+          <div
             role="status"
             className="mt-4 rounded-md border border-warning/30 bg-warning/10 px-3 py-2.5 text-body-sm text-fg"
           >
-            {t('auth.login.sessionEnded')}
-          </p>
+            <p className="font-semibold">{t('auth.login.sessionEnded')}</p>
+            <p className="mt-1">{t('auth.login.sessionEndedWhy')}</p>
+            <p className="mt-1">{t('auth.login.sessionEndedSales')}</p>
+          </div>
         )}
 
         <form onSubmit={handleSubmit} noValidate className="mt-6 flex flex-col gap-4">

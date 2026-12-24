@@ -172,6 +172,13 @@ export function StaffEditForm({
   });
 
   const { value: isActive, ...activeField } = field('isActive');
+  const branchField = field('branchId');
+  const { value: branchId } = branchField;
+  // These end the person's sign-in. An account already switched off has none.
+  const wasActive = staff?.isActive !== false;
+  let signOutKey = null;
+  if (wasActive && !isActive) signOutKey = 'staffForms.signOut.off';
+  else if (wasActive && branchId && branchId !== branchIdOf(staff?.branchId)) signOutKey = 'staffForms.signOut.moved';
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-4">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -183,9 +190,16 @@ export function StaffEditForm({
         required
         placeholder={t('staffPage.form.selectBranch')}
         options={branchOptions(branches)}
-        {...field('branchId')}
+        {...branchField}
       />
       <Checkbox label={activeLabel ?? t('staffPage.form.activeAccount')} {...activeField} checked={isActive} />
+      <div role="status">
+        {signOutKey && (
+          <p className="break-words rounded-md border border-warning/30 bg-warning/10 px-3 py-2.5 text-body-sm text-fg">
+            {t(signOutKey, { name: `${staff?.firstName ?? ''} ${staff?.lastName ?? ''}`.trim() || staff?.email })}
+          </p>
+        )}
+      </div>
       <FormError ref={formErrorRef} message={formError} />
       <Actions submitting={submitting} onCancel={onCancel} label={t('staffPage.form.save')} />
     </form>
