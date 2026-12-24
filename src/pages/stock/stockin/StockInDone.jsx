@@ -59,7 +59,7 @@ export default function StockInDone({ summary, onAgain, canUndo = false }) {
           </div>
         ))}
       </dl>
-      {canUndo && <p className="mt-3 text-body-sm text-muted">{t('undo.stock.doneHint')}</p>}
+      {canUndo && !bill && <p className="mt-3 text-body-sm text-muted">{t('undo.stock.doneHint')}</p>}
       <div className="mt-4 flex flex-wrap gap-2">
         {bill && (
           <Link to={`/stock/bills/${bill.id}`} className={buttonVariants({ variant: 'primary' })}>
