@@ -353,6 +353,18 @@ describe('Saved closes: opening, drawer and note count', () => {
     expect(lines).toHaveLength(1);
     expect(lines[0]).toHaveTextContent('Handed over Rs. 1,950 · left Rs. 1,000');
   });
+
+  it('history says when a day started with another amount than was left, and only then', async () => {
+    asOwner();
+    const row = (id, date, openingSuggested) => ({ ...NEW, id, date, openingCash: 1000, openingSuggested });
+    dayCloseService.getDayCloses.mockImplementation(({ month }) =>
+      ok({ month, today: TODAY, closes: [row('d1', TODAY, 5000), row('d2', '2026-01-02', 1000), row('d3', '2026-01-01', null)], unclosedDays: [] })
+    );
+    renderWith(<DayCloseHistoryPage />, { selectedBranchId: 'b2' });
+    await screen.findByTestId('history-days');
+    expect(screen.getAllByTestId('opening-difference')).toHaveLength(1);
+    expect(screen.getByTestId('opening-difference')).toHaveTextContent('The day started with Rs. 4,000 less');
+  });
 });
 
 describe('Opening cash that is not what the last close left', () => {
