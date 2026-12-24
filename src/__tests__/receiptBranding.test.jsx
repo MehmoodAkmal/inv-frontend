@@ -30,7 +30,7 @@ describe('receipt branding', () => {
 
   it('does not repeat a branch named like the shop', () => {
     const doc = printed({ businessName: 'Saddar', sale: SALE });
-    expect(header(doc)).toHaveLength(2); // name and date
+    expect(header(doc)).toEqual(['Saddar']);
   });
 
   it('uses the branch name without a shop name, and no title without either', () => {

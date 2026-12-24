@@ -1,4 +1,5 @@
 import api from './api';
+import { saveBranchContact } from '../utils/branchContact';
 import { signedInAs } from '../utils/session';
 
 /**
@@ -15,5 +16,7 @@ export async function getPosCatalog(params, config = {}) {
   if (signedInAs() !== asker) {
     throw Object.assign(new Error('Signed out while loading'), { code: 'ERR_CANCELED' });
   }
+  // The Counter's own copy of the catalog does not keep it: receipts read it from here
+  saveBranchContact(params.branchId, res?.data?.data?.branch);
   return res;
 }

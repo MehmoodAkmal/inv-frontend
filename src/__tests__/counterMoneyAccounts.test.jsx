@@ -226,7 +226,7 @@ describe('Receipt "Paid by"', () => {
     const html = win.document.write.mock.calls[0][0];
     expect(html).toContain('Paid by');
     expect(html).toContain('Shop &lt;JazzCash&gt;');
-    expect(html).not.toContain('Cash Given');
+    expect(html).not.toContain('Cash given');
 
     printThermalReceipt({ sale: receiptFromCart(base), currencySymbol: 'Rs.' });
     expect(win.document.write.mock.calls[1][0]).not.toContain('Paid by');

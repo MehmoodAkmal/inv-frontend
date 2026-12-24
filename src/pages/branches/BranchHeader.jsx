@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Badge, BranchDot, Select, Skeleton, branchColorClass, buttonVariants, cn } from '../../design-system';
 
-/** Branch name in its colour, address, a switcher to other branches (owner) and the report link. */
+/** Branch name in its colour, address, phone, a switcher to other branches (owner) and the report link. */
 export default function BranchHeader({ branch, branches, loading, canSwitch, onSwitch, showReport }) {
   const { t } = useTranslation();
   const colorClass = branch ? branchColorClass(branch, branches) : undefined;
@@ -26,6 +26,11 @@ export default function BranchHeader({ branch, branches, loading, canSwitch, onS
                 {branch?.isActive === false && <Badge variant="neutral">{t('branches.status.closed')}</Badge>}
               </div>
               <p className="mt-1 text-body-sm text-muted">{branch?.address || t('branches.noAddress')}</p>
+              {branch?.phone && (
+                <p className="mt-0.5 text-body-sm text-muted">
+                  <bdi dir="ltr" className="money">{branch.phone}</bdi>
+                </p>
+              )}
             </>
           )}
         </div>

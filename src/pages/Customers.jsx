@@ -34,6 +34,8 @@ import {
   updateCustomer,
 } from '../services/customerService';
 import { getBranches } from '../services/branchService';
+import { SlipPanel } from './slips/Slip';
+import { paymentSlip } from './slips/slip';
 import { recordPayment, getCustomerLedger } from '../services/paymentService';
 import MoneyAccountPicker from './accounts/MoneyAccountPicker';
 import { can as canDo } from '../utils/features';
@@ -92,7 +94,7 @@ function QuickPaymentForm({ customerId, branchId, balance, onDone, onRefresh, on
         throw err;
       }
       if (res === ALREADY_SAVED) return;
-      onDone(savedEntry(res?.data?.data)); // data: { entry, currentBalance }
+      onDone(res?.data?.data); // data: { entry, currentBalance, customerBalanceAt }
     },
   });
 
@@ -147,6 +149,8 @@ function CustomerDetailDrawer({
 
   const [ledgerFailed, setLedgerFailed] = useState(false);
   const [showPay, setShowPay] = useState(startPaying);
+  const { user } = useAuth();
+  const [slip, setSlip] = useState(null); // offered after a payment was saved
 
   const fetchLedger = useCallback(async () => {
     setLedgerLoading(true);
@@ -170,9 +174,10 @@ function CustomerDetailDrawer({
   const branchId =
     userRole === 'admin' ? (customer.branchId?._id ?? customer.branchId) : allowedBranchId;
 
-  const afterPayment = (entry) => {
+  const afterPayment = (data) => {
     toast.success(t('customers.page.toast.paymentRecorded'));
-    noticeIfSavedLate(entry);
+    noticeIfSavedLate(savedEntry(data));
+    setSlip(paymentSlip(data, { customer, user }));
     setShowPay(false);
     refreshAfterPayment();
   };
@@ -262,6 +267,12 @@ function CustomerDetailDrawer({
             onRefresh={refreshAfterPayment}
             onCancel={() => setShowPay(false)}
           />
+        )}
+        {slip && !showPay && (
+          <div className="overflow-y-auto border-b border-border bg-surface-raised px-6 py-4">
+            <h3 className="mb-2 text-body-sm font-semibold text-fg">{t('slips.payment.title')}</h3>
+            <SlipPanel slip={slip} onDone={() => setSlip(null)} />
+          </div>
         )}
 
         {/* ── Ledger timeline ───────────────────────────────────────── */}

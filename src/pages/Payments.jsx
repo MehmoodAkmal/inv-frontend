@@ -4,6 +4,8 @@ import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { noticeIfSavedLate, savedEntry } from './dayclose/afterCloseNotice';
 import { Button, FormError, Input as DsInput, MoneyInput, NativeSelect } from '../design-system';
+import SlipDialog from './slips/Slip';
+import { paymentSlip } from './slips/slip';
 import MoneyAccountPicker from './accounts/MoneyAccountPicker';
 import { accountField } from '../services/moneyAccountService';
 import { ALREADY_SAVED, AlreadySaved, required, useForm, useSaveOnce, validateWith } from '../forms';
@@ -86,7 +88,7 @@ function RecordPaymentForm({
         throw err;
       }
       if (res === ALREADY_SAVED) return;
-      onDone(savedEntry(res?.data?.data)); // data: { entry, currentBalance }
+      onDone(res?.data?.data, selected); // data: { entry, currentBalance, customerBalanceAt }
     },
   });
 
@@ -178,6 +180,7 @@ export default function Payments() {
 
   // Record payment modal
   const [payOpen, setPayOpen] = useState(false);
+  const [slip, setSlip] = useState(null); // offered after a payment was saved
   const [preselectedCustomer, setPreselectedCustomer] = useState(null);
 
   // Load reference data
@@ -218,9 +221,10 @@ export default function Payments() {
     fetchOutstanding();
   }, [fetchOutstanding]);
 
-  const afterPayment = (entry) => {
+  const afterPayment = (data, customer) => {
     toast.success(t('paymentsPage.recorded'));
-    noticeIfSavedLate(entry);
+    noticeIfSavedLate(savedEntry(data));
+    setSlip(paymentSlip(data, { customer, user }));
     setPayOpen(false);
     setPreselectedCustomer(null);
     refreshAfterPayment();
@@ -453,6 +457,8 @@ export default function Payments() {
           }}
         />
       </Modal>
+
+      <SlipDialog slip={slip} onClose={() => setSlip(null)} />
     </div>
   );
 }

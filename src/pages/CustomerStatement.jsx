@@ -17,6 +17,13 @@ import { useAuth } from '../context/AuthContext';
 import { useBusinessName } from '../utils/useBusinessName';
 import { recordPayment } from '../services/paymentService';
 import { buildStatement, loadStatement } from './customers/statement';
+import { periodText, signOf, statementCsv, statementPaper, totalLabel } from './customers/statementPaper';
+import { PERIOD_KINDS, periodDates } from './customers/statementPeriod';
+import { DateRangeFilter } from './filters/FilterParts';
+import { rangeIsValid } from './filters/filterRules';
+import BalanceMessageDialog from './slips/BalanceMessageDialog';
+import SlipDialog from './slips/Slip';
+import { canSendBalance, paymentSlip, slipFromEntry } from './slips/slip';
 import MoneyAccountPicker from './accounts/MoneyAccountPicker';
 import { accountField } from '../services/moneyAccountService';
 import { getSales } from '../services/saleService';
@@ -33,6 +40,7 @@ import {
   Input as DsInput,
   MoneyInput,
   NativeSelect,
+  RadioGroup,
 } from '../design-system';
 import { ALREADY_SAVED, AlreadySaved, useForm, useSaveOnce } from '../forms';
 import {
@@ -46,7 +54,8 @@ import WriteOffDialog from './customers/WriteOffDialog';
 import { canWriteOff } from './customers/writeOffRules';
 import { useCurrency, getCurrencySymbol } from '../utils/currency';
 import { exportToCsv } from '../utils/exportCsv';
-import { formatDate, formatDateTime, karachiDay } from '../utils/dates';
+import { printLedger } from '../utils/printLedger';
+import { formatDate, formatDateTime } from '../utils/dates';
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
 const fmt = (n) =>
@@ -158,7 +167,7 @@ function StatementPaymentForm({
         throw err;
       }
       if (res === ALREADY_SAVED) return;
-      onDone(savedEntry(res?.data?.data)); // data: { entry, currentBalance }
+      onDone(res?.data?.data); // data: { entry, currentBalance, customerBalanceAt }
     },
   });
 
@@ -244,7 +253,7 @@ export default function CustomerStatement() {
 }
 
 function Statement({ customerId }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const { user } = useAuth();
   const businessName = useBusinessName({ organizationId: user?.organizationId });
@@ -258,6 +267,20 @@ function Statement({ customerId }) {
   const [loadFailed, setLoadFailed] = useState(false);
   const [customer, setCustomer] = useState(null);
   const [entries, setEntries] = useState([]);
+  const [period, setPeriod] = useState(null); // of the entries shown; null = everything
+  const [readAt, setReadAt] = useState(null); // when this statement was asked for
+  const [loadedDays, setLoadedDays] = useState(null); // the days the entries shown were asked for
+
+  // Which days: everything (as always), a month, or chosen dates
+  const [kind, setKind] = useState('all');
+  const [range, setRange] = useState(() => periodDates('thisMonth'));
+  const { startDate = '', endDate = '' } = periodDates(kind, range) ?? {};
+  const daysKey = `${startDate}|${endDate}`;
+  const daysOk = kind === 'all' || Boolean(startDate && endDate && rangeIsValid(startDate, endDate));
+
+  // Slip of a payment or return, and the balance message
+  const [slip, setSlip] = useState(null);
+  const [messageOpen, setMessageOpen] = useState(false);
 
   // Sort toggle for ledger entries (true = oldest first / chronological; false = newest first)
   const [chronologicalOrder, setChronologicalOrder] = useState(true);
@@ -275,24 +298,28 @@ function Statement({ customerId }) {
 
   // Load the whole ledger: every page, or nothing
   const fetchLedger = useCallback(async () => {
-    if (!customerId) return;
+    if (!customerId || !daysOk) return;
     loadRef.current += 1;
     const mine = loadRef.current;
     const isCurrent = () => loadRef.current === mine;
     setLoading(true);
     setLoadFailed(false);
+    const askedAt = new Date();
     try {
-      const statement = await loadStatement(customerId, isCurrent);
+      const statement = await loadStatement(customerId, isCurrent, startDate ? { startDate, endDate } : null);
       if (!statement) return;
       setCustomer(statement.customer);
       setEntries(statement.entries);
+      setPeriod(statement.period);
+      setReadAt(askedAt);
+      setLoadedDays(daysKey);
     } catch {
       // Shown at the top of the page, with "Try again"
       if (isCurrent()) setLoadFailed(true);
     } finally {
       if (isCurrent()) setLoading(false);
     }
-  }, [customerId]);
+  }, [customerId, daysOk, startDate, endDate, daysKey]);
 
   useEffect(() => {
     fetchLedger();
@@ -302,8 +329,10 @@ function Statement({ customerId }) {
   }, [fetchLedger]);
 
   // Oldest first, with running balances worked out from the opening balance
-  const { rows, closing, matches } = useMemo(() => buildStatement(customer, entries), [customer, entries]);
-  const ready = !loading && !loadFailed && Boolean(customer);
+  const statement = useMemo(() => buildStatement(customer, entries, period), [customer, entries, period]);
+  const { rows, opening, closing, totals, matches, shouldBe } = statement;
+  // Never the entries of one period under the name of another
+  const ready = !loading && !loadFailed && Boolean(customer) && loadedDays === daysKey;
   // A statement that does not add up must not be given to the customer
   const mismatch = ready && !matches;
   const canPrint = ready && matches;
@@ -332,9 +361,10 @@ function Statement({ customerId }) {
     ? (customer?.branchId?._id ?? customer?.branchId ?? user?.branchId)
     : user?.branchId;
 
-  const afterPayment = (entry) => {
+  const afterPayment = (data) => {
     toast.success(t('statementPage.paymentRecorded'));
-    noticeIfSavedLate(entry);
+    noticeIfSavedLate(savedEntry(data));
+    setSlip(paymentSlip(data, { customer, user }));
     setPayModalOpen(false);
     // Refresh customer ledger and balance
     fetchLedger();
@@ -342,16 +372,17 @@ function Statement({ customerId }) {
 
   // Chart data: Chronological points with date and balanceAfter
   const chartData = useMemo(() => {
+    const openedAt = period?.startDate ?? customer?.createdAt;
     if (!rows.length) {
-      if (customer && customer.openingBalance !== undefined) {
+      if (customer) {
         return [
           {
             index: 0,
-            date: customer.createdAt || new Date().toISOString(),
-            formattedDate: fmtdShort(customer.createdAt),
+            date: openedAt,
+            formattedDate: fmtdShort(openedAt),
             type: t('statementPage.opening'),
             amount: 0,
-            balanceAfter: customer.openingBalance || 0,
+            balanceAfter: opening,
           },
         ];
       }
@@ -361,14 +392,14 @@ function Statement({ customerId }) {
     const points = [];
 
     // Add opening balance start point if exists
-    if (customer && customer.openingBalance !== undefined && customer.openingBalance > 0) {
+    if (opening > 0) {
       points.push({
         index: 0,
-        date: customer.createdAt || rows[0]?.createdAt,
-        formattedDate: fmtdShort(customer.createdAt || rows[0]?.createdAt),
+        date: openedAt || rows[0]?.createdAt,
+        formattedDate: fmtdShort(openedAt || rows[0]?.createdAt),
         type: t('statementPage.opening'),
-        amount: customer.openingBalance,
-        balanceAfter: customer.openingBalance,
+        amount: opening,
+        balanceAfter: opening,
       });
     }
 
@@ -386,43 +417,25 @@ function Statement({ customerId }) {
     });
 
     return points;
-  }, [rows, customer, t]);
+  }, [rows, customer, opening, period, t]);
 
-  // Rows for the table: newest first is the exact reverse, so balances still follow
-  const displayEntries = useMemo(
-    () => (chronologicalOrder ? rows : [...rows].reverse()),
-    [rows, chronologicalOrder]
-  );
+  // Rows for the table: the opening balance, the entries, the closing balance.
+  // Newest first is the exact reverse, so balances still follow.
+  const displayEntries = useMemo(() => {
+    if (!rows.length && !opening && !period) return [];
+    const all = [
+      { _id: 'opening', line: 'opening', createdAt: period?.startDate, balanceAfter: opening },
+      ...rows,
+      { _id: 'closing', line: 'closing', createdAt: period?.endDate, balanceAfter: closing },
+    ];
+    return chronologicalOrder ? all : all.reverse();
+  }, [rows, opening, closing, period, chronologicalOrder]);
 
+  const about = { statement, customer, period, readAt, business: businessName, t, fmtCurr, lang: i18n.language };
   const handleExportStatement = () => {
-    // The button is disabled when there is nothing to export
-    if (!displayEntries || displayEntries.length === 0) return;
-    const headers = ['date', 'type', 'reference', 'amount', 'balance', 'note'].map((k) => t(`statementPage.csv.${k}`));
-    const rows = displayEntries.map((r) => {
-      let ref = r.type === 'writeoff' || r.type === 'writeoff_reversal' ? '—' : t('statementPage.csv.direct');
-      if (r.referenceSaleId) {
-        const saleId = r.referenceSaleId?._id || r.referenceSaleId;
-        ref = `INV-${String(saleId).slice(-6).toUpperCase()}`;
-      }
-      return [
-        r.createdAt ? formatDateTime(r.createdAt) : '—',
-        r.type ? ledgerTypeLabel(r.type) : '—',
-        ref,
-        `${lowersBalance(r.type) ? '-' : '+'}${r.amount || 0}`,
-        r.balanceAfter !== undefined ? r.balanceAfter : 0,
-        r.note || '—',
-      ];
-    });
-    const safeCust = (customer?.name || 'Customer').replace(/[^a-zA-Z0-9_-]/g, '_');
-    exportToCsv(`statement-${safeCust}-${karachiDay()}.csv`, {
-      headers,
-      rows,
-    });
+    const { name, ...table } = statementCsv(about);
+    exportToCsv(name, table);
     toast.success(t('statementPage.exported'));
-  };
-
-  const handlePrintStatement = () => {
-    window.print();
   };
 
   // Columns for chronological DataTable
@@ -430,9 +443,9 @@ function Statement({ customerId }) {
     {
       key: 'createdAt',
       label: t('statementPage.cols.date'),
-      render: (val) => (
+      render: (val, row) => (
         <span className="text-xs text-fg">
-          {fmtd(val)}
+          {row.line ? fmtdShort(val) : fmtd(val)}
         </span>
       ),
     },
@@ -440,7 +453,8 @@ function Statement({ customerId }) {
       key: 'type',
       label: t('statementPage.cols.type'),
       align: 'center',
-      render: (val) => {
+      render: (val, row) => {
+        if (row.line) return <span className="font-bold">{t(`statementPage.period.${row.line}`)}</span>;
         const isPayment = val === 'payment';
         if (val === 'return' || val === 'writeoff') {
           return <Badge variant="warning" label={ledgerTypeLabel(val)} dot />;
@@ -451,7 +465,7 @@ function Statement({ customerId }) {
         return (
           <Badge
             variant={isPayment ? 'success' : 'info'}
-            label={ledgerTypeLabel(isPayment ? 'payment' : 'sale')}
+            label={ledgerTypeLabel(val)}
             dot
           />
         );
@@ -480,7 +494,7 @@ function Statement({ customerId }) {
             </span>
           );
         }
-        return <span className="text-xs text-muted">—</span>;
+        return row.line ? null : <span className="text-xs text-muted">—</span>;
       },
     },
     {
@@ -489,6 +503,7 @@ function Statement({ customerId }) {
       type: 'currency',
       align: 'right',
       render: (val, row) => {
+        if (row.line) return null;
         const isPayment = lowersBalance(row.type);
         const tone =
           row.type === 'writeoff'
@@ -500,7 +515,7 @@ function Statement({ customerId }) {
                 : 'text-fg';
         return (
           <span className={`money text-sm font-bold ${tone}`} dir="ltr">
-            {isPayment ? '−' : '+'}{fmtCurr(val)}
+            {signOf(row.type)}{fmtCurr(val)}
           </span>
         );
       },
@@ -530,7 +545,7 @@ function Statement({ customerId }) {
       label: t('statementPage.cols.note'),
       render: (val, row) => (
         <div className="max-w-[180px] truncate text-xs">
-          {val ? (
+          {row.line ? null : val ? (
             <span className="text-fg block truncate" title={val}>
               {val}
             </span>
@@ -544,6 +559,22 @@ function Statement({ customerId }) {
           )}
         </div>
       ),
+    },
+    {
+      key: 'slip',
+      label: '',
+      headerClassName: 'no-print',
+      className: 'no-print',
+      render: (_, row) =>
+        canPrint && (row.type === 'payment' || row.type === 'return') ? (
+          <Button
+            variant="secondary"
+            aria-label={t('slips.openFor', { amount: fmtCurr(row.amount), date: fmtd(row.createdAt) })}
+            onClick={() => setSlip(slipFromEntry(row, { customer, readAt }))}
+          >
+            {t('slips.open')}
+          </Button>
+        ) : null,
     },
   ];
 
@@ -598,7 +629,7 @@ function Statement({ customerId }) {
           <div className="flex flex-wrap items-center gap-2 no-print">
             <Button variant="secondary"
               type="button"
-              onClick={handlePrintStatement}
+              onClick={() => printLedger(statementPaper(about))}
               disabled={!canPrint}
               title={t('statementPage.printTitle')}
             >
@@ -611,7 +642,7 @@ function Statement({ customerId }) {
             <Button variant="secondary"
               type="button"
               onClick={handleExportStatement}
-              disabled={!ready || displayEntries.length === 0}
+              disabled={!canPrint || displayEntries.length === 0}
               title={t('statementPage.exportTitle')}
             >
               <svg className="w-4 h-4 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -622,7 +653,7 @@ function Statement({ customerId }) {
 
             <Button variant="secondary"
               onClick={fetchLedger}
-              disabled={loading}
+              disabled={loading || !daysOk}
               title={t('statementPage.refreshTitle')}
             >
               <svg
@@ -643,19 +674,41 @@ function Statement({ customerId }) {
           </div>
         </div>
 
+        {/* ── Which days ───────────────────────────────────────────── */}
+        <div className="flex flex-wrap items-start gap-x-4 gap-y-2 no-print">
+          <RadioGroup
+            variant="pills"
+            label={t('statementPage.period.label')}
+            value={kind}
+            onChange={setKind}
+            options={PERIOD_KINDS.map((k) => ({ value: k, label: t(`statementPage.period.${k}`) }))}
+          />
+          {kind === 'range' && (
+            <DateRangeFilter
+              from={range.startDate}
+              to={range.endDate}
+              onFromChange={(v) => setRange((r) => ({ ...r, startDate: v }))}
+              onToChange={(v) => setRange((r) => ({ ...r, endDate: v }))}
+            />
+          )}
+        </div>
+        {!(startDate && endDate) && kind === 'range' && (
+          <p className="text-body-sm text-muted">{t('statementPage.period.chooseBoth')}</p>
+        )}
+
         {loadFailed && !loading && (
           <FormError message={t('customerForms.loadStatementFailed')} onRetry={fetchLedger} />
         )}
         {mismatch && (
           <FormError
-            message={t('statementPage.mismatch', { entries: fmtCurr(closing), balance: fmtCurr(currentBal) })}
+            message={t('statementPage.mismatch', { entries: fmtCurr(closing), balance: fmtCurr(shouldBe) })}
             onRetry={fetchLedger}
           />
         )}
 
         {/* Nothing below when the first load failed: empty boxes would read as "nothing owed".
             Not printable (Ctrl+P too) unless the statement is complete and adds up. */}
-        {(loading || customer) && (
+        {daysOk && (loading || customer) && (
           <div className={canPrint ? 'space-y-6' : 'space-y-6 print:hidden'}>
             {/* ── Customer Header Card ──────────────────────────────────── */}
             {loading && !customer ? (
@@ -734,6 +787,12 @@ function Statement({ customerId }) {
                       </span>
                     </div>
 
+                    {canPrint && canSendBalance(currentBal) && (
+                      <Button variant="secondary" onClick={() => setMessageOpen(true)} className="no-print">
+                        {t('slips.balance.action')}
+                      </Button>
+                    )}
+
                     {canWriteOff(user?.role, currentBal) && (
                       <Button variant="secondary" onClick={() => setWriteOffOpen(true)} className="no-print">
                         {t('customers.writeOff.action')}
@@ -752,6 +811,25 @@ function Statement({ customerId }) {
                   </div>
                 </div>
               </div>
+            )}
+
+            {/* ── The period and its totals ─────────────────────────────── */}
+            {ready && (
+              <section className="rounded-card border border-border bg-surface-raised p-4 shadow-card" data-testid="statement-period">
+                <h3 className="text-body-sm font-bold text-fg">{periodText(period, readAt, t)}</h3>
+                <dl className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-5">
+                  {[
+                    [t('statementPage.period.opening'), fmtCurr(opening)],
+                    ...totals.map(({ type, amount }) => [totalLabel(type, t), `${signOf(type)}${fmtCurr(amount)}`]),
+                    [t('statementPage.period.closing'), fmtCurr(closing)],
+                  ].map(([label, value]) => (
+                    <div key={label} className="min-w-0">
+                      <dt className="text-caption text-muted">{label}</dt>
+                      <dd className="money text-body font-bold text-fg"><bdi dir="ltr">{value}</bdi></dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
             )}
 
             {/* ── Line Chart: Balance Over Time ─────────────────────────── */}
@@ -823,7 +901,7 @@ function Statement({ customerId }) {
 
             {/* ── Chronological DataTable ─────────────────────────────────── */}
             <div className="space-y-3">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center gap-2 justify-between">
                 <div className="flex items-center gap-2">
                   <h3 className="text-sm font-bold text-fg tracking-tight">
                     {t('statementPage.list.title')}
@@ -851,10 +929,17 @@ function Statement({ customerId }) {
                 loading={loading}
                 emptyMessage={t('statementPage.list.empty')}
                 emptySubMessage={t('statementPage.list.emptyHint')}
+                rowClassName={(row) => (row.line ? 'bg-surface' : '')}
               />
             </div>
           </div>
         )}
+
+        <SlipDialog slip={slip} onClose={() => setSlip(null)} />
+        <BalanceMessageDialog
+          customer={messageOpen ? { name: customer.name, phone: customer.phone, balance: currentBal, branchName: customer.branch, readAt } : null}
+          onClose={() => setMessageOpen(false)}
+        />
 
         <WriteOffDialog
           customer={isAdmin && writeOffOpen && customer ? { _id: customer._id ?? customerId, name: customer.name, currentBalance: currentBal } : null}

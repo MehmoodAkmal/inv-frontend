@@ -428,7 +428,8 @@
       "manual_journal": "Manual entry",
       "writeoff": "Written off",
       "writeoff_reversal": "Write-off reversed",
-      "customer_writeoff": "Bad debt written off"
+      "customer_writeoff": "Bad debt written off",
+      "payment_reversal": "Payment undone"
     },
     "bs": {
       "title": "Balance sheet",
@@ -1825,6 +1826,9 @@
       "nameRequired": "Enter a branch name (at least 2 letters).",
       "address": "Address (optional)",
       "addressHint": "Street and city.",
+      "phone": "Phone (optional)",
+      "phoneHint": "Printed on receipts. A mobile, landline or UAN number.",
+      "phoneFormat": "Enter a mobile, landline or UAN number, like 0300 1234567, 042 35761234 or 111 222 333.",
       "add": "Add branch",
       "save": "Save changes",
       "nameTaken": "You already have a branch with this name. Use a different name.",
@@ -5019,6 +5023,33 @@
       "notePh": "e.g. Bank transfer ref #1234, cash at counter",
       "cancel": "Cancel",
       "record": "Record Payment"
+    },
+    "period": {
+      "label": "Show",
+      "all": "Everything",
+      "thisMonth": "This month",
+      "lastMonth": "Last month",
+      "range": "Choose dates",
+      "chooseBoth": "Choose both dates to see the statement.",
+      "text": "{{from}} to {{to}}",
+      "allText": "All entries up to {{to}}",
+      "printTitle": "Customer statement",
+      "of": "Customer: {{name}}",
+      "phone": "Phone: {{phone}}",
+      "branch": "Branch: {{name}}",
+      "printedOn": "Printed on {{time}}",
+      "opening": "Opening balance",
+      "closing": "Closing balance",
+      "empty": "No entries in these dates",
+      "emptyHint": "The balance did not change.",
+      "totals": {
+        "sale": "Total sales on credit",
+        "payment": "Total payments",
+        "return": "Total goods returned",
+        "writeoff": "Total written off",
+        "writeoff_reversal": "Total write-offs reversed",
+        "payment_reversal": "Total payments undone"
+      }
     }
   },
   "stockLookup": {
@@ -5442,5 +5473,67 @@
     "carryOn": "To carry on with this page, sign in again with the same account in another tab.",
     "loss": "If you reload, anything you typed here and did not save is lost. Sales not sent yet stay saved on this device.",
     "reload": "Reload"
+  },
+  "receipt": {
+    "paper": "Paper",
+    "paperMm": "{{mm}} mm",
+    "copy": "COPY",
+    "cashSale": "CASH SALE",
+    "creditSale": "CREDIT SALE",
+    "cashier": "Cashier",
+    "customer": "Customer",
+    "item": "Item",
+    "qty": "Qty",
+    "unitPrice": "Unit price",
+    "lineTotal": "Total",
+    "subtotal": "Subtotal",
+    "discount": "Discount",
+    "total": "TOTAL",
+    "cashGiven": "Cash given",
+    "change": "Change",
+    "paid": "Paid",
+    "paidBy": "Paid by",
+    "onCredit": "On credit (this sale)",
+    "totalCredit": "Total left to pay",
+    "asOf": "As of {{time}}",
+    "thanks": "Thank you for your business!",
+    "number": "Receipt #{{number}}",
+    "units": {
+      "piece": "piece",
+      "kg": "kg",
+      "bag": "bag",
+      "litre": "litre",
+      "box": "box"
+    }
+  },
+  "slips": {
+    "print": "Print slip",
+    "copyText": "Copy text",
+    "done": "Done",
+    "open": "Slip",
+    "openFor": "Slip for {{amount}}, {{date}}",
+    "noMobile": "No mobile number is saved for this customer. You can choose the person in WhatsApp.",
+    "date": "Date",
+    "number": "Slip no.",
+    "payment": {
+      "title": "Payment received",
+      "person": "Received by",
+      "amount": "Amount received"
+    },
+    "return": {
+      "title": "Goods returned",
+      "person": "Taken back by",
+      "amount": "Total returned",
+      "offBalance": "Taken off what you have to pay",
+      "cash": "Cash given back"
+    },
+    "balance": {
+      "action": "Send balance",
+      "actionFor": "Send balance to {{name}}",
+      "title": "Send balance on WhatsApp",
+      "help": "Read the message first. Nothing is sent until you press Send in WhatsApp.",
+      "text": "Assalam-o-Alaikum {{name}},\nYour balance at {{shop}} is {{amount}} (as of {{time}}).\nPlease pay when it is easy for you. Thank you.",
+      "textNoShop": "Assalam-o-Alaikum {{name}},\nYour balance with us is {{amount}} (as of {{time}}).\nPlease pay when it is easy for you. Thank you."
+    }
   }
 }

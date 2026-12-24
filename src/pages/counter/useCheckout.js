@@ -6,7 +6,7 @@ import { buildSalePayload, cashChange, creditSplit } from './cartMath';
 import { counterProblem } from './checkoutRules';
 import { isNoResponse, isOnline, markReachable } from './offline/connectivity';
 import { newSaleKey } from './offline/saleQueue';
-import { receiptFromCart } from './receipt';
+import { personName, receiptFromCart, totalCreditOf } from './receipt';
 import { refreshAfterSale } from '../../utils/salesChanged';
 
 const ONLINE_TIMEOUT_MS = 12_000;
@@ -106,7 +106,8 @@ export function useCheckout({
     const customer = customers.find((c) => c.id === payment.customerId) ?? null;
     const account = payload.moneyAccountId ? (moneyAccounts ?? []).find((a) => a._id === payload.moneyAccountId) : null;
     const receipt = receiptFromCart({
-      key, lines, totals, payment, cash, credit, customer, branchName, soldAt,
+      key, lines, totals, payment, cash, credit, customer, branchId, branchName, soldAt,
+      cashierName: personName(user),
       paidBy: payload.moneyAccountId ? (account?.name ?? '') : '',
     });
 
@@ -137,7 +138,7 @@ export function useCheckout({
             branchName,
             userId: user?.id ? String(user.id) : null,
             // Only to tell the next person on this device whose sale it is; never sent
-            userName: [user?.firstName, user?.lastName].filter(Boolean).join(' '),
+            userName: personName(user),
             organizationId: user?.organizationId ? String(user.organizationId) : null,
             payload,
             receipt,
@@ -159,7 +160,14 @@ export function useCheckout({
         queued: !sale,
         // The sale went in after Close the day: it waits for the owner's review
         afterDayClose: Boolean(sale?.afterDayClose),
-        receipt: sale ? { ...receipt, _id: sale._id, createdAt: sale.createdAt ?? soldAt } : receipt,
+        receipt: sale
+          ? {
+              ...receipt,
+              _id: sale._id,
+              createdAt: sale.createdAt ?? soldAt,
+              ...(payment.type === 'credit' ? totalCreditOf(sale) : {}),
+            }
+          : receipt,
       });
       attemptRef.current = null;
       dispatch({ type: 'clear' });

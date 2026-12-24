@@ -13,6 +13,9 @@ import { refundFor, returnableItems, settlementFor } from './returnUtils';
 import { refreshAfterSale } from '../../utils/salesChanged';
 import { noticeIfSavedLate } from '../dayclose/afterCloseNotice';
 import { accountField } from '../../services/moneyAccountService';
+import { useAuth } from '../../context/AuthContext';
+import { returnSlip } from '../slips/slip';
+import { SlipPanel } from '../slips/Slip';
 import MoneyAccountPicker from '../accounts/MoneyAccountPicker';
 
 // Stored on the return in English (a record), shown translated.
@@ -209,21 +212,31 @@ function ReturnForm({ sale, onDone, onRefresh, onCancel }) {
 
 /**
  * A customer brings goods back: choose how many of each and see the refund.
+ * After saving, the same dialog shows the slip to print or send.
  * onRefresh() when it closes and the return may have been saved.
  */
 export default function ReturnDialog({ sale, open, onOpenChange, onDone, onRefresh }) {
   const { t } = useTranslation();
+  const { user } = useAuth();
+  const [slip, setSlip] = useState(null);
+  const change = (o) => {
+    if (!o) setSlip(null);
+    onOpenChange(o);
+  };
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent title={t('returns.title')}>
-        {open && sale && (
+    <Dialog open={open} onOpenChange={change}>
+      <DialogContent title={slip ? t('slips.return.title') : t('returns.title')}>
+        {open && slip && <SlipPanel slip={slip} onDone={() => change(false)} />}
+        {open && sale && !slip && (
           <ReturnForm
             sale={sale}
             onRefresh={onRefresh}
-            onCancel={() => onOpenChange(false)}
+            onCancel={() => change(false)}
             onDone={(ret) => {
               onDone?.(ret);
-              onOpenChange(false);
+              const saved = returnSlip(ret, { sale, user });
+              if (saved) setSlip(saved);
+              else change(false);
             }}
           />
         )}
