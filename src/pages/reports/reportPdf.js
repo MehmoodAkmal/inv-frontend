@@ -30,6 +30,8 @@ export function buildReportPdf(spec, meta) {
     return ascii(v);
   };
 
+  const alignOf = (col) => (col.money || col.pct || col.number ? 'right' : 'left');
+
   let y = 16;
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(15);
@@ -77,13 +79,14 @@ export function buildReportPdf(spec, meta) {
     autoTable(doc, {
       startY: y,
       margin: { left: margin, right: margin },
-      head: [section.columns.map((c) => ascii(c.label))],
+      // columnStyles only reach the body: a number column's heading needs its own
+      head: [section.columns.map((c) => ({ content: ascii(c.label), styles: { halign: alignOf(c) } }))],
       body: section.rows.map((r) => r.map((v, i) => cell(section.columns[i], v))),
       styles: { fontSize: 8.5, cellPadding: 1.8, textColor: [15, 23, 42] },
       headStyles: { fillColor: [241, 245, 249], textColor: [71, 85, 105], fontStyle: 'bold' },
       alternateRowStyles: { fillColor: [248, 250, 252] },
       columnStyles: Object.fromEntries(
-        section.columns.map((c, i) => [i, c.money || c.pct || c.number ? { halign: 'right' } : {}])
+        section.columns.map((c, i) => [i, { halign: alignOf(c) }])
       ),
     });
     y = doc.lastAutoTable.finalY + 8;
