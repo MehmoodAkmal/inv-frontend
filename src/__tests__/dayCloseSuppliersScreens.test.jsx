@@ -11,9 +11,11 @@ import StockInPage from '../pages/stock/stockin/StockInPage';
 import SupplierPage from '../pages/suppliers/SupplierPage';
 import { Route, Routes } from 'react-router-dom';
 import * as stockService from '../services/stockService';
+import * as purchaseService from '../services/purchaseService';
 import * as dayCloseService from '../services/dayCloseService';
 import * as supplierService from '../services/supplierService';
 import toast from 'react-hot-toast';
+import { karachiDay } from '../utils/dates';
 
 let mockUser;
 let mockPermissions;
@@ -58,6 +60,10 @@ vi.mock('../services/supplierService', () => ({
   getSupplier: vi.fn(),
   getSupplierLedger: vi.fn(() => Promise.resolve({ data: { data: [], pagination: { page: 1, pages: 1, total: 0 } } })),
   deactivateSupplier: vi.fn(),
+}));
+// Like the server: the whole bill in one answer
+vi.mock('../services/purchaseService', () => ({
+  createPurchase: vi.fn(() => Promise.resolve({ data: { data: { purchase: {}, supplier: null } } })),
 }));
 vi.mock('../services/stockService', () => ({
   addStock: vi.fn((body) => Promise.resolve({ data: { data: { body } } })),
@@ -508,8 +514,15 @@ describe('Owner Home: days not closed', () => {
   });
 });
 
+const TODAY_PK = karachiDay();
+/** An older server: POST /purchases is not there, so the lines go one by one. */
+const noBills = () =>
+  purchaseService.createPurchase.mockImplementationOnce(() =>
+    Promise.reject({ response: { status: 404, data: { message: 'Route not found', code: 'NOT_FOUND' } } })
+  );
+
 describe('Stock in with a supplier', () => {
-  it('saves each line in turn and puts the whole paid amount on the first line(s)', async () => {
+  it('saves the whole bill in one request, with what was paid now', async () => {
     mockUser = { id: 'm1', role: 'manager', branchId: 'b1' };
     mockPermissions = { stock: { addPurchase: true }, suppliers: { view: true, create: true } };
     renderWith(<StockInPage />, { ownBranch: { id: 'b1', name: 'Lahore' }, path: '/stock/in?supplier=s1' });
@@ -533,13 +546,16 @@ describe('Stock in with a supplier', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Save stock in' }));
     expect(await screen.findByTestId('stockin-done')).toHaveTextContent('Rs. 4,200');
-    expect(stockService.addStock.mock.calls.map(([b]) => b)).toEqual([
-      { itemId: 'i1', branchId: 'b1', quantity: 2, costPrice: 850, supplierId: 's1', paidAmount: 1700 },
-      { itemId: 'i2', branchId: 'b1', quantity: 5, costPrice: 1100, supplierId: 's1', paidAmount: 1300 },
+    expect(purchaseService.createPurchase.mock.calls.map(([b]) => b)).toEqual([
+      {
+        branchId: 'b1', supplierId: 's1', paidAmount: 3000, billDate: TODAY_PK,
+        lines: [{ itemId: 'i1', quantity: 2, costPrice: 850 }, { itemId: 'i2', quantity: 5, costPrice: 1100 }],
+      },
     ]);
+    expect(stockService.addStock).not.toHaveBeenCalled();
   });
 
-  it('sends the optional bill no. / note with every line', async () => {
+  it('sends the optional bill number and note, trimmed', async () => {
     mockUser = { id: 'm1', role: 'manager', branchId: 'b1' };
     mockPermissions = { stock: { addPurchase: true }, suppliers: { view: false } };
     renderWith(<StockInPage />, { ownBranch: { id: 'b1', name: 'Lahore' }, path: '/stock/in' });
@@ -552,11 +568,12 @@ describe('Stock in with a supplier', () => {
     const qty = screen.getAllByRole('textbox', { name: /Quantity/ });
     fireEvent.change(qty[0], { target: { value: '2' } });
     fireEvent.change(qty[1], { target: { value: '5' } });
-    fireEvent.change(screen.getByRole('textbox', { name: 'Bill no. / note' }), { target: { value: ' Bill 778 ' } });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Bill number' }), { target: { value: ' 778 ' } });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Note' }), { target: { value: ' two boxes ' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save stock in' }));
 
     await screen.findByTestId('stockin-done');
-    expect(stockService.addStock.mock.calls.map(([b]) => b.note)).toEqual(['Bill 778', 'Bill 778']);
+    expect(purchaseService.createPurchase.mock.calls.map(([b]) => b)).toEqual([expect.objectContaining({ billNumber: '778', note: 'two boxes' })]);
   });
 
   it('warns when the cost is above the selling price, but still saves', async () => {
@@ -582,12 +599,11 @@ describe('Stock in with a supplier', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Save stock in' }));
     await screen.findByTestId('stockin-done');
-    expect(stockService.addStock.mock.calls.map(([b]) => b)).toEqual([
-      { itemId: 'i1', branchId: 'b1', quantity: 2, costPrice: 1100 },
-    ]);
+    expect(purchaseService.createPurchase.mock.calls.map(([b]) => b.lines)).toEqual([[{ itemId: 'i1', quantity: 2, costPrice: 1100 }]]);
   });
 
-  it('stops at a failed line and keeps the rest with what is still to pay', async () => {
+  it('on an older server, stops at a failed line and keeps the rest with what is still to pay', async () => {
+    noBills();
     mockUser = { id: 'm1', role: 'manager', branchId: 'b1' };
     mockPermissions = { stock: { addPurchase: true }, suppliers: { view: true } };
     stockService.addStock
@@ -634,7 +650,7 @@ describe('Stock in with a supplier', () => {
   it("shows the server's paidAmount refusal under Paid now, not in a toast", async () => {
     mockUser = { id: 'm1', role: 'manager', branchId: 'b1' };
     mockPermissions = { stock: { addPurchase: true }, suppliers: { view: true } };
-    stockService.addStock.mockImplementationOnce(
+    purchaseService.createPurchase.mockImplementationOnce(
       rejectWith(400, {
         success: false,
         code: 'BUSINESS_RULE',
@@ -657,7 +673,8 @@ describe('Stock in with a supplier', () => {
     expect(screen.queryByText('paidAmount cannot be more than the stock value (1700)')).not.toBeInTheDocument();
   });
 
-  it('puts a line error on the line that failed and sends only once on a double tap', async () => {
+  it('on an older server, puts a line error on the line that failed and sends only once on a double tap', async () => {
+    noBills();
     mockUser = { id: 'm1', role: 'manager', branchId: 'b1' };
     mockPermissions = { stock: { addPurchase: true }, suppliers: { view: true } };
     let release;
@@ -753,9 +770,9 @@ describe("Saved after today's close", () => {
   }
 
   it('stock in: shows the info toast when the supplier part has afterDayClose', async () => {
-    stockService.addStock.mockImplementationOnce((body) =>
+    purchaseService.createPurchase.mockImplementationOnce(() =>
       Promise.resolve({
-        data: { data: { body, supplier: { id: 's1', name: 'Punjab Seeds', currentBalance: 700, afterDayClose: true } } },
+        data: { data: { purchase: {}, supplier: { id: 's1', name: 'Punjab Seeds', currentBalance: 700, afterDayClose: true } } },
       })
     );
     await stockInWithPaid();

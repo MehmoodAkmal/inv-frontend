@@ -1,14 +1,17 @@
 /** Pure helpers for Stock in (receiving stock, optionally from a supplier). */
 import { isBelowCost } from '../../../forms/rules';
+import { karachiDay } from '../../../utils/dates';
+import { roundQty } from '../../../utils/quantity';
 
 const cents = (v) => Math.round((Number(v) || 0) * 100);
 
-/** quantity × cost price of one line, in cents (bad input counts as 0). */
+/** quantity × cost price of one line, in cents (bad input counts as 0). Rounded as the server does (lineAmount): 2.5 × 19.99 is 49.98. */
 const lineCents = (line) => {
   const q = Number(line.quantity);
   const c = Number(line.costPrice);
   if (!Number.isFinite(q) || q <= 0 || !Number.isFinite(c) || c < 0) return 0;
-  return Math.round(q * c * 100);
+  if (Number.isInteger(q)) return Math.round(q * c * 100);
+  return Math.round(Number((roundQty(q) * c * 100).toPrecision(12)));
 };
 
 /** Value of one line (quantity × cost price). */
@@ -40,11 +43,12 @@ export function spreadPaid(lines = [], paid = 0) {
 export const addedToBalance = (lines, paid) => Math.max(0, cents(stockInTotal(lines)) - cents(paid)) / 100;
 
 /**
- * Check the form. Returns { branch, lines: { [key]: { quantity?, costPrice?, sellingPrice? } }, items, paid }
+ * Check the form. Returns { branch, billDate, lines: { [key]: { quantity?, costPrice?, sellingPrice? } }, items, paid }
  * with i18n keys; hasErrors() tells if anything is wrong.
  */
-export function validateStockIn({ branchId, lines = [], paid = '', withSupplier = false, canSetPrice = true }) {
+export function validateStockIn({ branchId, lines = [], paid = '', withSupplier = false, canSetPrice = true, billDate = '' }) {
   const errors = { lines: {} };
+  if (billDate && billDate > karachiDay()) errors.billDate = 'stockIn.errors.billDateFuture';
   if (!branchId) errors.branch = 'stockIn.errors.branch';
   if (lines.length === 0) errors.items = 'stockIn.errors.noItems';
   for (const l of lines) {
@@ -79,13 +83,60 @@ export function lineSellsBelowCost(line, item) {
 }
 
 export const hasErrors = (errors) =>
-  Boolean(errors.branch || errors.items || errors.paid || Object.keys(errors.lines ?? {}).length);
+  Boolean(errors.branch || errors.billDate || errors.items || errors.paid || Object.keys(errors.lines ?? {}).length);
 
-/** Longest bill no. / note the server accepts on /stock/add. */
+/** Longest note and bill number the server accepts. */
 export const NOTE_MAX = 500;
+export const BILL_NUMBER_MAX = 50;
+/** Products on one bill (POST /purchases refuses more). */
+export const MAX_LINES = 100;
+
+/** How the server compares bill numbers: letters and digits of any script only, in capitals. */
+export const billNumberKey = (number) =>
+  String(number ?? '')
+    .replace(/[^\p{L}\p{N}]+/gu, '')
+    .toUpperCase();
 
 /**
- * The POST /stock/add bodies, one per line, in order. paidAmount (and
+ * The POST /purchases body: the whole bill in one request. The server spreads
+ * paidAmount over the lines itself. sellingPrice, supplierId, paidAmount and
+ * paidFromAccountId follow the same rules as buildStockInRequests.
+ */
+export function buildPurchase({
+  branchId, supplierId, lines = [], paid = 0, note = '', billNumber = '', billDate = '',
+  paidFromAccountId = '', canSetPrice = false, confirmDuplicate = false,
+}) {
+  const number = billNumber.trim();
+  const cleanNote = note.trim();
+  return {
+    branchId,
+    ...(supplierId ? { supplierId, paidAmount: cents(paid) / 100 } : {}),
+    ...(number ? { billNumber: number } : {}),
+    ...(billDate ? { billDate } : {}),
+    ...(cleanNote ? { note: cleanNote } : {}),
+    ...(paidFromAccountId && (!supplierId || cents(paid) > 0) ? { paidFromAccountId: String(paidFromAccountId) } : {}),
+    ...(confirmDuplicate ? { confirmDuplicate: true } : {}),
+    lines: lines.map((l) => ({
+      itemId: l.itemId,
+      quantity: Number(l.quantity),
+      costPrice: Number(l.costPrice),
+      ...(canSetPrice && l.sellingPrice !== '' && l.sellingPrice !== undefined ? { sellingPrice: Number(l.sellingPrice) } : {}),
+      ...(l.lotCode && l.lotCode.trim() ? { batchNumber: l.lotCode.trim() } : {}),
+    })),
+  };
+}
+
+/** For a server without bills: the number and date go into the note, so they are not lost. */
+export function noteWithBill({ billNumber = '', billDate = '', note = '' }) {
+  const number = billNumber.trim();
+  const date = billDate && billDate !== karachiDay() ? billDate : '';
+  const bill = [number && `Bill ${number}`, date && (number ? `(${date})` : `Bill date ${date}`)].filter(Boolean).join(' ');
+  return [bill, note.trim()].filter(Boolean).join('. ').slice(0, NOTE_MAX);
+}
+
+/**
+ * Only for a server without POST /purchases: the POST /stock/add bodies, one
+ * per line, in order. paidAmount (and
  * supplierId) only when a supplier is chosen (the server refuses paidAmount
  * without a supplier). The optional bill no. / note goes on every line.
  * paidFromAccountId (a non-drawer money account) only where money was paid:

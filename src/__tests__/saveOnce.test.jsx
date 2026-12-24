@@ -63,6 +63,7 @@ const amountOf = (url, b) => {
   if (url === '/sales') return b.items.reduce((s, i) => s + i.quantity * i.sellingPrice, 0);
   if (url === '/stock/adjustments') return b.quantityChange;
   if (url === '/stock/add') return b.quantity;
+  if (url === '/purchases') return b.lines.reduce((s, l) => s + l.quantity * l.costPrice, 0);
   if (url === '/salary') return b.paidAmount ?? b.amount;
   return b.amount;
 };
@@ -83,12 +84,14 @@ const list = (url) => {
 beforeEach(async () => {
   vi.clearAllMocks();
   // lose: how many of the next saves are recorded but get no answer. drop: never arrive.
-  server = { posts: [], gets: [], records: [], lose: 0, drop: 0, ignoresKeys: false, saysSaved: false };
+  // noBills: a server from before POST /purchases
+  server = { noBills: false, posts: [], gets: [], records: [], lose: 0, drop: 0, ignoresKeys: false, saysSaved: false };
   api.defaults.adapter = async (config) => {
     if (config.method === 'get') {
       server.gets.push(config.url);
       return reply(config, 200, { success: true, data: list(config.url), pagination: { total: 0, page: 1, totalPages: 1 } });
     }
+    if (server.noBills && config.url === '/purchases') return reply(config, 404, { success: false, message: 'Route not found', code: 'NOT_FOUND' });
     const body = JSON.parse(config.data);
     const key = AxiosHeaders.from(config.headers).get('Idempotency-Key');
     const details = JSON.stringify(body);
@@ -431,6 +434,106 @@ describe('Stock in', () => {
   const add = async (name) => {
     type(await screen.findByLabelText(/Find a product/), name);
     fireEvent.click(await screen.findByRole('button', { name: new RegExp(`^${name}`) }));
+  };
+  const qty = () => screen.getByLabelText(/Quantity/);
+  const press = () => fireEvent.click(screen.getByRole('button', { name: 'Save stock in' }));
+  const lost = () => screen.findByText(/It is safe to press Save again/, {}, { timeout: 3000 });
+
+  it('one request and one key for the whole bill, kept after a lost answer', async () => {
+    show(<StockInPage />);
+    await add('Sugar');
+    await add('Tea');
+    screen.getAllByLabelText(/Quantity/).forEach((box) => type(box, '5'));
+    server.lose = 2; // the first try and its automatic repeat
+    press();
+    await lost();
+    press();
+    await waitFor(() => expect(toast.success).toHaveBeenCalled());
+    expect(server.posts.map((p) => p.url)).toEqual(['/purchases', '/purchases', '/purchases']);
+    expect(new Set(server.posts.map((p) => p.key)).size).toBe(1);
+    expect(server.records).toHaveLength(1);
+    expect(server.posts[0].timeout).toBe(LONG_MS);
+  });
+
+  it('a change after a lost answer is asked about once for the whole bill; "finish" saves nothing more', async () => {
+    show(<StockInPage />);
+    await add('Sugar');
+    type(qty(), '5');
+    server.lose = 2;
+    press();
+    await lost();
+    type(qty(), '7');
+    await add('Tea');
+    type(screen.getAllByLabelText(/Quantity/)[1], '1');
+    press();
+    const box = within(await screen.findByTestId('already-saved'));
+    expect(screen.getByTestId('already-saved')).toHaveTextContent('This bill was already saved: \u2066Rs. 2,000\u2069');
+    expect(screen.getByTestId('already-saved')).toHaveTextContent('22 Dec 2026');
+    expect(server.records).toHaveLength(1);
+    fireEvent.click(box.getByRole('button', { name: 'Finish this bill' }));
+    expect(screen.queryAllByTestId('stockin-line')).toHaveLength(0);
+    // The next bill has its own key
+    await add('Tea');
+    type(qty(), '1');
+    press();
+    await waitFor(() => expect(server.records).toHaveLength(2));
+    expect(server.records[1].key).not.toBe(server.records[0].key);
+  });
+
+  it('"another, separate bill" sends it with a new key', async () => {
+    show(<StockInPage />);
+    await add('Sugar');
+    type(qty(), '5');
+    server.lose = 2;
+    press();
+    await lost();
+    type(qty(), '7');
+    press();
+    fireEvent.click(await screen.findByRole('button', { name: /separate bill/ }));
+    await waitFor(() => expect(server.records).toHaveLength(2));
+    expect(server.records[1].key).not.toBe(server.records[0].key);
+    expect(JSON.parse(server.records[1].details).lines[0].quantity).toBe(7);
+  });
+
+  it('never goes line by line after a bill whose answer was lost', async () => {
+    show(<StockInPage />);
+    await add('Sugar');
+    type(qty(), '5');
+    server.lose = 2;
+    press();
+    await lost();
+    server.noBills = true;
+    press();
+    expect(await screen.findByText(/Your last try may already be saved/)).toBeInTheDocument();
+    expect(server.posts.every((p) => p.url === '/purchases')).toBe(true);
+    // The server is back: the same key again
+    server.noBills = false;
+    press();
+    await waitFor(() => expect(toast.success).toHaveBeenCalled());
+    expect(server.records).toHaveLength(1);
+  });
+
+  it('a double click sends once', async () => {
+    show(<StockInPage />);
+    await add('Sugar');
+    type(qty(), '5');
+    const button = screen.getByRole('button', { name: 'Save stock in' });
+    act(() => {
+      button.click();
+      button.click();
+    });
+    await waitFor(() => expect(toast.success).toHaveBeenCalled());
+    expect(server.posts).toHaveLength(1);
+  });
+});
+
+describe('Stock in on a server without bills (line by line)', () => {
+  beforeEach(() => {
+    server.noBills = true;
+  });
+  const add = async (name) => {
+    type(await screen.findByLabelText(/Find a product/), name);
+    fireEvent.click(await screen.findByRole('button', { name: new RegExp(`^${name}`) }));
     await waitFor(() => expect(within(lineOf(name)).getByLabelText(/Quantity/)).toBeInTheDocument());
   };
   const lineOf = (name) => screen.getAllByTestId('stockin-line').find((l) => within(l).queryByText(name));
@@ -621,6 +724,8 @@ describe('Time limits', () => {
     ['an edit', { method: 'put', url: '/expenses/e1' }, 0],
     ['month close', { method: 'post', url: '/reports/month-close' }, 0],
     ['count approval', { method: 'post', url: '/stock-counts/c1/approve' }, 0],
+    ['a purchase bill', { method: 'post', url: '/purchases', headers: key }, LONG_MS],
+    ['undo of a purchase bill', { method: 'post', url: '/purchases/p1/reverse', headers: key }, LONG_MS],
     ['a return', { method: 'post', url: '/sales/s1/returns', headers: key }, SAVE_MS],
     ['a transfer', { method: 'post', url: '/transfers', headers: key }, SAVE_MS],
   ])('%s', (_name, config, ms) => expect(timeoutFor(config)).toBe(ms));

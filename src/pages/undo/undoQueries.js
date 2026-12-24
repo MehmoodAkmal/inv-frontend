@@ -5,4 +5,4 @@ export const refreshAfterPaymentUndo = (qc) =>
   refresh(qc, ['customers', 'payments', 'sales', 'dayClose', 'moneyAccounts', 'ledger', 'reports', 'home']);
 
 export const refreshAfterStockUndo = (qc) =>
-  refresh(qc, ['stock', 'items', 'stockCount', 'stockCounts', 'suppliers', 'ledger', 'reports', 'home']);
+  refresh(qc, ['purchases', 'stock', 'items', 'stockCount', 'stockCounts', 'suppliers', 'ledger', 'reports', 'home']);

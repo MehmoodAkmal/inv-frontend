@@ -2,12 +2,30 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Button, Card, buttonVariants } from '../../../design-system';
 import { useMoney } from '../../dayclose/useMoney';
+import { useAuth } from '../../../context/AuthContext';
+import { useBusinessName } from '../../../utils/useBusinessName';
+import { printPurchase } from '../../../utils/printPurchase';
+import { isolateAuto } from '../../purchases/purchaseRules';
+import { useBillAccess } from '../../purchases/useBillAccess';
 
 /** What was just received: products, value, paid now and what was added to the supplier's balance. */
 export default function StockInDone({ summary, onAgain, canUndo = false }) {
   const { t } = useTranslation();
   const money = useMoney();
+  const { user } = useAuth();
+  const { canSuppliers } = useBillAccess();
+  const { bill, supplier } = summary;
+  const business = useBusinessName({ organizationId: bill ? user?.organizationId : undefined });
+  // The answer to a save has ids where the bill's own page has names
+  const print = () =>
+    printPurchase({
+      bill: { ...bill, branch: { ...bill.branch, name: summary.branchName }, supplier: supplier ? { id: supplier._id, name: supplier.name } : null },
+      money,
+      business,
+      showSupplier: canSuppliers,
+    });
   const rows = [
+    ...(summary.billNumber ? [[t('stockIn.done.bill'), isolateAuto(summary.billNumber)]] : []),
     [t('stockIn.done.branch'), summary.branchName],
     [t('stockIn.done.products'), t('stockIn.done.productCount', { count: summary.lineCount, units: summary.units })],
     [t('stockIn.done.value'), money(summary.total)],
@@ -41,9 +59,19 @@ export default function StockInDone({ summary, onAgain, canUndo = false }) {
           </div>
         ))}
       </dl>
-      {canUndo && <p className="mt-3 text-body-sm text-muted">{t('undo.stock.doneHint')}</p>}
+      {canUndo && !bill && <p className="mt-3 text-body-sm text-muted">{t('undo.stock.doneHint')}</p>}
       <div className="mt-4 flex flex-wrap gap-2">
-        <Link to="/stock" className={buttonVariants({ variant: 'primary' })}>
+        {bill && (
+          <Link to={`/stock/bills/${bill.id}`} className={buttonVariants({ variant: 'primary' })}>
+            {t('stockIn.done.openBill')}
+          </Link>
+        )}
+        {bill?.lines && (
+          <Button variant="secondary" onClick={print}>
+            {t('stockIn.done.print')}
+          </Button>
+        )}
+        <Link to="/stock" className={buttonVariants({ variant: bill ? 'secondary' : 'primary' })}>
           {t('stockIn.done.toStock')}
         </Link>
         {summary.supplier && (

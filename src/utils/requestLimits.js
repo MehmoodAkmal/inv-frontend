@@ -13,6 +13,8 @@ export const START_LEDGER_MS = 120_000;
 // Reports, the books, whole statements and lists fetched for print or CSV.
 const LONG_LOADS = [/^\/?reports(\/|$)/, /^\/?ledger(\/|$)/, /^\/?payments\/customer\//, /^\/?write-offs(\/|$)/, /^\/?day-close(\/|$)/];
 const BIG_PAGE = 100; // rows
+// A bill of up to 100 products, and taking one back
+const LONG_SAVES = [/^\/?purchases\/?$/, /^\/?purchases\/[^/]+\/reverse$/];
 
 const pathOf = (config) => String(config?.url ?? '').split('?')[0];
 const matches = (list, path) => list.some((re) => re.test(path));
@@ -31,5 +33,6 @@ export function timeoutFor(config) {
     return matches(LONG_LOADS, path) || Number(config?.params?.limit) >= BIG_PAGE ? LONG_MS : LOAD_MS;
   }
   if (!isSafeToRepeat(config)) return 0;
+  if (matches(LONG_SAVES, path)) return LONG_MS;
   return /^\/?ledger\/start\/?$/.test(path) ? START_LEDGER_MS : SAVE_MS;
 }

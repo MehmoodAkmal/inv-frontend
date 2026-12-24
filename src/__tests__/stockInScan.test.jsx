@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { setLanguage } from '../i18n';
 import { BranchSelectionContext } from '../navigation/branchSelection';
 import StockInPage from '../pages/stock/stockin/StockInPage';
-import { addStock } from '../services/stockService';
+import { createPurchase } from '../services/purchaseService';
 import { getItems, updateItem, createItem } from '../services/itemService';
 import { scan, press } from './scanHelper';
 import { installCamera, removeCamera } from './cameraHelper';
@@ -21,7 +21,7 @@ vi.mock('../services/moneyAccountService', async (importOriginal) => ({
   ...(await importOriginal()),
   getPickerAccounts: vi.fn(() => Promise.resolve({ data: { success: true, data: [] } })),
 }));
-vi.mock('../services/stockService', () => ({ addStock: vi.fn(() => Promise.resolve({ data: { data: {} } })) }));
+vi.mock('../services/purchaseService', () => ({ createPurchase: vi.fn(() => Promise.resolve({ data: { data: {} } })) }));
 vi.mock('../services/supplierService', () => ({ getSuppliers: vi.fn(() => Promise.resolve({ data: { data: [] } })) }));
 vi.mock('../services/categoryService', () => ({
   getCategories: vi.fn(() => Promise.resolve({ data: { data: [{ _id: 'c1', name: 'Seeds' }] } })),
@@ -73,7 +73,7 @@ describe('Stock in: scanning', () => {
     expect(search).toHaveValue('');
     expect(search).toHaveFocus();
     expect(screen.getByTestId('scan-message')).toHaveTextContent('Maize Seed: quantity 2');
-    expect(addStock).not.toHaveBeenCalled();
+    expect(createPurchase).not.toHaveBeenCalled();
   });
 
   it('does not change a price box the scan landed in', async () => {
@@ -83,7 +83,7 @@ describe('Stock in: scanning', () => {
     scan('000123', { target: cost });
     expect(cost).toHaveValue('850');
     expect(quantities()).toEqual(['2']);
-    expect(addStock).not.toHaveBeenCalled();
+    expect(createPurchase).not.toHaveBeenCalled();
   });
 
   it('waits for the quantity of a kg product', async () => {
@@ -100,9 +100,9 @@ describe('Stock in: scanning', () => {
     const search = await renderPage();
     scan('000123', { target: search });
     press('Enter', { target: screen.getByRole('textbox', { name: /^Quantity/ }) });
-    expect(addStock).not.toHaveBeenCalled();
+    expect(createPurchase).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: /^Save/ }));
-    await waitFor(() => expect(addStock).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(createPurchase).toHaveBeenCalledTimes(1));
   });
 
   it('a code typed slowly in the search box picks the exact product, also a second time', async () => {
@@ -111,7 +111,7 @@ describe('Stock in: scanning', () => {
     expect(quantities()).toEqual(['1']);
     scan('000123', { target: search, gap: 200 });
     expect(quantities()).toEqual(['2']);
-    expect(addStock).not.toHaveBeenCalled();
+    expect(createPurchase).not.toHaveBeenCalled();
   });
 
   it('offers to add an unknown product, without opening stock', async () => {
@@ -137,7 +137,7 @@ describe('Stock in: scanning', () => {
     expect(createItem.mock.calls[0][0]).toMatchObject({ barcode: '000999' });
     expect(createItem.mock.calls[0][0]).not.toHaveProperty('openingStock');
     await waitFor(() => expect(quantities()).toEqual(['1']));
-    expect(addStock).not.toHaveBeenCalled();
+    expect(createPurchase).not.toHaveBeenCalled();
   });
 
   it('turns an archived product on again and adds it', async () => {
@@ -211,7 +211,7 @@ describe('Stock in: camera', () => {
     expect(dialog.closest('form')).toBeNull();
     done();
     expect(quantities()).toEqual(['2']);
-    expect(addStock).not.toHaveBeenCalled();
+    expect(createPurchase).not.toHaveBeenCalled();
   });
 
   it('leaves a kg quantity empty and focuses it after closing', async () => {

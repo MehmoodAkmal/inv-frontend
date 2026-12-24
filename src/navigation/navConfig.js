@@ -162,6 +162,14 @@ export const NAV_SECTIONS = [
         permission: ['stock', 'addPurchase'],
       },
       {
+        // The supplier's bills entered with Stock in
+        to: '/stock/bills',
+        labelKey: 'nav.items.purchaseBills',
+        icon: 'receipt',
+        roles: OWNER_AND_MANAGER,
+        permission: ['stock', 'addPurchase'],
+      },
+      {
         to: '/suppliers', feature: 'suppliers',
         labelKey: 'nav.items.suppliers',
         icon: 'truck',

@@ -32,6 +32,7 @@ import {
   buildStockInRequests,
   hasErrors,
   lineSellsBelowCost,
+  billNumberKey,
   lineValue,
   spreadPaid,
   stockInTotal,
@@ -286,6 +287,14 @@ describe('stock in: selling below cost warning', () => {
   });
 });
 
+describe('stock in: bill numbers', () => {
+  it('compares letters and digits only, in any script', () => {
+    expect(['INV 4521', 'INV-4521', 'inv4521'].map(billNumberKey)).toEqual(['INV4521', 'INV4521', 'INV4521']);
+    expect(billNumberKey('بل/۴۵')).toBe('بل۴۵');
+    expect(billNumberKey('---')).toBe('');
+  });
+});
+
 describe('stock in: paid now spread over the lines', () => {
   const lines = [
     { key: 'a', itemId: 'i1', quantity: '2', costPrice: '850', sellingPrice: '', lotCode: '' },
@@ -295,6 +304,8 @@ describe('stock in: paid now spread over the lines', () => {
 
   it('fills the first lines up to their value until the payment is used up', () => {
     expect(lines.map(lineValue)).toEqual([1700, 5500, 99.99]);
+    // rounded as the server does, or "paid in full" is refused
+    expect(lineValue({ quantity: '2.5', costPrice: '19.99' })).toBe(49.98);
     expect(stockInTotal(lines)).toBe(7299.99);
     expect(spreadPaid(lines, 3000)).toEqual([1700, 1300, 0]);
     expect(spreadPaid(lines, 0)).toEqual([0, 0, 0]);
@@ -385,7 +396,7 @@ describe('navigation and reports for day close and suppliers', () => {
     );
     expect(allPaths(filterNav({ role: 'admin' }, null))).not.toContain('/purchase-entry');
     const manager = filterNav({ role: 'manager' }, { stock: { addPurchase: true }, suppliers: { view: false } });
-    expect(stockPaths(manager)).toEqual(['/stock/in']);
+    expect(stockPaths(manager)).toEqual(['/stock/in', '/stock/bills']);
     const managerSup = filterNav({ role: 'manager' }, { suppliers: { view: true }, dayClose: { view: true } });
     expect(allPaths(managerSup)).toEqual(expect.arrayContaining(['/suppliers', '/day-close', '/day-close/history']));
   });

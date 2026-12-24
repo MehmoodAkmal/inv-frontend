@@ -67,7 +67,8 @@
       "checks": "Checks",
       "moneyMoves": "Money moves",
       "journal": "Manual entries",
-      "writeOffs": "Bad debts"
+      "writeOffs": "Bad debts",
+      "purchaseBills": "Purchase bills"
     },
     "collapsePanel": "Hide menu panel",
     "expandPanel": "Show menu panel"
@@ -2805,7 +2806,8 @@
       "deactivate": "Deactivate",
       "pay": "Pay supplier",
       "stockIn": "Stock in from this supplier",
-      "reactivate": "Reactivate"
+      "reactivate": "Reactivate",
+      "bills": "Purchase bills"
     },
     "empty": {
       "title": "No suppliers yet",
@@ -2891,8 +2893,8 @@
     "title": "Stock in",
     "description": "Receive products at a branch, from a supplier if you like.",
     "branch": "Branch receiving the stock",
-    "note": "Bill no. / note",
-    "noteHint": "Optional. For example the supplier's bill number.",
+    "note": "Note",
+    "noteHint": "Optional. Anything you want to remember about this bill.",
     "products": "Products",
     "productsHint": "Search and add each product you received.",
     "findProduct": "Find a product to add",
@@ -2931,7 +2933,11 @@
       "sellingPrice": "Enter 0 or more.",
       "paid": "Enter 0 or more.",
       "paidMoreThanTotal": "Can't be more than the total ({{total}}).",
-      "fix": "Please fix the marked fields."
+      "fix": "Please fix the marked fields.",
+      "billDateFuture": "The bill date can't be after today.",
+      "billDateBad": "Write the whole date, or leave it empty.",
+      "onLine": "{{name}}: {{message}}",
+      "updating": "The app is being updated. Your last try may already be saved, so nothing was sent again. Wait a minute, then press Save again."
     },
     "toast": {
       "saved_one": "{{count}} product added to stock",
@@ -2952,11 +2958,145 @@
       "added": "Added to money to pay",
       "toStock": "Go to stock",
       "toSupplier": "Open supplier",
-      "again": "Stock in more"
+      "again": "Stock in more",
+      "bill": "Bill number",
+      "openBill": "Open bill",
+      "print": "Print"
     },
     "ownerMoney": {
       "chip": "Not paid from shop money",
       "hint": "With no supplier, this stock is booked as your own money put into the business. Choose a bank or wallet if you paid from there."
+    },
+    "billNumber": "Bill number",
+    "billNumberHint": "Optional. The number printed on the bill.",
+    "billDate": "Bill date",
+    "billDateHint": "Date printed on the bill. Stock is added today.",
+    "full": "This bill has {{max}} products, the most one bill can hold. Save it, then enter the rest as another bill with the same number.",
+    "notAdded": "{{name}} was not added: this bill already has {{max}} products.",
+    "savingBill": "Saving the bill…"
+  },
+  "bills": {
+    "title": "Purchase bills",
+    "description": "Every bill you entered with Stock in, newest first.",
+    "named": "Bill {{number}}",
+    "noNumber": "Bill without a number",
+    "noSupplier": "No supplier",
+    "products_one": "{{count}} product",
+    "products_other": "{{count}} products",
+    "paidWhenReceived": "Paid when received",
+    "receivedOn": "Received {{time}}",
+    "backOf": "{{amount}} taken back",
+    "new": "Stock in",
+    "status": {
+      "undone": "Undone",
+      "partly": "Partly undone"
+    },
+    "filters": {
+      "supplier": "Supplier",
+      "allSuppliers": "All suppliers",
+      "number": "Bill number",
+      "numberHint": "Start of the number"
+    },
+    "page": "Page {{page}}",
+    "empty": {
+      "title": "No bills yet",
+      "message": "When you save a stock in, its bill shows here.",
+      "noMatchTitle": "No bill found",
+      "noMatch": "Try another number, or clear the filters.",
+      "clear": "Clear filters"
+    },
+    "errors": {
+      "notFoundTitle": "Bill not found",
+      "notFound": "This bill doesn't exist, or it belongs to another branch.",
+      "notAvailableTitle": "Not available yet",
+      "notAvailable": "Purchase bills will work after the next update."
+    },
+    "detail": {
+      "supplier": "Supplier",
+      "branch": "Branch",
+      "billDate": "Bill date",
+      "received": "Received",
+      "enteredBy": "Entered by",
+      "note": "Note",
+      "total": "Bill total",
+      "takenBack": "Taken back",
+      "products": "Products on this bill",
+      "each": "{{qty}} × {{price}}",
+      "left": "Left now: {{qty}}",
+      "lineBack": "{{back}} of {{qty}} taken back",
+      "paidHint": "Only what was paid when the stock came in. Later payments are in the supplier's account.",
+      "print": "Print",
+      "undo": "Undo this bill"
+    },
+    "exists": {
+      "full": "{{bill}} from {{supplier}} was entered on {{date}}, {{amount}}.",
+      "inBranch": "Branch: {{branch}}",
+      "otherBranch": "{{bill}} from {{supplier}} was already entered in another branch.",
+      "hint": "If this is the same bill, do not save it again: the stock would be added twice.",
+      "open": "Open that bill",
+      "newTab": "opens in a new tab",
+      "saveAnyway": "Save anyway"
+    },
+    "already": {
+      "title": "This bill was already saved: {{amount}}",
+      "titleNoAmount": "This bill was already saved",
+      "finish": "Finish this bill",
+      "another": "Save this as another, separate bill",
+      "finished": "The bill is saved"
+    },
+    "undo": {
+      "title": "Undo this whole bill?",
+      "willTake_one": "What is left of {{count}} product will be taken out of your stock, worth {{value}}.",
+      "willTake_other": "What is left of {{count}} products will be taken out of your stock, worth {{value}}.",
+      "after": {
+        "owe": "After this you owe {{name}} {{amount}}.",
+        "clear": "After this you owe {{name}} nothing.",
+        "advance": "After this you have paid {{name}} {{amount}} in advance."
+      },
+      "takes": "{{left}} of {{received}} will be taken back",
+      "nothing": "Nothing left to take back",
+      "onlyLeft": "Only what is left can be taken back. Goods already sold keep their cost.",
+      "noCash": "No money moves. If the money really came back to you, record it as a money move.",
+      "noCashSupplier": "No money moves. The {{amount}} you paid {{name}} when the stock came in stays with them as an advance.",
+      "noCashUnpaid": "No money moves.",
+      "prices": "The products' prices do not go back. If they are wrong, change them in Products.",
+      "gone_one": "Some stock of {{count}} product has already left: sold, moved or corrected.",
+      "gone_other": "Some stock of {{count}} products has already left: sold, moved or corrected.",
+      "checkShelf": "If a stock count has already corrected these products, do not undo. Check the shelf first.",
+      "reason": "Why are you undoing it?",
+      "reasonHint": "For example: entered the same bill twice.",
+      "reasonShort": "Write why, at least 3 letters.",
+      "back": "Go back",
+      "confirm": "Undo the whole bill",
+      "done": "Bill undone: {{amount}} of stock taken back",
+      "already": "Your earlier try already undid this bill",
+      "by": "Undone by {{name}}, {{time}}.",
+      "at": "Undone on {{time}}.",
+      "because": "Reason: {{reason}}",
+      "backOfTotal": "{{back}} of {{total}} taken back.",
+      "errors": {
+        "NOTHING_LEFT": "Nothing of this bill is left, so there is nothing to take back.",
+        "ALREADY_REVERSED": "This bill was already undone.",
+        "LEDGER_OPENING_PENDING": "Your books are still starting up. Please try again in a minute.",
+        "LEDGER_PAUSED": "The books are paused right now, so this cannot be undone. Please try again later.",
+        "cannot": "This bill cannot be undone."
+      }
+    },
+    "statement": {
+      "bill": "Purchase bill",
+      "undo": "Bill taken back",
+      "date": "Bill date {{date}}"
+    },
+    "print": {
+      "title": "Purchase bill {{number}}",
+      "titleNoNumber": "Purchase bill",
+      "line": "{{label}}: {{value}}",
+      "no": "No.",
+      "product": "Product",
+      "quantity": "Quantity",
+      "cost": "Cost each",
+      "amount": "Amount",
+      "printed": "Printed on {{time}}"
     }
   },
   "landing": {

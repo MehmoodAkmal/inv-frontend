@@ -5,8 +5,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { setLanguage } from '../i18n';
 import { BranchSelectionContext } from '../navigation/branchSelection';
 import StockInPage from '../pages/stock/stockin/StockInPage';
-import { buildStockInRequests, validateStockIn } from '../pages/stock/stockin/stockInUtils';
-import { addStock } from '../services/stockService';
+import { buildPurchase, buildStockInRequests, validateStockIn } from '../pages/stock/stockin/stockInUtils';
+import { createPurchase } from '../services/purchaseService';
 
 // Only the owner, or someone with Items: Edit, can change a selling price from
 // Stock in. Everyone else does not see the box, and the price is never sent.
@@ -22,7 +22,7 @@ vi.mock('../services/moneyAccountService', async (importOriginal) => ({
   ...(await importOriginal()),
   getPickerAccounts: vi.fn(() => Promise.resolve({ data: { success: true, data: [{ _id: 'd1', name: 'Cash drawer', moneyKind: 'cash', isDrawer: true }] } })),
 }));
-vi.mock('../services/stockService', () => ({ addStock: vi.fn(() => Promise.resolve({ data: { data: {} } })) }));
+vi.mock('../services/purchaseService', () => ({ createPurchase: vi.fn(() => Promise.resolve({ data: { data: {} } })) }));
 vi.mock('../services/supplierService', () => ({ getSuppliers: vi.fn(() => Promise.resolve({ data: { data: [] } })) }));
 vi.mock('../services/itemService', () => ({
   getItems: vi.fn(() => Promise.resolve({ data: { data: [{ _id: 'i1', name: 'Maize Seed', sku: 'S1', costPrice: 850, sellingPrice: 1020, unit: 'bag' }] } })),
@@ -62,8 +62,8 @@ describe('Stock in: new selling price', () => {
     expect(screen.getByLabelText(/Cost price/)).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText(/Quantity/), { target: { value: '3' } });
     fireEvent.click(screen.getByRole('button', { name: /^Save/ }));
-    await waitFor(() => expect(addStock).toHaveBeenCalled());
-    expect(addStock.mock.calls[0][0]).not.toHaveProperty('sellingPrice');
+    await waitFor(() => expect(createPurchase).toHaveBeenCalled());
+    expect(createPurchase.mock.calls[0][0].lines[0]).not.toHaveProperty('sellingPrice');
   });
 
   it('shows the box for a manager who has Items: Edit, and sends what was typed', async () => {
@@ -73,8 +73,8 @@ describe('Stock in: new selling price', () => {
     fireEvent.change(screen.getByLabelText(/New selling price/), { target: { value: '1100' } });
     fireEvent.change(screen.getByLabelText(/Quantity/), { target: { value: '3' } });
     fireEvent.click(screen.getByRole('button', { name: /^Save/ }));
-    await waitFor(() => expect(addStock).toHaveBeenCalled());
-    expect(addStock.mock.calls[0][0]).toMatchObject({ sellingPrice: 1100 });
+    await waitFor(() => expect(createPurchase).toHaveBeenCalled());
+    expect(createPurchase.mock.calls[0][0].lines[0]).toMatchObject({ sellingPrice: 1100 });
   });
 
   it('is always there for the owner', async () => {
@@ -91,6 +91,10 @@ describe('Stock in rules', () => {
     expect(buildStockInRequests({ branchId: 'b1', lines })[0]).not.toHaveProperty('sellingPrice');
     expect(buildStockInRequests({ branchId: 'b1', lines, canSetPrice: false })[0]).not.toHaveProperty('sellingPrice');
     expect(buildStockInRequests({ branchId: 'b1', lines, canSetPrice: true })[0].sellingPrice).toBe(150);
+  });
+  it('buildPurchase drops sellingPrice unless canSetPrice', () => {
+    expect(buildPurchase({ branchId: 'b1', lines }).lines[0]).not.toHaveProperty('sellingPrice');
+    expect(buildPurchase({ branchId: 'b1', lines, canSetPrice: true }).lines[0].sellingPrice).toBe(150);
   });
   it('a hidden price box cannot block saving', () => {
     const bad = [{ ...lines[0], sellingPrice: '-5' }];

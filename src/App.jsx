@@ -42,6 +42,8 @@ const AdjustmentsPage = lazy(() => import('./pages/stock/adjustments/Adjustments
 const CountsPage = lazy(() => import('./pages/stock/counts/CountsPage'));
 const CountScreen = lazy(() => import('./pages/stock/counts/CountScreen'));
 const StockInPage = lazy(() => import('./pages/stock/stockin/StockInPage'));
+const BillsPage = lazy(() => import('./pages/purchases/BillsPage'));
+const BillPage = lazy(() => import('./pages/purchases/BillPage'));
 const SuppliersPage = lazy(() => import('./pages/suppliers/SuppliersPage'));
 const SupplierPage = lazy(() => import('./pages/suppliers/SupplierPage'));
 const DayClosePage = lazy(() => import('./pages/dayclose/DayClosePage'));
@@ -420,6 +422,8 @@ export function AppContent() {
                 }
               >
                 <Route path="/stock/in" element={<StockInPage />} />
+                <Route path="/stock/bills" element={<BillsPage />} />
+                <Route path="/stock/bills/:id" element={<BillPage />} />
               </Route>
 
               {/* Close the day: count the cash drawer (Phase 5C) */}

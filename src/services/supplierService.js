@@ -15,7 +15,7 @@ export const updateSupplier = (id, data) => api.put(`/suppliers/${id}`, data);
 /** DELETE /api/v1/suppliers/:id — deactivate (balance and history stay). */
 export const deactivateSupplier = (id) => api.delete(`/suppliers/${id}`);
 
-/** GET /api/v1/suppliers/:id/ledger  @param {{ page?, limit? }} params — newest first */
+/** GET /api/v1/suppliers/:id/ledger  @param {{ page?, limit?, group?: 'bill' }} params — newest first; group=bill gives one row per purchase bill */
 export const getSupplierLedger = (id, params = {}) => api.get(`/suppliers/${id}/ledger`, { params });
 
 /**
