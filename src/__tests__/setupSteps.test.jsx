@@ -256,7 +256,7 @@ describe('Setup: team step', () => {
     type('First name', 'Bilal');
     type('Last name', 'Ahmed');
     type('Email', 'bilal@shop.pk');
-    fireEvent.change(screen.getByLabelText('Password', { exact: false, selector: 'input' }), { target: { value: 'secret1' } });
+    fireEvent.change(screen.getByLabelText('Password', { exact: false, selector: 'input' }), { target: { value: 'secret12' } });
     choose(/^Branch/, 'b2');
     fireEvent.click(add);
     expect(await screen.findByText('An account with this email already exists. Use a different email.')).toBeInTheDocument();
@@ -264,7 +264,7 @@ describe('Setup: team step', () => {
       firstName: 'Bilal',
       lastName: 'Ahmed',
       email: 'bilal@shop.pk',
-      password: 'secret1',
+      password: 'secret12',
       role: 'cashier',
       branchId: 'b2',
     });

@@ -151,7 +151,7 @@ const MESSAGE = {
 function messageIn(lang, { kind, loginUrl, email, password }) {
   const m = MESSAGE[lang];
   return [
-    kind === 'reset' ? m.reset : m.created,
+    kind === 'created' ? m.created : m.reset,
     `${m.signIn}: ${loginUrl}`,
     `${m.email}: ${email}`,
     `${m.password}: ${password}`,
@@ -162,7 +162,7 @@ function messageIn(lang, { kind, loginUrl, email, password }) {
 /**
  * The WhatsApp-ready message with the owner's sign in details. Always in
  * English; when the screen is in Urdu an Urdu copy follows it.
- * kind: 'created' (new client) | 'reset' (new temporary password).
+ * kind: 'created' (new client) | 'reset' (owner) | 'staffReset' (manager or cashier).
  */
 export function loginMessage({ kind = 'created', origin, email, password, lang = 'en' }) {
   const details = { kind, loginUrl: `${origin}/login`, email, password };

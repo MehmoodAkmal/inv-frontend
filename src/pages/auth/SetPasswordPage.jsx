@@ -8,6 +8,7 @@ import { useForm } from '../../forms';
 import AuthLayout from './AuthLayout';
 import PasswordField from './PasswordField';
 import PasswordStrength from './PasswordStrength';
+import { MIN_PASSWORD } from './passwordRule';
 
 const INITIAL = { currentPassword: '', newPassword: '', confirmPassword: '' };
 
@@ -22,7 +23,7 @@ function validate(form) {
   const errs = {};
   if (!form.currentPassword) errs.currentPassword = 'auth.setPassword.errors.current';
   if (!form.newPassword) errs.newPassword = 'auth.setPassword.errors.new';
-  else if (form.newPassword.length < 6) errs.newPassword = 'auth.errors.passwordShort';
+  else if (form.newPassword.length < MIN_PASSWORD) errs.newPassword = 'auth.errors.passwordShort';
   else if (form.newPassword === form.currentPassword) errs.newPassword = 'auth.setPassword.errors.same';
   if (!form.confirmPassword) errs.confirmPassword = 'auth.setPassword.errors.confirm';
   else if (form.newPassword && form.confirmPassword !== form.newPassword)
@@ -47,7 +48,8 @@ async function startPathFor(user) {
 
 /**
  * "Set your new password": shown instead of the app while the signed-in person
- * still has the temporary password the Dukaan Plus team sent them.
+ * still has a temporary password: an owner from the Dukaan Plus team, a manager
+ * or cashier from the shop owner.
  */
 export default function SetPasswordPage() {
   const { t } = useTranslation();
@@ -71,8 +73,17 @@ export default function SetPasswordPage() {
             },
           };
         }
-        // Wrong temporary password (errors.currentPassword) → under that field;
-        // a plain message, network or server problem → FormError.
+        // Wrong temporary password: our own words under that field, with the way out
+        // for someone who already changed it (another device, or a lost answer).
+        if (data?.errors?.currentPassword) {
+          throw {
+            response: {
+              status: 400,
+              data: { errors: { currentPassword: t('auth.setPassword.errors.wrongCurrent') } },
+            },
+          };
+        }
+        // A plain message, network or server problem → FormError.
         throw error;
       }
       const path = await startPathFor(user);
@@ -100,7 +111,7 @@ export default function SetPasswordPage() {
         <form onSubmit={handleSubmit} noValidate className="mt-6 flex flex-col gap-4">
           <PasswordField
             label={t('auth.setPassword.current')}
-            hint={t('auth.setPassword.currentHint')}
+            hint={t(user?.role === 'admin' ? 'auth.setPassword.currentHint' : 'auth.setPassword.currentHintStaff')}
             autoComplete="current-password"
             {...passwordField('currentPassword')}
           />

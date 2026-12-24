@@ -1,4 +1,5 @@
 import { email, maxLen, minLen, money, pkPhone, required } from '../../forms';
+import { newPasswordRule } from '../auth/passwordRule';
 
 /**
  * Rules for the Account Settings forms. Same limits as the server
@@ -23,15 +24,6 @@ export const profileBody = (values) => ({
   email: String(values.email ?? '').trim().toLowerCase(),
   phone: String(values.phone ?? '').trim() || undefined,
 });
-
-/** A new password is sent as typed (no trimming), so its raw length counts. */
-export const newPasswordRule = (value) => {
-  const raw = String(value ?? '');
-  if (raw === '') return 'validation.required';
-  if (raw.length < 6) return { key: 'staffForms.passwordShort', values: { min: 6 } };
-  if (raw.length > 128) return { key: 'staffForms.passwordLong', values: { max: 128 } };
-  return undefined;
-};
 
 /** Cross-field rule: the confirmation must match the new password (error on confirm). */
 export const passwordsMatch =

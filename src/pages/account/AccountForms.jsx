@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Button, FormError, Input, NumberInput, PasswordInput, PhoneInput } from '../../design-system';
 import { useForm, validateWith } from '../../forms';
 import { assertOk } from '../customers/customerFormRules';
+import { MIN_PASSWORD } from '../auth/passwordRule';
 import {
   changePasswordSchema,
   discountLimitsBody,
@@ -101,7 +102,9 @@ function strengthOf(pwd) {
   if (/[A-Z]/.test(pwd)) score += 1;
   if (/[0-9]/.test(pwd)) score += 1;
   if (/[^A-Za-z0-9]/.test(pwd)) score += 1;
-  if (score <= 2) return { score: 1, labelKey: 'accountForms.password.weak', color: 'bg-rose-500' };
+  // Too short to be accepted is always weak
+  if (pwd.length < MIN_PASSWORD || score <= 2)
+    return { score: 1, labelKey: 'accountForms.password.weak', color: 'bg-rose-500' };
   if (score <= 3) return { score: 2, labelKey: 'accountForms.password.fair', color: 'bg-amber-500' };
   return { score: 3, labelKey: 'accountForms.password.strong', color: 'bg-emerald-500' };
 }

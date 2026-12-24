@@ -1,4 +1,5 @@
 import { email, maxLen, minLen, required } from '../../forms';
+import { newPasswordRule } from '../auth/passwordRule';
 
 /**
  * Rules for the staff (login account) forms. Same limits as the server
@@ -7,15 +8,6 @@ import { email, maxLen, minLen, required } from '../../forms';
  */
 
 const nameRule = [required(), minLen(2), maxLen(50)];
-
-/** The password is sent as typed (no trimming), so its raw length counts. */
-const passwordRule = (value) => {
-  const raw = String(value ?? '');
-  if (raw === '') return 'validation.required';
-  if (raw.length < 6) return { key: 'staffForms.passwordShort', values: { min: 6 } };
-  if (raw.length > 128) return { key: 'staffForms.passwordLong', values: { max: 128 } };
-  return undefined;
-};
 
 export const STAFF_ROLES = ['cashier', 'manager'];
 
@@ -27,7 +19,7 @@ export const staffCreateSchema = {
   firstName: nameRule,
   lastName: nameRule,
   email: [required(), email()],
-  password: passwordRule,
+  password: newPasswordRule,
   role: roleRule,
   branchId: [required()],
 };

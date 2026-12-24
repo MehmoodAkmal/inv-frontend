@@ -138,7 +138,7 @@ describe('AccountSettings Page', () => {
     fireEvent.click(screen.getByText('Security & Password'));
 
     expect(screen.getByPlaceholderText('Enter your current password')).toBeInTheDocument();
-    expect(screen.getByPlaceholderText('Minimum 6 characters')).toBeInTheDocument();
+    expect(screen.getByPlaceholderText('Minimum 8 characters')).toBeInTheDocument();
     expect(screen.getByPlaceholderText('Repeat new password')).toBeInTheDocument();
   });
 

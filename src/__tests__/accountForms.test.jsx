@@ -96,17 +96,17 @@ describe('Account form rules (mirror the server, never stricter)', () => {
       phone: { key: 'validation.tooLong', values: { max: 25 } },
     });
   });
-  it('password: current required, new 6+ as typed, confirm must match', () => {
+  it('password: current required, new 8+ as typed, confirm must match', () => {
     const v = validateWith(changePasswordSchema, passwordsMatch());
-    expect(v({ currentPassword: '', newPassword: '12345', confirmPassword: '' })).toEqual({
+    expect(v({ currentPassword: '', newPassword: '1234567', confirmPassword: '' })).toEqual({
       currentPassword: 'validation.required',
-      newPassword: { key: 'staffForms.passwordShort', values: { min: 6 } },
+      newPassword: { key: 'staffForms.passwordShort', values: { min: 8 } },
       confirmPassword: 'validation.required',
     });
-    expect(v({ currentPassword: 'a', newPassword: 'secret1', confirmPassword: 'secret2' })).toEqual({
+    expect(v({ currentPassword: 'a', newPassword: 'secret12', confirmPassword: 'secret13' })).toEqual({
       confirmPassword: 'validation.passwordMismatch',
     });
-    expect(v({ currentPassword: 'a', newPassword: '     1', confirmPassword: '     1' })).toEqual({});
+    expect(v({ currentPassword: 'a', newPassword: '       1', confirmPassword: '       1' })).toEqual({});
   });
   it('organization: name 2–100, code and symbol filled, up to 10', () => {
     expect(validateWith(organizationSchema)({ name: 'A', currencyCode: '', currencySymbol: 'x'.repeat(11) })).toEqual({
@@ -121,8 +121,8 @@ describe('Change password form', () => {
   it('shows a confirm mismatch under Confirm, focused, and sends nothing', async () => {
     await renderAccount('security');
     fireEvent.change(screen.getByLabelText(/^Current Password/), { target: { value: 'old123' } });
-    fireEvent.change(screen.getByLabelText(/^New Password/), { target: { value: 'secret1' } });
-    fireEvent.change(screen.getByLabelText(/^Confirm New Password/), { target: { value: 'secret2' } });
+    fireEvent.change(screen.getByLabelText(/^New Password/), { target: { value: 'secret12' } });
+    fireEvent.change(screen.getByLabelText(/^Confirm New Password/), { target: { value: 'secret13' } });
     fireEvent.click(screen.getByRole('button', { name: 'Update Password' }));
 
     const confirm = screen.getByLabelText(/^Confirm New Password/);
@@ -139,8 +139,8 @@ describe('Change password form', () => {
     );
     await renderAccount('security');
     fireEvent.change(screen.getByLabelText(/^Current Password/), { target: { value: 'wrong1' } });
-    fireEvent.change(screen.getByLabelText(/^New Password/), { target: { value: 'secret1' } });
-    fireEvent.change(screen.getByLabelText(/^Confirm New Password/), { target: { value: 'secret1' } });
+    fireEvent.change(screen.getByLabelText(/^New Password/), { target: { value: 'secret12' } });
+    fireEvent.change(screen.getByLabelText(/^Confirm New Password/), { target: { value: 'secret12' } });
     fireEvent.click(screen.getByRole('button', { name: 'Update Password' }));
 
     expect(await screen.findByText(message)).toBeInTheDocument();
@@ -161,8 +161,8 @@ describe('Change password form', () => {
     await renderAccount('security');
     expect(screen.getByLabelText(/^Current Password/)).toHaveAttribute('type', 'password');
     fireEvent.change(screen.getByLabelText(/^Current Password/), { target: { value: 'old123' } });
-    fireEvent.change(screen.getByLabelText(/^New Password/), { target: { value: 'secret1' } });
-    fireEvent.change(screen.getByLabelText(/^Confirm New Password/), { target: { value: 'secret1' } });
+    fireEvent.change(screen.getByLabelText(/^New Password/), { target: { value: 'secret12' } });
+    fireEvent.change(screen.getByLabelText(/^Confirm New Password/), { target: { value: 'secret12' } });
     const save = screen.getByRole('button', { name: 'Update Password' });
     fireEvent.click(save);
     fireEvent.click(save);
@@ -171,8 +171,8 @@ describe('Change password form', () => {
 
     expect(changePassword).toHaveBeenCalledWith({
       currentPassword: 'old123',
-      newPassword: 'secret1',
-      confirmPassword: 'secret1',
+      newPassword: 'secret12',
+      confirmPassword: 'secret12',
     });
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Password changed successfully.'));
     expect(screen.getByLabelText(/^Current Password/)).toHaveValue('');
@@ -756,7 +756,7 @@ describe('Set your new password page', () => {
     type('New password', 'MyShop2026');
     type('Type the new password again', 'MyShop2026');
     fireEvent.click(screen.getByRole('button', { name: 'Save new password' }));
-    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(await screen.findByText(/^This is not your temporary password\./)).toBeInTheDocument();
     const current = screen.getByLabelText('Temporary password');
     expect(current).toHaveAttribute('aria-invalid', 'true');
     await waitFor(() => expect(current).toHaveFocus());

@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
@@ -5,6 +6,8 @@ import { useAuth } from '../context/AuthContext';
 import { Button, Card, FormError, Input, PasswordInput } from '../design-system';
 import { compose, email, required, useForm, validateWith } from '../forms';
 import AuthLayout from './auth/AuthLayout';
+import SignInWaitNotice from './auth/SignInWaitNotice';
+import { useSignInWait, waitSecondsFrom } from './auth/signInWait';
 import InstallAppButton from '../pwa/InstallAppButton';
 
 // Only "filled in" and "looks like an email": the server checks the rest.
@@ -32,14 +35,29 @@ export default function Login() {
   const { login, authNotice } = useAuth();
   const navigate = useNavigate();
 
-  const { field, handleSubmit, formError, formErrorRef, submitting } = useForm({
+  // Too many wrong tries: focus moves to the notice, because the button is switched off
+  const noticeRef = useRef(null);
+  const [refusals, setRefusals] = useState(0);
+  useEffect(() => {
+    if (refusals) noticeRef.current?.focus();
+  }, [refusals]);
+
+  const { values, field, handleSubmit, formError, formErrorRef, submitting } = useForm({
     initialValues: { email: '', password: '' },
     validate,
     onSubmit: async (values, { setFormError, setServerError }) => {
+      if (isWaiting(values.email)) return;
+      clear(values.email);
       let data;
       try {
         data = await login({ email: values.email, password: values.password });
       } catch (err) {
+        const waitSeconds = waitSecondsFrom(err);
+        if (waitSeconds) {
+          start(values.email, waitSeconds);
+          setRefusals((n) => n + 1);
+          return;
+        }
         const message = err?.response?.data?.message;
         const blockedKey = blockedLoginKey(err);
         if (blockedKey) setFormError(blockedKey);
@@ -58,6 +76,7 @@ export default function Login() {
       else navigate('/dashboard');
     },
   });
+  const { wait, left, start, clear, isWaiting } = useSignInWait(values.email);
 
   return (
     <AuthLayout>
@@ -92,7 +111,8 @@ export default function Login() {
             {...field('password')}
           />
           <FormError ref={formErrorRef} message={formError} />
-          <Button type="submit" size="lg" loading={submitting} className="mt-2 w-full">
+          {wait && <SignInWaitNotice ref={noticeRef} wait={wait} left={left} />}
+          <Button type="submit" size="lg" disabled={left > 0} loading={submitting} className="mt-2 w-full">
             {submitting ? t('auth.login.submitting') : t('auth.login.submit')}
           </Button>
         </form>

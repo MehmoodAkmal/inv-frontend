@@ -22,6 +22,8 @@ import { getBranches } from '../services/branchService';
 import { Button, FormError, NativeSelect, RowActions, SearchInput } from '../design-system';
 import { BranchFilter } from './filters/FilterParts';
 import { EmployeeForm, StaffCreateForm, StaffEditForm } from './staff/StaffForms';
+import ResetStaffPassword from './staff/ResetStaffPassword';
+import { STAFF_ROLES } from './staff/staffFormRules';
 
 import {
   DashboardLayout,
@@ -98,6 +100,7 @@ export default function AppUsersStaff() {
   // Modals: the forms keep their own values, errors and saving state
   const [addStaffOpen, setAddStaffOpen] = useState(false);
   const [editStaffTarget, setEditStaffTarget] = useState(null);
+  const [resetTarget, setResetTarget] = useState(null);
   const [addEmployeeOpen, setAddEmployeeOpen] = useState(false);
   const [editEmployeeTarget, setEditEmployeeTarget] = useState(null);
 
@@ -504,6 +507,14 @@ export default function AppUsersStaff() {
                 label: t('rowActions.user.access'),
                 icon: 'lock',
                 href: `/staff/${row._id}/permissions`,
+              },
+              {
+                id: 'resetPassword',
+                label: t('rowActions.user.resetPassword'),
+                icon: 'key',
+                // The server only lets the shop owner do this, for active staff
+                hidden: user?.role !== 'admin' || !row.isActive || !STAFF_ROLES.includes(row.role),
+                onSelect: () => setResetTarget(row),
               },
               {
                 // Reactivate runs at once (optimistic)
@@ -951,6 +962,12 @@ export default function AppUsersStaff() {
             onCancel={() => setAddStaffOpen(false)}
           />
         </Modal>
+
+        <ResetStaffPassword
+          staff={resetTarget}
+          onClose={() => setResetTarget(null)}
+          onOutOfDate={fetchStaffData}
+        />
 
         {/* ── Modal: Edit Staff ───────────────────────────────────────── */}
         <Modal

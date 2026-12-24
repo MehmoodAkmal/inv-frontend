@@ -102,7 +102,7 @@ function fillStaff(d, overrides = {}) {
     first: 'Sana',
     last: 'Malik',
     email: ' Sana@Shop.pk ',
-    password: 'secret1',
+    password: 'secret12',
     ...overrides,
   };
   changeValue(d.getByLabelText(/^First Name/), v.first);
@@ -113,7 +113,7 @@ function fillStaff(d, overrides = {}) {
 
 describe('Staff form rules (mirror the server, never stricter)', () => {
   const create = validateWith(staffCreateSchema);
-  it('needs names (2–50), an email, a 6+ character password, a role and a branch', () => {
+  it('needs names (2–50), an email, a 8+ character password, a role and a branch', () => {
     expect(create({ role: 'cashier' })).toEqual({
       firstName: 'validation.required',
       lastName: 'validation.required',
@@ -125,14 +125,14 @@ describe('Staff form rules (mirror the server, never stricter)', () => {
       firstName: 'A',
       lastName: 'x'.repeat(51),
       email: 'nope',
-      password: '12345',
+      password: '1234567',
       role: 'admin',
       branchId: BRANCH,
     });
     expect(errs.firstName).toEqual({ key: 'validation.tooShort', values: { min: 2 } });
     expect(errs.lastName).toEqual({ key: 'validation.tooLong', values: { max: 50 } });
     expect(errs.email).toBe('validation.email');
-    expect(errs.password).toEqual({ key: 'staffForms.passwordShort', values: { min: 6 } });
+    expect(errs.password).toEqual({ key: 'staffForms.passwordShort', values: { min: 8 } });
     expect(errs.role).toBe('validation.required');
   });
   it('counts the password as typed (spaces count, like the server)', () => {
@@ -141,7 +141,7 @@ describe('Staff form rules (mirror the server, never stricter)', () => {
         firstName: 'Sana',
         lastName: 'Malik',
         email: 'sana@shop.pk',
-        password: '     a',
+        password: '       a',
         role: 'manager',
         branchId: BRANCH,
       })
@@ -164,7 +164,7 @@ describe('Add staff user form', () => {
     const first = d.getByLabelText(/^First Name/);
     expect(await d.findAllByText('This is required')).toHaveLength(2);
     expect(d.getByText(/Enter a valid email address/)).toBeInTheDocument();
-    expect(d.getByText('Use at least 6 characters')).toBeInTheDocument();
+    expect(d.getByText('Use at least 8 characters')).toBeInTheDocument();
     expect(first).toHaveAttribute('aria-invalid', 'true');
     expect(first).toHaveFocus();
     expect(createStaff).not.toHaveBeenCalled();
@@ -185,7 +185,7 @@ describe('Add staff user form', () => {
       firstName: 'Sana',
       lastName: 'Malik',
       email: 'sana@shop.pk',
-      password: 'secret1',
+      password: 'secret12',
       role: 'manager',
       branchId: OTHER,
     });

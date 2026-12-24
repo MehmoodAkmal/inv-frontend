@@ -1744,8 +1744,8 @@
       "emailHint": "They sign in with this.",
       "emailInvalid": "Enter a valid email address.",
       "password": "Password",
-      "passwordHint": "At least 6 characters. Give it to them yourself.",
-      "passwordShort": "Use at least 6 characters.",
+      "passwordHint": "At least 8 characters. Give it to them yourself.",
+      "passwordShort": "Use at least 8 characters.",
       "role": "Job",
       "roleHint": {
         "cashier": "Sells at the counter of one branch.",
@@ -3164,7 +3164,7 @@
       "emailRequired": "Enter your email address",
       "emailInvalid": "Enter a valid email address, like you@example.com",
       "passwordRequired": "Enter your password",
-      "passwordShort": "Password must be at least 6 characters"
+      "passwordShort": "Password must be at least 8 characters"
     },
     "side": {
       "title": "Every branch, one place",
@@ -3185,6 +3185,16 @@
       "byTeam": "Accounts are set up by the Dukaan Plus team.",
       "sessionEnded": "Your session has ended. Please sign in again.",
       "invalid": "Wrong email or password. Please try again.",
+      "wait": {
+        "title": "Too many tries",
+        "seconds_one": "Please wait {{count}} second, then try again.",
+        "seconds_other": "Please wait {{count}} seconds, then try again.",
+        "minutes_one": "Please wait about {{count}} minute, then try again.",
+        "minutes_other": "Please wait about {{count}} minutes, then try again.",
+        "left": "Time left",
+        "over": "You can try again now.",
+        "staffHelp": "Forgot your password? If you work in the shop, ask the owner for a new one."
+      },
       "suspended": "Your organization has been suspended. Please contact support.",
       "subscriptionExpired": "Your Dukaan Plus plan has ended. Ask the shop owner to renew it, then sign in again.",
       "trialExpired": "Your free trial of Dukaan Plus has ended. Ask the shop owner to renew it, then sign in again."
@@ -3200,8 +3210,9 @@
       "sub": "Welcome, {{name}}. You signed in with a temporary password. Choose your own password to keep your account safe.",
       "current": "Temporary password",
       "currentHint": "The password the Dukaan Plus team sent you.",
+      "currentHintStaff": "The password the shop owner gave you.",
       "new": "New password",
-      "newPlaceholder": "At least 6 characters",
+      "newPlaceholder": "At least 8 characters",
       "confirm": "Type the new password again",
       "submit": "Save new password",
       "submitting": "Saving…",
@@ -3212,7 +3223,8 @@
         "new": "Enter a new password",
         "confirm": "Type the new password again",
         "mismatch": "The two passwords do not match",
-        "same": "Please choose a new password that is different from the temporary one."
+        "same": "Please choose a new password that is different from the temporary one.",
+        "wrongCurrent": "This is not your temporary password. If you already chose a new password, sign out and sign in with that one."
       }
     }
   },
@@ -3852,6 +3864,20 @@
     "loadEmployeesFailed": "Could not load the employees.",
     "loadTeamFailed": "Could not load the team list.",
     "loadBranchesFailed": "Could not load the branches.",
+    "resetPassword": {
+      "title": "Reset the password of {{name}}?",
+      "body": "{{name}} will be signed out everywhere and will get a new temporary password. They must choose their own password the next time they sign in.",
+      "unsent": "Sales not sent yet from their device are kept. They are sent after {{name}} signs in again on that device.",
+      "confirm": "Reset password",
+      "failed": "The password could not be reset. Please try again.",
+      "noAnswer": "No answer from the server. Check your internet and try again. You will get a new temporary password.",
+      "inactive": "This person is switched off. Turn their account on first, then reset the password.",
+      "notFound": "This person was not found. Check the list again.",
+      "sendSub": "Give these new sign in details to {{name}}. The old password no longer works.",
+      "next": "{{name}} is signed out everywhere and must choose a new password the next time they sign in.",
+      "copiedNote": "Copied. Paste it in WhatsApp to send it to them.",
+      "whatsapp": "Send on WhatsApp"
+    },
     "passwordShort": "Use at least {{min}} characters",
     "passwordLong": "Use {{max}} characters or fewer"
   },
@@ -3944,7 +3970,7 @@
       "current": "Current Password",
       "currentPh": "Enter your current password",
       "new": "New Password",
-      "newPh": "Minimum 6 characters",
+      "newPh": "Minimum 8 characters",
       "confirm": "Confirm New Password",
       "confirmPh": "Repeat new password",
       "update": "Update Password",
@@ -4159,6 +4185,7 @@
     "user": {
       "access": "Access rights",
       "edit": "Edit user",
+      "resetPassword": "Reset password",
       "reactivate": "Reactivate user",
       "deactivate": "Deactivate user"
     },
@@ -4762,8 +4789,8 @@
       "lastNamePh": "e.g. Khan",
       "email": "Email Address",
       "password": "Initial Password",
-      "passwordPh": "At least 6 characters",
-      "passwordHint": "Password must be at least 6 characters.",
+      "passwordPh": "At least 8 characters",
+      "passwordHint": "Password must be at least 8 characters.",
       "role": "Portal Role",
       "branch": "Assigned Branch",
       "selectBranch": "Select a branch",

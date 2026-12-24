@@ -25,6 +25,13 @@ export const updateStaff = (id, data) => api.put(`/staff/${id}`, data);
  */
 export const deactivateStaff = (id) => api.delete(`/staff/${id}`);
 
+/**
+ * POST /api/v1/staff/:id/reset-password (owner only, no body)
+ * Answers once with { staff, temporaryPassword }: keep it out of the query cache and storage.
+ * @param {string} id
+ */
+export const resetStaffPassword = (id) => api.post(`/staff/${id}/reset-password`);
+
 export const getStaffPermissions = (id) => api.get(`/permissions/users/${id}`);
 export const updateStaffPermissions = (id, permissions) =>
   api.put(`/permissions/users/${id}`, { permissions });
