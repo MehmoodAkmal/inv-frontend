@@ -68,9 +68,9 @@ const NewClientsPage = lazy(() => import('./pages/superadmin/growth/NewClientsPa
 const BusiestClientsPage = lazy(() => import('./pages/superadmin/growth/BusiestClientsPage'));
 const Permissions = lazy(() => import('./pages/Permissions'));
 const StaffPermissions = lazy(() => import('./pages/StaffPermissions'));
-const CashierStockLookup = lazy(() => import('./pages/CashierStockLookup'));
 const CounterPage = lazy(() => import('./pages/counter/CounterPage'));
 const TodaySalesPage = lazy(() => import('./pages/counter/TodaySalesPage'));
+const StockLookupPage = lazy(() => import('./pages/counter/StockLookupPage'));
 const SalesReviewPage = lazy(() => import('./pages/sales/review/SalesReviewPage'));
 const AccountSettings = lazy(() => import('./pages/AccountSettings'));
 const LandingPage = lazy(() => import('./pages/LandingPage'));
@@ -159,11 +159,11 @@ export function AppContent() {
           {ComponentGallery && <Route path="/dev/components" element={<ComponentGallery />} />}
 
           <Route element={<PrivateRoute />}>
-            {/* Cashier Station / MinimalLayout Routes (Counter Ergonomics) */}
+            {/* The Counter: full screen, no side menu */}
             <Route element={<RoleRoute allowedRoles={['cashier', 'admin', 'manager']} />}>
               <Route path="/pos" element={<CounterPage />} />
               <Route path="/pos/sales" element={<TodaySalesPage />} />
-              <Route path="/pos/stock" element={<CashierStockLookup />} />
+              <Route path="/pos/stock" element={<StockLookupPage />} />
             </Route>
 
             {/* Old addresses: each lands on the page that replaced it, which checks access itself */}

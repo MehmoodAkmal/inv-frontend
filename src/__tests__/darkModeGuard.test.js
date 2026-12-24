@@ -17,7 +17,7 @@ import MyTeamPage from '../pages/MyTeam.jsx?raw';
 import ItemsCatalogPage from '../pages/ItemsCatalog.jsx?raw';
 import CustomerLedgersPage from '../pages/CustomerLedgers.jsx?raw';
 import CustomerStatementPage from '../pages/CustomerStatement.jsx?raw';
-import CashierStockLookupPage from '../pages/CashierStockLookup.jsx?raw';
+import StockLookupPage from '../pages/counter/StockLookupPage.jsx?raw';
 import DataTableUi from '../components/ui/DataTable.jsx?raw';
 import StatCardUi from '../components/ui/StatCard.jsx?raw';
 import BadgeUi from '../components/ui/Badge.jsx?raw';
@@ -25,7 +25,6 @@ import EmptyStateUi from '../components/ui/EmptyState.jsx?raw';
 import ModalUi from '../components/ui/Modal.jsx?raw';
 import PaginationUi from '../components/ui/Pagination.jsx?raw';
 import SkeletonCardUi from '../components/ui/SkeletonCard.jsx?raw';
-import NotificationBellUi from '../components/ui/NotificationBell.jsx?raw';
 import ErrorBoundaryUi from '../components/ui/ErrorBoundary.jsx?raw';
 import indexCss from '../index.css?raw';
 
@@ -129,7 +128,7 @@ const THEMED = {
   'ItemsCatalog.jsx': ItemsCatalogPage,
   'CustomerLedgers.jsx': CustomerLedgersPage,
   'CustomerStatement.jsx': CustomerStatementPage,
-  'CashierStockLookup.jsx': CashierStockLookupPage,
+  'StockLookupPage.jsx': StockLookupPage,
   'ui/DataTable.jsx': DataTableUi,
   'ui/StatCard.jsx': StatCardUi,
   'ui/Badge.jsx': BadgeUi,
@@ -137,7 +136,6 @@ const THEMED = {
   'ui/Modal.jsx': ModalUi,
   'ui/Pagination.jsx': PaginationUi,
   'ui/SkeletonCard.jsx': SkeletonCardUi,
-  'ui/NotificationBell.jsx': NotificationBellUi,
   'ui/ErrorBoundary.jsx': ErrorBoundaryUi,
 };
 

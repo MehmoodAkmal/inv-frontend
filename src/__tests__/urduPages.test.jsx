@@ -462,7 +462,7 @@ const sources = import.meta.glob(
     '../pages/Payments.jsx',
     '../pages/CustomerLedgers.jsx',
     '../pages/CustomerStatement.jsx',
-    '../pages/CashierStockLookup.jsx',
+    '../pages/counter/StockLookupPage.jsx',
     '../pages/Expenses.jsx',
     '../pages/SalaryPayroll.jsx',
     '../pages/AppUsers.jsx',

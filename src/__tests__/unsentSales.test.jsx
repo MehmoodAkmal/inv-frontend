@@ -4,9 +4,9 @@ import { render, screen, within, act, fireEvent, waitFor } from '@testing-librar
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { setLanguage } from '../i18n';
-import MinimalLayout from '../components/layout/MinimalLayout';
 import UserMenu from '../navigation/UserMenu';
 import CloseForm from '../pages/dayclose/CloseForm';
+import CounterUserMenu from '../pages/counter/parts/CounterUserMenu';
 import CounterTopBar from '../pages/counter/parts/CounterTopBar';
 import StuckSalesRetry from '../pages/counter/StuckSalesRetry';
 import SaleSyncProvider from '../pages/counter/offline/SaleSyncProvider';
@@ -39,8 +39,6 @@ vi.mock('../services/dayCloseService', () => ({
   closeDay: vi.fn(),
   getExpectedCash: vi.fn(() => Promise.resolve({ data: { data: { expectedCash: 100 } } })),
 }));
-vi.mock('../components/ui/NotificationBell', () => ({ default: () => null }));
-vi.mock('../components/ui/ThemeToggle', () => ({ default: () => null }));
 
 const BILAL = { id: 'u1', firstName: 'Bilal', role: 'cashier', organizationId: 'org1', branchId: 'b1' };
 const sale = (key, extra = {}) => ({
@@ -176,7 +174,7 @@ describe('Signing out', () => {
 
   it.each([
     ['main menu', () => <UserMenu />, 'Sign out'],
-    ['stock lookup page', () => <MinimalLayout>page</MinimalLayout>, 'Sign Out'],
+    ['Counter and stock lookup menu', () => <CounterUserMenu />, 'Sign out'],
   ])('from the %s asks first while this person has unsent sales, and deletes nothing', async (_where, ui, name) => {
     await enqueueSale(sale('a'));
     withSync(ui(), unsent);

@@ -1942,6 +1942,7 @@
       "pdf": "PDF",
       "csv": "Excel (CSV)",
       "pdfLong": "Download PDF",
+      "pdfNoUrdu": "The PDF cannot show Urdu names. Use {{button}}.",
       "csvLong": "Download Excel (CSV)",
       "period": "Period",
       "branch": "Branch",
@@ -2175,6 +2176,7 @@
     "top": {
       "newSale": "New sale",
       "todaysSales": "Today's sales",
+      "checkStock": "Check stock",
       "backToApp": "Back to main menu",
       "mainMenu": "Main menu"
     },
@@ -4117,13 +4119,7 @@
       "partial": "Partly paid",
       "paid": "Paid"
     },
-    "stockLevel": "Stock level",
-    "allStockLevels": "All stock levels",
-    "inStockOnly": "In stock only",
-    "lowStock": "Running low",
-    "outOfStock": "Out of stock",
-    "loadCustomersFailed": "Could not load your customers. Check your internet and try again.",
-    "loadStockFailed": "Could not load the branch stock. Check your internet and try again."
+    "loadCustomersFailed": "Could not load your customers. Check your internet and try again."
   },
   "dayLock": {
     "closedStaff": "{{date}} is already closed for this branch. Only the owner can change it. Ask the owner to send the close back.",
@@ -5021,38 +5017,49 @@
     }
   },
   "stockLookup": {
-    "title": "Branch Stock Lookup",
-    "subtitle": "Real-time inventory quantities and prices at your active branch counter.",
-    "refresh": "Refresh Stock",
-    "unnamed": "Unnamed Product",
+    "title": "Check stock",
+    "help": "What is in this branch, with prices.",
+    "refresh": "Update",
+    "unnamed": "No name",
     "sku": "SKU: {{sku}}",
-    "general": "General",
-    "units": "units",
-    "allCategories": "All Categories",
-    "lowStockBadge": "Low Stock (≤{{n}})",
-    "inStock": "In Stock",
-    "outOfStock": "Out of Stock",
-    "lowStock": "Low Stock",
-    "stats": {
-      "total": "Total SKUs",
-      "totalHint": "Cataloged in branch",
-      "inStock": "In Stock",
-      "inStockHint": "Adequate shelf inventory",
-      "low": "Low Stock",
-      "lowHint": "At or below reorder level",
-      "out": "Out of Stock",
-      "outHint": "Zero quantity available"
+    "newSale": "New sale",
+    "updated": {
+      "justNow": "Updated just now",
+      "ago_one": "Updated {{count}} minute ago",
+      "ago_other": "Updated {{count}} minutes ago",
+      "at": "Updated {{date}}"
     },
-    "cols": {
-      "product": "Product & SKU",
-      "category": "Category",
-      "price": "Selling Price",
-      "onHand": "Stock On Hand",
-      "status": "Status"
+    "offline": "You are offline. This is the stock saved on this device ({{date}}). It may have changed since.",
+    "updateFailed": "Could not update the stock. These are the last saved numbers.",
+    "oneBranch": "Only this branch is shown. Stock in other branches is not shown here.",
+    "oneBranchOwner": "Only this branch is shown. Press \"Other branches\" on a product to see the rest (needs internet).",
+    "status": {
+      "all": "All products",
+      "in_stock": "In stock",
+      "low_stock": "Running low",
+      "out_of_stock": "Out of stock"
     },
-    "empty": "No stock items found",
-    "emptyFiltered": "No products matched your active filters.",
-    "emptyNone": "No inventory documents have been created for this branch yet."
+    "lowHint": "Running low means {{count}} or fewer left.",
+    "sort": {
+      "label": "Sort by",
+      "name": "Name",
+      "least": "Least stock first",
+      "most": "Most stock first",
+      "cheap": "Lowest price first",
+      "dear": "Highest price first"
+    },
+    "empty": "No product matches. Try another name or code.",
+    "emptyNone": "This branch has no products yet.",
+    "showMore": "Show more ({{count}} left)",
+    "noRight": "You cannot see stock",
+    "noRightHelp": "Ask the owner to let you see stock.",
+    "openStockLevels": "Open Stock levels",
+    "other": {
+      "button": "Other branches",
+      "title": "Stock of {{name}} in other branches",
+      "loading": "Loading other branches…",
+      "failed": "Could not load the other branches. Check your internet and try again."
+    }
   },
   "expensesPage": {
     "title": "Operating Expenses",

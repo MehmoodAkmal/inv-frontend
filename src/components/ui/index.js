@@ -6,8 +6,6 @@ export { default as Modal } from './Modal';
 export { default as ConfirmDialog } from './ConfirmDialog';
 export { default as EmptyState } from './EmptyState';
 export { default as Spinner } from './Spinner';
-export { default as ThemeToggle } from './ThemeToggle';
-export { default as NotificationBell } from './NotificationBell';
 export { default as SkeletonRow } from './SkeletonRow';
 export { default as SkeletonCard } from './SkeletonCard';
 export { default as Pagination } from './Pagination';

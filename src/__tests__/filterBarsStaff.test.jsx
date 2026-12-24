@@ -1,22 +1,19 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, act, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import toast from 'react-hot-toast';
 import { setLanguage } from '../i18n';
 import SalaryPayroll from '../pages/SalaryPayroll';
 import AppUsersStaff from '../pages/AppUsersStaff';
 import AppUsers from '../pages/AppUsers';
 import MyTeam from '../pages/MyTeam';
 import Categories from '../pages/Categories';
-import CashierStockLookup from '../pages/CashierStockLookup';
 import { getSalaryPayments } from '../services/salaryService';
 import { getEmployees } from '../services/employeeService';
 import { getStaff } from '../services/staffService';
 import { getCategories } from '../services/categoryService';
-import { getStock } from '../services/stockService';
 import { changeValue, findOption } from '../test/select';
 
-// Filter bars on the staff, payroll, categories and cashier stock pages use
+// Filter bars on the staff, payroll and categories pages use
 // the design-system fields and keep filtering the same way.
 
 vi.mock('../context/AuthContext', () => ({
@@ -61,7 +58,6 @@ vi.mock('../services/categoryService', () => ({
   updateCategory: vi.fn(),
   deactivateCategory: vi.fn(),
 }));
-vi.mock('../services/stockService', () => ({ getStock: vi.fn() }));
 
 const ok = (data = []) => Promise.resolve({ data: { success: true, data } });
 const renderPage = (ui) => render(<MemoryRouter>{ui}</MemoryRouter>);
@@ -81,12 +77,6 @@ beforeEach(async () => {
   getEmployees.mockImplementation(() => ok(EMPLOYEES));
   getSalaryPayments.mockImplementation(() => ok([]));
   getCategories.mockImplementation(() => ok([{ _id: 'k1', name: 'seeds', isActive: true }]));
-  getStock.mockImplementation(() =>
-    ok([
-      { _id: 'st1', quantity: 40, itemId: { _id: 'i1', name: 'Urea 50kg', sku: 'UR', reorderLevel: 5 } },
-      { _id: 'st2', quantity: 0, itemId: { _id: 'i2', name: 'DAP 50kg', sku: 'DAP', reorderLevel: 5 } },
-    ])
-  );
   await act(() => setLanguage('en'));
 });
 
@@ -156,28 +146,5 @@ describe('Categories: show inactive', () => {
     await waitFor(() => expect(getCategories).toHaveBeenCalledWith({ includeInactive: false }));
     fireEvent.click(screen.getByRole('checkbox', { name: 'Show inactive' }));
     await waitFor(() => expect(getCategories).toHaveBeenLastCalledWith({ includeInactive: true }));
-  });
-});
-
-describe('Cashier stock lookup', () => {
-  it('search and stock level filter on the device', async () => {
-    renderPage(<CashierStockLookup />);
-    expect(await screen.findByText('DAP 50kg')).toBeInTheDocument();
-    changeValue(screen.getByRole('combobox', { name: 'Stock level' }), 'out_of_stock');
-    await waitFor(() => expect(screen.queryByText('Urea 50kg')).not.toBeInTheDocument());
-    changeValue(screen.getByRole('combobox', { name: 'Stock level' }), '');
-    changeValue(screen.getByRole('searchbox', { name: 'Search products' }), 'urea');
-    await waitFor(() => expect(screen.queryByText('DAP 50kg')).not.toBeInTheDocument());
-    expect(screen.getByText('Urea 50kg')).toBeInTheDocument();
-  });
-
-  it('a failed load shows inline with "Try again", not in a toast', async () => {
-    getStock.mockImplementationOnce(() => Promise.reject(new Error('down')));
-    renderPage(<CashierStockLookup />);
-    expect(await screen.findByRole('alert')).toHaveTextContent('Could not load the branch stock');
-    expect(toast.error).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
-    expect(await screen.findByText('Urea 50kg')).toBeInTheDocument();
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });
