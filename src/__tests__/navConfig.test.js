@@ -76,7 +76,7 @@ describe('navConfig filterNav', () => {
   it('adds transfers, stock corrections and counts to Stock (owner always, staff by permission)', () => {
     const stockPaths = (nav) => nav.find((sec) => sec.id === 'stock').items.map((i) => i.to);
     expect(stockPaths(filterNav({ role: 'admin' }, null))).toEqual([
-      '/categories', '/items', '/stock', '/stock/transfers', '/stock/adjustments', '/stock/counts', '/stock/in', '/suppliers',
+      '/categories', '/items', '/stock', '/stock/transfers', '/stock/adjustments', '/stock/counts', '/stock/in', '/stock/bills', '/suppliers',
     ]);
     const manager = filterNav({ role: 'manager' }, { stock: { view: true }, transfers: { view: true } });
     expect(stockPaths(manager)).toEqual(['/stock', '/stock/transfers']);

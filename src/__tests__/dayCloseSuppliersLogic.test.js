@@ -385,7 +385,7 @@ describe('navigation and reports for day close and suppliers', () => {
     );
     expect(allPaths(filterNav({ role: 'admin' }, null))).not.toContain('/purchase-entry');
     const manager = filterNav({ role: 'manager' }, { stock: { addPurchase: true }, suppliers: { view: false } });
-    expect(stockPaths(manager)).toEqual(['/stock/in']);
+    expect(stockPaths(manager)).toEqual(['/stock/in', '/stock/bills']);
     const managerSup = filterNav({ role: 'manager' }, { suppliers: { view: true }, dayClose: { view: true } });
     expect(allPaths(managerSup)).toEqual(expect.arrayContaining(['/suppliers', '/day-close', '/day-close/history']));
   });

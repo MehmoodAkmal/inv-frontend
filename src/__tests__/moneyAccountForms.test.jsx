@@ -13,7 +13,7 @@ import NewSaleForm from '../pages/sales/NewSaleForm';
 import { newSaleBody } from '../pages/sales/newSaleRules';
 import ReturnDialog from '../pages/sales/ReturnDialog';
 import PaySupplierDialog from '../pages/suppliers/PaySupplierDialog';
-import { buildStockInRequests } from '../pages/stock/stockin/stockInUtils';
+import { buildPurchase, buildStockInRequests } from '../pages/stock/stockin/stockInUtils';
 import { accountField, getPickerAccounts } from '../services/moneyAccountService';
 import { createSaleReturn } from '../services/saleService';
 import { paySupplier } from '../services/supplierService';
@@ -141,6 +141,10 @@ describe('Request bodies carry the account only when it is not the drawer', () =
     expect(withSupplier.map((r) => r.paidFromAccountId)).toEqual([JAZZ._id, undefined]);
     const noSupplier = buildStockInRequests({ branchId: MAIN, lines, paidFromAccountId: MEEZAN._id });
     expect(noSupplier.every((r) => r.paidFromAccountId === MEEZAN._id)).toBe(true);
+    // The whole bill: with a supplier only when something is paid
+    expect(buildPurchase({ branchId: MAIN, supplierId: 's1', lines, paid: 50, paidFromAccountId: JAZZ._id }).paidFromAccountId).toBe(JAZZ._id);
+    expect(buildPurchase({ branchId: MAIN, supplierId: 's1', lines, paid: 0, paidFromAccountId: JAZZ._id })).not.toHaveProperty('paidFromAccountId');
+    expect(buildPurchase({ branchId: MAIN, lines, paidFromAccountId: MEEZAN._id }).paidFromAccountId).toBe(MEEZAN._id);
     const drawer = buildStockInRequests({ branchId: MAIN, lines, paidFromAccountId: '' });
     expect(drawer.some((r) => 'paidFromAccountId' in r)).toBe(false);
   });

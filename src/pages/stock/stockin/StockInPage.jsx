@@ -11,6 +11,7 @@ import {
   Button,
   Card,
   CardHeader,
+  DateInput,
   FormError,
   Input,
   MoneyInput,
@@ -38,22 +39,35 @@ import StockInLine from './StockInLine';
 import SupplierPicker from './SupplierPicker';
 import StockInDone from './StockInDone';
 import { useStockInSave } from './useStockInSave';
-import { noticeIfSavedLate } from '../../dayclose/afterCloseNotice';
+import BillExistsBox from './BillExistsBox';
+import { LINE_FIELDS, NO_SERVER_ERROR, PAGE_FIELDS, billErrors, existingBill } from './billErrors';
+import { isolate } from '../../dayclose/closeShare';
+import { karachiDay } from '../../../utils/dates';
+import { toBill } from '../../purchases/purchaseRules';
+import { noticeIfSavedLate, stockInAfterClose } from '../../dayclose/afterCloseNotice';
 import MoneyAccountPicker from '../../accounts/MoneyAccountPicker';
 import { useLedgerStatus } from '../../accounts/ledgerQueries';
 import { hasFeature } from '../../../utils/features';
 import { useAuth } from '../../../context/AuthContext';
-import { NOTE_MAX, addedToBalance, buildStockInRequests, hasErrors, spreadPaid, stockInTotal, validateStockIn } from './stockInUtils';
-
-// POST /stock/add body keys (one request per line) → where the message shows.
-const LINE_FIELDS = { quantity: 'quantity', costPrice: 'costPrice', sellingPrice: 'sellingPrice', batchNumber: 'lotCode' };
-const PAGE_FIELDS = { paidAmount: 'paid', branchId: 'branch', note: 'note', paidFromAccountId: 'paidFrom' };
-const NO_SERVER_ERROR = { fields: {}, lineKey: null, line: {}, form: null };
+import {
+  BILL_NUMBER_MAX,
+  MAX_LINES,
+  NOTE_MAX,
+  addedToBalance,
+  billNumberKey,
+  buildPurchase,
+  buildStockInRequests,
+  hasErrors,
+  noteWithBill,
+  spreadPaid,
+  stockInTotal,
+  validateStockIn,
+} from './stockInUtils';
 
 let lineSeq = 0;
 const newLine = (item) => ({
   key: `l${(lineSeq += 1)}`,
-  requestKey: newIdempotencyKey(), // kept as long as the line is here, also when it is edited
+  requestKey: newIdempotencyKey(), // only used when the server cannot save a whole bill
   itemId: idOf(item),
   quantity: '',
   costPrice: item.costPrice !== undefined && item.costPrice !== null ? String(item.costPrice) : '',
@@ -61,7 +75,11 @@ const newLine = (item) => ({
   lotCode: '',
 });
 
-/** Stock in (new design): receive products at a branch, optionally from a supplier, and pay part now. */
+/**
+ * Stock in: receive products at a branch, optionally from a supplier, and pay part now.
+ * One Save = one purchase bill, saved whole or not at all. With a server that does
+ * not know bills yet, the lines are saved one by one as before (see useStockInSave).
+ */
 export default function StockInPage() {
   const { t } = useTranslation();
   const money = useMoney();
@@ -71,7 +89,7 @@ export default function StockInPage() {
   const canSuppliers = can('suppliers', 'view');
   // Changing a selling price needs the Items: Edit right (the owner always has it)
   const canSetPrice = can('items', 'edit');
-  const { run, refresh, progress, saving } = useStockInSave();
+  const { saveBill, run, refresh, startOver, progress, saving } = useStockInSave();
 
   const [branchId, setBranchId] = useState(() =>
     isOwner ? (topBranch !== 'all' ? topBranch : activeBranches.length === 1 ? String(activeBranches[0]._id) : '') : (ownBranch?.id ?? '')
@@ -82,9 +100,17 @@ export default function StockInPage() {
   const [paid, setPaid] = useState('');
   const [paidFrom, setPaidFrom] = useState(''); // '' = the branch's drawer
   const [note, setNote] = useState('');
+  const [billNumber, setBillNumber] = useState('');
+  const [billDate, setBillDate] = useState(() => karachiDay());
+  const [billDateBad, setBillDateBad] = useState(false); // something was typed that is not a date
   const [showErrors, setShowErrors] = useState(false);
   const [done, setDone] = useState(null);
-  // The failed save: under "Paid now" / branch / note, on the line that failed, or above Save.
+  const billKey = useRef(null); // one key for this form, kept after lost answers and edits
+  if (billKey.current === null) billKey.current = newIdempotencyKey();
+  const [savedBill, setSavedBill] = useState(null); // this form was saved before its last edits: { amount, createdAt }
+  const [exists, setExists] = useState(null); // the same bill number from this supplier, entered before
+  const sameBillOk = useRef(''); // supplier + bill number the person pressed "Save anyway" for
+  // The failed save: under "Paid now" / branch / note…, on the lines, or above Save.
   const [serverError, setServerError] = useState(NO_SERVER_ERROR);
   // A line the server had already saved with other details: { lineKey, amount, createdAt } until the person chooses
   const [reused, setReused] = useState(null);
@@ -94,11 +120,12 @@ export default function StockInPage() {
   const unsure = useRef(new Map()); // requestKey → what was paid on a line whose answer was lost
   const { formRef, formErrorRef, focusError } = useFocusOnError();
   const say = (m) => messageText(t, m);
-  // Any change starts over: the old server message no longer applies.
+  // After a change the old server messages no longer apply; those on other lines still do.
   const edited =
-    (fn) =>
+    (fn, lineKey) =>
     (...args) => {
-      setServerError(NO_SERVER_ERROR);
+      setServerError((e) => ({ ...NO_SERVER_ERROR, lines: lineKey ? { ...e.lines, [lineKey]: undefined } : e.lines }));
+      setExists(null);
       fn(...args);
     };
 
@@ -130,14 +157,21 @@ export default function StockInPage() {
 
   const total = stockInTotal(lines);
   const paidNum = supplier ? Number(paid) || 0 : 0;
-  const errors = validateStockIn({ branchId, lines, paid, withSupplier: Boolean(supplier), canSetPrice });
+  const errors = validateStockIn({ branchId, lines, paid, withSupplier: Boolean(supplier), canSetPrice, billDate });
+  const asking = Boolean(reusedLine || savedBill || exists); // a question waits for an answer
+  const sameBill = `${supplier?._id ?? ''}|${billNumberKey(billNumber)}`;
+  const nameOf = (line) => itemById.get(line.itemId)?.name ?? '';
   // Where the money came from: with a supplier only when something is paid now
   const showPaidFrom = Boolean(branchId) && (!supplier || paidNum > 0);
   const branchName = isOwner
     ? (branches.find((b) => String(b._id) === branchId)?.name ?? '')
     : ownBranch?.name || t('shell.yourBranch');
 
-  const pickItem = edited((o) => setLines((ls) => [...ls, newLine(itemById.get(o.id) ?? { _id: o.id })]));
+  const isFull = lines.length >= MAX_LINES;
+  const pickItem = edited((o) => {
+    setLastScan(isFull ? { itemId: o.id } : null); // full: the message below says it was not added
+    if (!isFull) setLines((ls) => [...ls, newLine(itemById.get(o.id) ?? { _id: o.id })]);
+  });
 
   // Keep a product we just learned about in the list, so its line shows its name
   const remember = (item) =>
@@ -150,7 +184,7 @@ export default function StockInPage() {
     const id = idOf(item);
     const decimal = unitAllowsDecimals(item.unit);
     setLines((ls) => {
-      if (!ls.some((l) => l.itemId === id)) return [...ls, { ...newLine(item), quantity: decimal ? '' : '1' }];
+      if (!ls.some((l) => l.itemId === id)) return ls.length >= MAX_LINES ? ls : [...ls, { ...newLine(item), quantity: decimal ? '' : '1' }];
       if (decimal) return ls;
       return ls.map((l) => (l.itemId === id ? { ...l, quantity: String(roundQty((Number(l.quantity) || 0) + 1)) } : l));
     });
@@ -238,13 +272,15 @@ export default function StockInPage() {
   }, [lastScan, formRef]);
 
   const scanned = lastScan && lines.find((l) => l.itemId === lastScan.itemId);
-  const scanMessage = scanned && {
-    tone: 'success',
-    text: t(scanned.quantity ? 'scan.added' : 'scan.enterQty', {
-      name: itemById.get(scanned.itemId)?.name ?? '',
-      qty: scanned.quantity,
-    }),
-  };
+  let scanMessage = null;
+  if (scanned) {
+    scanMessage = {
+      tone: 'success',
+      text: t(scanned.quantity ? 'scan.added' : 'scan.enterQty', { name: nameOf(scanned), qty: scanned.quantity }),
+    };
+  } else if (lastScan && isFull) {
+    scanMessage = { tone: 'warning', text: t('stockIn.notAdded', { name: nameOf(lastScan), max: MAX_LINES }) };
+  }
 
   const unknownCode = (fromCamera) =>
     unknown && (
@@ -280,7 +316,7 @@ export default function StockInPage() {
 
   const submit = async (e) => {
     e.preventDefault();
-    if (saving || sending.current || lookups || reusedLine) return;
+    if (saving || sending.current || lookups || asking) return;
     sending.current = true;
     try {
       await save(lines);
@@ -293,7 +329,10 @@ export default function StockInPage() {
   const save = async (lines) => {
     setShowErrors(true);
     setServerError(NO_SERVER_ERROR);
-    if (hasErrors(errors)) {
+    // A date that was typed but not finished would be left out without a word
+    const badDate = !billDate && Boolean(formRef.current?.querySelector('[data-bill-date] input')?.value);
+    setBillDateBad(badDate);
+    if (hasErrors(errors) || badDate) {
       // Focus goes to the first marked field; if none can take focus, say so above Save.
       if (!formRef.current?.querySelector('[aria-invalid="true"]')) {
         setServerError({ ...NO_SERVER_ERROR, form: 'stockIn.errors.fix' });
@@ -301,20 +340,7 @@ export default function StockInPage() {
       focusError();
       return;
     }
-    const requests = buildStockInRequests({
-      canSetPrice,
-      branchId,
-      supplierId: supplier?._id,
-      lines,
-      paid: paidNum,
-      note,
-      paidFromAccountId: showPaidFrom ? paidFrom : '',
-    });
-    const parts = supplier ? spreadPaid(lines, paidNum) : [];
-    const result = await run(requests, lines.map((l) => l.requestKey));
-    // A paid part saved after today's close: an info toast (never blocks)
-    noticeIfSavedLate(Boolean(result.afterDayClose));
-    if (result.failedIndex === null) {
+    const showDone = (saved) => {
       lists.settled();
       formNumber.current += 1;
       toast.success(t('stockIn.toast.saved', { count: lines.length }));
@@ -326,7 +352,68 @@ export default function StockInPage() {
         supplier,
         paid: paidNum,
         added: supplier ? addedToBalance(lines, paidNum) : 0,
+        billNumber: billNumber.trim(),
+        bill: saved?._id ? toBill(saved) : null,
       });
+    };
+
+    const outcome = await saveBill(
+      buildPurchase({
+        canSetPrice,
+        branchId,
+        supplierId: supplier?._id,
+        lines,
+        paid: paidNum,
+        note,
+        billNumber,
+        billDate,
+        paidFromAccountId: showPaidFrom ? paidFrom : '',
+        confirmDuplicate: Boolean(sameBillOk.current) && sameBillOk.current === sameBill,
+      }),
+      billKey.current
+    );
+    if (outcome.data) {
+      noticeIfSavedLate(stockInAfterClose(outcome.data)); // the paid part came after today's close
+      showDone(outcome.data.purchase);
+      return;
+    }
+    if (outcome.error) {
+      lists.failed(outcome.error);
+      const already = alreadySavedInfo(outcome.error);
+      const there = existingBill(outcome.error);
+      if (already) setSavedBill(already);
+      else if (there) setExists(there);
+      else {
+        setServerError(
+          outcome.updating
+            ? { ...NO_SERVER_ERROR, form: 'stockIn.errors.updating' }
+            : billErrors(outcome.error, lines, {
+                canSetPrice,
+                nameOf,
+                hidden: [...(supplier ? [] : ['paidAmount']), ...(showPaidFrom ? [] : ['paidFromAccountId'])],
+              })
+        );
+        focusError();
+      }
+      return;
+    }
+
+    // The server does not know bills yet: line by line
+    const requests = buildStockInRequests({
+      canSetPrice,
+      branchId,
+      supplierId: supplier?._id,
+      lines,
+      paid: paidNum,
+      note: noteWithBill({ billNumber, billDate, note }),
+      paidFromAccountId: showPaidFrom ? paidFrom : '',
+    });
+    const parts = supplier ? spreadPaid(lines, paidNum) : [];
+    const result = await run(requests, lines.map((l) => l.requestKey));
+    // A paid part saved after today's close: an info toast (never blocks)
+    noticeIfSavedLate(Boolean(result.afterDayClose));
+    if (result.failedIndex === null) {
+      showDone(null);
       return;
     }
     // Stopped at a failed line: keep only what was not saved, with what is still to pay on it.
@@ -353,7 +440,7 @@ export default function StockInPage() {
       const message = already ? alreadyTitle(failed, already.amount) : (say(form) ?? t('stockIn.errors.fix'));
       form = { key: 'stockIn.toast.partly', values: { saved: result.savedCount, left: lines.length - result.savedCount, message } };
     }
-    setServerError({ fields, lineKey: failed?.key ?? null, line, form });
+    setServerError({ fields, lines: failed ? { [failed.key]: line } : {}, form });
     if (!already) focusError(); // the question takes the focus itself
     if (result.savedCount) {
       setLines((ls) => ls.slice(result.savedCount));
@@ -361,7 +448,7 @@ export default function StockInPage() {
     }
   };
 
-  const alreadyTitle = (line, qty) => stockSavedText(t, itemById.get(line.itemId)?.name ?? '', qty);
+  const alreadyTitle = (line, qty) => stockSavedText(t, nameOf(line), qty);
 
   // "It is in the stock already": the line goes, with what was paid on it
   const finishReused = () => {
@@ -390,9 +477,50 @@ export default function StockInPage() {
     }
   };
 
+  // "Finish this bill": it is saved; what was changed after that is dropped
+  const finishSavedBill = () => {
+    toast.success(t('bills.already.finished'));
+    refresh();
+    lists.settled();
+    reset();
+  };
+
+  const saveAgain = async () => {
+    if (sending.current) return;
+    sending.current = true;
+    try {
+      await save(lines);
+    } finally {
+      sending.current = false;
+    }
+  };
+
+  // "Another, separate bill": only this press gives the form a new key
+  const saveAsAnother = () => {
+    billKey.current = newIdempotencyKey();
+    startOver();
+    setSavedBill(null);
+    return saveAgain();
+  };
+
+  // The same number is right: the same key, so a lost answer still cannot save it twice
+  const saveAnyway = () => {
+    sameBillOk.current = sameBill;
+    setExists(null);
+    return saveAgain();
+  };
+
   const reset = () => {
     setDone(null);
     setReused(null);
+    setSavedBill(null);
+    setExists(null);
+    billKey.current = newIdempotencyKey();
+    sameBillOk.current = '';
+    startOver();
+    setBillNumber('');
+    setBillDate(karachiDay());
+    setBillDateBad(false);
     unsure.current.clear();
     setLines([]);
     setPaid('');
@@ -457,6 +585,36 @@ export default function StockInPage() {
                 </p>
               </div>
             )}
+            <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Input
+                label={t('stockIn.billNumber')}
+                hint={t('stockIn.billNumberHint')}
+                value={billNumber}
+                onChange={edited((e) => setBillNumber(e.target.value))}
+                maxLength={BILL_NUMBER_MAX}
+                error={say(serverError.fields.billNumber)}
+                autoComplete="off"
+                dir="auto"
+                disabled={saving}
+              />
+              <div data-bill-date="">
+                <DateInput
+                  label={t('stockIn.billDate')}
+                  hint={t('stockIn.billDateHint')}
+                  value={billDate}
+                  onChange={edited((day) => {
+                    setBillDate(day);
+                    setBillDateBad(false);
+                  })}
+                  max={karachiDay()}
+                  error={
+                    (billDateBad && t('stockIn.errors.billDateBad')) ||
+                    (errors.billDate ? t(errors.billDate) : say(serverError.fields.billDate))
+                  }
+                  disabled={saving}
+                />
+              </div>
+            </div>
             <Input
               className="mt-4"
               label={t('stockIn.note')}
@@ -489,6 +647,11 @@ export default function StockInPage() {
                 />
               )}
               <ScanMessage message={checking ?? scanMessage} />
+              {isFull && (
+                <p className="rounded-md bg-info/10 p-3 text-body-sm text-info" role="status" data-testid="bill-full">
+                  {t('stockIn.full', { max: MAX_LINES })}
+                </p>
+              )}
               {!camera && unknownCode(false)}
               {showErrors && errors.items && (
                 <p className="text-caption font-medium text-danger" role="alert">
@@ -509,9 +672,8 @@ export default function StockInPage() {
                       errors={errors.lines[l.key]}
                       showErrors={showErrors}
                       serverErrors={
-                        serverError.lineKey === l.key
-                          ? Object.fromEntries(Object.entries(serverError.line).map(([f, m]) => [f, say(m)]))
-                          : undefined
+                        serverError.lines[l.key] &&
+                        Object.fromEntries(Object.entries(serverError.lines[l.key]).map(([f, m]) => [f, say(m)]))
                       }
                       disabled={saving}
                       canSetPrice={canSetPrice}
@@ -519,8 +681,11 @@ export default function StockInPage() {
                       onChange={edited((next) => {
                         setLastScan(null);
                         setLines((ls) => ls.map((x) => (x.key === l.key ? next : x)));
-                      })}
-                      onRemove={edited(() => setLines((ls) => ls.filter((x) => x.key !== l.key)))}
+                      }, l.key)}
+                      onRemove={edited(() => {
+                        setLastScan(null);
+                        setLines((ls) => ls.filter((x) => x.key !== l.key));
+                      }, l.key)}
                     />
                   ))}
                 </ul>
@@ -596,7 +761,12 @@ export default function StockInPage() {
                 {t('stockIn.ownerMoney.hint')}
               </p>
             )}
-            {progress && (
+            {progress?.total === 1 && (
+              <p role="status" className="text-body-sm text-muted">
+                {t('stockIn.savingBill')}
+              </p>
+            )}
+            {progress?.total > 1 && (
               <div role="status" aria-live="polite" className="flex flex-col gap-1">
                 <p className="text-body-sm text-muted">{t('stockIn.saving', { done: progress.done, total: progress.total })}</p>
                 <div className="h-2 overflow-hidden rounded-full bg-fg/10">
@@ -619,7 +789,24 @@ export default function StockInPage() {
                 onAnother={addReusedAgain}
               />
             )}
-            <Button type="submit" size="lg" loading={saving} disabled={lookups > 0 || Boolean(reusedLine)} className="w-full">
+            {savedBill && (
+              <AlreadySavedBox
+                title={
+                  savedBill.amount === null
+                    ? t('bills.already.titleNoAmount')
+                    : t('bills.already.title', { amount: isolate(money(savedBill.amount)) })
+                }
+                createdAt={savedBill.createdAt}
+                finishLabel={t('bills.already.finish')}
+                anotherLabel={t('bills.already.another')}
+                onFinish={finishSavedBill}
+                onAnother={saveAsAnother}
+              />
+            )}
+            {exists && (
+              <BillExistsBox existing={exists} number={billNumber.trim()} supplierName={supplier?.name ?? ''} onSaveAnyway={saveAnyway} />
+            )}
+            <Button type="submit" size="lg" loading={saving} disabled={lookups > 0 || asking} className="w-full">
               {t('stockIn.save')}
             </Button>
           </Card>

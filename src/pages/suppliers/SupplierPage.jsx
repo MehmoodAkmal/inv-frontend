@@ -122,6 +122,11 @@ export default function SupplierPage() {
               {t('suppliers.actions.stockIn')}
             </Link>
           )}
+          {access.canStockIn && (
+            <Link to={`/stock/bills?supplier=${s._id}`} className={buttonVariants({ variant: 'secondary' })}>
+              {t('suppliers.actions.bills')}
+            </Link>
+          )}
           {access.canPay && active && (
             <Button onClick={() => setPaying(true)}>{t('suppliers.actions.pay')}</Button>
           )}

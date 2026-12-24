@@ -111,6 +111,11 @@ export default function StockInLine({
           error={err('lotCode')}
         />
       </div>
+      {serverErrors?.line && (
+        <p className="mt-3 text-caption font-medium text-danger" role="alert">
+          {serverErrors.line}
+        </p>
+      )}
       <p className="mt-3 flex justify-between border-t border-border pt-2 text-body-sm">
         <span className="text-muted">{t('stockIn.line.value')}</span>
         <span className="money font-semibold text-fg">{money(lineValue(line))}</span>

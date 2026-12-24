@@ -4,6 +4,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Badge, Card, CardHeader, EmptyState, buttonVariants, cn } from '../../design-system';
 import { getSupplierLedger } from '../../services/supplierService';
+import BillLedgerRow from '../purchases/BillLedgerRow';
 import ListSkeleton from '../stock/parts/ListSkeleton';
 import Pager from '../stock/parts/Pager';
 import { formatDateTime, nameOf } from '../stock/stockShared';
@@ -18,8 +19,8 @@ export default function SupplierLedger({ supplierId, branches, canStockIn }) {
   const money = useMoney();
   const [page, setPage] = useState(1);
   const q = useQuery({
-    queryKey: ['suppliers', 'ledger', supplierId, page],
-    queryFn: () => getSupplierLedger(supplierId, { page, limit: 20 }).then((res) => res.data),
+    queryKey: ['suppliers', 'ledger', supplierId, page, 'bill'],
+    queryFn: () => getSupplierLedger(supplierId, { page, limit: 20, group: 'bill' }).then((res) => res.data),
     placeholderData: keepPreviousData,
   });
   const entries = q.data?.data?.entries ?? [];
@@ -48,6 +49,7 @@ export default function SupplierLedger({ supplierId, branches, canStockIn }) {
         <>
           <ul className="divide-y divide-border" data-testid="supplier-ledger">
             {entries.map((e) => {
+              if (e.kind === 'bill' || e.kind === 'bill_undo') return <BillLedgerRow key={`${e.kind}-${e.purchaseId}-${e.createdAt}`} row={e} branches={branches} />;
               const sign = entrySign(e.type);
               const branch = nameOf(e.branchId, branches);
               return (
