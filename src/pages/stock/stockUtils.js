@@ -87,6 +87,8 @@ export function describeMovement(m, transfers = new Map()) {
   switch (m.type) {
     case 'purchase':
       return { key: 'stock.moves.stockIn', values: {}, direction: 'in' };
+    case 'purchase_reversal':
+      return { key: 'stock.moves.stockInUndone', values: {}, direction: 'out' };
     case 'sale':
       return { key: 'stock.moves.sold', values: {}, direction: 'out' };
     case 'sale_return':
@@ -117,6 +119,10 @@ export function describeMovement(m, transfers = new Map()) {
       return { key: 'stock.moves.adjusted', values: { reason }, reasonKey: reason ? `adjustments.reasons.${reason}` : null, direction: up ? 'in' : 'out' };
     }
     default:
-      return { key: 'stock.moves.other', values: {}, direction: 'in' };
+      return {
+        key: 'stock.moves.other',
+        values: {},
+        direction: Number(m.newQuantity) < Number(m.previousQuantity) ? 'out' : 'in',
+      };
   }
 }

@@ -77,10 +77,15 @@ export function movementLines(m, cm) {
   // only when there is some, so "Bought in" is real purchases. Older movements
   // have no flag and stay in "Bought in".
   const hasOpening = Number(m?.openingStock?.units) > 0 || Number(cm?.openingStock?.units) > 0;
+  // Stock in the owner undid: only when there is some
+  const hasUndone = Number(m?.purchaseUndone?.units) > 0 || Number(cm?.purchaseUndone?.units) > 0;
   return [
     { key: 'purchased', get: (x) => x?.purchased?.units, value: (x) => x?.purchased?.value, goodWhenUp: null },
     ...(hasOpening
       ? [{ key: 'openingStock', get: (x) => x?.openingStock?.units ?? 0, value: (x) => x?.openingStock?.value ?? 0, goodWhenUp: null }]
+      : []),
+    ...(hasUndone
+      ? [{ key: 'purchaseUndone', get: (x) => x?.purchaseUndone?.units ?? 0, value: (x) => x?.purchaseUndone?.value ?? 0, goodWhenUp: null }]
       : []),
     { key: 'sold', get: (x) => x?.sold?.units, goodWhenUp: true },
     { key: 'returnedByCustomers', get: (x) => x?.returnedByCustomers?.units, goodWhenUp: false },

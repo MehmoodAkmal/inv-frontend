@@ -132,7 +132,7 @@ describe('customer statement types', () => {
     expect(lowersBalance('some_future_type')).toBe(false);
     expect(ledgerTypeLabel('writeoff')).toBe('Written off');
     expect(ledgerTypeLabel('writeoff_reversal')).toBe('Write-off reversed');
-    expect(ledgerTypeLabel('some_future_type')).toBe('Some_future_type');
+    expect(ledgerTypeLabel('some_future_type')).toBe('Other entry');
     expect(entryTone('some_future_type')).toBe(entryTone('sale'));
     expect(entryTone('writeoff').text).toBe('text-warning');
     expect(entryTone('writeoff_reversal').text).toBe('text-danger');

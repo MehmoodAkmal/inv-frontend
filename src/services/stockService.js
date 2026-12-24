@@ -1,4 +1,5 @@
 import api from './api';
+import { withKey } from '../utils/idempotency';
 
 /**
  * POST /api/v1/stock/add
@@ -28,3 +29,13 @@ export const getMovements = (params = {}) => api.get('/stock/movements', { param
  */
 export const getStockBatches = (params = {}) => api.get('/stock/batches', { params });
 
+/** GET /api/v1/stock/batches/:batchId/reverse-check (owner): what is left of a stock in and can be taken back */
+export const checkStockInReverse = (batchId) => api.get(`/stock/batches/${batchId}/reverse-check`);
+
+/**
+ * POST /api/v1/stock/batches/:batchId/reverse (owner). body { reason, quantity }
+ * 200 data { reversal: { _id, quantity, value }, batch, supplierBalance, stockQuantity }.
+ * Errors: 400 NOT_A_STOCK_IN; 409 NOTHING_LEFT | ALREADY_REVERSED; 404 (also from a server without this route).
+ */
+export const reverseStockIn = (batchId, body, idempotencyKey) =>
+  api.post(`/stock/batches/${batchId}/reverse`, body, withKey(idempotencyKey));

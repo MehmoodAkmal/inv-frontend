@@ -1,6 +1,7 @@
 import { formatDate, formatDateTime, karachiDay } from '../../utils/dates';
 import { ledgerTypeLabel, lowersBalance } from '../../utils/ledgerTypes';
 import { personName } from '../counter/receipt';
+import { undoneText } from '../undo/undoRules';
 
 export const signOf = (type) => (lowersBalance(type) ? '−' : '+');
 
@@ -16,6 +17,8 @@ const referenceOf = (row, t) => {
   if (saleId) return `INV-${String(saleId).slice(-6).toUpperCase()}`;
   return row.type === 'payment' ? t('statementPage.csv.direct') : '';
 };
+
+const typeText = (row, t) => (row.undone ? t('undo.mark.type', { type: ledgerTypeLabel(row.type) }) : ledgerTypeLabel(row.type));
 
 /** What printLedger needs: opening balance, every entry oldest first, totals, closing balance. */
 export function statementPaper({ statement, customer, period, readAt, business, t, fmtCurr, lang }) {
@@ -36,11 +39,11 @@ export function statementPaper({ statement, customer, period, readAt, business, 
       { kind: 'subtotal', cells: [formatDate(period?.startDate), t('statementPage.period.opening'), '', '', fmtCurr(statement.opening), ''] },
       ...statement.rows.map((r) => [
         formatDateTime(r.createdAt),
-        ledgerTypeLabel(r.type),
+        typeText(r, t),
         referenceOf(r, t),
         `${signOf(r.type)}${fmtCurr(r.amount)}`,
         fmtCurr(r.balanceAfter),
-        [r.note, personName(r.createdBy) && t('statementPage.by', { name: personName(r.createdBy) })].filter(Boolean).join(' · '),
+        [r.note, personName(r.createdBy) && t('statementPage.by', { name: personName(r.createdBy) }), r.undone && undoneText(r.undone, t, lang)].filter(Boolean).join(' · '),
       ]),
       ...statement.totals.map(({ type, amount }) => ({
         kind: 'subtotal',
@@ -66,11 +69,11 @@ export function statementCsv({ statement, customer, period, readAt, t }) {
       [period?.startDate ?? '', t('statementPage.period.opening'), '', '', statement.opening, periodText(period, readAt, t)],
       ...statement.rows.map((r) => [
         formatDateTime(r.createdAt),
-        ledgerTypeLabel(r.type),
+        typeText(r, t),
         referenceOf(r, t) || '—',
         signed(r.type, r.amount),
         r.balanceAfter,
-        r.note || '—',
+        [r.note, r.undone && undoneText(r.undone, t)].filter(Boolean).join(' · ') || '—',
       ]),
       ...statement.totals.map(({ type, amount }) => ['', totalLabel(type, t), '', signed(type, amount), '', '']),
       [period?.endDate ?? '', t('statementPage.period.closing'), '', '', statement.closing, ''],
