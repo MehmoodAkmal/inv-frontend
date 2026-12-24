@@ -19,6 +19,7 @@ import { useDayCloseAccess } from './useDayCloseAccess';
 import { monthQuery } from './dayCloseQueries';
 import DayCloseSubnav from './DayCloseSubnav';
 import DifferenceText from './DifferenceText';
+import OpeningDifference from './OpeningDifference';
 import CloseStatusBadge from './CloseStatusBadge';
 import {
   closeStatus,
@@ -30,6 +31,7 @@ import {
   monthOf,
   monthTotals,
   shiftMonth,
+  openingDifferenceOf,
 } from './dayCloseUtils';
 import { useMoney } from './useMoney';
 
@@ -143,6 +145,8 @@ export default function DayCloseHistoryPage() {
                         </span>
                       )}
                     </span>
+                    {/* The count can be right while the day started with less than was left */}
+                    {!['exact', undefined].includes(openingDifferenceOf(c)?.kind) && <OpeningDifference close={c} className="w-full" />}
                   </li>
                 ))}
                 {day.unclosed.map((u) => (
