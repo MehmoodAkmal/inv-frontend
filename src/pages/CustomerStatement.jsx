@@ -46,7 +46,7 @@ import WriteOffDialog from './customers/WriteOffDialog';
 import { canWriteOff } from './customers/writeOffRules';
 import { useCurrency, getCurrencySymbol } from '../utils/currency';
 import { exportToCsv } from '../utils/exportCsv';
-import { formatDate, formatDateTime } from '../utils/dates';
+import { formatDate, formatDateTime, karachiDay } from '../utils/dates';
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
 const fmt = (n) =>
@@ -414,7 +414,7 @@ function Statement({ customerId }) {
       ];
     });
     const safeCust = (customer?.name || 'Customer').replace(/[^a-zA-Z0-9_-]/g, '_');
-    exportToCsv(`statement-${safeCust}-${new Date().toISOString().slice(0, 10)}.csv`, {
+    exportToCsv(`statement-${safeCust}-${karachiDay()}.csv`, {
       headers,
       rows,
     });

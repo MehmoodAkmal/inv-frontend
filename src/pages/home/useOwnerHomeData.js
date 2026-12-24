@@ -10,9 +10,10 @@ import { getAdjustments } from '../../services/adjustmentService';
 import { getStockCounts } from '../../services/stockCountService';
 import { useBranchCount, useBranchSelection } from '../../navigation/branchSelection';
 import { getDayCloses } from '../../services/dayCloseService';
-import { toISODate } from '../../design-system';
+import { karachiToday, toISODate } from '../../design-system';
 import { addDaysISO, monthOf, monthsCovering, unclosedList } from '../dayclose/dayCloseUtils';
 import { pendingQuery } from '../dayclose/dayCloseQueries';
+import { loadAllPages } from '../../utils/loadAllPages';
 import { HOME_REVIEW_SAMPLE, reviewQueueSummary } from '../sales/review/reviewUtils';
 
 /**
@@ -38,8 +39,9 @@ export async function fetchRecentDayCloses({ today, branchParams = {}, days = 7,
   };
 }
 
-/** Month-to-date range, and the same days of the previous month (for "vs last month"). */
-export function monthToDateRanges(now = new Date()) {
+/** This month up to today (Pakistan time), and the same days of the previous month (for "vs last month"). */
+export function monthToDateRanges(moment = new Date()) {
+  const now = karachiToday(moment);
   const start = new Date(now.getFullYear(), now.getMonth(), 1);
   const prevStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
   // Same day of last month, clamped to that month's length (31 Mar -> 28/29 Feb)
@@ -104,9 +106,10 @@ export function useOwnerHomeData() {
       {
         queryKey: ['home', 'incoming', receivingBranch],
         queryFn: () =>
-          getTransfers({ status: 'sent', limit: 100, ...(receivingBranch !== 'all' ? { branchId: receivingBranch } : {}) })
-            .then(unwrap)
-            .then((list) => incomingTransfers(list ?? [], receivingBranch)),
+          loadAllPages(
+            (page) => getTransfers({ status: 'sent', ...page, ...(receivingBranch !== 'all' ? { branchId: receivingBranch } : {}) }),
+            { limit: 100 }
+          ).then((list) => incomingTransfers(list, receivingBranch)),
         enabled: can('transfers', 'receive'),
       },
       {

@@ -1,3 +1,5 @@
+import { karachiHour } from '../../design-system/period';
+
 /** Percent change from `previous` to `current`; null when there is nothing to compare with. */
 export function percentChange(current, previous) {
   const prev = Number(previous) || 0;
@@ -5,9 +7,9 @@ export function percentChange(current, previous) {
   return ((Number(current) || 0) - prev) / prev * 100;
 }
 
-/** "Good morning" / "Good afternoon" / "Good evening" key for the hour. */
+/** "Good morning" / "Good afternoon" / "Good evening" key for the hour in Pakistan. */
 export function greetingKey(date = new Date()) {
-  const h = date.getHours();
+  const h = karachiHour(date);
   if (h < 12) return 'home.greeting.morning';
   if (h < 17) return 'home.greeting.afternoon';
   return 'home.greeting.evening';

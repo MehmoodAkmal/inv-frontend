@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { cn } from '../../../design-system';
 import { useCurrency } from '../../../utils/currency';
+import { karachiDay } from '../../../utils/dates';
 import ReportFrame from '../parts/ReportFrame';
 import KpiCard from '../parts/KpiCard';
 import ListSkeleton from '../../stock/parts/ListSkeleton';
@@ -48,7 +49,7 @@ export default function StockReport() {
       r.quantity,
       ...(list === 'slowMovers' && showValue ? [r.stockValue] : []),
       ...(list !== 'slowMovers' ? [r.reorderLevel] : []),
-      ...(list === 'slowMovers' ? [r.lastSoldAt ? String(r.lastSoldAt).slice(0, 10) : tr('reports.stock.neverSold')] : []),
+      ...(list === 'slowMovers' ? [r.lastSoldAt ? karachiDay(r.lastSoldAt) : tr('reports.stock.neverSold')] : []),
     ];
     const lines = movementLines(m, cm);
     return {

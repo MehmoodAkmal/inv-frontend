@@ -91,6 +91,16 @@ export function changedLines(lines = [], edits = {}) {
   return out;
 }
 
+/** Products sent in one request: 2,000 at once took the server about 8 seconds. */
+export const LINES_PER_REQUEST = 500;
+
+/** The changes in parts of LINES_PER_REQUEST. */
+export function countParts(changes, size = LINES_PER_REQUEST) {
+  const parts = [];
+  for (let i = 0; i < changes.length; i += size) parts.push(changes.slice(i, i + size));
+  return parts;
+}
+
 /** changedLines() as the body of PUT /stock-counts/:id/lines, with the seconds worked out at `now`. */
 export function linesBody(changes, now) {
   const ago = (at) => Math.max(0, Math.floor((now - at) / 1000));

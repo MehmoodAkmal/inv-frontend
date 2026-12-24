@@ -1,15 +1,18 @@
+import { karachiDay } from '../../utils/dates';
 import { receiptFromSale } from './receipt';
 
-const sameLocalDay = (iso, day) => {
-  const d = new Date(iso);
-  return d.getFullYear() === day.getFullYear() && d.getMonth() === day.getMonth() && d.getDate() === day.getDate();
-};
+const sameDay = (iso, day) => Boolean(iso) && karachiDay(iso) === karachiDay(day);
 
-/** Start and end of the local day as ISO date-times (for GET /sales). */
-export function localDayRange(day = new Date()) {
-  const start = new Date(day.getFullYear(), day.getMonth(), day.getDate());
-  const end = new Date(day.getFullYear(), day.getMonth(), day.getDate(), 23, 59, 59, 999);
-  return { startDate: start.toISOString(), endDate: end.toISOString() };
+/**
+ * Start and end of the shop's day (Pakistan time) as full ISO times for GET
+ * /sales: right on every server, an older one cuts a plain day at UTC midnight.
+ */
+export function shopDayRange(day = new Date()) {
+  const date = karachiDay(day);
+  return {
+    startDate: new Date(`${date}T00:00:00.000+05:00`).toISOString(),
+    endDate: new Date(`${date}T23:59:59.999+05:00`).toISOString(),
+  };
 }
 
 /**
@@ -17,7 +20,7 @@ export function localDayRange(day = new Date()) {
  * still waiting to be sent (status 'waiting' | 'attention'), newest first.
  */
 export function todayRows(serverSales, queue, branchId, day = new Date()) {
-  const fromServer = (serverSales ?? []).filter((s) => sameLocalDay(s.createdAt, day)).map((s) => ({
+  const fromServer = (serverSales ?? []).filter((s) => sameDay(s.createdAt, day)).map((s) => ({
     id: String(s._id),
     kind: 'server',
     time: s.createdAt,
@@ -31,7 +34,7 @@ export function todayRows(serverSales, queue, branchId, day = new Date()) {
     receipt: receiptFromSale(s),
   }));
   const queued = (queue ?? [])
-    .filter((e) => String(e.branchId) === String(branchId) && sameLocalDay(e.soldAt, day))
+    .filter((e) => String(e.branchId) === String(branchId) && sameDay(e.soldAt, day))
     .map((e) => ({
       id: e.key,
       kind: 'queued',

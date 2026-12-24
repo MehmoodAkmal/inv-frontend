@@ -263,6 +263,17 @@ describe('Cached catalog', () => {
   });
 });
 
+describe('A barcode that was removed', () => {
+  it('is not found at the Counter any more after the next small refresh', () => {
+    const item = { id: 'i1', name: 'Urea', sku: 'UR', barcode: '000456', sellingPrice: 1, stock: 5 };
+    const cached = mergeCatalog(null, { branchId: 'b1', items: [item], customers: [], categories: [] }, {});
+    expect(findByCode(Object.values(cached.items), '000456')?.id).toBe('i1');
+    const next = mergeCatalog(cached, { branchId: 'b1', full: false, items: [{ ...item, barcode: null }], customers: [], deactivated: {} }, {});
+    expect(findByCode(Object.values(next.items), '000456')).toBeNull();
+    expect(findByCode(Object.values(next.items), 'ur')?.id).toBe('i1');
+  });
+});
+
 describe("Today's sales list", () => {
   it('shows queued sales of today with their status next to the server ones', () => {
     const day = new Date(2026, 11, 5, 15, 0);

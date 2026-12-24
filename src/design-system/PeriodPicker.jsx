@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { cn, focusRing } from './cn';
 import DateInput from './DateInput';
 import Select from './Select';
-import { PERIOD_TYPES, fromISODate, getPeriod, shiftPeriod, startOfDay, toISODate } from './period';
+import { PERIOD_TYPES, fromISODate, getPeriod, karachiToday, shiftPeriod, startOfDay, toISODate } from './period';
 import { formatPeriod } from './formatPeriod';
 import '../i18n';
 
@@ -46,7 +46,7 @@ export default function PeriodPicker({
   onChange,
   weekStartsOn = 1,
   className,
-  today = new Date(),
+  today = karachiToday(),
 }) {
   const { t, i18n } = useTranslation();
   const period = value ?? getPeriod('month', today);

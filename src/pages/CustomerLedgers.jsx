@@ -16,6 +16,7 @@ import {
 } from '../components/ui';
 import { useCurrency } from '../utils/currency';
 import { formatDate, formatMonthYear } from '../utils/dates';
+import { phoneMatches } from '../utils/phone';
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
 const fmtd = (d) => {
@@ -174,10 +175,8 @@ export default function CustomerLedgers() {
       .filter((c) => {
         // Name / Phone search
         if (search.trim()) {
-          const q = search.toLowerCase();
-          const matchesName = c.name?.toLowerCase().includes(q);
-          const matchesPhone = c.phone?.toLowerCase().includes(q);
-          if (!matchesName && !matchesPhone) return false;
+          const q = search.trim().toLowerCase();
+          if (!c.name?.toLowerCase().includes(q) && !phoneMatches(c.phone, q)) return false;
         }
 
         // Branch filter (for admin)

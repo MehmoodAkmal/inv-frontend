@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BranchDot, Card, CardHeader, EmptyState, SearchInput, branchColorClass, cn } from '../../../design-system';
 import { useCurrency } from '../../../utils/currency';
+import { phoneMatches } from '../../../utils/phone';
 import SwitchedOffBadge from '../../customers/SwitchedOffBadge';
 import ReportFrame from '../parts/ReportFrame';
 import DataTable from '../parts/DataTable';
@@ -58,7 +59,7 @@ export default function CustomerDues() {
 
   const customers = useMemo(() => {
     const s = query.trim().toLowerCase();
-    return (d?.customers ?? []).filter((c) => !s || c.name?.toLowerCase().includes(s) || (c.phone ?? '').includes(s));
+    return (d?.customers ?? []).filter((c) => !s || c.name?.toLowerCase().includes(s) || phoneMatches(c.phone, s));
   }, [d, query]);
 
   const money = (v, strong) => (
@@ -147,7 +148,7 @@ export default function CustomerDues() {
     ],
   });
 
-  const asOf = d?.asOf ? formatDate(`${d.asOf}T12:00:00`, i18n.language) : '';
+  const asOf = d?.asOf ? formatDate(`${d.asOf}T12:00:00+05:00`, i18n.language) : '';
   return (
     <ReportFrame
       reportId="customer-dues"

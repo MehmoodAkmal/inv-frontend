@@ -9,6 +9,7 @@ import { accountField } from '../services/moneyAccountService';
 import { ALREADY_SAVED, AlreadySaved, required, useForm, useSaveOnce, validateWith } from '../forms';
 import { noteRule, overpaymentMessage, paymentAmountRule } from './customers/customerFormRules';
 import { BranchFilter, SearchFilter } from './filters/FilterParts';
+import { useServerList } from '../utils/useServerList';
 import { useAuth } from '../context/AuthContext';
 import { payableCustomers, percentOf } from './customers/paymentRules';
 import SwitchedOffBadge from './customers/SwitchedOffBadge';
@@ -171,8 +172,7 @@ export default function Payments() {
   const [outLoading, setOutLoading] = useState(true);
   const [outFailed, setOutFailed] = useState(false);
   const [filterBranch, setFilterBranch] = useState('');
-  const [searchCustomer, setSearchCustomer] = useState('');
-  const [page, setPage] = useState(1);
+  const { text, setText, search: searchCustomer, page, setPage, startRequest } = useServerList([filterBranch]);
   const [pagination, setPagination] = useState(null);
   const [summary, setSummary] = useState(null);
 
@@ -191,25 +191,28 @@ export default function Payments() {
   }, []);
 
   const fetchOutstanding = useCallback(async () => {
+    const isCurrent = startRequest();
     setOutLoading(true);
     setOutFailed(false);
     try {
       const params = { page, limit: 20 };
       if (isAdmin && filterBranch) params.branchId = filterBranch;
-      if (searchCustomer.trim()) params.search = searchCustomer.trim();
+      if (searchCustomer) params.search = searchCustomer;
       const { data } = await getOutstandingBalance(params);
+      if (!isCurrent()) return;
       setOutstanding(data.data || []);
       setPagination(data.pagination || null);
       if (data.summary) {
         setSummary(data.summary);
       }
     } catch {
+      if (!isCurrent()) return;
       // Shown in place of the table, with "Try again"
       setOutFailed(true);
     } finally {
-      setOutLoading(false);
+      if (isCurrent()) setOutLoading(false);
     }
-  }, [isAdmin, filterBranch, searchCustomer, page]);
+  }, [isAdmin, filterBranch, searchCustomer, page, startRequest]);
 
   useEffect(() => {
     fetchOutstanding();
@@ -262,8 +265,8 @@ export default function Payments() {
         )}
       </div>
 
-      {/* ── Summary banner ────────────────────────────────────────────── */}
-      {!outLoading && !outFailed && (outstanding.length > 0 || customerCount > 0) && (
+      {/* ── Summary banner (stays while a search loads) ──────────────────── */}
+      {(!outLoading || summary) && !outFailed && (outstanding.length > 0 || customerCount > 0) && (
         <div className="card p-4 flex flex-wrap items-center gap-6">
           <div className="flex items-center gap-3">
             <div className="p-2.5 rounded-xl bg-warning/10">
@@ -305,23 +308,17 @@ export default function Payments() {
       {/* ── Filters Bar ─────────────────────────────────────────────── */}
       <div className="flex flex-wrap items-end gap-3">
         <SearchFilter
-          className="w-64"
+          className="w-full sm:w-64"
           label={t('filters.searchCustomer')}
           placeholder={t('filters.customerOrPhone')}
-          value={searchCustomer}
-          onChange={(v) => {
-            setSearchCustomer(v);
-            setPage(1);
-          }}
+          value={text}
+          onChange={setText}
         />
 
         {isAdmin && (
           <BranchFilter
             value={filterBranch}
-            onChange={(v) => {
-              setFilterBranch(v);
-              setPage(1);
-            }}
+            onChange={setFilterBranch}
             branches={branches}
           />
         )}

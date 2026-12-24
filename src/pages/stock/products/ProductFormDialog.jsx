@@ -291,7 +291,7 @@ function ProductForm({
     setServerError(NO_SERVER_ERROR);
     // Same filter as buildPayload: which row each openingStock entry came from.
     setSentRowKeys(withStock ? filledRows(current.stockRows).filter((r) => r.branchId).map((r) => r.key) : []);
-    save.mutate(buildPayload(current, { isEdit, skuEdited, withStock, costHidden }));
+    save.mutate(buildPayload(current, { isEdit, initial, skuEdited, withStock, costHidden }));
   };
 
   return (
@@ -357,7 +357,7 @@ function ProductForm({
             }}
             error={err('sku')}
           />
-          <Field label={t('productForm.barcode')} hint={t('productForm.barcodeHint')} error={err('barcode')}>
+          <Field label={t('productForm.barcode')} hint={t(initial?.barcode ? 'productForm.barcodeClearHint' : 'productForm.barcodeHint')} error={err('barcode')}>
             {(fieldProps) => (
               <div className="flex gap-2">
                 <input

@@ -12,7 +12,7 @@ import ScanMessage from '../parts/ScanMessage';
 import { saveStockCountLines, submitStockCount } from '../../../services/stockCountService';
 import { idOf, unwrap } from '../stockShared';
 import { useCountClock } from './countClock';
-import { changedLines, editLine, isWholeNewNumber, keepPopulated, linesBody, timesNotKnown } from './countUtils';
+import { changedLines, countParts, editLine, isWholeNewNumber, keepPopulated, linesBody, timesNotKnown } from './countUtils';
 import UnsentSalesNote from './UnsentSalesNote';
 import QuickFilter from '../parts/QuickFilter';
 import ConfirmDialog from '../parts/ConfirmDialog';
@@ -21,7 +21,8 @@ import ConfirmDialog from '../parts/ConfirmDialog';
  * Phone-first counting sheet: one big row per product with a number box.
  * Counts stay on this page until "Save" (or "Submit") sends them, each with how
  * long ago it was first and last changed, so sales made since are not mistaken
- * for missing stock.
+ * for missing stock. A big count goes in parts, one after the other; when one
+ * fails, the parts before it are saved and only the rest is sent again.
  */
 export default function CountSheet({ count }) {
   const { t } = useTranslation();
@@ -31,7 +32,8 @@ export default function CountSheet({ count }) {
   const [search, setSearch] = useState('');
   const [show, setShow] = useState('all');
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const [sentIds, setSentIds] = useState([]); // item ids in the order they were sent (lines.N)
+  const [sentIds, setSentIds] = useState([]); // item ids of the part sent last, in order (lines.N)
+  const [progress, setProgress] = useState(null); // { done, total } products, when there is more than one part
 
   const lines = count.lines ?? [];
   const valueOf = (l) => {
@@ -46,14 +48,16 @@ export default function CountSheet({ count }) {
     (l) => (!q || l.itemName.toLowerCase().includes(q)) && (show === 'all' || valueOf(l) === '')
   );
 
+  const refreshList = () => qc.invalidateQueries({ queryKey: ['stockCounts'] });
   const refresh = () => {
     qc.invalidateQueries({ queryKey: ['stockCount', count._id] });
-    qc.invalidateQueries({ queryKey: ['stockCounts'] });
+    refreshList();
   };
-  // The seconds are worked out here, at the moment of sending, so a retry gets new ones.
-  const sendLines = async (changes) => {
-    setSentIds(changes.map((c) => c.itemId));
-    const body = linesBody(changes, clock.now());
+  // The seconds are worked out here, at the moment this part is sent: a later
+  // part, or a retry, gets new ones.
+  const sendPart = async (part) => {
+    setSentIds(part.map((c) => c.itemId));
+    const body = linesBody(part, clock.now());
     try {
       return await saveStockCountLines(count._id, body);
     } catch (err) {
@@ -61,27 +65,45 @@ export default function CountSheet({ count }) {
       return saveStockCountLines(count._id, body.map(({ itemId, countedQuantity }) => ({ itemId, countedQuantity })));
     }
   };
-  // Forget what was sent, but keep a number changed again while it was being sent
-  const dropSent = (sent) =>
-    setEdits((s) => Object.fromEntries(Object.entries(s).filter(([id, edit]) => edit !== sent[id])));
-  const save = useMutation({
-    mutationFn: ({ changes }) => sendLines(changes).then(unwrap),
-    onSuccess: (updated, { sent }) => {
+  // Forget what was saved, but keep a number changed again while it was being sent
+  const dropSaved = (part, sent) => {
+    const ids = new Set(part.map((c) => c.itemId));
+    setEdits((s) => Object.fromEntries(Object.entries(s).filter(([id, edit]) => !ids.has(id) || edit !== sent[id])));
+  };
+  // Every part that was saved is forgotten at once, so "again" sends only the rest
+  const sendLines = async ({ changes, sent }) => {
+    const parts = countParts(changes);
+    let done = 0;
+    const tell = () => setProgress(parts.length > 1 ? { done, total: changes.length } : null);
+    tell();
+    for (const part of parts) {
+      const updated = unwrap(await sendPart(part));
       qc.setQueryData(['stockCount', count._id], (old) => old && keepPopulated(old, updated));
-      dropSent(sent);
+      dropSaved(part, sent);
+      done += part.length;
+      tell();
+    }
+  };
+  const save = useMutation({
+    mutationFn: sendLines,
+    onSuccess: () => {
+      setProgress(null);
       refresh();
     },
+    onError: refreshList,
   });
   const submit = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (toSend) => {
       setSentIds([]);
-      if (pending.length) await sendLines(pending);
+      await sendLines(toSend);
       return submitStockCount(count._id).then(unwrap);
     },
+    onError: refreshList,
     onSuccess: (updated) => {
       toast.success(t('counts.toast.submitted'));
       qc.setQueryData(['stockCount', count._id], (old) => old && keepPopulated(old, updated));
       setEdits({});
+      setProgress(null);
       setConfirmOpen(false);
       refresh();
       qc.invalidateQueries({ queryKey: ['home'] });
@@ -162,9 +184,27 @@ export default function CountSheet({ count }) {
   const hasLineErrors = Object.keys(lineErrors).length > 0;
   const submitMessage =
     say(submitError?.formError) ?? (submitError && hasLineErrors ? t('validation.fixErrors') : undefined);
+  const sending = save.isPending || submit.isPending;
+  // Large counts only: how far it is, or how much was saved when a part failed
+  const partNote =
+    progress && (sending || (progress.done > 0 && progress.done < progress.total))
+      ? t(sending ? 'counts.sheet.sending' : 'counts.sheet.partSaved', {
+          done: progress.done.toLocaleString(),
+          total: progress.total.toLocaleString(),
+        })
+      : null;
+  const partNoteText = partNote && (
+    <p role="status" className="mb-2 text-body-sm font-medium text-fg" data-testid="count-progress">
+      {partNote}
+    </p>
+  );
   const editCount = (id, v, whole) => {
-    save.reset();
-    submit.reset();
+    // While parts are still going out nothing is reset: a second save must not start next to it
+    if (!sending) {
+      setProgress(null);
+      save.reset();
+      submit.reset();
+    }
     const now = clock.now();
     setEdits((s) => ({ ...s, [id]: editLine(s[id], v, now, { whole }) }));
   };
@@ -245,6 +285,7 @@ export default function CountSheet({ count }) {
 
       <div className="sticky bottom-0 z-10 -mx-4 -mb-6 mt-4 border-t border-border bg-surface-raised px-4 py-3 lg:-mx-6 lg:px-6">
         <ScanMessage message={scanMessage} className="mb-2" />
+        {!confirmOpen && partNoteText}
         <FormError
           className="mb-2"
           message={say(saveError?.formError) ?? (saveError && hasLineErrors ? t('validation.fixErrors') : undefined)}
@@ -272,8 +313,9 @@ export default function CountSheet({ count }) {
         variant="primary"
         loading={submit.isPending}
         error={submitMessage}
-        onConfirm={() => !submit.isPending && submit.mutate()}
+        onConfirm={() => !submit.isPending && submit.mutate({ changes: pending, sent: edits })}
       >
+        {partNoteText}
         <UnsentSalesNote branchId={idOf(count.branchId)} />
       </ConfirmDialog>
     </div>

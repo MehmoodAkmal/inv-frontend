@@ -21,6 +21,11 @@ const USER = { id: 'u1', role: 'admin', organizationId: 'org1' };
 vi.mock('../context/AuthContext', () => ({
   useAuth: () => ({ user: USER, permissions: null, permissionsLoading: false }),
 }));
+let partSize; // undefined = the real size
+vi.mock('../pages/stock/counts/countUtils', async (original) => {
+  const real = await original();
+  return { ...real, countParts: (changes) => real.countParts(changes, partSize) };
+});
 vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
 vi.mock('../services/itemService', () => ({
   getItems: vi.fn(() =>
@@ -233,7 +238,7 @@ describe('When each line was counted', () => {
     expect(await save()).toEqual([line('i1', 2, 26, 26), line('i2', 5, 6, 1)]);
   });
 
-  it('sends them with Submit too, again after a failed submit', async () => {
+  it('sends them with Submit too; a refused submit does not send saved numbers again', async () => {
     show(<CountSheet count={DRAFT} />);
     type('Urea', '5');
     pass(8);
@@ -247,7 +252,7 @@ describe('When each line was counted', () => {
     pass(2);
     fireEvent.click(confirm);
     await waitFor(() => expect(submitStockCount).toHaveBeenCalledTimes(2));
-    expect(saveStockCountLines).toHaveBeenLastCalledWith('k1', [line('i1', 5, 10, 10)]);
+    expect(saveStockCountLines).toHaveBeenCalledTimes(1); // saved the first time
   });
 
   it('clearing a saved line and entering it again is a recount, also through a failed save', async () => {
@@ -319,6 +324,85 @@ describe('When each line was counted', () => {
     expect(editLine(editLine(undefined, '1', 5), '12', 9)).toEqual({ value: '12', firstAt: 5, lastAt: 9 });
     expect(editLine({ value: '1', firstAt: 5, lastAt: 5 }, '', 9)).toEqual({ value: '', recount: true });
     expect(changedLines(DRAFT.lines, { i2: { value: '3' } })).toEqual([]);
+  });
+});
+
+describe('A large count goes in parts (2 products a part here, 500 for real)', () => {
+  const ids = ['p1', 'p2', 'p3', 'p4', 'p5'];
+  const BIG = {
+    ...DRAFT,
+    lines: ids.map((id) => ({ itemId: id, itemName: `Product ${id}`, unit: 'pcs', countedQuantity: null })),
+  };
+  const sizes = () => saveStockCountLines.mock.calls.map((c) => c[1].length);
+  const countAll = () => ids.forEach((id) => type(`Product ${id}`, '1'));
+  beforeEach(() => {
+    partSize = 2;
+  });
+  afterEach(() => {
+    partSize = undefined;
+  });
+
+  it('is 500 products a part', async () => {
+    const { countParts } = await vi.importActual('../pages/stock/counts/countUtils');
+    const changes = Array.from({ length: 1200 }, (_, i) => i);
+    expect(countParts(changes).map((p) => p.length)).toEqual([500, 500, 200]);
+    expect(countParts(changes).flat()).toEqual(changes);
+    expect(countParts([])).toEqual([]);
+  });
+
+  it('each part has its own seconds, says how far it is, and a retry sends only the rest', async () => {
+    show(<CountSheet count={BIG} />);
+    countAll();
+    pass(5);
+    const answers = [];
+    saveStockCountLines.mockImplementation(() => new Promise((resolve, reject) => answers.push({ resolve, reject })));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(answers).toHaveLength(1));
+    expect(screen.getByTestId('count-progress')).toHaveTextContent('Saving: 0 of 5 products done.');
+    // A number changed while the parts go out: kept, and no second save starts next to it
+    pass(3);
+    type('Product p1', '7');
+    expect(screen.getByRole('button', { name: 'Submit for approval' })).toBeDisabled();
+    expect(screen.getByTestId('count-progress')).toHaveTextContent('Saving: 0 of 5');
+    await act(async () => answers[0].resolve({ data: { data: BIG } }));
+    await waitFor(() => expect(answers).toHaveLength(2));
+    expect(screen.getByTestId('count-progress')).toHaveTextContent('Saving: 2 of 5 products done.');
+    expect(saveStockCountLines.mock.calls[0][1]).toEqual([line('p1', 1, 5, 5), line('p2', 1, 5, 5)]);
+    expect(saveStockCountLines.mock.calls[1][1]).toEqual([line('p3', 1, 8, 8), line('p4', 1, 8, 8)]);
+    const refused = { message: 'x', errors: { 'lines.1.countedQuantity': 'Whole numbers only' } };
+    await act(async () => answers[1].reject(Object.assign(new Error('x'), { isAxiosError: true, response: { status: 400, data: refused } })));
+    await waitFor(() => expect(screen.getByTestId('count-progress')).toHaveTextContent('2 of 5 products were saved.'));
+    expect(screen.getByLabelText('Product p1')).toHaveValue('7');
+    // The refused line is found in its own part
+    expect(screen.getByLabelText('Product p4')).toHaveAttribute('aria-invalid', 'true');
+
+    saveStockCountLines.mockClear();
+    saveStockCountLines.mockImplementation(() => ok(BIG));
+    pass(2);
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(sizes()).toEqual([2, 2]));
+    expect(saveStockCountLines.mock.calls.flatMap((c) => c[1])).toEqual([
+      line('p1', 7, 10, 2),
+      line('p3', 1, 10, 10),
+      line('p4', 1, 10, 10),
+      line('p5', 1, 10, 10),
+    ]);
+    await waitFor(() => expect(screen.queryByTestId('count-progress')).toBeNull());
+  });
+
+  it('Submit waits for every part, and is not sent when one fails', async () => {
+    show(<CountSheet count={BIG} />);
+    countAll();
+    saveStockCountLines.mockImplementationOnce(() => ok(BIG)).mockImplementationOnce(() => fail(500, {}));
+    fireEvent.click(screen.getByRole('button', { name: 'Submit for approval' }));
+    const dialog = await screen.findByRole('dialog');
+    const confirm = within(dialog).getByRole('button', { name: 'Submit for approval' });
+    fireEvent.click(confirm);
+    await waitFor(() => expect(within(dialog).getByTestId('count-progress')).toHaveTextContent('2 of 5 products were saved.'));
+    expect(submitStockCount).not.toHaveBeenCalled();
+    fireEvent.click(confirm);
+    await waitFor(() => expect(submitStockCount).toHaveBeenCalledTimes(1));
+    expect(sizes()).toEqual([2, 2, 2, 1]);
   });
 });
 

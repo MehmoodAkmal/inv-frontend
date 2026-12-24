@@ -1,4 +1,4 @@
-import { fromISODate, getPeriod, toISODate } from '../../design-system';
+import { fromISODate, getPeriod, karachiToday, toISODate } from '../../design-system';
 
 /**
  * Report state <-> URL query. A link with these params reopens the same report:
@@ -17,7 +17,7 @@ export const toApiType = (pickerType) => (pickerType === 'today' ? 'day' : picke
  * Read the report state from a query string (or URLSearchParams).
  * Bad or missing values fall back to: this month, compare with previous, `defaultBranch`.
  */
-export function readReportState(search, { today = new Date(), defaultBranch = 'all' } = {}) {
+export function readReportState(search, { today = karachiToday(), defaultBranch = 'all' } = {}) {
   const params = search instanceof URLSearchParams ? search : new URLSearchParams(search ?? '');
   const rawType = params.get('period');
   const type = API_PERIODS.includes(rawType) ? rawType : 'month';

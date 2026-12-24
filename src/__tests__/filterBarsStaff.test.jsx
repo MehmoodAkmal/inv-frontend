@@ -101,9 +101,9 @@ describe('Payroll filters', () => {
     renderPage(<SalaryPayroll />);
     await waitFor(() => expect(getSalaryPayments).toHaveBeenCalled());
     changeValue(screen.getByLabelText(/^Payroll month/), '2026-11');
-    await waitFor(() => expect(getSalaryPayments).toHaveBeenLastCalledWith({ month: '2026-11', limit: 200 }));
+    await waitFor(() => expect(getSalaryPayments).toHaveBeenLastCalledWith({ month: '2026-11', page: 1, limit: 200 }));
     await choose('Branch', MAIN, 'Main');
-    await waitFor(() => expect(getSalaryPayments).toHaveBeenLastCalledWith({ month: '2026-11', limit: 200, branchId: MAIN }));
+    await waitFor(() => expect(getSalaryPayments).toHaveBeenLastCalledWith({ month: '2026-11', page: 1, limit: 200, branchId: MAIN }));
     expect(getEmployees).toHaveBeenLastCalledWith({ includeInactive: 'true', branchId: MAIN });
     expect(screen.getByRole('combobox', { name: 'Status' })).toHaveValue('all');
     expect(screen.getByRole('searchbox', { name: 'Search employee' })).toBeInTheDocument();

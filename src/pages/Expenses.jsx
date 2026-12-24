@@ -28,6 +28,8 @@ import { dayClosedInfo, messageText, parseServerError } from '../forms';
 import { REASON_MAX, closedDayReasonError, dayClosedMessage } from './expenses/expenseFormRules';
 import { BranchFilter, DateRangeFilter } from './filters/FilterParts';
 import { rangeIsValid } from './filters/filterRules';
+import { expenseMonths, expenseSummary, loadExpenseTotal } from './expenses/expenseTotals';
+import { useServerList } from '../utils/useServerList';
 import { ExpenseCreateForm, ExpenseEditForm } from './expenses/ExpenseForms';
 
 import {
@@ -144,12 +146,15 @@ export default function Expenses() {
   const [branches, setBranches] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
-  const [page, setPage] = useState(1);
   const [pagination, setPagination] = useState(null);
+  // What everything that matches the filters adds up to, not only this page
+  const [summary, setSummary] = useState(null);
 
-  // Month-over-month stat calculations
-  const [thisMonthTotal, setThisMonthTotal] = useState(0);
-  const [lastMonthTotal, setLastMonthTotal] = useState(0);
+  // Totals of this month and last month (null = could not be loaded)
+  const [{ thisMonth: thisMonthTotal, lastMonth: lastMonthTotal }, setMonthTotals] = useState({
+    thisMonth: null,
+    lastMonth: null,
+  });
   const [loadingMoM, setLoadingMoM] = useState(true);
 
   // Header Filters
@@ -158,10 +163,8 @@ export default function Expenses() {
   const [filterBranch, setFilterBranch] = useState('');
   const [filterCategory, setFilterCategory] = useState('');
 
-  // Reset to page 1 on filter changes
-  useEffect(() => {
-    setPage(1);
-  }, [filterStartDate, filterEndDate, filterBranch, filterCategory]);
+  const { page, setPage, startRequest } = useServerList([filterStartDate, filterEndDate, filterBranch, filterCategory]);
+  const { startRequest: startMonthRequest } = useServerList();
 
   // Chart View Toggle ('bar' | 'donut')
   const [chartView, setChartView] = useState('bar');
@@ -202,50 +205,24 @@ export default function Expenses() {
     return b?.name || t('expensesPage.assignedBranch');
   }, [user, branches, t]);
 
-  // Fetch Month-over-Month expenses
+  // This month and last month, for every branch or the chosen one
   const fetchMoMData = useCallback(async () => {
+    const isCurrent = startMonthRequest();
     setLoadingMoM(true);
-    try {
-      const now = new Date();
-      const curYear = now.getFullYear();
-      const curMonth = now.getMonth();
-
-      const startThis = new Date(curYear, curMonth, 1).toISOString().slice(0, 10);
-      const endThis = new Date(curYear, curMonth + 1, 0).toISOString().slice(0, 10);
-
-      const startLast = new Date(curYear, curMonth - 1, 1).toISOString().slice(0, 10);
-      const endLast = new Date(curYear, curMonth, 0).toISOString().slice(0, 10);
-
-      const baseParams = {};
-      if (isAdmin && filterBranch) {
-        baseParams.branchId = filterBranch;
-      }
-
-      const [thisRes, lastRes] = await Promise.allSettled([
-        getExpenses({ ...baseParams, startDate: startThis, endDate: endThis, limit: 200 }),
-        getExpenses({ ...baseParams, startDate: startLast, endDate: endLast, limit: 200 }),
-      ]);
-
-      if (thisRes.status === 'fulfilled' && thisRes.value?.data?.success) {
-        const thisList = thisRes.value.data.data || [];
-        setThisMonthTotal(thisList.reduce((sum, e) => sum + (e.amount || 0), 0));
-      }
-
-      if (lastRes.status === 'fulfilled' && lastRes.value?.data?.success) {
-        const lastList = lastRes.value.data.data || [];
-        setLastMonthTotal(lastList.reduce((sum, e) => sum + (e.amount || 0), 0));
-      }
-    } catch {
-      // Non-fatal if MoM calculation fails
-    } finally {
-      setLoadingMoM(false);
-    }
-  }, [isAdmin, filterBranch]);
+    const branch = isAdmin && filterBranch ? { branchId: filterBranch } : {};
+    const [thisMonth, lastMonth] = await Promise.all(
+      expenseMonths().map((month) => loadExpenseTotal({ ...branch, ...month }).catch(() => null))
+    );
+    if (!isCurrent()) return;
+    setMonthTotals({ thisMonth, lastMonth });
+    setLoadingMoM(false);
+  }, [isAdmin, filterBranch, startMonthRequest]);
 
   // Fetch main expenses list
   const fetchExpensesList = useCallback(async () => {
     // "To" before "from": the message shows under the date, nothing is asked.
     if (!rangeIsValid(filterStartDate, filterEndDate)) return;
+    const isCurrent = startRequest();
     setLoading(true);
     setLoadFailed(false);
     try {
@@ -256,18 +233,22 @@ export default function Expenses() {
       if (filterEndDate) params.endDate = filterEndDate;
 
       const res = await getExpenses(params);
+      if (!isCurrent()) return;
       if (res.data?.success) {
-        setExpenses(res.data.data || []);
+        const list = res.data.data || [];
+        setExpenses(list);
         setPagination(res.data.pagination || null);
+        setSummary(expenseSummary(res.data));
       }
     } catch (err) {
+      if (!isCurrent()) return;
       console.error('fetchExpenses error:', err);
       // Shown above the table, with "Try again"
       setLoadFailed(true);
     } finally {
-      setLoading(false);
+      if (isCurrent()) setLoading(false);
     }
-  }, [isAdmin, filterBranch, filterCategory, filterStartDate, filterEndDate, page]);
+  }, [isAdmin, filterBranch, filterCategory, filterStartDate, filterEndDate, page, startRequest]);
 
   useEffect(() => {
     fetchExpensesList();
@@ -279,6 +260,7 @@ export default function Expenses() {
 
   // Derived StatCard Calculations
   const momChange = useMemo(() => {
+    if (thisMonthTotal === null || lastMonthTotal === null) return { value: '—', direction: null, raw: 0 };
     if (lastMonthTotal > 0) {
       const diff = ((thisMonthTotal - lastMonthTotal) / lastMonthTotal) * 100;
       return {
@@ -300,9 +282,9 @@ export default function Expenses() {
       map[c] = 0;
     });
 
-    expenses.forEach((e) => {
-      const cat = e.category || 'misc';
-      map[cat] = (map[cat] || 0) + (e.amount || 0);
+    (summary?.byCategory ?? []).forEach(({ category, amount }) => {
+      const cat = category || 'misc';
+      map[cat] = (map[cat] || 0) + (amount || 0);
     });
 
     const total = Object.values(map).reduce((s, v) => s + v, 0);
@@ -323,7 +305,7 @@ export default function Expenses() {
     // Sort highest amount first
     items.sort((a, b) => b.amount - a.amount);
     return { items, total };
-  }, [expenses, t]);
+  }, [summary, t]);
 
   const topCategory = useMemo(() => {
     const sorted = [...categoryBreakdown.items].filter((i) => i.amount > 0);
@@ -336,6 +318,12 @@ export default function Expenses() {
   const categoryOptions = CATEGORIES.map((c) => ({ value: c, label: categoryLabel(t, c) }));
 
   const openCreateModal = () => setCreateOpen(true);
+
+  const hasFilters = Boolean(filterStartDate || filterEndDate || filterBranch || filterCategory);
+  const monthMoney = (total) => {
+    if (loadingMoM) return '…';
+    return total === null ? '—' : fmtCurr(total);
+  };
 
   const refreshExpenses = () => {
     fetchExpensesList();
@@ -574,7 +562,7 @@ export default function Expenses() {
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <StatCard
             label={t('expensesPage.stats.totalMonth')}
-            value={fmtCurr(thisMonthTotal)}
+            value={monthMoney(thisMonthTotal)}
             accentColor="warning"
             icon={
               <svg className="w-5 h-5 text-warning" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -613,6 +601,14 @@ export default function Expenses() {
                 label: t('expensesPage.stats.share'),
                 value: <bdi dir="ltr">{topCategory ? `${topCategory.percentage}%` : '0%'}</bdi>,
               },
+              {
+                label: t('expensesPage.stats.covers'),
+                value: summary?.pageOnly
+                  ? t('filters.thisPageOnly')
+                  : hasFilters
+                    ? t('expensesPage.stats.coversFilters')
+                    : t('expensesPage.stats.coversAll'),
+              },
             ]}
           />
 
@@ -620,7 +616,7 @@ export default function Expenses() {
             label={t('expensesPage.stats.mom')}
             value={loadingMoM ? '…' : momChange.value}
             trend={
-              loadingMoM
+              loadingMoM || !momChange.direction
                 ? undefined
                 : {
                     value: momChange.value,
@@ -636,11 +632,11 @@ export default function Expenses() {
             secondaryStats={[
               {
                 label: t('expensesPage.stats.lastMonth'),
-                value: fmtCurr(lastMonthTotal),
+                value: monthMoney(lastMonthTotal),
               },
               {
                 label: t('expensesPage.stats.currentMonth'),
-                value: fmtCurr(thisMonthTotal),
+                value: monthMoney(thisMonthTotal),
               },
             ]}
           />
@@ -691,7 +687,7 @@ export default function Expenses() {
             />
 
             {/* Reset Filters */}
-            {(filterStartDate || filterEndDate || filterBranch || filterCategory) && (
+            {hasFilters && (
               <Button variant="secondary" className="mt-2"
                 type="button"
                 onClick={() => {
@@ -705,10 +701,14 @@ export default function Expenses() {
               </Button>
             )}
 
-            {/* Spacer + Results Count */}
-            <div className="ms-auto mt-3 text-[11px] text-muted money">
-              <bdi dir="ltr">{expenses.length}</bdi> {expenses.length === 1 ? t('expensesPage.record') : t('expensesPage.records')}
-            </div>
+            {/* Spacer + count and total of everything that matches */}
+            <p className="ms-auto mt-3 text-caption text-muted" role="status" data-testid="expenses-total">
+              {loading || loadFailed || !summary
+                ? ''
+                : summary.totalAmount === null
+                  ? t('expensesPage.matchingCount', { count: summary.count })
+                  : t('expensesPage.matching', { count: summary.count, amount: `\u2066${fmtCurr(summary.totalAmount)}\u2069` })}
+            </p>
           </div>
         </div>
 
@@ -721,6 +721,7 @@ export default function Expenses() {
               </h3>
               <p className="text-xs text-muted mt-0.5">
                 {t('expensesPage.chart.subtitle')}
+                {summary?.pageOnly && ` (${t('filters.thisPageOnly')})`}
               </p>
             </div>
 

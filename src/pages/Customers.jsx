@@ -25,6 +25,8 @@ import { lowersBalance, entryTone } from '../utils/ledgerTypes';
 import { EntryBadge, EntryIcon } from './customers/EntryBadge';
 import WriteOffDialog from './customers/WriteOffDialog';
 import { canWriteOff } from './customers/writeOffRules';
+import { customerTotals } from './customers/customerTotals';
+import { useServerList } from '../utils/useServerList';
 import { useCurrency } from '../utils/currency';
 import {
   getCustomers,
@@ -393,16 +395,12 @@ export default function Customers() {
   const [branches, setBranches] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
-  const [search, setSearch] = useState('');
   const [filterBranch, setFilterBranch] = useState('');
   const [includeInactive, setIncludeInactive] = useState(false);
-  const [page, setPage] = useState(1);
+  const { text, setText, search, page, setPage, startRequest } = useServerList([filterBranch, includeInactive]);
   const [pagination, setPagination] = useState(null);
-
-  // Reset to page 1 on filter changes
-  useEffect(() => {
-    setPage(1);
-  }, [search, filterBranch, includeInactive]);
+  // The cards at the top: everyone who matches, not only this page
+  const [totals, setTotals] = useState(null);
 
   // Drawer
   const [selectedCustomer, setSelectedCustomer] = useState(null);
@@ -433,6 +431,7 @@ export default function Customers() {
   }, []);
 
   const fetchCustomers = useCallback(async () => {
+    const isCurrent = startRequest();
     setLoading(true);
     setLoadFailed(false);
     try {
@@ -441,26 +440,22 @@ export default function Customers() {
       if (search) params.search = search;
       if (includeInactive) params.includeInactive = true;
       const { data } = await getCustomers(params);
+      if (!isCurrent()) return;
       setCustomers(data.data);
       setPagination(data.pagination || null);
+      setTotals(customerTotals(data));
     } catch {
+      if (!isCurrent()) return;
       // Shown in place of the table, with "Try again"
       setLoadFailed(true);
     } finally {
-      setLoading(false);
+      if (isCurrent()) setLoading(false);
     }
-  }, [isAdmin, filterBranch, search, includeInactive, page]);
+  }, [isAdmin, filterBranch, search, includeInactive, page, startRequest]);
 
   useEffect(() => {
     fetchCustomers();
   }, [fetchCustomers]);
-
-  // ── Derived stats ──────────────────────────────────────────────────────
-  const totalOutstanding = customers.reduce(
-    (s, c) => s + (c.currentBalance > 0 ? c.currentBalance : 0),
-    0
-  );
-  const withBalance = customers.filter((c) => c.currentBalance > 0).length;
 
   // ── Handlers ───────────────────────────────────────────────────────────
   // Form errors stay in the form (under the field, or above the buttons); only success is a toast.
@@ -529,33 +524,45 @@ export default function Customers() {
       </div>
 
       {/* ── Stats strip ──────────────────────────────────────────────── */}
-      {!loading && !loadFailed && customers.length > 0 && (
-        <div className="grid grid-cols-3 gap-3">
+      {/* They stay while a search loads, so the search box does not jump */}
+      {totals && !loadFailed && (totals.count > 0 || search || filterBranch) && (
+        <section aria-label={t('customers.page.title')} aria-busy={loading} data-testid="customer-totals">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {[
-            { label: t('customers.page.stats.total'), value: customers.length, color: 'bg-primary' },
-            { label: t('customers.page.stats.withBalance'), value: withBalance, color: 'bg-warning' },
+            { label: t('customers.page.stats.total'), value: totals.count.toLocaleString(), color: 'bg-primary' },
+            { label: t('customers.page.stats.withBalance'), value: totals.withBalance.toLocaleString(), color: 'bg-warning', pageOnly: totals.pageOnly },
             {
               label: t('customers.page.stats.outstanding'),
-              value: `${Number(totalOutstanding).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`,
+              value: Number(totals.outstanding).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 }),
               color: 'bg-danger',
+              pageOnly: totals.pageOnly,
+              className: 'col-span-2 sm:col-span-1',
             },
           ].map((s) => (
-            <div key={s.label} className="card p-4 relative overflow-hidden">
+            <div key={s.label} className={`card p-4 relative overflow-hidden ${s.className ?? ''}`}>
               <div className={`absolute start-0 top-3 bottom-3 w-1 rounded-e-full ${s.color}`} />
               <p className="text-[10px] font-bold text-muted ps-3">
                 {s.label}
               </p>
               <p className="text-2xl font-extrabold text-fg tracking-tight ps-3 mt-0.5">
-                {s.value}
+                <bdi dir="ltr">{s.value}</bdi>
               </p>
+              {s.pageOnly && <p className="ps-3 text-caption text-muted">{t('filters.thisPageOnly')}</p>}
             </div>
           ))}
         </div>
+        {(search || filterBranch) && <p className="mt-2 text-caption text-muted">{t('filters.totalsForFilters')}</p>}
+        </section>
       )}
 
       {/* ── Filters ───────────────────────────────────────────────────── */}
       <div className="flex flex-wrap items-end gap-3">
-        <SearchFilter placeholder={t('filters.namePlaceholder')} value={search} onChange={setSearch} />
+        <SearchFilter
+          className="w-full sm:w-64"
+          placeholder={t('filters.customerOrPhone')}
+          value={text}
+          onChange={setText}
+        />
         {isAdmin && <BranchFilter value={filterBranch} onChange={setFilterBranch} branches={branches} />}
         <Checkbox label={t('filters.showInactive')} checked={includeInactive} onChange={setIncludeInactive} />
       </div>

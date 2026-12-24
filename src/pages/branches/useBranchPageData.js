@@ -9,6 +9,7 @@ import { getStaff } from '../../services/staffService';
 import { getSales } from '../../services/saleService';
 import { getTransfers } from '../../services/transferService';
 import { monthToDateRanges } from '../home/useOwnerHomeData';
+import { loadAllPages } from '../../utils/loadAllPages';
 import { splitTransfers } from './branchUtils';
 
 const unwrap = (res) => res?.data?.data;
@@ -39,7 +40,7 @@ export function useBranchPageData(branchId) {
       { queryKey: ['branchPage', 'sales', branchId], queryFn: () => getSales({ limit: 5, ...b }).then(unwrap), enabled: on && can('sales', 'view') },
       {
         queryKey: ['branchPage', 'transfers', branchId],
-        queryFn: () => getTransfers({ status: 'sent', limit: 100, ...b }).then(unwrap).then((list) => splitTransfers(list ?? [], branchId)),
+        queryFn: () => loadAllPages((page) => getTransfers({ status: 'sent', ...page, ...b }), { limit: 100 }).then((list) => splitTransfers(list, branchId)),
         enabled: on && can('transfers', 'view') && isMultiBranch,
       },
     ],

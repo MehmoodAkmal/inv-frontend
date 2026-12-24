@@ -5,6 +5,8 @@ import toast from 'react-hot-toast';
 import { EmptyState, FormError, PageHeader, Tabs, TabsList, TabsTrigger } from '../../../design-system';
 import { parseServerError } from '../../../forms';
 import { getSalesForReview, reviewSale } from '../../../services/saleService';
+import Pagination from '../../../components/ui/Pagination';
+import { useServerList } from '../../../utils/useServerList';
 import ListSkeleton from '../../stock/parts/ListSkeleton';
 import { branchParam, errorMessage, useStockAccess } from '../../stock/stockShared';
 import ReviewCard from './ReviewCard';
@@ -23,6 +25,7 @@ export default function SalesReviewPage() {
   const qc = useQueryClient();
   const { user, branchId } = useStockAccess();
   const [status, setStatus] = useState('pending');
+  const { page, setPage } = useServerList([status, branchId]);
   const [decision, setDecision] = useState(null); // { sale, choice } (reviewChoices)
   // A refused decision: shown in the dialog, or above the list when the sale was already decided (409)
   const [failure, setFailure] = useState(null); // { where: 'dialog' | 'page', fieldErrors, formError }
@@ -33,10 +36,14 @@ export default function SalesReviewPage() {
   };
 
   const q = useQuery({
-    queryKey: ['sales', 'review', status, branchId],
-    queryFn: () => getSalesForReview({ status, limit: 100, ...branchParam(branchId) }).then((res) => res?.data),
+    queryKey: ['sales', 'review', status, branchId, page],
+    queryFn: () =>
+      getSalesForReview({ status, limit: 100, ...(page > 1 ? { page } : {}), ...branchParam(branchId) }).then((res) => res?.data),
   });
   const list = q.data?.data ?? [];
+  // The last sale of the last page was decided: go to the page that is last now
+  const lastPage = Math.max(1, q.data?.pagination?.totalPages ?? 1);
+  if (q.isSuccess && page > lastPage) setPage(lastPage);
 
   const mutation = useMutation({
     mutationFn: ({ sale, choice, note }) => reviewSale(sale._id, reviewBody(sale, choice, note)),
@@ -95,6 +102,15 @@ export default function SalesReviewPage() {
               />
             ))}
           </ul>
+        )}
+        {q.data?.pagination?.totalPages > 1 && (
+          <Pagination
+            pagination={q.data.pagination}
+            onPageChange={(p) => {
+              setPage(p);
+              window.scrollTo?.(0, 0);
+            }}
+          />
         )}
       </div>
       <ReviewDialog

@@ -11,7 +11,7 @@ import {
   branchColorClass,
   buttonVariants,
   cn,
-  toISODate,
+  todayKarachi,
 } from '../../design-system';
 import ListSkeleton from '../stock/parts/ListSkeleton';
 import { useBranchCount, useBranchSelection } from '../../navigation/branchSelection';
@@ -55,7 +55,7 @@ export default function DayCloseHistoryPage() {
   const { selectedBranchId, setSelectedBranchId } = useBranchSelection();
   const { isMultiBranch, isLoading: branchesLoading } = useBranchCount();
   const [params, setParams] = useSearchParams();
-  const thisMonth = monthOf(toISODate(new Date()));
+  const thisMonth = monthOf(todayKarachi());
   const urlMonth = params.get('month');
   const month = urlMonth && /^\d{4}-\d{2}$/.test(urlMonth) && urlMonth <= thisMonth ? urlMonth : thisMonth;
   // Owner: the top-bar branch ('all' shows every branch); staff: their own

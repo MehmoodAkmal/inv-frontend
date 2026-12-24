@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
 import { useCanSeeCost } from '../utils/useCanSeeCost';
@@ -20,6 +20,8 @@ import {
 } from '../components/ui';
 import { Button, FormError, RowActions, SearchInput } from '../design-system';
 import ProductFormDialog from './stock/products/ProductFormDialog';
+import { catalogTotals } from './stock/products/catalogTotals';
+import { useServerList } from '../utils/useServerList';
 import CategoryForm from './categories/CategoryForm';
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
@@ -63,18 +65,14 @@ export default function ItemsCatalog() {
   const [items, setItems] = useState([]);
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [page, setPage] = useState(1);
   const [pagination, setPagination] = useState(null);
+  const [totals, setTotals] = useState(null);
 
   // Filters & Views
   const [selectedCategory, setSelectedCategory] = useState('all'); // 'all' | categoryId
   const [viewMode, setViewMode] = useState('grid'); // 'grid' | 'table'
-  const [searchQuery, setSearchQuery] = useState('');
-
-  // Reset to page 1 on filter change
-  useEffect(() => {
-    setPage(1);
-  }, [selectedCategory, searchQuery]);
+  // The server searches and filters; what it sends is shown as it is
+  const { text, setText, search, page, setPage, startRequest } = useServerList([selectedCategory]);
 
   // Add / edit product dialog (item = null: add)
   const [productDialog, setProductDialog] = useState({ open: false, item: null });
@@ -103,6 +101,7 @@ export default function ItemsCatalog() {
 
   // ── 2. Fetch Items ────────────────────────────────────────────────────────
   const fetchItemsData = useCallback(async () => {
+    const isCurrent = startRequest();
     setLoading(true);
     setLoadFailed(false);
     try {
@@ -110,22 +109,25 @@ export default function ItemsCatalog() {
       if (selectedCategory !== 'all') {
         params.categoryId = selectedCategory;
       }
-      if (searchQuery.trim()) {
-        params.search = searchQuery.trim();
+      if (search) {
+        params.search = search;
       }
 
       const res = await getItems(params);
+      if (!isCurrent()) return;
       if (res.data?.success) {
         setItems(res.data.data || []);
         setPagination(res.data.pagination || null);
+        setTotals(catalogTotals(res.data, { categoryChosen: selectedCategory !== 'all' }));
       }
     } catch (err) {
+      if (!isCurrent()) return;
       console.error('getItems error:', err);
       setLoadFailed(true); // shown in place of the list, with "Try again"
     } finally {
-      setLoading(false);
+      if (isCurrent()) setLoading(false);
     }
-  }, [selectedCategory, searchQuery, page]);
+  }, [selectedCategory, search, page, startRequest]);
 
   useEffect(() => {
     fetchCategoriesData();
@@ -135,63 +137,10 @@ export default function ItemsCatalog() {
     fetchItemsData();
   }, [fetchItemsData]);
 
-  // ── 3. Category Count Map ─────────────────────────────────────────────────
-  const categoryCounts = useMemo(() => {
-    const counts = { all: items.length };
-    items.forEach((item) => {
-      const cid = item.categoryId?._id ?? item.categoryId;
-      if (cid) {
-        counts[cid] = (counts[cid] || 0) + 1;
-      }
-    });
-    return counts;
-  }, [items]);
-
-  // ── 4. Client Filtered Items ──────────────────────────────────────────────
-  const filteredItems = useMemo(() => {
-    let list = items;
-    if (selectedCategory !== 'all') {
-      list = list.filter((i) => {
-        const cid = i.categoryId?._id ?? i.categoryId;
-        return String(cid) === String(selectedCategory);
-      });
-    }
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase();
-      list = list.filter(
-        (i) =>
-          i.name?.toLowerCase().includes(q) ||
-          i.sku?.toLowerCase().includes(q) ||
-          i.barcode?.toLowerCase().includes(q) ||
-          i.categoryId?.name?.toLowerCase().includes(q)
-      );
-    }
-    return list;
-  }, [items, selectedCategory, searchQuery]);
-
-  // ── 5. StatCards Metrics ──────────────────────────────────────────────────
-  const stats = useMemo(() => {
-    const count = filteredItems.length;
-    let totalSellingVal = 0;
-    let totalCostVal = 0;
-
-    filteredItems.forEach((i) => {
-      totalSellingVal += i.sellingPrice || 0;
-      totalCostVal += i.costPrice || 0;
-    });
-
-    const avgMargin =
-      totalSellingVal > 0
-        ? (((totalSellingVal - totalCostVal) / totalSellingVal) * 100).toFixed(1)
-        : '0.0';
-
-    return {
-      totalItems: count,
-      avgMargin: `${avgMargin >= 0 ? '+' : ''}${avgMargin}%`,
-      avgMarginRaw: Number(avgMargin),
-      totalCategories: categories.length,
-    };
-  }, [filteredItems, categories]);
+  // ── 3. The cards: everything that matches, not only this page ────────────
+  const margin = totals?.avgMargin ?? null;
+  const marginText = margin === null ? '—' : `${margin >= 0 ? '+' : ''}${margin.toFixed(1)}%`;
+  const filtered = Boolean(search) || selectedCategory !== 'all';
 
   // ── 6. Add / Edit Product (design-system dialog) ──────────────────────────
   const openCreateModal = () => setProductDialog({ open: true, item: null });
@@ -434,14 +383,14 @@ export default function ItemsCatalog() {
 
         {actionError && <FormError message={actionError} />}
 
-        {/* ── Summary StatCards ───────────────────────────────────────── */}
-        {loading ? (
+        {/* ── Summary StatCards (they stay while a search loads) ─────────── */}
+        {loadFailed ? null : !totals ? (
           <SkeletonCard count={3} className="grid grid-cols-1 sm:grid-cols-3 gap-4" />
         ) : (
-          <div className={`grid grid-cols-1 gap-4 ${canSeeCost ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}>
+          <div className={`grid grid-cols-1 gap-4 ${canSeeCost ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`} data-testid="catalog-totals">
           <StatCard
             label={t('catalog.statTotal')}
-            value={fmtInt(stats.totalItems)}
+            value={fmtInt(totals.count)}
             accentColor="brand"
             icon={
               <svg className="w-5 h-5 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -451,7 +400,7 @@ export default function ItemsCatalog() {
             secondaryStats={[
               {
                 label: t('catalog.statCategories'),
-                value: stats.totalCategories,
+                value: categories.length,
               },
               {
                 label: t('catalog.statFilter'),
@@ -463,8 +412,8 @@ export default function ItemsCatalog() {
           {canSeeCost && (
           <StatCard
             label={t('catalog.statMargin')}
-            value={<bdi dir="ltr">{stats.avgMargin}</bdi>}
-            accentColor={stats.avgMarginRaw > 0 ? 'success' : stats.avgMarginRaw < 0 ? 'danger' : 'neutral'}
+            value={<bdi dir="ltr">{marginText}</bdi>}
+            accentColor={margin > 0 ? 'success' : margin < 0 ? 'danger' : 'neutral'}
             icon={
               <svg className="w-5 h-5 text-success" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
@@ -475,13 +424,16 @@ export default function ItemsCatalog() {
                 label: t('catalog.statMarginHow'),
                 value: t('catalog.statMarginCalc'),
               },
+              ...(totals.marginPageOnly
+                ? [{ label: t('expensesPage.stats.covers'), value: t('filters.thisPageOnly') }]
+                : []),
             ]}
           />
           )}
 
           <StatCard
             label={t('catalog.statBreakdown')}
-            value={t('catalog.breakdownValue', { count: stats.totalCategories })}
+            value={t('catalog.breakdownValue', { count: categories.length })}
             accentColor="neutral"
             icon={
               <svg className="w-5 h-5 text-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -495,6 +447,7 @@ export default function ItemsCatalog() {
               },
             ]}
           />
+          {filtered && <p className="text-caption text-muted sm:col-span-full">{t('filters.totalsForFilters')}</p>}
         </div>
         )}
 
@@ -503,33 +456,35 @@ export default function ItemsCatalog() {
           <button
             type="button"
             onClick={() => setSelectedCategory('all')}
-            className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all flex items-center gap-1.5 border ${
+            className={`min-h-11 px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all flex items-center gap-1.5 border ${
               selectedCategory === 'all'
                 ? 'bg-primary text-primary-foreground border-primary shadow-sm'
                 : 'bg-surface-raised text-muted hover:bg-fg/5 border-border'
             }`}
           >
             <span>{t('catalog.tabAll')}</span>
-            <span className={`px-1.5 py-0.2 text-[10px] rounded-full money ${
-              selectedCategory === 'all'
-                ? 'bg-primary text-primary-foreground'
-                : 'bg-fg/5 text-muted'
-            }`}>
-              {items.length}
-            </span>
+            {Number.isFinite(totals?.allCount) && (
+              <span className={`px-1.5 py-0.2 text-[10px] rounded-full money ${
+                selectedCategory === 'all'
+                  ? 'bg-primary text-primary-foreground'
+                  : 'bg-fg/5 text-muted'
+              }`}>
+                {fmtInt(totals.allCount)}
+              </span>
+            )}
           </button>
 
           {categories
             .filter((c) => c.isActive)
             .map((cat) => {
-              const count = categoryCounts[cat._id] || 0;
+              const count = totals?.byCategory?.get(String(cat._id)) ?? 0;
               const isSelected = selectedCategory === cat._id;
               return (
                 <button
                   key={cat._id}
                   type="button"
                   onClick={() => setSelectedCategory(cat._id)}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all flex items-center gap-1.5 border ${
+                  className={`min-h-11 px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all flex items-center gap-1.5 border ${
                     isSelected
                       ? 'bg-primary text-primary-foreground border-primary shadow-sm'
                       : 'bg-surface-raised text-muted hover:bg-fg/5 border-border'
@@ -542,7 +497,7 @@ export default function ItemsCatalog() {
                         ? 'bg-primary text-primary-foreground'
                         : 'bg-fg/5 text-muted'
                     }`}>
-                      {count}
+                      {fmtInt(count)}
                     </span>
                   )}
                 </button>
@@ -556,15 +511,15 @@ export default function ItemsCatalog() {
           <div className="flex-1 max-w-md">
             <SearchInput
               label={t('filters.searchItems')}
-              placeholder={t('filters.itemsPlaceholder')}
-              value={searchQuery}
-              onChange={setSearchQuery}
+              placeholder={t('filters.productPlaceholder')}
+              value={text}
+              onChange={setText}
             />
           </div>
 
           <div className="flex items-center justify-between sm:justify-end gap-3">
             <span className="text-xs text-muted money">
-              {t('catalog.count', { count: filteredItems.length })}
+              {loading || loadFailed || !totals ? '' : t('catalog.count', { count: totals.count })}
             </span>
 
             {/* View Mode Toggle */}
@@ -572,7 +527,7 @@ export default function ItemsCatalog() {
               <button
                 type="button"
                 onClick={() => setViewMode('grid')}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-medium transition-colors ${
+                className={`flex min-h-11 items-center gap-1.5 px-3 py-1.5 rounded text-xs font-medium transition-colors ${
                   viewMode === 'grid'
                     ? 'bg-surface-raised text-fg shadow-sm'
                     : 'text-muted hover:text-fg'
@@ -588,7 +543,7 @@ export default function ItemsCatalog() {
               <button
                 type="button"
                 onClick={() => setViewMode('table')}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-medium transition-colors ${
+                className={`flex min-h-11 items-center gap-1.5 px-3 py-1.5 rounded text-xs font-medium transition-colors ${
                   viewMode === 'table'
                     ? 'bg-surface-raised text-fg shadow-sm'
                     : 'text-muted hover:text-fg'
@@ -641,7 +596,7 @@ export default function ItemsCatalog() {
           )
         ) : loadFailed ? (
           <FormError message={t('catalog.loadItemsFailed')} onRetry={fetchItemsData} />
-        ) : filteredItems.length === 0 ? (
+        ) : items.length === 0 ? (
           <div className="bg-surface-raised border border-border rounded-card p-12 text-center shadow-card">
             <div className="w-12 h-12 rounded-full bg-primary/10 text-primary flex items-center justify-center mx-auto mb-3">
               <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
@@ -650,8 +605,8 @@ export default function ItemsCatalog() {
             </div>
             <h4 className="text-sm font-semibold text-fg">{t('catalog.emptyTitle')}</h4>
             <p className="text-xs text-muted mt-1 max-w-sm mx-auto">
-              {searchQuery
-                ? t('catalog.emptySearch', { q: searchQuery })
+              {search
+                ? t('catalog.emptySearch', { q: search })
                 : selectedCategory !== 'all'
                 ? t('catalog.emptyCategory')
                 : t('catalog.emptyAll')}
@@ -666,7 +621,7 @@ export default function ItemsCatalog() {
           /* ── Grid View (Cards) ── */
           <>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-            {filteredItems.map((item) => {
+            {items.map((item) => {
               const margin = calcMargin(item.costPrice, item.sellingPrice);
               const catName =
                 item.categoryId?.name ||
@@ -767,7 +722,7 @@ export default function ItemsCatalog() {
           /* ── Table View ── */
           <DataTable
             columns={columns}
-            data={filteredItems}
+            data={items}
             loading={loading}
             emptyMessage={t('catalog.emptyTable')}
             pagination={pagination}

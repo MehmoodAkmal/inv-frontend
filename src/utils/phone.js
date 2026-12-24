@@ -17,3 +17,21 @@ export function normalizePkMobile(raw) {
 
 /** True for an empty value or a good mobile number. */
 export const isValidPkMobile = (raw) => String(raw ?? '').trim() === '' || normalizePkMobile(raw) !== null;
+
+const digitsOf = (raw) => String(raw ?? '').replace(/\D/g, '');
+const PREFIX = /^(?:0092|92|0)/;
+
+/**
+ * Does a typed search match a saved phone number, whatever the spaces and
+ * dashes, and with 0300 = +92 300? The same idea as the server's customer
+ * search (backend/src/utils/personSearch.js), for lists filtered on the device.
+ */
+export function phoneMatches(saved, typed) {
+  const text = String(typed ?? '').trim();
+  const digits = digitsOf(text);
+  if (!digits || !/^[\d\s\-+().[\]]*$/.test(text)) return false;
+  const phone = digitsOf(saved);
+  if (phone.includes(digits)) return true;
+  const start = digits.replace(PREFIX, '');
+  return start !== digits && start !== '' && phone.replace(PREFIX, '').startsWith(start);
+}

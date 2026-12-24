@@ -130,8 +130,12 @@ export function validateProduct(form, { withStock = false, initial = null, costH
   return errors;
 }
 
-/** Body for POST /items (add) or PUT /items/:id (edit). */
-export function buildPayload(form, { isEdit = false, skuEdited = false, withStock = false, costHidden = false } = {}) {
+/**
+ * Body for POST /items (add) or PUT /items/:id (edit). `initial` is the saved
+ * product's form (edit): a barcode that was there and is empty now is sent as
+ * '' so the server removes it.
+ */
+export function buildPayload(form, { isEdit = false, initial = null, skuEdited = false, withStock = false, costHidden = false } = {}) {
   const body = {
     name: form.name.trim(),
     categoryId: form.categoryId,
@@ -145,7 +149,7 @@ export function buildPayload(form, { isEdit = false, skuEdited = false, withStoc
   // makes the same code (and never one that was taken a moment ago).
   if (sku && (isEdit || skuEdited)) body.sku = sku;
   const barcode = form.barcode.trim();
-  if (barcode) body.barcode = barcode;
+  if (barcode || (isEdit && initial?.barcode)) body.barcode = barcode;
 
   if (!isEdit && withStock) {
     const rows = filledRows(form.stockRows).filter((r) => r.branchId);

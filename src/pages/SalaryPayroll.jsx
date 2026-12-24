@@ -12,10 +12,12 @@ import {
   deactivateEmployee,
 } from '../services/employeeService';
 import { getBranches } from '../services/branchService';
-import { Button, DateInput, FormError, NativeSelect, RowActions } from '../design-system';
+import { Button, DateInput, FormError, NativeSelect, RowActions, todayKarachi } from '../design-system';
 import { BranchFilter, SearchFilter } from './filters/FilterParts';
 import { EmployeeForm, SalaryPaymentForm } from './salary/SalaryForms';
 import { isOwnEmployee } from './salary/salaryFormRules';
+import { loadAllPages } from '../utils/loadAllPages';
+import { useServerList } from '../utils/useServerList';
 import CorrectPaymentDialog from './salary/CorrectPaymentDialog';
 
 import {
@@ -29,10 +31,8 @@ import { formatDate, formatMonthYear } from '../utils/dates';
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
 
-const currentMonth = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-};
+// "YYYY-MM" in Pakistan
+const currentMonth = () => todayKarachi().slice(0, 7);
 
 const formatMonthName = (m) => {
   if (!m || !/^\d{4}-\d{2}$/.test(m)) return m || '—';
@@ -83,6 +83,8 @@ function ActiveBadge({ active }) {
   );
 }
 
+const paymentsKey = (month, branchId) => `${month}|${branchId}`;
+
 const EMPTY_PAYMENT_FORM = {
   employeeId: '',
   month: currentMonth(),
@@ -106,6 +108,10 @@ export default function SalaryPayroll() {
   const [payments, setPayments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [paymentsFailed, setPaymentsFailed] = useState(false);
+  const { startRequest } = useServerList();
+  const { startRequest: startEmployeesRequest } = useServerList();
+  // Which month and branch `payments` belongs to: nobody is called unpaid before all of it is loaded
+  const [paymentsFor, setPaymentsFor] = useState(null);
   const [employeesFailed, setEmployeesFailed] = useState(false);
   // A failed row action (deactivate / reactivate), shown above the table
   const [actionError, setActionError] = useState(null);
@@ -152,6 +158,7 @@ export default function SalaryPayroll() {
 
   // ── 2. Fetch Employees (including inactive for admin management) ───────────
   const fetchEmployeesData = useCallback(async () => {
+    const isCurrent = startEmployeesRequest();
     setEmployeesFailed(false);
     try {
       const params = { includeInactive: 'true' };
@@ -159,39 +166,45 @@ export default function SalaryPayroll() {
         params.branchId = selectedBranch;
       }
       const res = await getEmployees(params);
+      if (!isCurrent()) return;
       if (res.data?.success) {
         setEmployees(res.data.data || []);
       }
     } catch (err) {
+      if (!isCurrent()) return;
       console.error('getEmployees error:', err);
       setEmployeesFailed(true);
     }
-  }, [isAdmin, selectedBranch]);
+  }, [isAdmin, selectedBranch, startEmployeesRequest]);
 
   // ── 3. Fetch Salary Payments for selected month ───────────────────────────
+  // Every page: someone whose payment is on a later page must not look unpaid.
   const fetchPaymentsData = useCallback(async () => {
+    const isCurrent = startRequest();
     setLoading(true);
     setPaymentsFailed(false);
     try {
       const params = {
         month: selectedMonth,
-        limit: 200,
       };
       if (isAdmin && selectedBranch) {
         params.branchId = selectedBranch;
       }
-      const res = await getSalaryPayments(params);
-      if (res.data?.success) {
-        setPayments(res.data.data || []);
-      }
+      const all = await loadAllPages((page) => getSalaryPayments({ ...params, ...page }));
+      if (!isCurrent()) return;
+      setPayments(all);
+      setPaymentsFor(paymentsKey(selectedMonth, selectedBranch));
     } catch (err) {
+      if (!isCurrent()) return;
       console.error('getSalaryPayments error:', err);
       // Shown above the table, with "Try again"
       setPaymentsFailed(true);
     } finally {
-      setLoading(false);
+      if (isCurrent()) setLoading(false);
     }
-  }, [isAdmin, selectedBranch, selectedMonth]);
+  }, [isAdmin, selectedBranch, selectedMonth, startRequest]);
+
+  const paymentsKnown = !paymentsFailed && paymentsFor === paymentsKey(selectedMonth, selectedBranch);
 
   // Trigger loads on filter change
   useEffect(() => {
@@ -205,6 +218,7 @@ export default function SalaryPayroll() {
   // ── 4. Compute Merged Payroll Table Rows ───────────────────────────────────
   // Each active employee is linked to any existing payment record for the selected month.
   const payrollRows = useMemo(() => {
+    if (!paymentsKnown) return [];
     // Filter active employees based on manager / admin branch scope
     const branchScopeId = isManager ? managerBranchId : selectedBranch;
     const scopedEmployees = employees.filter((emp) => {
@@ -285,7 +299,7 @@ export default function SalaryPayroll() {
     });
 
     return rows;
-  }, [employees, payments, isManager, managerBranchId, selectedBranch, branches, statusFilter, searchEmployee, t, user]);
+  }, [paymentsKnown, employees, payments, isManager, managerBranchId, selectedBranch, branches, statusFilter, searchEmployee, t, user]);
 
   const handleExportPayroll = () => {
     // The button is disabled when there is nothing to export
@@ -375,6 +389,8 @@ export default function SalaryPayroll() {
     };
   }, [employees, payments, isManager, managerBranchId, selectedBranch]);
 
+  const known = (value) => (paymentsKnown ? value : loading ? '…' : '—');
+
   // ── 6. Record Payment Modal ───────────────────────────────────────────────
   // The forms (salary/SalaryForms.jsx) show their own errors; here only success.
   const openRecordModal = (preselectedEmp = null) => {
@@ -397,7 +413,7 @@ export default function SalaryPayroll() {
 
   // What an employee was already paid for the month on screen (null for another month: not loaded)
   const paidSoFar = (employeeId, month) => {
-    if (month !== selectedMonth) return null;
+    if (month !== selectedMonth || !paymentsKnown) return null;
     const p = payments.find((x) => String(x.employeeId?._id ?? x.employeeId) === String(employeeId));
     return p ? Number(p.amount) || 0 : 0;
   };
@@ -798,7 +814,7 @@ export default function SalaryPayroll() {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <StatCard
                 label={t('salaryPage.stats.totalPayroll')}
-                value={fmtCurr(statMetrics.totalPayrollPaid)}
+                value={known(fmtCurr(statMetrics.totalPayrollPaid))}
                 accentColor="brand"
                 icon={
                   <svg className="w-5 h-5 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -812,14 +828,14 @@ export default function SalaryPayroll() {
                   },
                   {
                     label: t('salaryPage.stats.fulfillment'),
-                    value: <bdi dir="ltr">{`${statMetrics.coveragePct}%`}</bdi>,
+                    value: known(<bdi dir="ltr">{`${statMetrics.coveragePct}%`}</bdi>),
                   },
                 ]}
               />
 
               <StatCard
                 label={t('salaryPage.stats.employeesPaid')}
-                value={t('salaryPage.stats.ofTotal', { paid: statMetrics.paidCount, total: statMetrics.totalEmployees })}
+                value={known(t('salaryPage.stats.ofTotal', { paid: statMetrics.paidCount, total: statMetrics.totalEmployees }))}
                 accentColor="success"
                 icon={
                   <svg className="w-5 h-5 text-success" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -829,19 +845,19 @@ export default function SalaryPayroll() {
                 secondaryStats={[
                   {
                     label: t('salaryPage.stats.fullyPaid'),
-                    value: statMetrics.paidCount,
+                    value: known(statMetrics.paidCount),
                   },
                   {
                     label: t('salaryPage.stats.partialPayments'),
-                    value: statMetrics.partialCount,
+                    value: known(statMetrics.partialCount),
                   },
                 ]}
               />
 
               <StatCard
                 label={t('salaryPage.stats.employeesPending')}
-                value={statMetrics.pendingCount}
-                accentColor={statMetrics.pendingCount > 0 ? 'danger' : 'neutral'}
+                value={known(statMetrics.pendingCount)}
+                accentColor={paymentsKnown && statMetrics.pendingCount > 0 ? 'danger' : 'neutral'}
                 icon={
                   <svg className="w-5 h-5 text-danger" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                     <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -854,7 +870,7 @@ export default function SalaryPayroll() {
                   },
                   {
                     label: t('salaryPage.stats.pendingPayout'),
-                    value: fmtCurr(Math.max(0, statMetrics.totalAgreedBudget - statMetrics.totalPayrollPaid)),
+                    value: known(fmtCurr(Math.max(0, statMetrics.totalAgreedBudget - statMetrics.totalPayrollPaid))),
                   },
                 ]}
               />
@@ -940,13 +956,15 @@ export default function SalaryPayroll() {
             </div>
 
             {/* ── DataTable ─────────────────────────────────────────── */}
-            <DataTable
-              columns={payrollColumns}
-              data={payrollRows}
-              loading={loading}
-              emptyMessage={t('salaryPage.empty')}
-              emptySubMessage={t('salaryPage.emptySub')}
-            />
+            {!paymentsFailed && (
+              <DataTable
+                columns={payrollColumns}
+                data={payrollRows}
+                loading={loading}
+                emptyMessage={t('salaryPage.empty')}
+                emptySubMessage={t('salaryPage.emptySub')}
+              />
+            )}
           </div>
         )}
 

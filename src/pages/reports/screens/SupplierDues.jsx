@@ -8,6 +8,7 @@ import ReportIcon from '../parts/ReportIcon';
 import ListSkeleton from '../../stock/parts/ListSkeleton';
 import { useReportFrame } from '../useReportFrame';
 import { useReport } from '../useReport';
+import { karachiDay } from '../../../utils/dates';
 import { formatDate } from '../../stock/stockShared';
 import { formatNumber } from '../reportUtils';
 
@@ -77,8 +78,8 @@ export default function SupplierDues() {
             s.name,
             s.phone ?? '',
             s.balance,
-            s.lastPurchaseAt ? String(s.lastPurchaseAt).slice(0, 10) : '',
-            s.lastPaymentAt ? String(s.lastPaymentAt).slice(0, 10) : '',
+            karachiDay(s.lastPurchaseAt ?? null),
+            karachiDay(s.lastPaymentAt ?? null),
           ]),
           [tr('reports.supplierDues.totalOwed'), '', d?.totalOwed ?? 0, '', ''],
           [tr('reports.supplierDues.totalAhead'), '', d?.totalAdvance ?? 0, '', ''],
@@ -87,7 +88,7 @@ export default function SupplierDues() {
     ],
   });
 
-  const asOf = d?.asOf ? formatDate(`${d.asOf}T12:00:00`, lang) : '';
+  const asOf = d?.asOf ? formatDate(`${d.asOf}T12:00:00+05:00`, lang) : '';
   return (
     <ReportFrame
       reportId="supplier-dues"

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, within, act, fireEvent, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, within, act, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { setLanguage } from '../i18n';
@@ -253,6 +253,22 @@ describe('Product form dialog — edit', () => {
     expect(body).not.toHaveProperty('openingStock');
     expect(createItem).not.toHaveBeenCalled();
     expect(generateSku).not.toHaveBeenCalled();
+  });
+
+  it('clearing the barcode sends it empty, so the server removes it; an untouched empty one is left out', async () => {
+    mockUser = { id: 'u1', role: 'admin' };
+    mockPermissions = null;
+    renderDialog({ item: { ...ITEM, barcode: '000456' } }, { selectedBranchId: 'b1' });
+    expect(screen.getByText('Empty the box and save to remove the barcode.')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Barcode'), { target: { value: ' ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(updateItem).toHaveBeenCalledTimes(1));
+    expect(updateItem.mock.calls[0][1].barcode).toBe('');
+    cleanup();
+    renderDialog({ item: ITEM }, { selectedBranchId: 'b1' });
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(updateItem).toHaveBeenCalledTimes(2));
+    expect(updateItem.mock.calls[1][1]).not.toHaveProperty('barcode');
   });
 
   const LEGACY = { ...ITEM, _id: 'i2', name: 'Old DAP', costPrice: 5000, sellingPrice: 4800 };

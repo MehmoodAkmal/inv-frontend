@@ -1,3 +1,4 @@
+import { karachiToday } from '../../design-system/period';
 import { toApiType, readReportState, writeReportState } from '../reports/reportState';
 import { changePct, changeTone } from '../reports/reportUtils';
 import { accountName, round2, shownCode } from './ledgerRules';
@@ -24,7 +25,7 @@ export const FIGURE_ACCOUNT_KEYS = {
 const BRANCH_RE = /^[a-f0-9]{24}$/i;
 
 /** URL -> page state. Reuses the report URL format (period, date, startDate, endDate, compare) plus branch. */
-export function readPlState(search, { today = new Date() } = {}) {
+export function readPlState(search, { today = karachiToday() } = {}) {
   const s = readReportState(search, { today, defaultBranch: 'all' });
   const branch = s.branchId === 'head' || BRANCH_RE.test(s.branchId) ? s.branchId : 'all';
   return { period: s.period, compare: s.compare, branch };

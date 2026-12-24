@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-
-export const SEARCH_DELAY_MS = 300;
+import { SEARCH_DELAY_MS } from '../../../utils/useServerList';
 
 /** Page number from the URL: a whole number, 1 or more. */
 export function readPage(raw) {

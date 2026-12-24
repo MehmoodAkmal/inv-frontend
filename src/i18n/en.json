@@ -1420,7 +1420,9 @@
       "unsaved_other": "{{count}} changes not saved",
       "noMatch": "No products to show.",
       "save": "Save",
-      "submit": "Submit for approval"
+      "submit": "Submit for approval",
+      "sending": "Saving: {{done}} of {{total}} products done. Keep this page open.",
+      "partSaved": "{{done}} of {{total}} products were saved. Try again to send only the rest."
     },
     "submit": {
       "title": "Submit this count?",
@@ -2368,8 +2370,7 @@
       "customer": "Customer: {{name}}",
       "soldOffline": "Sold offline",
       "returnLater": "Returns are possible once this sale is sent.",
-      "reprint": "Print receipt",
-      "limit": "Showing the latest 200 sales (back to {{time}})."
+      "reprint": "Print receipt"
     },
     "discount": {
       "limit": "Your discount limit: {{limit}}%"
@@ -3516,7 +3517,8 @@
       "addedWithStock_other": "{{name}} added with stock in {{count}} branches",
       "updated": "{{name}} saved",
       "failed": "Could not save the product. Please try again."
-    }
+    },
+    "barcodeClearHint": "Empty the box and save to remove the barcode."
   },
   "platform": {
     "common": {
@@ -4078,7 +4080,8 @@
       "notePh": "Optional note",
       "cancel": "Cancel",
       "record": "Record sale"
-    }
+    },
+    "loadingLists": "Loading your products…"
   },
   "filters": {
     "search": "Search",
@@ -4102,7 +4105,6 @@
     "allRoles": "All roles",
     "clear": "Clear",
     "reset": "Reset",
-    "namePlaceholder": "Name…",
     "searchCustomer": "Search customer",
     "customerOrPhone": "Customer name or phone…",
     "searchEmployee": "Search employee",
@@ -4123,7 +4125,10 @@
     "lowStock": "Running low",
     "outOfStock": "Out of stock",
     "loadCustomersFailed": "Could not load your customers. Check your internet and try again.",
-    "loadStockFailed": "Could not load the branch stock. Check your internet and try again."
+    "loadStockFailed": "Could not load the branch stock. Check your internet and try again.",
+    "productPlaceholder": "Name, SKU or barcode…",
+    "totalsForFilters": "These totals are only for your search and filters.",
+    "thisPageOnly": "This page only"
   },
   "dayLock": {
     "closedStaff": "{{date}} is already closed for this branch. Only the owner can change it. Ask the owner to send the close back.",
@@ -5090,10 +5095,11 @@
       "share": "Share of Total",
       "mom": "Month-Over-Month Change",
       "lastMonth": "Last Month",
-      "currentMonth": "Current Month"
+      "currentMonth": "Current Month",
+      "covers": "Counted from",
+      "coversAll": "All expenses",
+      "coversFilters": "Your filters"
     },
-    "record": "record",
-    "records": "records",
     "chart": {
       "title": "Expense Breakdown by Category",
       "subtitle": "Proportion and total outlay per overhead category for selected filters.",
@@ -5119,7 +5125,11 @@
       "created": "Expense recorded successfully",
       "updated": "Expense updated successfully",
       "deleted": "Expense deleted"
-    }
+    },
+    "matching_one": "{{count}} expense, total {{amount}}",
+    "matching_other": "{{count}} expenses, total {{amount}}",
+    "matchingCount_one": "{{count}} expense",
+    "matchingCount_other": "{{count}} expenses"
   },
   "salaryPage": {
     "title": "Salary & Payroll",

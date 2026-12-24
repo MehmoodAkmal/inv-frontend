@@ -21,6 +21,7 @@ import { rangeIsValid } from './filters/filterRules';
 import { formatDate, formatDateTime } from '../utils/dates';
 import { leftOnCredit } from './sales/saleCredit';
 import { paymentLabel } from './sales/paymentLabel';
+import { useServerList } from '../utils/useServerList';
 import { useBusinessName } from '../utils/useBusinessName';
 import { hasFeature } from '../utils/features';
 import { printCounterReceipt, receiptFromSale } from './counter/receipt';
@@ -253,11 +254,12 @@ export default function Sales() {
   const [filterType, setFilterType] = useState('');
   const [filterStart, setFilterStart] = useState('');
   const [filterEnd, setFilterEnd] = useState('');
-  const [page, setPage] = useState(1);
+  const { page, setPage, startRequest } = useServerList([filterBranch, filterType, filterStart, filterEnd]);
 
   // New sale modal
   const [newOpen, setNewOpen] = useState(false);
   const [listsFailed, setListsFailed] = useState(false);
+  const [itemsLoading, setItemsLoading] = useState(false);
 
   // Detail modal
   const [detailSale, setDetailSale] = useState(null);
@@ -269,33 +271,48 @@ export default function Sales() {
   const [returnSale, setReturnSale] = useState(null);
 
   // ── Load reference data ─────────────────────────────────────────────────
+  // Branches for all roles (non-admin needs the name). Products and customers
+  // are only for the new sale form: they load each time it opens.
   // Separate requests so one failure does not block the others; a failure
   // shows inside the new sale form, with "Try again".
-  const loadLists = useCallback(() => {
+  const loadBranches = useCallback(
+    () =>
+      getBranches()
+        .then((r) => setBranches(r.data.data))
+        .catch(() => setListsFailed(true)),
+    []
+  );
+
+  useEffect(() => {
+    loadBranches();
+  }, [loadBranches]);
+
+  const loadFormLists = () => {
     const failed = () => setListsFailed(true);
-    // Branches for all roles (non-admin needs the name)
-    getBranches()
-      .then((r) => setBranches(r.data.data))
-      .catch(failed);
+    setListsFailed(false);
+    if (!branches.length) loadBranches();
+    setItemsLoading(true);
     getItems()
       .then((r) => setItems(r.data.data))
-      .catch(failed);
+      .catch(failed)
+      .finally(() => setItemsLoading(false));
     if (udhaar) {
       api
         .get('/customers')
         .then((r) => setCustomers(r.data.data ?? []))
         .catch(failed);
     }
-  }, [udhaar]);
-
-  useEffect(() => {
-    loadLists();
-  }, [loadLists]);
+  };
+  const openNewSale = () => {
+    setNewOpen(true);
+    loadFormLists();
+  };
 
   // ── Fetch sales list ────────────────────────────────────────────────────
   const fetchSales = useCallback(async () => {
     // "To" before "from": the message shows under the date, nothing is asked.
     if (!rangeIsValid(filterStart, filterEnd)) return;
+    const isCurrent = startRequest();
     setLoading(true);
     setLoadFailed(false);
     try {
@@ -306,15 +323,17 @@ export default function Sales() {
       if (filterEnd) params.endDate = filterEnd;
 
       const { data } = await getSales(params);
+      if (!isCurrent()) return;
       setSales(data.data);
       setPagination(data.pagination);
     } catch {
+      if (!isCurrent()) return;
       // Shown in place of the table, with "Try again"
       setLoadFailed(true);
     } finally {
-      setLoading(false);
+      if (isCurrent()) setLoading(false);
     }
-  }, [isAdmin, filterBranch, filterType, filterStart, filterEnd, page]);
+  }, [isAdmin, filterBranch, filterType, filterStart, filterEnd, page, startRequest]);
 
   useEffect(() => {
     fetchSales();
@@ -370,7 +389,7 @@ export default function Sales() {
           </Button>
           <Button variant="secondary"
             type="button"
-            onClick={() => setNewOpen(true)}
+            onClick={openNewSale}
           >
             {t('salesPage.manualForm')}
           </Button>
@@ -558,10 +577,8 @@ export default function Sales() {
             isAdmin={isAdmin}
             allowedBranchId={user?.branchId}
             listsFailed={listsFailed}
-            onRetryLists={() => {
-              setListsFailed(false);
-              loadLists();
-            }}
+            listsLoading={itemsLoading && !items.length}
+            onRetryLists={loadFormLists}
             onSave={createSale}
             onSaved={afterCreate}
             onRefresh={fetchSales}

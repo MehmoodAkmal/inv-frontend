@@ -1,20 +1,21 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Badge, Card, EmptyState, Skeleton, cn, focusRing, toISODate } from '../../design-system';
+import { Badge, Card, EmptyState, Skeleton, cn, focusRing, todayKarachi } from '../../design-system';
 import { useAuth } from '../../context/AuthContext';
 import { getSales } from '../../services/saleService';
 import { useCurrency } from '../../utils/currency';
+import { BUSINESS_TZ } from '../../utils/dates';
+import { loadAllPages } from '../../utils/loadAllPages';
 import { useBusinessName } from '../../utils/useBusinessName';
 import { ReturnBadge } from '../sales/SaleReturns';
-import { formatDateTime, unwrap } from '../stock/stockShared';
 import CounterLayout from './CounterLayout';
 import { useOnline } from './offline/connectivity';
 import { useSaleSync } from './offline/saleSyncContext';
 import BranchGate from './parts/BranchGate';
 import SaleDetailDialog from './parts/SaleDetailDialog';
 import { printCounterReceipt } from './receipt';
-import { linesSummary, localDayRange, todayRows, todaySummary } from './todaySales';
+import { linesSummary, shopDayRange, todayRows, todaySummary } from './todaySales';
 import { useCounterBranch } from './useCounterBranch';
 
 function Stat({ label, value }) {
@@ -34,13 +35,12 @@ function TodaySales({ branchId, branchName }) {
   const businessName = useBusinessName({ organizationId: user?.organizationId, online });
   const { queue } = useSaleSync();
   const [openId, setOpenId] = useState(null);
-  const today = toISODate(new Date());
+  const today = todayKarachi();
 
-  // Full local times: the server reads a bare date as UTC midnight, which
-  // would drop sales made just after local midnight.
+  // Every page: the totals above the list are for the whole day.
   const q = useQuery({
     queryKey: ['sales', 'counter-today', branchId, today],
-    queryFn: () => getSales({ branchId, ...localDayRange(), limit: 200 }).then(unwrap),
+    queryFn: () => loadAllPages((page) => getSales({ branchId, ...shopDayRange(), ...page })),
     enabled: online,
     staleTime: 30_000,
     retry: false,
@@ -95,7 +95,7 @@ function TodaySales({ branchId, branchName }) {
                   )}
                 >
                   <span className="w-14 shrink-0 text-body-sm font-semibold text-fg">
-                    {new Intl.DateTimeFormat(i18n.language === 'ur' ? 'ur-PK' : 'en-GB', { hour: 'numeric', minute: '2-digit' }).format(new Date(row.time))}
+                    {new Intl.DateTimeFormat(i18n.language === 'ur' ? 'ur-PK' : 'en-GB', { hour: 'numeric', minute: '2-digit', timeZone: BUSINESS_TZ }).format(new Date(row.time))}
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-body-sm text-fg">
@@ -117,9 +117,6 @@ function TodaySales({ branchId, branchName }) {
               </li>
             ))}
           </ul>
-        )}
-        {q.data?.length >= 200 && (
-          <p className="text-center text-caption text-muted">{t('counter.today.limit', { time: formatDateTime(q.data.at(-1)?.createdAt, i18n.language) })}</p>
         )}
       </div>
       <SaleDetailDialog row={openRow} onOpenChange={() => setOpenId(null)} onPrint={print} online={online} />

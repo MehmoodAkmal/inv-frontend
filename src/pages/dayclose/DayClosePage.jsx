@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQueries } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { EmptyState, PageHeader, Skeleton, buttonVariants, toISODate } from '../../design-system';
+import { EmptyState, PageHeader, Skeleton, buttonVariants, todayKarachi } from '../../design-system';
 import { monthQuery } from './dayCloseQueries';
 import { useDayCloseAccess } from './useDayCloseAccess';
 import DayCloseSubnav from './DayCloseSubnav';
@@ -25,7 +25,7 @@ export default function DayClosePage() {
   const { isMultiBranch } = useBranchCount();
   const [params, setParams] = useSearchParams();
   const [justClosedId, setJustClosedId] = useState(null);
-  const localToday = toISODate(new Date());
+  const localToday = todayKarachi();
 
   const urlBranch = params.get('branch');
   const branchId = access.isOwner

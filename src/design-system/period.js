@@ -61,11 +61,11 @@ function monthRange(year, month, count) {
 /**
  * Range for a period type that contains `refDate`.
  * @param {'today'|'week'|'month'|'quarter'|'year'|'custom'} type
- * @param {Date} [refDate]
+ * @param {Date} [refDate] today in Pakistan when left out
  * @param {{ weekStartsOn?: number, start?: Date, end?: Date }} [options]
  *   weekStartsOn: 0 = Sunday, 1 = Monday (default). start/end are used for 'custom'.
  */
-export function getPeriod(type, refDate = new Date(), options = {}) {
+export function getPeriod(type, refDate = karachiToday(), options = {}) {
   const ref = new Date(refDate);
   switch (type) {
     case 'today':
@@ -196,6 +196,13 @@ export function todayKarachi(now = new Date()) {
     return new Date(new Date(now).getTime() + 5 * 60 * 60 * 1000).toISOString().slice(0, 10);
   }
 }
+
+/**
+ * Today in Pakistan as a local Date (00:00), for the maths above, which reads
+ * the device's own calendar. A phone set to another time zone still gets the
+ * shop's day, month and year.
+ */
+export const karachiToday = (now = new Date()) => fromISODate(todayKarachi(now));
 
 /** From this hour (Pakistan time, 24h) Home reminds about days with sales not closed yet. */
 export const NUDGE_HOUR = 21;

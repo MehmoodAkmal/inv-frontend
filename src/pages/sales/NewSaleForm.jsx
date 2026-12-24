@@ -124,6 +124,7 @@ export default function NewSaleForm({
   isAdmin,
   allowedBranchId,
   listsFailed,
+  listsLoading = false,
   onRetryLists,
   onSave,
   onSaved,
@@ -215,6 +216,11 @@ export default function NewSaleForm({
         message={listsFailed ? t('saleForm.loadListsFailed') : null}
         onRetry={onRetryLists}
       />
+      {listsLoading && (
+        <p role="status" className="text-body-sm text-muted">
+          {t('saleForm.loadingLists')}
+        </p>
+      )}
 
       {isAdmin ? (
         <NativeSelect

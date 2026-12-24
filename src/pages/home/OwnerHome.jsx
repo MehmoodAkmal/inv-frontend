@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../context/AuthContext';
-import { buttonVariants, formatPeriod, getPeriod } from '../../design-system';
+import { BUSINESS_TIMEZONE, buttonVariants, formatPeriod, getPeriod } from '../../design-system';
 import { useOwnerHomeData } from './useOwnerHomeData';
 import { greetingKey } from './homeUtils';
 import TillCard from './TillCard';
@@ -30,8 +30,9 @@ export default function OwnerHome() {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
+    timeZone: BUSINESS_TIMEZONE,
   }).format(now);
-  const quarterLabel = formatPeriod(getPeriod('quarter', now), t, i18n.language);
+  const quarterLabel = formatPeriod(getPeriod('quarter'), t, i18n.language);
 
   return (
     <div className="mx-auto max-w-[1280px] space-y-6">
