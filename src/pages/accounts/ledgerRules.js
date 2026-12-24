@@ -42,8 +42,13 @@ const SOURCE_LINKS = {
   money_move: '/accounts/moves',
   manual_journal: '/accounts/journal',
   customer_writeoff: '/customers/write-offs',
+  payment_reversal: '/payments',
+  purchase_reversal: '/stock',
 };
 export const sourceLink = (sourceType) => SOURCE_LINKS[sourceType] ?? null;
+
+/** Plain name of what an entry came from; "Other entry" for one this app does not know. */
+export const sourceLabel = (t, sourceType) => t(`ledger.source.${sourceType}`, { defaultValue: t('ledger.source.other') });
 
 /** Accounts of one type, grouped for the picker; types in book order, empty ones left out. */
 export function groupByType(accounts) {
@@ -118,8 +123,8 @@ export function accountLedgerSpec(view, { t, lang }) {
     ['', t('ledger.opening'), '', '', '', view.opening ?? 0],
     ...view.rows.map((r) => [
       formatDay(r.date, lang),
-      r.memo || t(`ledger.source.${r.sourceType}`, { defaultValue: r.sourceType }),
-      t(`ledger.source.${r.sourceType}`, { defaultValue: r.sourceType }),
+      r.memo || sourceLabel(t, r.sourceType),
+      sourceLabel(t, r.sourceType),
       blankZero(r.debit),
       blankZero(r.credit),
       r.runningBalance,

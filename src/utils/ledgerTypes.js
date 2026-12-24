@@ -3,16 +3,16 @@ import i18n from '../i18n';
 /**
  * Customer balance entry types. "sale" raises what the customer owes;
  * "payment", "return" (goods brought back) and "writeoff" (the owner gave up
- * the debt) lower it. "writeoff_reversal" puts a written-off amount back, so
- * it raises it. A type we do not know is treated as raising the balance.
+ * the debt) lower it. "writeoff_reversal" puts a written-off amount back and
+ * "payment_reversal" undoes a wrong payment, so they raise it. A type we do not know is treated as raising the balance.
  */
 const LOWERS_BALANCE = new Set(['payment', 'return', 'writeoff']);
 
 export const lowersBalance = (type) => LOWERS_BALANCE.has(type);
 
-/** Plain label for an entry type ("Sale", "Payment", "Goods returned", "Written off"). */
+/** Plain label for an entry type ("Sale", "Payment", "Goods returned"); "Other entry" for one we do not know. */
 export function ledgerTypeLabel(type) {
-  return i18n.t(`ledger.types.${type}`, { defaultValue: type ? type[0].toUpperCase() + type.slice(1) : '—' });
+  return i18n.t(`ledger.types.${type}`, { defaultValue: i18n.t('ledger.types.other') });
 }
 
 /**
@@ -24,6 +24,7 @@ const TONES = {
   return: { box: 'bg-info/5 border-info/20', dot: 'bg-info/10', text: 'text-info', badge: 'warning' },
   writeoff: { box: 'bg-warning/5 border-warning/20', dot: 'bg-warning/10', text: 'text-warning', badge: 'warning' },
   writeoff_reversal: { box: 'bg-danger/5 border-danger/20', dot: 'bg-danger/10', text: 'text-danger', badge: 'danger' },
+  payment_reversal: { box: 'bg-danger/5 border-danger/20', dot: 'bg-danger/10', text: 'text-danger', badge: 'danger' },
   sale: { box: 'bg-fg/5 border-border', dot: 'bg-primary/10', text: 'text-fg', badge: 'info' },
 };
 export const entryTone = (type) => TONES[type] ?? TONES.sale;

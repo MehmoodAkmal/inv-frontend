@@ -175,6 +175,7 @@ export default function StockPage() {
         branchId={branchId}
         canSeeCost={canSeeCost}
         canViewTransfers={can('transfers', 'view')}
+        canUndo={isOwner}
         onOpenChange={(o) => !o && setOpenRow(null)}
         actions={
           openRow && (canTransfer || canAdjust) ? (

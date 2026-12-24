@@ -5,10 +5,11 @@ import { personName } from '../counter/receipt';
 
 /**
  * A slip says what one payment or return was:
- *   { kind: 'payment' | 'return', id, at, amount, branchId, customerName, phone, person,
+ *   { kind: 'payment' | 'payment_reversal' | 'return', id, at, amount, branchId, customerName, phone, person,
  *     balance, balanceAt      what is left to pay, and when it was read (only together)
  *     lines, creditApplied, cashRefund     returns
  *     saleId, returnId        a return of which only the amount is known yet
+ *     undoneAt                a payment that was undone later
  *     copy }                  opened again later
  */
 
@@ -34,6 +35,12 @@ export function paymentSlip(data, { customer, user }) {
   };
 }
 
+/** From the answer of POST /payments/:id/reverse: { reversal, currentBalance, customerBalanceAt }. */
+export function undoSlip(data, who) {
+  const slip = paymentSlip({ ...data, entry: data?.reversal }, who);
+  return slip && { ...slip, kind: 'payment_reversal' };
+}
+
 const returnParts = (ret) => ({
   amount: ret.totalRefund,
   creditApplied: ret.creditApplied ?? 0,
@@ -57,7 +64,7 @@ export function returnSlip(ret, { sale, user }) {
   };
 }
 
-/** From a payment or return row of a statement read at `readAt`: always a copy, with today's balance. */
+/** From a payment, undone payment or return row of a statement read at `readAt`: always a copy, with today's balance. */
 export function slipFromEntry(entry, { customer, readAt }) {
   return {
     kind: entry.type,
@@ -69,6 +76,7 @@ export function slipFromEntry(entry, { customer, readAt }) {
     phone: customer.phone ?? '',
     person: personName(entry.createdBy),
     copy: true,
+    ...(entry.undone ? { undoneAt: entry.undone.at } : {}),
     ...known(customer.currentBalance, readAt),
     ...(entry.type === 'return'
       ? { creditApplied: entry.amount, saleId: entry.referenceSaleId?._id ?? entry.referenceSaleId, returnId: entry.referenceReturnId }
@@ -97,6 +105,7 @@ export function slipRows(slip, { t, fmtCurr, lang, business = '', branch = {} })
   rows.push({ kind: 'divider' });
   text('title', t(`slips.${slip.kind}.title`));
   if (slip.copy) text('center', t('receipt.copy'));
+  if (slip.undoneAt) text('title', t('slips.payment.undone', { time: formatDateTime(slip.undoneAt, lang) }));
   add('line', t('slips.date'), formatDateTime(slip.at, lang));
   add('line', t('slips.number'), isolate(String(slip.id).slice(-8).toUpperCase()));
   add('line', t('receipt.customer'), slip.customerName);

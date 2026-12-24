@@ -538,7 +538,7 @@ export default function StockInPage() {
       <div className="mx-auto max-w-[1280px]">
         <StockSubnav />
         <PageHeader title={t('stockIn.title')} />
-        <StockInDone summary={done} onAgain={reset} />
+        <StockInDone summary={done} onAgain={reset} canUndo={isOwner} />
       </div>
     );
   }

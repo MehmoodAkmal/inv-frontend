@@ -9,7 +9,7 @@ import { isolateAuto } from '../../purchases/purchaseRules';
 import { useBillAccess } from '../../purchases/useBillAccess';
 
 /** What was just received: products, value, paid now and what was added to the supplier's balance. */
-export default function StockInDone({ summary, onAgain }) {
+export default function StockInDone({ summary, onAgain, canUndo = false }) {
   const { t } = useTranslation();
   const money = useMoney();
   const { user } = useAuth();
@@ -59,6 +59,7 @@ export default function StockInDone({ summary, onAgain }) {
           </div>
         ))}
       </dl>
+      {canUndo && <p className="mt-3 text-body-sm text-muted">{t('undo.stock.doneHint')}</p>}
       <div className="mt-4 flex flex-wrap gap-2">
         {bill && (
           <Link to={`/stock/bills/${bill.id}`} className={buttonVariants({ variant: 'primary' })}>

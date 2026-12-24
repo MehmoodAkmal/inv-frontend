@@ -133,7 +133,7 @@ export default function SupplierPage() {
         </div>
       </Card>
 
-      <SupplierLedger supplierId={s._id} branches={access.branches} canStockIn={access.canStockIn && active} />
+      <SupplierLedger supplierId={s._id} branches={access.branches} canStockIn={access.canStockIn && active} canUndo={access.isOwner} />
 
       {access.canPay && active && <PaySupplierDialog supplier={s} open={paying} onOpenChange={setPaying} />}
       {access.canEdit && <SupplierFormDrawer open={editing} onOpenChange={setEditing} supplier={s} />}

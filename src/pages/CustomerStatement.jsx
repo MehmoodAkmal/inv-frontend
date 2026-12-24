@@ -23,7 +23,9 @@ import { DateRangeFilter } from './filters/FilterParts';
 import { rangeIsValid } from './filters/filterRules';
 import BalanceMessageDialog from './slips/BalanceMessageDialog';
 import SlipDialog from './slips/Slip';
-import { canSendBalance, paymentSlip, slipFromEntry } from './slips/slip';
+import { canSendBalance, paymentSlip, slipFromEntry, undoSlip } from './slips/slip';
+import UndoPaymentDialog from './undo/UndoPaymentDialog';
+import UndoneMark from './undo/UndoneMark';
 import MoneyAccountPicker from './accounts/MoneyAccountPicker';
 import { accountField } from '../services/moneyAccountService';
 import { getSales } from '../services/saleService';
@@ -49,7 +51,7 @@ import {
   overpaymentMessage,
   paymentAmountRule,
 } from './customers/customerFormRules';
-import { lowersBalance, ledgerTypeLabel } from '../utils/ledgerTypes';
+import { entryTone, lowersBalance, ledgerTypeLabel } from '../utils/ledgerTypes';
 import WriteOffDialog from './customers/WriteOffDialog';
 import { canWriteOff } from './customers/writeOffRules';
 import { useCurrency, getCurrencySymbol } from '../utils/currency';
@@ -93,7 +95,7 @@ function StatementChartTooltip({ active, payload }) {
                 ? 'bg-info/10 text-info'
               : data.kind === 'writeoff'
                 ? 'bg-warning/10 text-warning'
-              : data.kind === 'writeoff_reversal'
+              : data.kind === 'writeoff_reversal' || data.kind === 'payment_reversal'
                 ? 'bg-danger/10 text-danger'
               : data.kind === 'sale'
                 ? 'bg-sky-100 dark:bg-sky-950 text-sky-700 dark:text-sky-300'
@@ -281,6 +283,7 @@ function Statement({ customerId }) {
   // Slip of a payment or return, and the balance message
   const [slip, setSlip] = useState(null);
   const [messageOpen, setMessageOpen] = useState(false);
+  const [undoing, setUndoing] = useState(null); // the payment being undone (owner only)
 
   // Sort toggle for ledger entries (true = oldest first / chronological; false = newest first)
   const [chronologicalOrder, setChronologicalOrder] = useState(true);
@@ -370,6 +373,11 @@ function Statement({ customerId }) {
     fetchLedger();
   };
 
+  const afterUndo = (data) => {
+    setUndoing(null);
+    setSlip(data ? undoSlip(data, { customer, user }) : null);
+  };
+
   // Chart data: Chronological points with date and balanceAfter
   const chartData = useMemo(() => {
     const openedAt = period?.startDate ?? customer?.createdAt;
@@ -455,19 +463,11 @@ function Statement({ customerId }) {
       align: 'center',
       render: (val, row) => {
         if (row.line) return <span className="font-bold">{t(`statementPage.period.${row.line}`)}</span>;
-        const isPayment = val === 'payment';
-        if (val === 'return' || val === 'writeoff') {
-          return <Badge variant="warning" label={ledgerTypeLabel(val)} dot />;
-        }
-        if (val === 'writeoff_reversal') {
-          return <Badge variant="danger" label={ledgerTypeLabel(val)} dot />;
-        }
         return (
-          <Badge
-            variant={isPayment ? 'success' : 'info'}
-            label={ledgerTypeLabel(val)}
-            dot
-          />
+          <span className="inline-flex items-center gap-1">
+            <Badge variant={entryTone(val).badge} label={ledgerTypeLabel(val)} dot />
+            {row.undone && <Badge variant="neutral" label={t('undo.mark.undone')} />}
+          </span>
         );
       },
     },
@@ -508,7 +508,7 @@ function Statement({ customerId }) {
         const tone =
           row.type === 'writeoff'
             ? 'text-warning'
-            : row.type === 'writeoff_reversal'
+            : row.type === 'writeoff_reversal' || row.type === 'payment_reversal'
               ? 'text-danger'
               : isPayment
                 ? 'text-success'
@@ -557,6 +557,7 @@ function Statement({ customerId }) {
               {t('statementPage.by', { name: `${row.createdBy.firstName} ${row.createdBy.lastName}` })}
             </span>
           )}
+          <UndoneMark undone={row.undone} />
         </div>
       ),
     },
@@ -565,16 +566,29 @@ function Statement({ customerId }) {
       label: '',
       headerClassName: 'no-print',
       className: 'no-print',
-      render: (_, row) =>
-        canPrint && (row.type === 'payment' || row.type === 'return') ? (
-          <Button
-            variant="secondary"
-            aria-label={t('slips.openFor', { amount: fmtCurr(row.amount), date: fmtd(row.createdAt) })}
-            onClick={() => setSlip(slipFromEntry(row, { customer, readAt }))}
-          >
-            {t('slips.open')}
-          </Button>
-        ) : null,
+      render: (_, row) => (
+        <div className="flex gap-2">
+          {canPrint && ['payment', 'payment_reversal', 'return'].includes(row.type) && (
+            <Button
+              variant="secondary"
+              aria-label={t('slips.openFor', { amount: fmtCurr(row.amount), date: fmtd(row.createdAt) })}
+              onClick={() => setSlip(slipFromEntry(row, { customer, readAt }))}
+            >
+              {t('slips.open')}
+            </Button>
+          )}
+          {isAdmin && ready && row.type === 'payment' && !row.undone && (
+            <Button
+              variant="secondary"
+              className="text-danger"
+              aria-label={t('undo.payment.openFor', { amount: fmtCurr(row.amount), date: fmtd(row.createdAt) })}
+              onClick={() => setUndoing(row)}
+            >
+              {t('undo.action')}
+            </Button>
+          )}
+        </div>
+      ),
     },
   ];
 
@@ -936,6 +950,13 @@ function Statement({ customerId }) {
         )}
 
         <SlipDialog slip={slip} onClose={() => setSlip(null)} />
+        <UndoPaymentDialog
+          payment={undoing}
+          customerName={customer?.name ?? ''}
+          onDone={afterUndo}
+          onRefresh={fetchLedger}
+          onClose={() => setUndoing(null)}
+        />
         <BalanceMessageDialog
           customer={messageOpen ? { name: customer.name, phone: customer.phone, balance: currentBal, branchName: customer.branch, readAt } : null}
           onClose={() => setMessageOpen(false)}

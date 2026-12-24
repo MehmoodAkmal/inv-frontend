@@ -71,5 +71,5 @@ export function validateSupplier({ name, openingBalance }) {
   return errors;
 }
 
-/** Ledger entry direction: purchases and opening balance raise what we owe, payments lower it. */
-export const entrySign = (type) => (type === 'payment' ? -1 : 1);
+/** Ledger entry direction: purchases and opening balance raise what we owe, payments and undone stock in lower it. */
+export const entrySign = (type) => (type === 'payment' || type === 'purchase_reversal' ? -1 : 1);
