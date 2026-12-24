@@ -55,7 +55,7 @@ function StockRow({ item, others }) {
   const { t } = useTranslation();
   const { fmtCurr } = useCurrency();
   const [open, setOpen] = useState(false);
-  const status = stockStatus(item.stock);
+  const status = stockStatus(item);
   const small = [
     item.sku ? t('stockLookup.sku', { sku: item.sku }) : null,
     item.categoryName ? formatCategoryName(item.categoryName) : null,

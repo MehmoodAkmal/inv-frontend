@@ -2,16 +2,18 @@ import { roundQty } from '../../utils/quantity';
 import { LOW_STOCK } from './parts/ProductGrid';
 import { filterItems } from './scanner';
 
-/** Same rule as the Counter's tiles: the saved catalog has no reorder level. */
-export function stockStatus(stock) {
-  const n = roundQty(stock);
+/** The product's own reorder level; 0 (the default) means nobody set one, then the rule of the Counter's tiles. */
+export const lowLimit = (item) => (item?.reorderLevel > 0 ? item.reorderLevel : LOW_STOCK);
+
+export function stockStatus(item) {
+  const n = roundQty(item.stock);
   if (n <= 0) return 'out_of_stock';
-  return n <= LOW_STOCK ? 'low_stock' : 'in_stock';
+  return n <= lowLimit(item) ? 'low_stock' : 'in_stock';
 }
 
 export function countByStatus(items) {
   const counts = { all: items.length, in_stock: 0, low_stock: 0, out_of_stock: 0 };
-  for (const item of items) counts[stockStatus(item.stock)] += 1;
+  for (const item of items) counts[stockStatus(item)] += 1;
   return counts;
 }
 
@@ -31,7 +33,7 @@ export function lookupItems(items, { query = '', categoryId = 'all', status = 'a
   const byText = q
     ? new Set([...filterItems(inCategory, q), ...inCategory.filter((i) => String(i.categoryName ?? '').toLowerCase().includes(q))])
     : null;
-  const list = inCategory.filter((i) => (!byText || byText.has(i)) && (status === 'all' || stockStatus(i.stock) === status));
+  const list = inCategory.filter((i) => (!byText || byText.has(i)) && (status === 'all' || stockStatus(i) === status));
   return SORTS[sort] ? list.sort(SORTS[sort]) : list;
 }
 

@@ -209,7 +209,10 @@ describe('Counter menu on the stock page', () => {
 
 describe('stock rules', () => {
   it('uses the same "running low" rule as the Counter', () => {
-    expect([-1, 0, 0.5, 5, 5.5].map(stockStatus)).toEqual(['out_of_stock', 'out_of_stock', 'low_stock', 'low_stock', 'in_stock']);
+    expect([-1, 0, 0.5, 5, 5.5].map((stock) => stockStatus({ stock }))).toEqual(['out_of_stock', 'out_of_stock', 'low_stock', 'low_stock', 'in_stock']);
+    // The product's own reorder level wins when the server sends it
+    expect([20, 21, 0].map((stock) => stockStatus({ stock, reorderLevel: 20 }))).toEqual(['low_stock', 'in_stock', 'out_of_stock']);
+    expect(stockStatus({ stock: 3, reorderLevel: 0 })).toBe('low_stock'); // 0 = not set
   });
   it('does not reorder the list it was given', () => {
     const items = [...ITEMS];

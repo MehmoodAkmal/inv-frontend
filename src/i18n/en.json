@@ -5046,7 +5046,7 @@
       "low_stock": "Running low",
       "out_of_stock": "Out of stock"
     },
-    "lowHint": "Running low means {{count}} or fewer left.",
+    "lowHint": "Running low means at or below the product's reorder level, or {{count}} when it has none.",
     "sort": {
       "label": "Sort by",
       "name": "Name",
