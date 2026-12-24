@@ -3,6 +3,7 @@ import { QueryClient, QueryClientContext, useQuery } from '@tanstack/react-query
 import { useAuth } from '../context/AuthContext';
 import { SUBSCRIPTION_KEY } from '../context/subscriptionKey';
 import { getSubscription } from '../services/accountService';
+import { signedInAs } from '../utils/session';
 
 export const SUBSCRIPTION_STALE_MS = 2 * 60 * 1000;
 
@@ -13,8 +14,11 @@ const idle = () => (idleClient ??= new QueryClient());
 
 /** Fetch the summary; a blocked one tells AuthContext (same event as the API client's 403). */
 async function fetchSubscription() {
+  const asker = signedInAs();
   const res = await getSubscription();
   const summary = res?.data?.data ?? null;
+  // Signed out meanwhile: tell nobody, the next person may be from another shop
+  if (signedInAs() !== asker) return null;
   if (summary?.blocked) {
     window.dispatchEvent(
       new CustomEvent('subscription:blocked', {

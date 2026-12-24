@@ -4812,6 +4812,7 @@
     "back": "Back to Customer Ledgers",
     "print": "Print Statement",
     "printTitle": "Print Customer Statement",
+    "mismatch": "The entries add up to {{entries}}, but the customer's balance is {{balance}}. You cannot print this statement. Press Try again. If you still see this, contact the Dukaan Plus team.",
     "exportCsv": "Export CSV",
     "exportTitle": "Export Statement as CSV",
     "refresh": "Refresh",

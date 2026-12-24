@@ -38,7 +38,7 @@ export default function CountReview({ count, canApprove, showValue }) {
 
   const after = (msg) => (updated) => {
     toast.success(msg);
-    qc.setQueryData(['stockCount', count._id], (old) => keepPopulated(old, updated));
+    qc.setQueryData(['stockCount', count._id], (old) => old && keepPopulated(old, updated));
     qc.invalidateQueries({ queryKey: ['stockCounts'] });
     qc.invalidateQueries({ queryKey: ['stock'] });
     qc.invalidateQueries({ queryKey: ['adjustments'] });

@@ -1,5 +1,5 @@
 import { maxLen, money, required, validateWith } from '../../forms';
-import { qtyProblem } from '../../utils/quantity';
+import { qtyProblem, roundQty } from '../../utils/quantity';
 import { accountField } from '../../services/moneyAccountService';
 
 /**
@@ -17,8 +17,18 @@ export const round2 = (n) => Math.round(Number(n) * 100) / 100;
 /** Form field name for one value on a line; `key` is the line's own id, not its position. */
 export const lineFieldName = (key, field) => `line.${key}.${field}`;
 
-export const lineTotal = (line) =>
-  round2(Number(line.quantity || 0) * Number(line.sellingPrice || 0));
+/**
+ * quantity x price in money, exactly like lineAmount() on the server
+ * (backend/src/utils/quantity.js): a fraction first drops the computer's tiny
+ * rounding noise, so 0.235 x 145 is 34.08 and not 34.07. Change both together.
+ */
+export function lineTotal(line) {
+  const qty = Number(line.quantity) || 0;
+  const price = Number(line.sellingPrice) || 0;
+  if (Number.isInteger(qty)) return round2(qty * price);
+  const cents = Number((roundQty(qty) * price * 100).toPrecision(12));
+  return Math.round(cents) / 100;
+}
 
 /** Subtotal, discount, total and amount paid, the way the page always worked them out. */
 export function saleTotals(values, lines) {

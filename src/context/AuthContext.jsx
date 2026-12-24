@@ -4,6 +4,8 @@ import { login as loginApi } from '../services/authService';
 import { getSubscription } from '../services/accountService';
 import { getMyPermissions } from '../services/permissionService';
 import { SUBSCRIPTION_KEY } from './subscriptionKey';
+import { catalogStore } from '../pages/counter/offline/db';
+import { signedInAs } from '../utils/session';
 
 /** Why the app is blocked, from a subscription summary (null when it is not). */
 function blockedFromSummary(summary) {
@@ -20,6 +22,17 @@ function blockedFromSummary(summary) {
 const PERMISSIONS_REFRESH_MS = 60 * 1000;
 
 const AuthContext = createContext(null);
+
+/**
+ * Forget everything the last person loaded: the query cache (requests still
+ * running are dropped, so they cannot fill it again) and the Counter's saved
+ * catalog. Sales waiting to be sent (queueStore) are NEVER touched here.
+ */
+function forgetLoadedData(qc) {
+  qc?.clear();
+  // Not awaited: IndexedDB runs this before any catalog saved afterwards
+  (async () => catalogStore.clear())().catch(() => {}); // storage blocked: nothing was saved
+}
 
 function loadPersistedUser() {
   try {
@@ -103,7 +116,7 @@ export function AuthProvider({ children }) {
       const summary = data.user?.subscription ?? null;
       // When the summary was read, so useSubscription knows how fresh it is.
       const userData = summary ? { ...data.user, subscriptionCheckedAt: Date.now() } : data.user;
-      qc?.removeQueries({ queryKey: SUBSCRIPTION_KEY });
+      forgetLoadedData(qc);
       if (summary) qc?.setQueryData(SUBSCRIPTION_KEY, summary);
       persist(userData, data.token);
       setBlocked(blockedFromSummary(summary));
@@ -120,7 +133,7 @@ export function AuthProvider({ children }) {
     setUser(null);
     setPermissions(null);
     setBlocked(null);
-    qc?.removeQueries({ queryKey: SUBSCRIPTION_KEY });
+    forgetLoadedData(qc);
   }, [qc]);
 
   /**
@@ -130,7 +143,9 @@ export function AuthProvider({ children }) {
    * page blocked.
    */
   const refreshSubscription = useCallback(async () => {
+    const asker = signedInAs();
     const res = await getSubscription();
+    if (signedInAs() !== asker) return null; // signed out meanwhile
     const summary = res?.data?.data ?? null;
     if (summary) qc?.setQueryData(SUBSCRIPTION_KEY, summary);
     const stillBlocked = blockedFromSummary(summary);
@@ -167,10 +182,11 @@ export function AuthProvider({ children }) {
     const onDisabled = (event) => applyDisabledFeatures(event.detail);
     const onRefresh = () => {
       if (!localStorage.getItem('token')) return;
+      const asker = signedInAs();
       getSubscription()
         .then((res) => {
           const summary = res?.data?.data;
-          if (!summary) return;
+          if (!summary || signedInAs() !== asker) return;
           qc?.setQueryData(SUBSCRIPTION_KEY, summary);
           applyDisabledFeatures(summary.disabledFeatures);
         })

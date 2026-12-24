@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
@@ -15,7 +15,8 @@ import {
 
 import { useAuth } from '../context/AuthContext';
 import { useBusinessName } from '../utils/useBusinessName';
-import { getCustomerLedger, recordPayment } from '../services/paymentService';
+import { recordPayment } from '../services/paymentService';
+import { buildStatement, loadStatement } from './customers/statement';
 import MoneyAccountPicker from './accounts/MoneyAccountPicker';
 import { accountField } from '../services/moneyAccountService';
 import { getSales } from '../services/saleService';
@@ -233,9 +234,14 @@ function StatementPaymentForm({
   );
 }
 
+/** Keyed by customer: another customer starts empty, never with the last one's entries. */
 export default function CustomerStatement() {
+  const { id } = useParams();
+  return <Statement key={id} customerId={id} />;
+}
+
+function Statement({ customerId }) {
   const { t } = useTranslation();
-  const { id: customerId } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
   const businessName = useBusinessName({ organizationId: user?.organizationId });
@@ -261,32 +267,43 @@ export default function CustomerStatement() {
   const [customerSales, setCustomerSales] = useState([]);
   const [loadingSales, setLoadingSales] = useState(false);
 
-  // Fetch full ledger for customer
+  // Only the newest load may fill the page (Refresh pressed again)
+  const loadRef = useRef(0);
+
+  // Load the whole ledger: every page, or nothing
   const fetchLedger = useCallback(async () => {
     if (!customerId) return;
+    loadRef.current += 1;
+    const mine = loadRef.current;
+    const isCurrent = () => loadRef.current === mine;
     setLoading(true);
     setLoadFailed(false);
     try {
-      // Fetch up to 200 chronological entries for full statement and chart history
-      const res = await getCustomerLedger(customerId, { limit: 200 });
-      if (res.data?.success) {
-        const d = res.data.data;
-        setCustomer(d.customer);
-        setEntries(d.entries || []);
-      } else {
-        setLoadFailed(true);
-      }
+      const statement = await loadStatement(customerId, isCurrent);
+      if (!statement) return;
+      setCustomer(statement.customer);
+      setEntries(statement.entries);
     } catch {
       // Shown at the top of the page, with "Try again"
-      setLoadFailed(true);
+      if (isCurrent()) setLoadFailed(true);
     } finally {
-      setLoading(false);
+      if (isCurrent()) setLoading(false);
     }
   }, [customerId]);
 
   useEffect(() => {
     fetchLedger();
+    return () => {
+      loadRef.current += 1; // page left: stop asking for more pages
+    };
   }, [fetchLedger]);
+
+  // Oldest first, with running balances worked out from the opening balance
+  const { rows, closing, matches } = useMemo(() => buildStatement(customer, entries), [customer, entries]);
+  const ready = !loading && !loadFailed && Boolean(customer);
+  // A statement that does not add up must not be given to the customer
+  const mismatch = ready && !matches;
+  const canPrint = ready && matches;
 
   // When opening the payment modal, fetch customer's credit sales for optional reference linking
   const handleOpenPayModal = useCallback(async () => {
@@ -322,7 +339,7 @@ export default function CustomerStatement() {
 
   // Chart data: Chronological points with date and balanceAfter
   const chartData = useMemo(() => {
-    if (!entries.length) {
+    if (!rows.length) {
       if (customer && customer.openingBalance !== undefined) {
         return [
           {
@@ -338,26 +355,21 @@ export default function CustomerStatement() {
       return [];
     }
 
-    // Sort entries strictly oldest first for the chart time-series
-    const chronological = [...entries].sort(
-      (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
-    );
-
     const points = [];
 
     // Add opening balance start point if exists
     if (customer && customer.openingBalance !== undefined && customer.openingBalance > 0) {
       points.push({
         index: 0,
-        date: customer.createdAt || chronological[0]?.createdAt,
-        formattedDate: fmtdShort(customer.createdAt || chronological[0]?.createdAt),
+        date: customer.createdAt || rows[0]?.createdAt,
+        formattedDate: fmtdShort(customer.createdAt || rows[0]?.createdAt),
         type: t('statementPage.opening'),
         amount: customer.openingBalance,
         balanceAfter: customer.openingBalance,
       });
     }
 
-    chronological.forEach((entry) => {
+    rows.forEach((entry) => {
       points.push({
         index: points.length + 1,
         date: entry.createdAt,
@@ -371,17 +383,13 @@ export default function CustomerStatement() {
     });
 
     return points;
-  }, [entries, customer, t]);
+  }, [rows, customer, t]);
 
-  // Sorted entries for data table display
-  const displayEntries = useMemo(() => {
-    const list = [...entries];
-    return list.sort((a, b) => {
-      const tA = new Date(a.createdAt).getTime();
-      const tB = new Date(b.createdAt).getTime();
-      return chronologicalOrder ? tA - tB : tB - tA;
-    });
-  }, [entries, chronologicalOrder]);
+  // Rows for the table: newest first is the exact reverse, so balances still follow
+  const displayEntries = useMemo(
+    () => (chronologicalOrder ? rows : [...rows].reverse()),
+    [rows, chronologicalOrder]
+  );
 
   const handleExportStatement = () => {
     // The button is disabled when there is nothing to export
@@ -548,7 +556,7 @@ export default function CustomerStatement() {
       )}
       <div className="space-y-6">
         {/* ── Breadcrumb & Nav Header ───────────────────────────────── */}
-        <div className="flex items-center justify-between pb-2 border-b border-border">
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-2 border-b border-border">
           <div className="flex items-center gap-3">
             <Button variant="secondary" size="icon"
               onClick={() => navigate('/customer-ledgers')}
@@ -584,10 +592,11 @@ export default function CustomerStatement() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2 no-print">
+          <div className="flex flex-wrap items-center gap-2 no-print">
             <Button variant="secondary"
               type="button"
               onClick={handlePrintStatement}
+              disabled={!canPrint}
               title={t('statementPage.printTitle')}
             >
               <svg className="w-3.5 h-3.5 text-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -599,7 +608,7 @@ export default function CustomerStatement() {
             <Button variant="secondary"
               type="button"
               onClick={handleExportStatement}
-              disabled={loading || displayEntries.length === 0}
+              disabled={!ready || displayEntries.length === 0}
               title={t('statementPage.exportTitle')}
             >
               <svg className="w-4 h-4 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -634,201 +643,213 @@ export default function CustomerStatement() {
         {loadFailed && !loading && (
           <FormError message={t('customerForms.loadStatementFailed')} onRetry={fetchLedger} />
         )}
+        {mismatch && (
+          <FormError
+            message={t('statementPage.mismatch', { entries: fmtCurr(closing), balance: fmtCurr(currentBal) })}
+            onRetry={fetchLedger}
+          />
+        )}
 
-        {/* ── Customer Header Card ──────────────────────────────────── */}
-        {loading && !customer ? (
-          <div className="bg-surface-raised border border-border rounded-card p-6 shadow-card animate-pulse">
-            <div className="h-6 bg-fg/10 rounded w-1/3 mb-4" />
-            <div className="h-10 bg-fg/5 rounded w-1/4" />
-          </div>
-        ) : (
-          <div className="bg-surface-raised border border-border rounded-card p-6 shadow-card">
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-              {/* Left: Customer Info */}
-              <div className="flex items-start gap-4">
-                <div className="w-14 h-14 rounded-xl bg-primary text-primary-foreground flex items-center justify-center text-xl money font-bold shrink-0 shadow-md">
-                  {(customer?.name?.[0] || 'C').toUpperCase()}
+        {/* Nothing below when the first load failed: empty boxes would read as "nothing owed".
+            Not printable (Ctrl+P too) unless the statement is complete and adds up. */}
+        {(loading || customer) && (
+          <div className={canPrint ? 'space-y-6' : 'space-y-6 print:hidden'}>
+            {/* ── Customer Header Card ──────────────────────────────────── */}
+            {loading && !customer ? (
+              <div className="bg-surface-raised border border-border rounded-card p-6 shadow-card animate-pulse">
+                <div className="h-6 bg-fg/10 rounded w-1/3 mb-4" />
+                <div className="h-10 bg-fg/5 rounded w-1/4" />
+              </div>
+            ) : (
+              <div className="bg-surface-raised border border-border rounded-card p-6 shadow-card">
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+                  {/* Left: Customer Info */}
+                  <div className="flex items-start gap-4">
+                    <div className="w-14 h-14 rounded-xl bg-primary text-primary-foreground flex items-center justify-center text-xl money font-bold shrink-0 shadow-md">
+                      {(customer?.name?.[0] || 'C').toUpperCase()}
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2.5 flex-wrap">
+                        <h2 className="text-xl font-bold text-fg">
+                          {customer?.name}
+                        </h2>
+                        <Badge
+                          variant={customer?.isActive !== false ? 'success' : 'neutral'}
+                          label={customer?.isActive !== false ? t('statementPage.header.active') : t('statementPage.header.inactive')}
+                          dot
+                        />
+                        {customer?.branch && (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-fg/5 text-fg">
+                            {customer.branch}
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-4 text-xs text-muted mt-2 flex-wrap">
+                        <span className="flex items-center gap-1">
+                          <svg className="w-3.5 h-3.5 text-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+                          </svg>
+                          <span className="money" dir="ltr">{customer?.phone || t('statementPage.header.noPhone')}</span>
+                        </span>
+                        {customer?.address && (
+                          <span className="flex items-center gap-1">
+                            <svg className="w-3.5 h-3.5 text-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                            </svg>
+                            <span>{customer.address}</span>
+                          </span>
+                        )}
+                        <span className="text-muted">
+                          {t('statementPage.header.opening')} <span className="money font-medium" dir="ltr">{fmtCurr(customer?.openingBalance || 0)}</span>
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Right: Current Balance + Record Payment CTA */}
+                  <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5 border-t lg:border-t-0 pt-4 lg:pt-0 border-border">
+                    <div className="text-start sm:text-end">
+                      <span className="text-[11px] font-semibold text-muted block">
+                        {t('statementPage.header.currentBalance')}
+                      </span>
+                      <div className="mt-0.5">
+                        <span
+                          className={`money text-3xl font-extrabold tracking-tight ${
+                            currentBal > 0
+                              ? 'text-danger'
+                              : 'text-success'
+                          }`}
+                        >
+                          <bdi dir="ltr">{fmtCurr(currentBal)}</bdi>
+                        </span>
+                      </div>
+                      <span className="text-[11px] text-muted block mt-0.5">
+                        {currentBal > 0 ? t('statementPage.header.owed') : t('statementPage.header.settled')}
+                      </span>
+                    </div>
+
+                    {canWriteOff(user?.role, currentBal) && (
+                      <Button variant="secondary" onClick={() => setWriteOffOpen(true)} className="no-print">
+                        {t('customers.writeOff.action')}
+                      </Button>
+                    )}
+
+                    {canRecordPayment && (
+                      <Button variant="primary" className="no-print"
+                        type="button"
+                        onClick={handleOpenPayModal}
+                        disabled={currentBal <= 0}
+                      >
+                        <span>{t('statementPage.header.recordPayment')}</span>
+                      </Button>
+                    )}
+                  </div>
                 </div>
+              </div>
+            )}
+
+            {/* ── Line Chart: Balance Over Time ─────────────────────────── */}
+            <div className="bg-surface-raised border border-border rounded-card p-5 shadow-card no-print">
+              <div className="flex items-center justify-between mb-4">
                 <div>
-                  <div className="flex items-center gap-2.5 flex-wrap">
-                    <h2 className="text-xl font-bold text-fg">
-                      {customer?.name}
-                    </h2>
-                    <Badge
-                      variant={customer?.isActive !== false ? 'success' : 'neutral'}
-                      label={customer?.isActive !== false ? t('statementPage.header.active') : t('statementPage.header.inactive')}
-                      dot
-                    />
-                    {customer?.branch && (
-                      <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-fg/5 text-fg">
-                        {customer.branch}
-                      </span>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-4 text-xs text-muted mt-2 flex-wrap">
-                    <span className="flex items-center gap-1">
-                      <svg className="w-3.5 h-3.5 text-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
-                      </svg>
-                      <span className="money" dir="ltr">{customer?.phone || t('statementPage.header.noPhone')}</span>
-                    </span>
-                    {customer?.address && (
-                      <span className="flex items-center gap-1">
-                        <svg className="w-3.5 h-3.5 text-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                        </svg>
-                        <span>{customer.address}</span>
-                      </span>
-                    )}
-                    <span className="text-muted">
-                      {t('statementPage.header.opening')} <span className="money font-medium" dir="ltr">{fmtCurr(customer?.openingBalance || 0)}</span>
-                    </span>
-                  </div>
+                  <h3 className="text-sm font-bold text-fg tracking-tight">
+                    {t('statementPage.chart.title')}
+                  </h3>
+                  <p className="text-xs text-muted mt-0.5">
+                    {t('statementPage.chart.subtitle')}
+                  </p>
                 </div>
-              </div>
-
-              {/* Right: Current Balance + Record Payment CTA */}
-              <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5 border-t lg:border-t-0 pt-4 lg:pt-0 border-border">
-                <div className="text-start sm:text-end">
-                  <span className="text-[11px] font-semibold text-muted block">
-                    {t('statementPage.header.currentBalance')}
+                {chartData.length > 0 && (
+                  <span className="text-xs money text-muted">
+                    {t('statementPage.chart.records', { count: entries.length })}
                   </span>
-                  <div className="mt-0.5">
-                    <span
-                      className={`money text-3xl font-extrabold tracking-tight ${
-                        currentBal > 0
-                          ? 'text-danger'
-                          : 'text-success'
-                      }`}
-                    >
-                      <bdi dir="ltr">{fmtCurr(currentBal)}</bdi>
-                    </span>
-                  </div>
-                  <span className="text-[11px] text-muted block mt-0.5">
-                    {currentBal > 0 ? t('statementPage.header.owed') : t('statementPage.header.settled')}
-                  </span>
-                </div>
-
-                {canWriteOff(user?.role, currentBal) && (
-                  <Button variant="secondary" onClick={() => setWriteOffOpen(true)} className="no-print">
-                    {t('customers.writeOff.action')}
-                  </Button>
-                )}
-
-                {canRecordPayment && (
-                  <Button variant="primary" className="no-print"
-                    type="button"
-                    onClick={handleOpenPayModal}
-                    disabled={currentBal <= 0}
-                  >
-                    <span>{t('statementPage.header.recordPayment')}</span>
-                  </Button>
                 )}
               </div>
+
+              {loading ? (
+                <div className="h-64 flex items-center justify-center">
+                  <Spinner size="lg" className="text-primary" />
+                </div>
+              ) : chartData.length === 0 ? (
+                <div className="h-48 flex flex-col items-center justify-center text-muted">
+                  <svg className="w-10 h-10 mb-2 opacity-50" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z" />
+                  </svg>
+                  <p className="text-xs">{t('statementPage.chart.empty')}</p>
+                </div>
+              ) : (
+                <div className="h-64 w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <LineChart data={chartData} margin={{ top: 10, right: 20, left: 10, bottom: 5 }}>
+                      <CartesianGrid
+                        strokeDasharray="3 3"
+                        vertical={false}
+                        stroke="currentColor"
+                        className="text-fg"
+                      />
+                      <XAxis
+                        dataKey="formattedDate"
+                        tickLine={false}
+                        axisLine={false}
+                        tick={{ fontSize: 11, fill: '#888888' }}
+                      />
+                      <YAxis
+                        tickLine={false}
+                        axisLine={false}
+                        tick={{ fontSize: 11, fill: '#888888' }}
+                        tickFormatter={(v) => `${currencySymbol} ${v}`}
+                        domain={['auto', 'auto']}
+                      />
+                      <Tooltip content={<StatementChartTooltip />} />
+                      <Line
+                        type="monotone"
+                        dataKey="balanceAfter"
+                        stroke="rgb(var(--primary))"
+                        strokeWidth={2.5}
+                        dot={{ r: 3.5, fill: 'rgb(var(--surface-raised))', stroke: 'rgb(var(--primary))', strokeWidth: 1.5 }}
+                        activeDot={{ r: 6, fill: 'rgb(var(--surface-raised))', stroke: 'rgb(var(--primary))', strokeWidth: 2 }}
+                      />
+                    </LineChart>
+                  </ResponsiveContainer>
+                </div>
+              )}
+            </div>
+
+            {/* ── Chronological DataTable ─────────────────────────────────── */}
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <h3 className="text-sm font-bold text-fg tracking-tight">
+                    {t('statementPage.list.title')}
+                  </h3>
+                  <span className="text-xs text-muted money">
+                    ({t('statementPage.list.entries', { count: entries.length })})
+                  </span>
+                </div>
+
+                {/* Sort order toggle */}
+                <Button variant="secondary" className="no-print"
+                  type="button"
+                  onClick={() => setChronologicalOrder((prev) => !prev)}
+                >
+                  <svg className="w-3.5 h-3.5 text-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" />
+                  </svg>
+                  <span>{chronologicalOrder ? t('statementPage.list.oldest') : t('statementPage.list.newest')}</span>
+                </Button>
+              </div>
+
+              <DataTable
+                columns={tableColumns}
+                data={displayEntries}
+                loading={loading}
+                emptyMessage={t('statementPage.list.empty')}
+                emptySubMessage={t('statementPage.list.emptyHint')}
+              />
             </div>
           </div>
         )}
-
-        {/* ── Line Chart: Balance Over Time ─────────────────────────── */}
-        <div className="bg-surface-raised border border-border rounded-card p-5 shadow-card no-print">
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h3 className="text-sm font-bold text-fg tracking-tight">
-                {t('statementPage.chart.title')}
-              </h3>
-              <p className="text-xs text-muted mt-0.5">
-                {t('statementPage.chart.subtitle')}
-              </p>
-            </div>
-            {chartData.length > 0 && (
-              <span className="text-xs money text-muted">
-                {t('statementPage.chart.records', { count: entries.length })}
-              </span>
-            )}
-          </div>
-
-          {loading ? (
-            <div className="h-64 flex items-center justify-center">
-              <Spinner size="lg" className="text-primary" />
-            </div>
-          ) : chartData.length === 0 ? (
-            <div className="h-48 flex flex-col items-center justify-center text-muted">
-              <svg className="w-10 h-10 mb-2 opacity-50" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z" />
-              </svg>
-              <p className="text-xs">{t('statementPage.chart.empty')}</p>
-            </div>
-          ) : (
-            <div className="h-64 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={chartData} margin={{ top: 10, right: 20, left: 10, bottom: 5 }}>
-                  <CartesianGrid
-                    strokeDasharray="3 3"
-                    vertical={false}
-                    stroke="currentColor"
-                    className="text-fg"
-                  />
-                  <XAxis
-                    dataKey="formattedDate"
-                    tickLine={false}
-                    axisLine={false}
-                    tick={{ fontSize: 11, fill: '#888888' }}
-                  />
-                  <YAxis
-                    tickLine={false}
-                    axisLine={false}
-                    tick={{ fontSize: 11, fill: '#888888' }}
-                    tickFormatter={(v) => `${currencySymbol} ${v}`}
-                    domain={['auto', 'auto']}
-                  />
-                  <Tooltip content={<StatementChartTooltip />} />
-                  <Line
-                    type="monotone"
-                    dataKey="balanceAfter"
-                    stroke="rgb(var(--primary))"
-                    strokeWidth={2.5}
-                    dot={{ r: 3.5, fill: 'rgb(var(--surface-raised))', stroke: 'rgb(var(--primary))', strokeWidth: 1.5 }}
-                    activeDot={{ r: 6, fill: 'rgb(var(--surface-raised))', stroke: 'rgb(var(--primary))', strokeWidth: 2 }}
-                  />
-                </LineChart>
-              </ResponsiveContainer>
-            </div>
-          )}
-        </div>
-
-        {/* ── Chronological DataTable ─────────────────────────────────── */}
-        <div className="space-y-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <h3 className="text-sm font-bold text-fg tracking-tight">
-                {t('statementPage.list.title')}
-              </h3>
-              <span className="text-xs text-muted money">
-                ({t('statementPage.list.entries', { count: entries.length })})
-              </span>
-            </div>
-
-            {/* Sort order toggle */}
-            <Button variant="secondary" className="no-print"
-              type="button"
-              onClick={() => setChronologicalOrder((prev) => !prev)}
-            >
-              <svg className="w-3.5 h-3.5 text-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" />
-              </svg>
-              <span>{chronologicalOrder ? t('statementPage.list.oldest') : t('statementPage.list.newest')}</span>
-            </Button>
-          </div>
-
-          <DataTable
-            columns={tableColumns}
-            data={displayEntries}
-            loading={loading}
-            emptyMessage={t('statementPage.list.empty')}
-            emptySubMessage={t('statementPage.list.emptyHint')}
-          />
-        </div>
 
         <WriteOffDialog
           customer={isAdmin && writeOffOpen && customer ? { _id: customer._id ?? customerId, name: customer.name, currentBalance: currentBal } : null}

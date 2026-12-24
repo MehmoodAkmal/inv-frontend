@@ -51,7 +51,7 @@ export default function CountSheet({ count }) {
       return saveStockCountLines(count._id, changes).then(unwrap);
     },
     onSuccess: (updated) => {
-      qc.setQueryData(['stockCount', count._id], (old) => keepPopulated(old, updated));
+      qc.setQueryData(['stockCount', count._id], (old) => old && keepPopulated(old, updated));
       setValues({});
       refresh();
     },
@@ -64,7 +64,7 @@ export default function CountSheet({ count }) {
     },
     onSuccess: (updated) => {
       toast.success(t('counts.toast.submitted'));
-      qc.setQueryData(['stockCount', count._id], (old) => keepPopulated(old, updated));
+      qc.setQueryData(['stockCount', count._id], (old) => old && keepPopulated(old, updated));
       setValues({});
       setConfirmOpen(false);
       refresh();
