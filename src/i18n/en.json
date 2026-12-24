@@ -190,7 +190,8 @@
       "cashInDrawer": "Cash in drawer now",
       "otherAccounts": "In other accounts (JazzCash, bank)",
       "owedToday": "Left on credit today",
-      "splitTitle": "How today's sales were paid"
+      "splitTitle": "How today's sales were paid",
+      "paymentsUndone": "Payments undone"
     },
     "attention": {
       "title": "Needs your attention",
@@ -380,7 +381,10 @@
       "money_move": "Money move",
       "opening": "Opening balance",
       "manual_journal": "Manual entry",
-      "customer_writeoff": "Bad debt written off"
+      "customer_writeoff": "Bad debt written off",
+      "payment_reversal": "Customer payment undone",
+      "purchase_reversal": "Stock in undone",
+      "other": "Other entry"
     },
     "accounts": {
       "cash_with_owner": "Cash with owner",
@@ -429,7 +433,8 @@
       "writeoff": "Written off",
       "writeoff_reversal": "Write-off reversed",
       "customer_writeoff": "Bad debt written off",
-      "payment_reversal": "Payment undone"
+      "payment_reversal": "Payment undone",
+      "other": "Other entry"
     },
     "bs": {
       "title": "Balance sheet",
@@ -1145,7 +1150,8 @@
       "receivedOther": "Received from another branch",
       "cameBack": "Came back (transfer cancelled)",
       "adjusted": "Adjusted ({{reason}})",
-      "other": "Stock changed"
+      "other": "Stock changed",
+      "stockInUndone": "Stock in undone"
     },
     "status": {
       "transfer": {
@@ -2080,7 +2086,8 @@
         "transferredOut": "Sent to other branches",
         "transferCancelledBack": "Transfers cancelled (came back)",
         "adjustedAdded": "Corrections: added",
-        "adjustedRemoved": "Corrections: removed"
+        "adjustedRemoved": "Corrections: removed",
+        "purchaseUndone": "Stock in undone"
       },
       "stockByBranch": "Stock by branch",
       "inTransitCount_one": "{{count}} transfer",
@@ -2531,7 +2538,8 @@
         "expenses": "Expenses",
         "supplierPayments": "Paid to suppliers",
         "salary": "Salary",
-        "otherPaidOut": "Other payments"
+        "otherPaidOut": "Other payments",
+        "paymentsUndone": "Payments undone"
       },
       "movesIn": "Money moved in",
       "movesOut": "Money moved out",
@@ -2539,7 +2547,10 @@
       "movesOutDetail": "Owner money taken out of the drawer (bank deposit, drawings, transfer out)",
       "otherPaidOut": "Other payments from the drawer",
       "otherPaidOutDetail_one": "{{count}} payment",
-      "otherPaidOutDetail_other": "{{count}} payments"
+      "otherPaidOutDetail_other": "{{count}} payments",
+      "paymentsUndone": "Payments undone",
+      "paymentsUndoneDetail_one": "{{count}} customer payment undone, taken back out",
+      "paymentsUndoneDetail_other": "{{count}} customer payments undone, taken back out"
     },
     "counted": {
       "label": "Cash in the drawer",
@@ -2741,7 +2752,8 @@
         "salary": "Salary",
         "return": "Return",
         "other": "Entry",
-        "other_paid_out": "Other payment"
+        "other_paid_out": "Other payment",
+        "payment_reversal": "Customer payment undone"
       },
       "actions": {
         "create": "added",
@@ -2839,11 +2851,13 @@
     },
     "ledger": {
       "title": "Account",
-      "hint": "Newest first. Stock in adds to what you have to pay; payments lower it.",
+      "hint": "Newest first. Stock in adds to what you have to pay; payments and undone stock in lower it.",
       "types": {
         "opening": "Opening balance",
         "purchase": "Stock bought",
-        "payment": "Payment"
+        "payment": "Payment",
+        "purchase_reversal": "Stock in undone",
+        "other": "Other entry"
       },
       "balanceAfter": "Balance {{amount}}",
       "emptyTitle": "Nothing yet",
@@ -5547,7 +5561,8 @@
     "payment": {
       "title": "Payment received",
       "person": "Received by",
-      "amount": "Amount received"
+      "amount": "Amount received",
+      "undone": "This payment was undone on {{time}}. It does not count."
     },
     "return": {
       "title": "Goods returned",
@@ -5563,6 +5578,87 @@
       "help": "Read the message first. Nothing is sent until you press Send in WhatsApp.",
       "text": "Assalam-o-Alaikum {{name}},\nYour balance at {{shop}} is {{amount}} (as of {{time}}).\nPlease pay when it is easy for you. Thank you.",
       "textNoShop": "Assalam-o-Alaikum {{name}},\nYour balance with us is {{amount}} (as of {{time}}).\nPlease pay when it is easy for you. Thank you."
+    },
+    "payment_reversal": {
+      "title": "Payment undone",
+      "person": "Undone by",
+      "amount": "Added back to what you have to pay"
+    }
+  },
+  "undo": {
+    "action": "Undo",
+    "back": "Go back",
+    "reason": "Why are you undoing it?",
+    "mark": {
+      "undone": "Undone",
+      "type": "{{type}} (undone)",
+      "by": "Undone by {{name}}, {{time}}.",
+      "at": "Undone on {{time}}.",
+      "reason": "Reason: {{reason}}"
+    },
+    "payment": {
+      "title": "Undo this payment?",
+      "openFor": "Undo the payment of {{amount}}, {{date}}",
+      "money": "{{amount}} goes back out today, from the same drawer or account it went into.",
+      "owes": "{{name}} will owe this {{amount}} again.",
+      "stays": "The old entry stays in the list, marked \"Undone\".",
+      "reasonHint": "For example: one zero too many.",
+      "confirm": "Undo this payment",
+      "done": "Payment undone",
+      "already": "This payment was already undone"
+    },
+    "stock": {
+      "action": "Undo stock in",
+      "openFor": "Undo stock in: {{date}}",
+      "title": "Undo this stock in?",
+      "facts": {
+        "received": "Came in",
+        "sold": "Sold, moved or corrected",
+        "left": "Left now",
+        "cost": "Cost each",
+        "supplier": "Supplier",
+        "paid": "Paid when it came in",
+        "takenBack": "Taken back before"
+      },
+      "quantity": "How much to take back",
+      "quantityHint": "At most {{left}}. Make it smaller to keep some.",
+      "willTake": "{{qty}} will be taken out of your stock, worth {{value}}.",
+      "supplierAfter": {
+        "owe": "After this you owe {{name}} {{amount}}.",
+        "clear": "After this you owe {{name}} nothing.",
+        "advance": "After this you have paid {{name}} {{amount}} in advance."
+      },
+      "onlyLeft": "Only what is left can be taken back. Goods already sold keep their cost.",
+      "noCash": "No money moves. If the money really came back to you, record it as a money move.",
+      "noCashSupplier": "No money moves. What you paid {{name}} for these goods stays with them as an advance.",
+      "prices": "The product's prices do not go back. If they are wrong, change them in Products.",
+      "reasonHint": "For example: typed 50 instead of 5.",
+      "confirm": "Take this stock back",
+      "done": "{{qty}} of {{name}} taken back",
+      "already": "Your earlier try already took this stock back",
+      "mark": {
+        "all": "Undone",
+        "part": "Part undone"
+      },
+      "doneHint": "Typed something wrong? Open the product in Stock, or the supplier, and press \"Undo stock in\".",
+      "gone": "{{qty}} of this stock in already left: sold, moved or corrected.",
+      "checkShelf": "If a stock count has already corrected this product, do not undo. Check the shelf first."
+    },
+    "errors": {
+      "reason": "Write why, at least 3 letters.",
+      "quantity": "Write how much to take back.",
+      "tooMany": "Only {{left}} is left.",
+      "NOT_A_PAYMENT": "This entry is not a payment, so it cannot be undone here.",
+      "NOTHING_LEFT": "Nothing of this stock in is left, so there is nothing to take back.",
+      "ALREADY_REVERSED": "This stock in was already taken back.",
+      "NOT_A_STOCK_IN": "This stock did not come in with \"Stock in\" (it is opening stock, a transfer, a return or a correction), so it cannot be undone here. Use a stock correction instead.",
+      "LEDGER_OPENING_PENDING": "Your books are still starting up. Please try again in a minute.",
+      "LEDGER_PAUSED": "The books are paused right now, so this cannot be undone. Please try again later.",
+      "cannot": "This stock in cannot be undone.",
+      "notAvailable": "Undo is not available yet. It will work after the next update.",
+      "notFound": "This entry was not found. Refresh the page and try again.",
+      "PAID_AT_SALE": "This was paid as part of a sale, so it cannot be undone here. Use a sale return instead.",
+      "BRANCH_CLOSED": "This cash was taken in a branch that is now closed, so it cannot be undone."
     }
   }
 }

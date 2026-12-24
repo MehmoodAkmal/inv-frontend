@@ -1,6 +1,7 @@
 import { getCustomerLedger } from '../../services/paymentService';
 import { karachiDay } from '../../utils/dates';
 import { lowersBalance } from '../../utils/ledgerTypes';
+import { markUndone } from '../undo/undoRules';
 
 /** The most entries the server gives in one page. */
 export const STATEMENT_PAGE_SIZE = 200;
@@ -93,13 +94,14 @@ const MAIN_TYPES = ['sale', 'payment', 'return'];
  * equals the server's: the period's closing balance, or the customer's balance
  * for the whole statement. A period that includes the customer's last change
  * must end at the customer's balance too. shouldBe = the server's figure.
+ * A payment that was undone has `undone` (see markUndone); it still counts, and so does its undo.
  * totals = [{ type, amount }]: sales, payments and returns, then other types there are.
  */
 export function buildStatement(customer, entries, period = null) {
   const opening = paisa(period ? period.openingBalance : customer?.openingBalance);
   const sums = new Map(MAIN_TYPES.map((type) => [type, 0]));
   let balance = opening;
-  const rows = [...entries].sort(byTime).map((entry) => {
+  const rows = markUndone(entries).sort(byTime).map((entry) => {
     sums.set(entry.type, (sums.get(entry.type) ?? 0) + paisa(entry.amount));
     balance += lowersBalance(entry.type) ? -paisa(entry.amount) : paisa(entry.amount);
     return { ...entry, balanceAfter: balance / 100 };

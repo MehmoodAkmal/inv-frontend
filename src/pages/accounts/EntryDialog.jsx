@@ -6,7 +6,7 @@ import { useCurrency } from '../../utils/currency';
 import { errorMessage } from '../reports/reportUtils';
 import { Amount } from './LedgerFrame';
 import { useLedgerEntry } from './ledgerQueries';
-import { accountName, branchName, formatDay, shownCode, sourceLink } from './ledgerRules';
+import { accountName, branchName, formatDay, shownCode, sourceLabel, sourceLink } from './ledgerRules';
 
 /** One journal entry in full: every line, with its account and branch. */
 export default function EntryDialog({ entryId, onClose }) {
@@ -17,7 +17,7 @@ export default function EntryDialog({ entryId, onClose }) {
   const q = useLedgerEntry(entryId);
   const e = q.data;
   const href = e ? sourceLink(e.sourceType) : null;
-  const sourceText = e ? t(`ledger.source.${e.sourceType}`, { defaultValue: e.sourceType }) : '';
+  const sourceText = e ? sourceLabel(t, e.sourceType) : '';
   const money = (v) => (v ? fmtCurr(v, 2) : '–');
 
   return (

@@ -12,7 +12,7 @@ import LedgerFrame, { Amount, LedgerNotStarted } from './LedgerFrame';
 import toast from 'react-hot-toast';
 import JournalDialog from './JournalDialog';
 import { useAccountLines, useJournalAccounts, useLedgerAccounts, useLedgerStatus } from './ledgerQueries';
-import { accountLedgerSpec, accountName, branchName, branchOptions, formatDay, groupByType, shownCode, sourceLink } from './ledgerRules';
+import { accountLedgerSpec, accountName, branchName, branchOptions, formatDay, groupByType, shownCode, sourceLabel, sourceLink } from './ledgerRules';
 
 /** The picker: every account, grouped by type. */
 function AccountPicker() {
@@ -108,7 +108,7 @@ function AccountView({ accountId }) {
   const branchLabel = options.find((o) => o.value === branch)?.label ?? '';
   const money = (v) => (v ? fmtCurr(v, 2) : '–');
   const name = view ? accountName(view.account, t, lang) : '';
-  const srcLabel = (type) => t(`ledger.source.${type}`, { defaultValue: type });
+  const srcLabel = (type) => sourceLabel(t, type);
   const range = view ? t('ledger.gl.range', { from: formatDay(view.from, lang), to: formatDay(view.to, lang) }) : '';
   const hasMore = Boolean(q.hasNextPage);
 

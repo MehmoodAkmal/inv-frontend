@@ -79,6 +79,14 @@ export default function TillCard({ summary, loading, showCredit = true, showAcco
             </dd>
           </div>
         )}
+        {!loading && Number(till?.paymentsUndone) > 0 && (
+          <div>
+            <dt className="text-hero-muted">{t('home.till.paymentsUndone')}</dt>
+            <dd className="money mt-1 font-semibold text-white" data-testid="till-payments-undone">
+              <bdi dir="ltr">−{fmtCurr(till.paymentsUndone, 0)}</bdi>
+            </dd>
+          </div>
+        )}
         {showAccounts && (loading || other > 0) && (
           <div>
             <dt className="text-hero-muted">{t('home.till.otherAccounts')}</dt>

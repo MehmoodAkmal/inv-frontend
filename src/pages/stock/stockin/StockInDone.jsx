@@ -4,7 +4,7 @@ import { Button, Card, buttonVariants } from '../../../design-system';
 import { useMoney } from '../../dayclose/useMoney';
 
 /** What was just received: products, value, paid now and what was added to the supplier's balance. */
-export default function StockInDone({ summary, onAgain }) {
+export default function StockInDone({ summary, onAgain, canUndo = false }) {
   const { t } = useTranslation();
   const money = useMoney();
   const rows = [
@@ -41,6 +41,7 @@ export default function StockInDone({ summary, onAgain }) {
           </div>
         ))}
       </dl>
+      {canUndo && <p className="mt-3 text-body-sm text-muted">{t('undo.stock.doneHint')}</p>}
       <div className="mt-4 flex flex-wrap gap-2">
         <Link to="/stock" className={buttonVariants({ variant: 'primary' })}>
           {t('stockIn.done.toStock')}

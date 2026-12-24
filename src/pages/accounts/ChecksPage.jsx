@@ -9,7 +9,7 @@ import { copyText } from '../../utils/copyText';
 import { errorMessage } from '../reports/reportUtils';
 import LedgerFrame, { Amount } from './LedgerFrame';
 import { useRunLedgerChecksSection } from './ledgerQueries';
-import { formatDay } from './ledgerRules';
+import { formatDay, sourceLabel } from './ledgerRules';
 import {
   MAX_ROWS,
   SECTIONS,
@@ -108,7 +108,7 @@ function ItemsList({ check, lang }) {
   const items = check.items ?? [];
   if (!items.length) return null;
   const total = totalOf(check);
-  const typeName = (type) => t(`ledger.source.${type}`, { defaultValue: type });
+  const typeName = (type) => sourceLabel(t, type);
   const byType = check.key === 'ruleErrors';
   let rows = items.map((it) => ({ type: typeName(it.type), date: it.date ? formatDay(it.date, lang) : '', memo: it.memo || '' }));
   if (byType) {

@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { noticeIfSavedLate, savedEntry } from './dayclose/afterCloseNotice';
 import {
+  Badge,
   Button,
   Checkbox,
   FormError,
@@ -35,7 +36,10 @@ import {
 } from '../services/customerService';
 import { getBranches } from '../services/branchService';
 import { SlipPanel } from './slips/Slip';
-import { paymentSlip } from './slips/slip';
+import { paymentSlip, undoSlip } from './slips/slip';
+import { UndoPaymentForm } from './undo/UndoPaymentDialog';
+import UndoneMark from './undo/UndoneMark';
+import { markUndone } from './undo/undoRules';
 import { recordPayment, getCustomerLedger } from '../services/paymentService';
 import MoneyAccountPicker from './accounts/MoneyAccountPicker';
 import { can as canDo } from '../utils/features';
@@ -151,6 +155,13 @@ function CustomerDetailDrawer({
   const [showPay, setShowPay] = useState(startPaying);
   const { user } = useAuth();
   const [slip, setSlip] = useState(null); // offered after a payment was saved
+  const [undoing, setUndoing] = useState(null); // the payment being undone (owner only)
+  // The drawer covers dialogs, so the question opens inside it
+  const startUndo = (entry) => {
+    setShowPay(false);
+    setSlip(null);
+    setUndoing(entry);
+  };
 
   const fetchLedger = useCallback(async () => {
     setLedgerLoading(true);
@@ -244,7 +255,10 @@ function CustomerDetailDrawer({
           <div className="flex flex-col gap-2 items-end">
             {balance > 0 && (
               <Button variant="primary"
-                onClick={() => setShowPay(!showPay)}
+                onClick={() => {
+                  setUndoing(null);
+                  setShowPay(!showPay);
+                }}
               >
                 {showPay ? t('customers.page.drawer.cancel') : t('customers.page.drawer.recordPayment')}
               </Button>
@@ -268,9 +282,25 @@ function CustomerDetailDrawer({
             onCancel={() => setShowPay(false)}
           />
         )}
-        {slip && !showPay && (
+        {undoing && (
           <div className="overflow-y-auto border-b border-border bg-surface-raised px-6 py-4">
-            <h3 className="mb-2 text-body-sm font-semibold text-fg">{t('slips.payment.title')}</h3>
+            <h3 className="mb-2 text-body-sm font-semibold text-fg">{t('undo.payment.title')}</h3>
+            <UndoPaymentForm
+              key={undoing._id}
+              payment={undoing}
+              customerName={customer.name}
+              onDone={(data) => {
+                setUndoing(null);
+                setSlip(data ? undoSlip(data, { customer, user }) : null);
+              }}
+              onRefresh={refreshAfterPayment}
+              onCancel={() => setUndoing(null)}
+            />
+          </div>
+        )}
+        {slip && !showPay && !undoing && (
+          <div className="overflow-y-auto border-b border-border bg-surface-raised px-6 py-4">
+            <h3 className="mb-2 text-body-sm font-semibold text-fg">{t(`slips.${slip.kind}.title`)}</h3>
             <SlipPanel slip={slip} onDone={() => setSlip(null)} />
           </div>
         )}
@@ -314,7 +344,7 @@ function CustomerDetailDrawer({
             </div>
           ) : (
             <div className="px-6 py-4 space-y-2">
-              {ledgerData.entries.map((entry, i) => (
+              {markUndone(ledgerData.entries).map((entry) => (
                 <div
                   key={entry._id}
                   className={`flex items-start gap-3 p-3 rounded-xl border transition-colors
@@ -326,7 +356,10 @@ function CustomerDetailDrawer({
                   {/* Content */}
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-2">
-                      <EntryBadge type={entry.type} />
+                      <span className="flex flex-wrap items-center gap-1">
+                        <EntryBadge type={entry.type} />
+                        {entry.undone && <Badge>{t('undo.mark.undone')}</Badge>}
+                      </span>
                       <span className="text-[10px] text-muted">{fmtd(entry.createdAt)}</span>
                     </div>
                     <div className="flex items-baseline justify-between mt-1">
@@ -352,6 +385,17 @@ function CustomerDetailDrawer({
                       <p className="text-[10px] text-muted mt-0.5">
                         {t('customers.page.drawer.by', { name: `${entry.createdBy.firstName} ${entry.createdBy.lastName}` })}
                       </p>
+                    )}
+                    <UndoneMark undone={entry.undone} />
+                    {userRole === 'admin' && entry.type === 'payment' && !entry.undone && (
+                      <Button
+                        variant="secondary"
+                        className="mt-2 text-danger"
+                        aria-label={t('undo.payment.openFor', { amount: fmtCurr(entry.amount), date: fmtd(entry.createdAt) })}
+                        onClick={() => startUndo(entry)}
+                      >
+                        {t('undo.action')}
+                      </Button>
                     )}
                   </div>
                 </div>

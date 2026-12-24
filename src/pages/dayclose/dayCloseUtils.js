@@ -227,6 +227,8 @@ export const MONEY_OUT = [
   { key: 'expensesPaid', count: 'expenseCount', label: 'expensesPaid', detail: 'expensesPaidDetail' },
   { key: 'supplierPayments', count: 'supplierPaymentCount', label: 'supplierPayments', detail: 'supplierPaymentsDetail' },
   { key: 'salaryPayments', count: 'salaryPaymentCount', label: 'salaryPayments', detail: 'salaryPaymentsDetail' },
+  // Customer payments the owner undid that day; only drawn when there are some
+  { key: 'paymentsUndone', count: 'paymentsUndoneCount', label: 'paymentsUndone', detail: 'paymentsUndoneDetail' },
   // People who may not see suppliers or salaries get these two folded into one line
   { key: 'otherPaidOut', count: 'otherPaidOutCount', label: 'otherPaidOut', detail: 'otherPaidOutDetail' },
 ];
@@ -238,7 +240,10 @@ export const MONEY_OUT = [
  */
 export function moneyOutLines(data) {
   const folded = data?.breakdown?.otherPaidOut != null;
-  return MONEY_OUT.filter((m) => (m.key === 'otherPaidOut' ? folded : !(folded && (m.key === 'supplierPayments' || m.key === 'salaryPayments'))));
+  return MONEY_OUT.filter((m) => {
+    if (m.key === 'paymentsUndone') return Number(data?.breakdown?.paymentsUndone) > 0;
+    return m.key === 'otherPaidOut' ? folded : !(folded && (m.key === 'supplierPayments' || m.key === 'salaryPayments'));
+  });
 }
 
 /**
@@ -339,7 +344,7 @@ export function denominationRows(denominations) {
 }
 
 /** What can change after a day is closed (newer servers only). */
-export const LATE_CHANGE_KINDS = ['expense', 'customer_payment', 'supplier_payment', 'stock_in_payment', 'salary', 'return', 'other_paid_out'];
+export const LATE_CHANGE_KINDS = ['expense', 'customer_payment', 'supplier_payment', 'stock_in_payment', 'salary', 'return', 'other_paid_out', 'payment_reversal'];
 export const LATE_CHANGE_ACTIONS = ['create', 'edit', 'delete'];
 /** The server sends at most this many changes; the count can be higher. */
 export const LATE_CHANGE_LIMIT = 20;
@@ -367,6 +372,8 @@ export function signedMoney(value, money) {
 /** "Expense deleted", "Customer payment added"… for one change. */
 export function lateChangeLabel(t, item) {
   const kind = LATE_CHANGE_KINDS.includes(item?.kind) ? item.kind : 'other';
+  // "Payment undone" already says what was done
+  if (kind === 'payment_reversal') return t('dayClose.lateChanges.kinds.payment_reversal');
   const action = LATE_CHANGE_ACTIONS.includes(item?.action) ? item.action : 'edit';
   return t('dayClose.lateChanges.item', {
     kind: t(`dayClose.lateChanges.kinds.${kind}`),
@@ -407,6 +414,7 @@ export function lateChangeMove(item) {
 export const NOT_IN_DRAWER_PARTS = [
   { key: 'sales', sign: '+' },
   { key: 'customerPayments', sign: '+' },
+  { key: 'paymentsUndone', sign: '−' },
   { key: 'refunds', sign: '−' },
   { key: 'expenses', sign: '−' },
   { key: 'supplierPayments', sign: '−' },

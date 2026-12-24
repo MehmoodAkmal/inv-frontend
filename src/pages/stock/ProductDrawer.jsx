@@ -1,12 +1,16 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { BranchDot, Button, Drawer, DrawerContent, Skeleton, cn } from '../../design-system';
+import { Badge, BranchDot, Button, Drawer, DrawerContent, Skeleton, cn } from '../../design-system';
 import { useCurrency } from '../../utils/currency';
 import { getMovements, getStockBatches } from '../../services/stockService';
 import { getTransferById } from '../../services/transferService';
 import { branchParam, formatDate, formatDateTime, formatQty, idOf, unwrap } from './stockShared';
 import { describeMovement } from './stockUtils';
+import UndoStockInDialog from '../undo/UndoStockInDialog';
+import { takenBack } from '../undo/undoRules';
+
+const BY_LOT = { keyOf: (m) => idOf(m.batchId), sizeOf: (m) => m.quantity };
 
 function Section({ title, children }) {
   return (
@@ -17,12 +21,22 @@ function Section({ title, children }) {
   );
 }
 
-function MovementRow({ m, transfers, showBranch }) {
+function UndoButton({ label, onClick }) {
+  const { t } = useTranslation();
+  return (
+    <Button variant="secondary" className="mt-2 text-danger" aria-label={t('undo.stock.openFor', { date: label })} onClick={onClick}>
+      {t('undo.stock.action')}
+    </Button>
+  );
+}
+
+function MovementRow({ m, moves, transfers, showBranch, onUndo }) {
   const { t, i18n } = useTranslation();
   const d = describeMovement(m, transfers);
   const reason = d.reasonKey ? t(d.reasonKey) : t('adjustments.reasons.other');
   const label = t(d.key, { ...d.values, reason });
   const qty = Number(m.quantity) || 0;
+  const back = m.type === 'purchase' ? takenBack(m, moves, BY_LOT) : null;
   return (
     <li className="flex items-start justify-between gap-3 py-2">
       <div className="min-w-0">
@@ -31,6 +45,10 @@ function MovementRow({ m, transfers, showBranch }) {
           {formatDateTime(m.createdAt, i18n.language)}
           {showBranch && m.branchId?.name ? ` · ${m.branchId.name}` : ''}
         </p>
+        {back && <Badge className="mt-1">{t(`undo.stock.mark.${back}`)}</Badge>}
+        {onUndo && m.type === 'purchase' && m.batchId && back !== 'all' && (
+          <UndoButton label={formatDateTime(m.createdAt, i18n.language)} onClick={() => onUndo(idOf(m.batchId))} />
+        )}
       </div>
       <div className="shrink-0 text-end">
         <p className={cn('money text-body-sm font-semibold', d.direction === 'in' ? 'text-success' : 'text-danger')}>
@@ -44,12 +62,14 @@ function MovementRow({ m, transfers, showBranch }) {
 
 /**
  * Side panel for one product: quantity per branch, the lots it is held in,
- * and what happened to it recently, in plain words.
+ * and what happened to it recently, in plain words. canUndo (owner): a wrong
+ * stock in can be taken back from its lot or its line in the history.
  */
-export default function ProductDrawer({ row, columns, branchId, canSeeCost, canViewTransfers, actions, onOpenChange }) {
+export default function ProductDrawer({ row, columns, branchId, canSeeCost, canViewTransfers, canUndo = false, actions, onOpenChange }) {
   const { t, i18n } = useTranslation();
   const { fmtCurr } = useCurrency();
   const open = Boolean(row);
+  const [undoing, setUndoing] = useState(null); // the lot being taken back
   const itemId = row?.id;
   const params = { itemId, ...branchParam(branchId) };
 
@@ -134,6 +154,9 @@ export default function ProductDrawer({ row, columns, branchId, canSeeCost, canV
                           {columns.length > 1 && b.branchId?.name ? ` · ${b.branchId.name}` : ''}
                           {canSeeCost ? ` · ${t('stock.drawer.costEach', { cost: fmtCurr(b.costPrice, 0) })}` : ''}
                         </p>
+                        {canUndo && (
+                          <UndoButton label={`${b.batchNumber ?? ''} ${formatDate(b.createdAt, i18n.language)}`.trim()} onClick={() => setUndoing(idOf(b))} />
+                        )}
                       </div>
                       <p className="money shrink-0 text-end text-fg">
                         {t('stock.drawer.lotLeft', {
@@ -160,7 +183,7 @@ export default function ProductDrawer({ row, columns, branchId, canSeeCost, canV
               ) : (
                 <ul className="divide-y divide-border">
                   {moves.map((m) => (
-                    <MovementRow key={m._id} m={m} transfers={transfers} showBranch={columns.length > 1} />
+                    <MovementRow key={m._id} m={m} moves={moves} transfers={transfers} showBranch={columns.length > 1} onUndo={canUndo ? setUndoing : undefined} />
                   ))}
                 </ul>
               )}
@@ -170,6 +193,7 @@ export default function ProductDrawer({ row, columns, branchId, canSeeCost, canV
                 {t('common.close')}
               </Button>
             </div>
+            <UndoStockInDialog batchId={undoing} onClose={() => setUndoing(null)} />
           </>
         )}
       </DrawerContent>
