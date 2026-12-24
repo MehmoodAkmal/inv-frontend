@@ -1,14 +1,14 @@
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
-import { Button, Drawer, DrawerContent, FormError, Input } from '../../design-system';
+import { Button, Drawer, DrawerContent, FormError, Input, PhoneInput } from '../../design-system';
 import { duplicateInfo, useForm } from '../../forms';
 import { createBranch, updateBranch } from '../../services/branchService';
 import { assertOk } from '../customers/customerFormRules';
 import { unwrap } from '../stock/stockShared';
-import { branchSchema } from './branchUtils';
+import { branchPhoneRule, branchSchema } from './branchUtils';
 
 /**
- * Problems show under the field (server errors.name / errors.address) or in
+ * Problems show under the field (server errors.name, errors.address, errors.phone) or in
  * FormError above the button, e.g. the plan's branch limit (a plain message).
  * Only success is a toast.
  */
@@ -16,10 +16,13 @@ function BranchForm({ branch, onSaved }) {
   const { t } = useTranslation();
   const editing = Boolean(branch?._id);
   const { field, handleSubmit, formError, formErrorRef, submitting } = useForm({
-    initialValues: { name: branch?.name ?? '', address: branch?.address ?? '' },
-    validate: branchSchema,
+    initialValues: { name: branch?.name ?? '', address: branch?.address ?? '', phone: branch?.phone ?? '' },
+    validate: { ...branchSchema, phone: branchPhoneRule(branch?.phone) },
     onSubmit: async (values, { setFieldError }) => {
       const body = { name: values.name.trim(), address: values.address.trim() };
+      // Only when it changed: a server that does not know the field yet refuses it. '' removes the number.
+      const phone = values.phone.trim();
+      if (phone !== (branch?.phone ?? '')) body.phone = phone;
       let saved;
       try {
         if (editing) saved = unwrap(assertOk(await updateBranch(branch._id, body)));
@@ -56,6 +59,14 @@ function BranchForm({ branch, onSaved }) {
         maxLength={300}
         {...field('address')}
       />
+      <PhoneInput
+        label={t('branches.form.phone')}
+        hint={t('branches.form.phoneHint')}
+        autoComplete="off"
+        placeholder="042 35761234"
+        maxLength={20}
+        {...field('phone')}
+      />
       <FormError ref={formErrorRef} message={formError} />
       <div className="sticky bottom-0 -mx-4 flex gap-2 border-t border-border bg-surface-raised px-4 py-3">
         <Button type="submit" loading={submitting} className="flex-1">
@@ -66,7 +77,7 @@ function BranchForm({ branch, onSaved }) {
   );
 }
 
-/** Add or edit a branch (name and address). */
+/** Add or edit a branch (name, address and phone). */
 export default function BranchFormDrawer({ open, branch, onOpenChange, onSaved }) {
   const { t } = useTranslation();
   return (

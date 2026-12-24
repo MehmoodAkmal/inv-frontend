@@ -1,18 +1,39 @@
 import { printThermalReceipt } from '../../utils/printReceipt';
+import { branchContactOf, readBranchContact } from '../../utils/branchContact';
 import { leftOnCredit } from '../sales/saleCredit';
 import { lineTotal, round2 } from './cartMath';
+
+const idOf = (ref) => String(ref?._id ?? ref ?? '');
+
+/** "Ali Raza" from a user or a populated createdBy ('' for a plain id). */
+export const personName = (p) => [p?.firstName, p?.lastName].filter(Boolean).join(' ');
+
+/**
+ * All the customer still has to pay, from the server's answer to this sale. Only
+ * together with the time it was read. An offline sale has no answer, so nothing:
+ * the balance saved on the device may be old and must not go on paper.
+ */
+export function totalCreditOf(data) {
+  const { customerBalanceNow, customerBalanceAt } = data ?? {};
+  if (customerBalanceNow == null || !customerBalanceAt) return {};
+  return { totalCredit: Number(customerBalanceNow), totalCreditAt: customerBalanceAt };
+}
+
+const contactFields = (contact) => ({ branchAddress: contact.address, branchPhone: contact.phone });
 
 /**
  * What a receipt (and the "Today's sales" list) needs about one sale, built
  * from the cart at checkout or from a sale returned by the server.
  */
-export function receiptFromCart({ key, lines, totals, payment, cash, credit, customer, branchName, soldAt, saleId = null, paidBy = '' }) {
+export function receiptFromCart({ key, lines, totals, payment, cash, credit, customer, branchId, branchName, soldAt, saleId = null, paidBy = '', cashierName = '' }) {
   const isCredit = payment.type === 'credit';
   return {
     _id: saleId,
     key,
     createdAt: soldAt,
     branchName,
+    ...contactFields(readBranchContact(branchId)),
+    cashierName,
     paymentType: isCredit ? 'credit' : 'cash',
     customerName: isCredit ? (customer?.name ?? '') : '',
     lineItems: lines.map((l) => ({
@@ -35,8 +56,11 @@ export function receiptFromCart({ key, lines, totals, payment, cash, credit, cus
   };
 }
 
-/** A sale from GET /sales in the same shape. */
+/** A sale from GET /sales or GET /sales/:id in the same shape (only the second has the total credit). */
 export function receiptFromSale(sale, branchName = '') {
+  // The list only has the branch's id: the rest is on the device after the Counter was opened
+  const saved = readBranchContact(idOf(sale.branchId));
+  const contact = sale.branchId?.name ? branchContactOf(sale.branchId) : saved;
   const lines = (sale.items ?? []).map((i) => ({
     itemId: String(i.itemId?._id ?? i.itemId ?? ''),
     itemName: i.itemName,
@@ -47,7 +71,9 @@ export function receiptFromSale(sale, branchName = '') {
   return {
     _id: sale._id,
     createdAt: sale.createdAt,
-    branchName: sale.branchId?.name ?? branchName,
+    branchName: contact.name || branchName,
+    ...contactFields(contact),
+    cashierName: personName(sale.createdBy),
     paymentType: sale.paymentType,
     customerName: sale.customerId?.name ?? '',
     lineItems: lines,
@@ -58,16 +84,18 @@ export function receiptFromSale(sale, branchName = '') {
     balanceDue: leftOnCredit(sale),
     // The server only keeps an account for money that did not go to the drawer
     ...(sale.moneyAccountId?.name && sale.amountPaid > 0 ? { paidBy: sale.moneyAccountId.name } : {}),
-    tenderedCash: sale.paymentType === 'cash' ? sale.totalAmount : undefined,
+    ...(sale.paymentType === 'credit' ? totalCreditOf(sale) : {}),
+    // The cash given and the change are not saved: a copy says "Paid"
     changeDue: 0,
   };
 }
 
-/** Print on an 80 mm printer. Queued sales say they will be sent later. */
-export function printCounterReceipt(receipt, { businessName, currencySymbol, queuedNotice }) {
+/** Print on the receipt printer. Queued sales say they will be sent later; `copy` marks a reprint. */
+export function printCounterReceipt(receipt, { businessName, currencySymbol, queuedNotice, copy = false }) {
   printThermalReceipt({
     businessName,
     currencySymbol,
+    copy,
     sale: {
       ...receipt,
       receiptNumber: receipt._id ? undefined : String(receipt.key ?? '').replace(/-/g, '').slice(0, 8).toUpperCase(),

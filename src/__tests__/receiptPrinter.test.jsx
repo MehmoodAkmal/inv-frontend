@@ -18,7 +18,7 @@ describe('printThermalReceipt utility', () => {
     vi.spyOn(window, 'open').mockReturnValue(mockPrintWin);
   });
 
-  it('generates thermal receipt with Unit Price column and no-wrap styling', () => {
+  it('gives a long name its own line, then quantity, unit price and total', () => {
     const mockSale = {
       _id: 'sale66e850b91234567890abcdef',
       createdAt: '2026-09-18T00:30:00.000Z',
@@ -55,20 +55,19 @@ describe('printThermalReceipt utility', () => {
     expect(printedHtml).toContain('Ahmad Khan');
     expect(printedHtml).toContain('Receipt #90ABCDEF');
 
-    // Table Headers: verify Unit Price column exists
-    expect(printedHtml).toContain('<th class="col-item">Item</th>');
     expect(printedHtml).toContain('<th class="col-qty">Qty</th>');
-    expect(printedHtml).toContain('<th class="col-price">Unit Price</th>');
+    expect(printedHtml).toContain('<th class="col-price">Unit price</th>');
     expect(printedHtml).toContain('<th class="col-total">Total</th>');
 
-    // Item row data: verify 5 kg, unit price Rs. 950.00, line total Rs. 4,750.00
+    // Item row data: verify 5 kg, unit price 950.00, line total Rs. 4,750.00
     expect(printedHtml).toContain('Red chilli');
     expect(printedHtml).toContain('5 kg');
-    expect(printedHtml).toContain('Rs. 950.00');
+    expect(printedHtml).toContain('>950.00<');
     expect(printedHtml).toContain('Rs. 4,750.00');
 
     // Totals & Cash breakdown
-    expect(printedHtml).toContain('Change Due');
+    expect(printedHtml).toContain('Cash given');
+    expect(printedHtml).toContain('Change');
     expect(printedHtml).toContain('Rs. 250.00');
   });
 
@@ -97,9 +96,9 @@ describe('printThermalReceipt utility', () => {
     expect(printedHtml).toContain('CREDIT SALE');
     expect(printedHtml).toContain('Bulk Sugar');
     // 1000 / 4 = 250
-    expect(printedHtml).toContain('$250.00');
+    expect(printedHtml).toContain('>250.00<');
     expect(printedHtml).toContain('$1,000.00');
-    expect(printedHtml).toContain('Balance Due');
+    expect(printedHtml).toContain('On credit (this sale)');
   });
 
   it('prints partial upfront cash and remaining balance due for credit sales', () => {
@@ -130,8 +129,8 @@ describe('printThermalReceipt utility', () => {
     expect(printedHtml).toContain('CREDIT SALE');
     expect(printedHtml).toContain('Bilal Tariq');
     expect(printedHtml).toContain('Rs. 4,000.00');
-    expect(printedHtml).toContain('Paid Upfront (Cash)');
+    expect(printedHtml).toContain('Paid');
     expect(printedHtml).toContain('Rs. 2,000.00');
-    expect(printedHtml).toContain('Balance Due (Credit)');
+    expect(printedHtml).toContain('On credit (this sale)');
   });
 });

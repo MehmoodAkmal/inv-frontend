@@ -24,6 +24,7 @@ import { paymentLabel } from './sales/paymentLabel';
 import { useServerList } from '../utils/useServerList';
 import { useBusinessName } from '../utils/useBusinessName';
 import { hasFeature } from '../utils/features';
+import PaperPicker from '../components/PaperPicker';
 import { printCounterReceipt, receiptFromSale } from './counter/receipt';
 
 // ── Badges ────────────────────────────────────────────────────────────────
@@ -80,7 +81,7 @@ export function SaleDetail({ sale, onClose, onReturn, businessName = '', branchN
   const canSeeCost = useCanSeeCost();
   if (!sale) return null;
   const print = () =>
-    printCounterReceipt(receiptFromSale(sale, branchName), { businessName, currencySymbol });
+    printCounterReceipt(receiptFromSale(sale, branchName), { businessName, currencySymbol, copy: true });
   return (
     <div className="space-y-4">
       {/* Header info */}
@@ -217,7 +218,8 @@ export function SaleDetail({ sale, onClose, onReturn, businessName = '', branchN
 
       <SaleReturns sale={sale} onReturn={onReturn} />
 
-      <div className="flex justify-end gap-2 pt-2">
+      <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
+        <PaperPicker className="me-auto" />
         <Button variant="secondary" onClick={print}>
           {t('salesPage.printReceipt')}
         </Button>

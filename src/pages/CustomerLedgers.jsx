@@ -3,6 +3,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Button, FormError, SearchInput } from '../design-system';
 import { BranchFilter } from './filters/FilterParts';
+import BalanceMessageDialog from './slips/BalanceMessageDialog';
+import { canSendBalance } from './slips/slip';
 import SwitchedOffBadge from './customers/SwitchedOffBadge';
 import { useAuth } from '../context/AuthContext';
 import { getCustomers } from '../services/customerService';
@@ -48,6 +50,8 @@ export default function CustomerLedgers() {
   });
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
+  const [readAt, setReadAt] = useState(null); // when the balances were asked for
+  const [messageTo, setMessageTo] = useState(null);
 
   // Filters
   const [search, setSearch] = useState('');
@@ -70,6 +74,7 @@ export default function CustomerLedgers() {
   const fetchData = useCallback(async () => {
     setLoading(true);
     setLoadFailed(false);
+    const askedAt = new Date();
     try {
       const params = {};
       if (isAdmin && selectedBranch) {
@@ -86,6 +91,7 @@ export default function CustomerLedgers() {
         // A switched-off customer is listed only while there is a balance (the total counts it)
         custList = (custRes.value.data.data || []).filter((c) => c.isActive !== false || Number(c.currentBalance));
         setCustomers(custList);
+        setReadAt(askedAt);
       } else {
         // Without the customer list there is nothing to show: say so, with "Try again"
         setLoadFailed(true);
@@ -318,21 +324,35 @@ export default function CustomerLedgers() {
       label: t('ledgersPage.cols.action'),
       align: 'center',
       render: (_, row) => (
-        <Link
-          to={`/customers/${row._id}/ledger`}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold bg-surface text-fg border border-border hover:bg-fg/5 transition-colors shadow-sm"
-        >
-          <span>{t('ledgersPage.view')}</span>
-          <svg
-            className="w-3.5 h-3.5"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            strokeWidth={2}
+        <div className="flex items-center justify-center gap-2">
+          {canSendBalance(row.currentBalance) && (
+            <Button
+              variant="secondary"
+              aria-label={t('slips.balance.actionFor', { name: row.name })}
+              onClick={(e) => {
+                e.stopPropagation(); // the row opens the statement
+                setMessageTo({ name: row.name, phone: row.phone, balance: row.currentBalance, branchName: row.branchName === '—' ? '' : row.branchName, readAt });
+              }}
+            >
+              {t('slips.balance.action')}
+            </Button>
+          )}
+          <Link
+            to={`/customers/${row._id}/ledger`}
+            className="inline-flex min-h-touch items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold bg-surface text-fg border border-border hover:bg-fg/5 transition-colors shadow-sm"
           >
-            <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-          </svg>
-        </Link>
+            <span>{t('ledgersPage.view')}</span>
+            <svg
+              className="w-3.5 h-3.5"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              strokeWidth={2}
+            >
+              <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+            </svg>
+          </Link>
+        </div>
       ),
     },
   ];
@@ -615,6 +635,7 @@ export default function CustomerLedgers() {
           onRowClick={(row) => navigate(`/customers/${row._id}/ledger`)}
         />
         )}
-      </div>
+        <BalanceMessageDialog customer={messageTo} onClose={() => setMessageTo(null)} />
+    </div>
   );
 }

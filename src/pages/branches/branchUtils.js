@@ -1,4 +1,5 @@
-import { compose, maxLen, minLen, required } from '../../forms/rules';
+import { compose, isEmpty, maxLen, minLen, required } from '../../forms/rules';
+import { normalizeBranchPhone } from '../../utils/phone';
 
 /**
  * Add / edit branch form rules (Branches drawer and the setup wizard). Same
@@ -13,6 +14,15 @@ export const branchSchema = {
   ),
   address: maxLen(300),
 };
+
+/**
+ * Optional branch phone: mobile, landline or UAN. A saved number that was not
+ * changed is not checked (same as the server).
+ */
+export const branchPhoneRule = (original) => (value) =>
+  isEmpty(value) || String(value).trim() === String(original ?? '') || normalizeBranchPhone(value)
+    ? undefined
+    : 'branches.form.phoneFormat';
 
 const idOf = (ref) => String(ref?._id ?? ref?.id ?? ref ?? '');
 

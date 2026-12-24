@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Badge, Card, EmptyState, Skeleton, cn, focusRing, todayKarachi } from '../../design-system';
 import { useAuth } from '../../context/AuthContext';
-import { getSales } from '../../services/saleService';
+import { getSaleById, getSales } from '../../services/saleService';
 import { useCurrency } from '../../utils/currency';
 import { BUSINESS_TZ } from '../../utils/dates';
 import { loadAllPages } from '../../utils/loadAllPages';
@@ -14,7 +14,7 @@ import { useOnline } from './offline/connectivity';
 import { useSaleSync } from './offline/saleSyncContext';
 import BranchGate from './parts/BranchGate';
 import SaleDetailDialog from './parts/SaleDetailDialog';
-import { printCounterReceipt } from './receipt';
+import { printCounterReceipt, receiptFromSale } from './receipt';
 import { linesSummary, shopDayRange, todayRows, todaySummary } from './todaySales';
 import { useCounterBranch } from './useCounterBranch';
 
@@ -50,8 +50,18 @@ function TodaySales({ branchId, branchName }) {
   const sum = todaySummary(rows);
   const openRow = rows.find((r) => r.id === openId) ?? null;
 
+  // The open sale in full: its branch, and what a credit customer has to pay now
+  const detail = useQuery({
+    queryKey: ['sale', openId, 'detail'],
+    queryFn: () => getSaleById(openId).then((r) => r?.data?.data),
+    enabled: online && openRow?.kind === 'server',
+    gcTime: 0,
+    retry: false,
+  });
+
   const print = (row) =>
-    printCounterReceipt(row.receipt, {
+    printCounterReceipt(online && detail.data ? receiptFromSale(detail.data, branchName) : { ...row.receipt, branchName: row.receipt.branchName || branchName }, {
+      copy: true,
       businessName,
       currencySymbol: symbol,
       queuedNotice: t('counter.done.queuedReceipt'),

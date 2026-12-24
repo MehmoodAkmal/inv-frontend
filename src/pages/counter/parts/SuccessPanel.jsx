@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, Dialog, DialogContent, cn } from '../../../design-system';
+import PaperPicker from '../../../components/PaperPicker';
 import { useCurrency } from '../../../utils/currency';
 import CounterIcon from './CounterIcon';
 
@@ -89,6 +90,7 @@ export default function SuccessPanel({ done, onPrint, onNewSale }) {
                 {t('counter.done.newSale')}
               </Button>
             </div>
+            <PaperPicker />
           </div>
         )}
       </DialogContent>

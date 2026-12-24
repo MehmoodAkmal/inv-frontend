@@ -1,7 +1,5 @@
-import { escapeHtml, openPrintWindow } from './printReceipt';
+import { escapeHtml, openPrintWindow, URDU_FONTS } from './printReceipt';
 
-/** Urdu needs a Nastaliq / Naskh font; the Latin stack has no Urdu letters. */
-const URDU_FONTS = "'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', 'Noto Naskh Arabic', Tahoma, sans-serif";
 const LATIN_FONTS = "'Segoe UI', Arial, Helvetica, sans-serif";
 
 /**

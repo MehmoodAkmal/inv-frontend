@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Badge, Button, Dialog, DialogContent, DialogFooter } from '../../../design-system';
+import PaperPicker from '../../../components/PaperPicker';
 import { useCurrency } from '../../../utils/currency';
 import { fmtQty } from '../../../utils/quantity';
 import ReturnDialog from '../../sales/ReturnDialog';
@@ -63,6 +64,7 @@ export default function SaleDetailDialog({ row, onOpenChange, onPrint, online })
               </div>
               {row.kind === 'server' && online && <SaleReturns sale={row.sale} onReturn={() => setReturning(true)} />}
               {row.kind === 'queued' && <p className="text-caption text-muted">{t('counter.today.returnLater')}</p>}
+              <PaperPicker />
               <DialogFooter>
                 <Button variant="secondary" size="lg" onClick={() => onOpenChange(false)}>
                   {t('common.close')}

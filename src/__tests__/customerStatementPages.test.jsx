@@ -127,24 +127,28 @@ describe('Customer statement page', () => {
         </Routes>
       </MemoryRouter>
     );
-  const print = () => screen.getByRole('button', { name: /Print Statement/ });
-  const bodyRows = () => within(screen.getByRole('table')).getAllByRole('row').slice(1);
+  // Not by role: slow with a slip button on each of 250 rows
+  const print = () => screen.getByText('Print Statement').closest('button');
+  const bodyRows = () => document.querySelectorAll('tbody tr');
+  const table = () => waitFor(() => expect(document.querySelector('table')).not.toBeNull());
   afterEach(() => vi.restoreAllMocks());
 
-  it('shows all 250 entries with the right last balance, and prints', async () => {
+  it('shows all 250 entries between the opening and closing balance, and prints', async () => {
     const printed = vi.spyOn(window, 'print').mockImplementation(() => {});
     getCustomerLedger.mockImplementation(serve(customer(25_050, 50), sales(250)));
     open();
     expect(print()).toBeDisabled(); // still loading
-    await screen.findByRole('table');
-    expect(bodyRows()).toHaveLength(250);
-    expect(bodyRows()[0]).toHaveTextContent('150.00');
-    expect(bodyRows()[249]).toHaveTextContent('25,050.00');
+    await table();
+    expect(bodyRows()).toHaveLength(252);
+    expect(bodyRows()[0]).toHaveTextContent(/Opening balance.*50\.00/);
+    expect(bodyRows()[1]).toHaveTextContent('150.00');
+    expect(bodyRows()[250]).toHaveTextContent('25,050.00');
+    expect(bodyRows()[251]).toHaveTextContent(/Closing balance.*25,050\.00/);
     expect(screen.queryByRole('alert')).toBeNull();
     fireEvent.click(print());
     expect(printed).toHaveBeenCalledTimes(1);
 
-    fireEvent.click(screen.getByRole('button', { name: /Oldest First/ }));
+    fireEvent.click(screen.getByText(/Oldest First/));
     expect(bodyRows()[0]).toHaveTextContent('25,050.00');
   });
 
@@ -160,8 +164,8 @@ describe('Customer statement page', () => {
     expect(screen.queryByText('Account is fully settled')).toBeNull();
     expect(print()).toBeDisabled();
     fireEvent.click(within(alert).getByRole('button', { name: 'Try again' }));
-    await screen.findByRole('table');
-    expect(bodyRows()).toHaveLength(250);
+    await table();
+    expect(bodyRows()).toHaveLength(252);
     await waitFor(() => expect(print()).toBeEnabled());
   });
 

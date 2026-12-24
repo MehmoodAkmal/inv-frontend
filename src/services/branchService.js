@@ -23,7 +23,7 @@ export const createBranch = (data) => api.post('/branches', data);
 /**
  * PUT /api/v1/branches/:id
  * @param {string} id
- * @param {{ name?: string, address?: string }} data
+ * @param {{ name?: string, address?: string, phone?: string }} data
  */
 export const updateBranch = (id, data) => api.put(`/branches/${id}`, data);
 

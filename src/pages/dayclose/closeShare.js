@@ -2,6 +2,7 @@
  * A saved day close as short lines to print on a slip or send on WhatsApp.
  * Pure functions: the caller passes t, money and the labels.
  */
+import { whatsAppNumber } from '../../utils/phone';
 import {
   moneyOutLines,
   closeStatus,
@@ -199,5 +200,9 @@ export function closeSummaryText(rows = [], { lang = 'en' } = {}) {
     .join('\n');
 }
 
-/** A WhatsApp link that opens the chat picker with the text filled in (no phone number). */
-export const whatsAppLink = (text) => `https://wa.me/?text=${encodeURIComponent(text ?? '')}`;
+/**
+ * A WhatsApp link with the text filled in: the chat of `phone` when it is a
+ * mobile number, otherwise the chat picker.
+ */
+export const whatsAppLink = (text, phone) =>
+  `https://wa.me/${whatsAppNumber(phone)}?text=${encodeURIComponent(text ?? '')}`;
