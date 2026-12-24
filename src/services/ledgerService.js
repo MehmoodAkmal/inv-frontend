@@ -105,9 +105,6 @@ export const getJournalAccounts = () => api.get('/ledger/journal/accounts');
  */
 export const listJournals = (params = {}) => api.get('/ledger/journal', { params });
 
-/** GET /api/v1/ledger/journal/:id */
-export const getJournal = (id) => api.get(`/ledger/journal/${id}`);
-
 /**
  * POST /api/v1/ledger/journal. The Idempotency-Key is required: keep ONE key per
  * open dialog so a retry of the same attempt cannot post the entry twice.

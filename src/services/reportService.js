@@ -13,5 +13,4 @@ export const getPeriodReport = (name, params = {}) => api.get(`/reports/period/$
 
 // ── Month close (owner) ─────────────────────────────────────────────────────
 export const getMonthCloseStatus = () => api.get('/reports/month-close/status');
-export const getClosedMonths = () => api.get('/reports/month-close');
 export const closeMonth = ({ year, month }) => api.post('/reports/month-close', { year, month });

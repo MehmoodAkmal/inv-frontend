@@ -1,5 +1,5 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { createWriteOff, getWriteOff, listWriteOffs, reverseWriteOff } from '../../services/writeOffService';
+import { keepPreviousData, useMutation, useQueryClient } from '@tanstack/react-query';
+import { createWriteOff, listWriteOffs, reverseWriteOff } from '../../services/writeOffService';
 
 const unwrap = (res) => res?.data?.data ?? null;
 
@@ -13,16 +13,6 @@ export const writeOffsQuery = ({ from, to, status, customerId, page, limit } = {
   staleTime: 15_000,
   placeholderData: keepPreviousData,
 });
-
-export const writeOffQuery = (id) => ({
-  queryKey: ['writeOffs', 'one', String(id ?? '')],
-  queryFn: () => getWriteOff(id).then(unwrap),
-  enabled: Boolean(id),
-  staleTime: 15_000,
-});
-
-export const useWriteOffs = (args) => useQuery(writeOffsQuery(args));
-export const useWriteOff = (id) => useQuery(writeOffQuery(id));
 
 /**
  * What changes after a write-off or its reversal: the list, the customers and

@@ -1,6 +1,3 @@
-/** Reasons the backend accepts, in the order shown. */
-export const ADJUST_REASONS = ['damaged', 'expired', 'theft', 'lost', 'found', 'count_correction', 'other'];
-
 /** Reasons that make sense for adding or for removing stock. */
 export const REASONS_FOR = {
   remove: ['damaged', 'expired', 'theft', 'lost', 'count_correction', 'other'],

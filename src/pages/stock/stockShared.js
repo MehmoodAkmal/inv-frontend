@@ -24,14 +24,6 @@ export function nameOf(ref, list = []) {
 /** The server's message, else the fallback. */
 export const errorMessage = (err, fallback) => err?.response?.data?.message || fallback;
 
-/** Whole number >= 0 from an input string, or null when empty / not a number. */
-export function toWholeNumber(raw) {
-  if (raw === '' || raw === null || raw === undefined) return null;
-  const n = Number(raw);
-  if (!Number.isFinite(n) || n < 0 || !Number.isInteger(n)) return null;
-  return n;
-}
-
 /** Quantity >= 0 from an input string (up to 3 decimals), or null when empty / not a number. */
 export function toQty(raw) {
   if (raw === '' || raw === null || raw === undefined) return null;

@@ -7,7 +7,6 @@ import {
   getLedgerEntry,
   getLedgerProfitLoss,
   getLedgerStatus,
-  getMove,
   getJournalAccounts,
   listJournals,
   createJournal,
@@ -125,15 +124,7 @@ export const movesQuery = ({ from, to, kind, status, accountId, page, limit } = 
   placeholderData: keepPreviousData,
 });
 
-export const moveQuery = (id) => ({
-  queryKey: ['ledger', 'move', String(id ?? '')],
-  queryFn: () => getMove(id).then(unwrap),
-  enabled: Boolean(id),
-  staleTime: 15_000,
-});
-
 export const useMoves = (args) => useQuery(movesQuery(args));
-export const useMove = (id) => useQuery(moveQuery(id));
 
 /**
  * What changes after a move is recorded or reversed: the books and every
