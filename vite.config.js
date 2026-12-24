@@ -36,7 +36,12 @@ const pwa = VitePWA({
   devOptions: { enabled: false },
 });
 
+// Names this release (src/utils/appBuild.js): the commit on Vercel, else the
+// build time. A new value makes the app retry refused offline sales once.
+const appBuild = process.env.VERCEL_GIT_COMMIT_SHA || new Date().toISOString();
+
 export default defineConfig({
+  define: { __APP_BUILD__: JSON.stringify(appBuild) },
   plugins: [react(), pwa],
   optimizeDeps: {
     include: ["recharts"],

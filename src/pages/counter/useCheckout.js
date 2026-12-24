@@ -136,6 +136,8 @@ export function useCheckout({
             branchId,
             branchName,
             userId: user?.id ? String(user.id) : null,
+            // Only to tell the next person on this device whose sale it is; never sent
+            userName: [user?.firstName, user?.lastName].filter(Boolean).join(' '),
             organizationId: user?.organizationId ? String(user.organizationId) : null,
             payload,
             receipt,

@@ -2150,7 +2150,9 @@
       "waiting_one": "{{count}} sale waiting to send",
       "waiting_other": "{{count}} sales waiting to send",
       "attention_one": "{{count}} sale needs attention",
-      "attention_other": "{{count}} sales need attention"
+      "attention_other": "{{count}} sales need attention",
+      "others_one": "{{count}} sale by someone else not sent",
+      "others_other": "{{count}} sales by others not sent"
     },
     "top": {
       "newSale": "New sale",
@@ -2308,12 +2310,16 @@
       "sent_one": "{{count}} sale sent",
       "sent_other": "{{count}} sales sent",
       "stillOffline": "Still can't reach the server. Will keep trying.",
-      "others_one": "{{count}} more sale on this device was made by someone else. It is sent when they sign in here.",
-      "others_other": "{{count}} more sales on this device were made by someone else. They are sent when they sign in here.",
       "discardTitle": "Discard this sale?",
       "discardHelp": "The server refused it. Discarding removes it from this device for good; it will not be recorded.",
       "discardConfirm": "Discard sale",
-      "discarded": "Sale discarded"
+      "discarded": "Sale discarded",
+      "othersTitle": "Other people's sales on this device",
+      "othersHelp": "These are not sent yet. Only the person who made a sale can send it: ask them to sign in on this device.",
+      "someoneElse": "Someone else",
+      "othersCount_one": "{{count}} sale not sent, made {{time}}",
+      "othersCount_other": "{{count}} sales not sent, the first made {{time}}",
+      "emptyMine": "None of your own sales are waiting."
     },
     "done": {
       "title": "Sale done",
@@ -2353,7 +2359,7 @@
   },
   "salesReview": {
     "title": "Sales to review",
-    "description": "Sales that need your check: more than the branch had in stock, a price the seller may not set, a big discount, sold below cost, or made after the day was closed. Check, then decide.",
+    "description": "Sales that need your check: more than the branch had in stock, a price the seller may not set, a big discount, sold below cost, made after the day was closed, sent very late, or sold in another branch. Check, then decide.",
     "tabs": {
       "pending": "Waiting",
       "reviewed": "Done"
@@ -2392,14 +2398,21 @@
     },
     "loadFailed": "Could not load the sales",
     "emptyPending": "Nothing to review",
-    "emptyPendingHelp": "Offline sales that sold more than was in stock, or came in after the day was closed, show up here.",
+    "emptyPendingHelp": "Sales that sold more than was in stock, came in after the day was closed, or need a check for another reason show up here.",
     "emptyReviewed": "No reviewed sales yet",
     "priceLine": "Charged {{charged}} but the price is {{price}} (price changed or set without the right)",
     "dayClosedLine": "Sold after {{day}} was closed",
     "dayClosedLineNoDay": "Sold after the day was closed",
     "reasons": {
       "discount_high": "Discount was more than the seller is allowed",
-      "below_cost": "Sold for less than it cost"
+      "below_cost": "Sold for less than it cost",
+      "late_sync": "Sent more than 7 days after it was sold",
+      "other_branch": "Sold in a different branch from the one the seller works in now",
+      "unknown": "Needs a check for another reason. Update the app to see it."
+    },
+    "blocked": {
+      "ownerOnly": "Only the owner can decide this sale.",
+      "ownSale": "You made this sale, so someone else must check it."
     }
   },
   "dayClose": {
@@ -2531,6 +2544,13 @@
     },
     "waitingSales_one": "{{count}} sale on this device is still waiting to send, so it is not in the number below yet. Send it first if you can.",
     "waitingSales_other": "{{count}} sales on this device are still waiting to send, so they are not in the number below yet. Send them first if you can.",
+    "attentionSales_one": "{{count}} sale of yours was not accepted by the server, so it is not in the number below. Open the Counter and look at “Needs attention”.",
+    "attentionSales_other": "{{count}} sales of yours were not accepted by the server, so they are not in the number below. Open the Counter and look at “Needs attention”.",
+    "otherSales_one": "{{name}} made {{count}} sale on this device that is not sent yet. {{name}} must sign in here to send it.",
+    "otherSales_other": "{{name}} made {{count}} sales on this device that are not sent yet. {{name}} must sign in here to send them.",
+    "otherSalesNoName_one": "Someone else made {{count}} sale on this device that is not sent yet. They must sign in here to send it.",
+    "otherSalesNoName_other": "Someone else made {{count}} sales on this device that are not sent yet. They must sign in here to send them.",
+    "cashMayNotMatch": "The cash may not match until these sales are sent.",
     "noCloseRight": "You can see this day's cash, but you don't have the right to close the day. Ask the owner.",
     "noBranchTitle": "No branch to close",
     "noBranch": "Add a branch first, then come back to count its cash.",

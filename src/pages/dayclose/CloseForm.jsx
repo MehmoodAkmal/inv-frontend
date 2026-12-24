@@ -8,7 +8,6 @@ import { useForm } from '../../forms';
 import { closeDay, getExpectedCash } from '../../services/dayCloseService';
 import { errorMessage, unwrap } from '../stock/stockShared';
 import ConfirmDialog from '../stock/parts/ConfirmDialog';
-import { useSaleSync } from '../counter/offline/saleSyncContext';
 import { pickerAccountsQuery } from '../accounts/moneyAccountQueries';
 import { useLedgerStatus } from '../accounts/ledgerQueries';
 import { hasFeature } from '../../utils/features';
@@ -16,6 +15,7 @@ import ExpectedCard from './ExpectedCard';
 import CashInput from './CashInput';
 import NoteCounter from './NoteCounter';
 import DifferenceText from './DifferenceText';
+import UnsentSalesWarning from './UnsentSalesWarning';
 import {
   REASON_REQUIRED_ABOVE,
   cashDifference,
@@ -44,7 +44,6 @@ const hasNumber = (v) => v !== null && v !== undefined && Number.isFinite(Number
  */
 export default function CloseForm({ branchId, branchName, date, dayLabel, isToday, canClose, onClosed, banner = null }) {
   const { t } = useTranslation();
-  const { waitingCount } = useSaleSync();
 
   const expected = useQuery({
     queryKey: ['dayClose', 'expected', branchId, date],
@@ -69,11 +68,7 @@ export default function CloseForm({ branchId, branchName, date, dayLabel, isToda
   return (
     <div className="flex flex-col gap-4">
       {banner}
-      {isToday && waitingCount > 0 && (
-        <p className="rounded-md bg-warning/10 p-3 text-body-sm text-warning" role="status">
-          {t('dayClose.waitingSales', { count: waitingCount })}
-        </p>
-      )}
+      <UnsentSalesWarning branchId={branchId} date={date} isToday={isToday} />
 
       <ExpectedCard
         data={expected.data}

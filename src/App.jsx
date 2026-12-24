@@ -11,6 +11,7 @@ import DashboardLayout from './components/layout/DashboardLayout';
 import ErrorBoundary from './components/ui/ErrorBoundary';
 import { LEGACY_REDIRECTS } from './navigation/legacyRedirects';
 import SaleSyncProvider from './pages/counter/offline/SaleSyncProvider';
+import StuckSalesRetry from './pages/counter/StuckSalesRetry';
 
 import Login from './pages/Login';
 import { isOnline } from './pages/counter/offline/connectivity';
@@ -531,6 +532,7 @@ export default function App() {
               }
             >
               <SaleSyncProvider>
+                <StuckSalesRetry />
                 <AppContent />
               </SaleSyncProvider>
             </Suspense>

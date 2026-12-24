@@ -4,7 +4,7 @@ import { setLanguage } from '../i18n';
 import { DiscountLimitsForm } from '../pages/account/AccountForms';
 import { discountLimitsBody } from '../pages/account/accountFormRules';
 import ReviewCard from '../pages/sales/review/ReviewCard';
-import { canCorrectStock, moneyReasons, reviewQueueSummary } from '../pages/sales/review/reviewUtils';
+import { canCorrectStock, reasonLines, reviewQueueSummary } from '../pages/sales/review/reviewUtils';
 
 vi.mock('../context/AuthContext', () => ({
   useAuth: () => ({ user: { role: 'admin', currency: { code: 'PKR', symbol: 'Rs.' } }, permissions: {} }),
@@ -95,7 +95,7 @@ describe('Sales to review: the new reasons', () => {
   });
 
   it('helpers', () => {
-    expect(moneyReasons(sale(['short_stock', 'below_cost', 'discount_high']))).toEqual(['discount_high', 'below_cost']);
+    expect(reasonLines(sale(['short_stock', 'below_cost', 'discount_high']))).toEqual(['discount_high', 'below_cost']);
     expect(canCorrectStock(sale(['discount_high']))).toBe(false);
     const summary = reviewQueueSummary([sale(['discount_high']), sale(['short_stock'], { offline: true })], 2);
     expect(summary.other).toBe(1);

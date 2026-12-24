@@ -8,6 +8,7 @@ import { formatDateTime } from '../../stock/stockShared';
 import ConfirmDialog from '../../stock/parts/ConfirmDialog';
 import { canDiscardQueued } from '../cartMath';
 import { useSaleSync } from '../offline/saleSyncContext';
+import { bySeller, othersInShop } from '../unsentSales';
 
 function QueuedRow({ entry, onRetry, onDiscard, canDiscard }) {
   const { t, i18n } = useTranslation();
@@ -55,6 +56,36 @@ function QueuedRow({ entry, onRetry, onDiscard, canDiscard }) {
 }
 
 /**
+ * Sales other people of this shop made here. Says whose they are and that this
+ * person has to sign in; no products or amounts.
+ */
+function OtherPeople({ people }) {
+  const { t, i18n } = useTranslation();
+  return (
+    <section className="mt-3 rounded-md bg-fg/5 p-3" data-testid="others-list">
+      <h3 className="text-body-sm font-semibold text-fg">{t('counter.queue.othersTitle')}</h3>
+      <p className="mt-0.5 text-caption text-muted">{t('counter.queue.othersHelp')}</p>
+      <ul className="mt-2 flex flex-col gap-2">
+        {people.map((p) => (
+          <li key={p.userId} className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
+            <div className="min-w-0">
+              <p className="break-words text-body-sm font-semibold text-fg">
+                <bdi>{p.name || t('counter.queue.someoneElse')}</bdi>
+                {p.branches.length > 0 && <span className="font-normal text-muted"> · {p.branches.join(' · ')}</span>}
+              </p>
+              <p className="text-caption text-muted">
+                {t('counter.queue.othersCount', { count: p.count, time: formatDateTime(p.since, i18n.language) })}
+              </p>
+            </div>
+            {p.attention > 0 && <Badge variant="danger">{t('counter.status.attention', { count: p.attention })}</Badge>}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/**
  * Sales made at this counter that the server has not confirmed yet.
  * stillOffline: the last "Send now" could not reach the server; shown inside
  * the dialog (the top bar's own "Send now" sets it too and opens the dialog).
@@ -63,6 +94,7 @@ export default function WaitingDialog({ open, onOpenChange, online, stillOffline
   const { t } = useTranslation();
   const { user } = useAuth();
   const { queue, others, syncing, sendNow, retry, discard } = useSaleSync();
+  const people = bySeller(othersInShop(others, user));
   const [toDiscard, setToDiscard] = useState(null);
 
   const send = async () => {
@@ -83,7 +115,7 @@ export default function WaitingDialog({ open, onOpenChange, online, stillOffline
       >
         <DialogContent title={t('counter.queue.title')} description={t('counter.queue.help')}>
           {queue.length === 0 ? (
-            <p className="py-4 text-center text-body-sm text-muted">{t('counter.queue.empty')}</p>
+            <p className="py-4 text-center text-body-sm text-muted">{t(people.length ? 'counter.queue.emptyMine' : 'counter.queue.empty')}</p>
           ) : (
             <ul className="divide-y divide-border" data-testid="waiting-list">
               {queue.map((e) => (
@@ -97,11 +129,7 @@ export default function WaitingDialog({ open, onOpenChange, online, stillOffline
               ))}
             </ul>
           )}
-          {others.length > 0 && (
-            <p className="mt-3 rounded-md bg-fg/5 p-3 text-caption text-muted">
-              {t('counter.queue.others', { count: others.length })}
-            </p>
-          )}
+          {people.length > 0 && <OtherPeople people={people} />}
           {stillOffline && (
             <div className="mt-3" data-testid="still-offline">
               <FormError message={t('counter.queue.stillOffline')} />

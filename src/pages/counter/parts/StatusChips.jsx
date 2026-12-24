@@ -23,13 +23,19 @@ export function ConnectionChip({ online, className }) {
   );
 }
 
-/** "3 sales waiting to send" — opens the waiting list. Hidden when nothing waits. */
-export function WaitingChip({ waiting, attention, syncing, onClick }) {
+/**
+ * "3 sales waiting to send" — opens the waiting list. Counts everyone's sales on
+ * this device: waiting / attention are the signed-in person's own, others and
+ * othersAttention those of the rest of the shop. Hidden when nothing waits.
+ */
+export function WaitingChip({ waiting, attention, others = 0, othersAttention = 0, syncing, onClick }) {
   const { t } = useTranslation();
-  if (!waiting && !attention) return null;
-  const label = attention
-    ? t('counter.status.attention', { count: attention })
-    : t('counter.status.waiting', { count: waiting });
+  const total = waiting + attention + others;
+  if (!total) return null;
+  const stuck = attention + othersAttention;
+  let label = t('counter.status.waiting', { count: total });
+  if (total === others) label = t('counter.status.others', { count: others });
+  else if (stuck) label = t('counter.status.attention', { count: stuck });
   return (
     <button
       type="button"
@@ -38,12 +44,12 @@ export function WaitingChip({ waiting, attention, syncing, onClick }) {
       aria-label={label}
       className={cn(
         'inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full px-3 text-caption font-semibold ring-1 ring-inset',
-        attention ? 'bg-danger/10 text-danger ring-danger/25' : 'bg-info/10 text-info ring-info/25',
+        stuck ? 'bg-danger/10 text-danger ring-danger/25' : 'bg-info/10 text-info ring-info/25',
         focusRing
       )}
     >
-      <CounterIcon name={attention ? 'alert' : 'upload'} className={cn('h-4 w-4', syncing && 'motion-safe:animate-pulse')} />
-      <span className="money sm:hidden">{waiting + attention}</span>
+      <CounterIcon name={stuck ? 'alert' : 'upload'} className={cn('h-4 w-4', syncing && 'motion-safe:animate-pulse')} />
+      <span className="money sm:hidden">{total}</span>
       <span className="hidden sm:inline">{label}</span>
     </button>
   );

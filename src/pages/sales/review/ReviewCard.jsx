@@ -3,21 +3,22 @@ import { Badge, Button, Card } from '../../../design-system';
 import { useCurrency } from '../../../utils/currency';
 import { formatDateTime } from '../../stock/stockShared';
 import { formatDay } from '../../dayclose/dayCloseUtils';
-import { canCorrectStock, moneyReasons, personName, priceLines, resolutionKey, saleDay, shortLines, soldAfterDayClose, soldTime } from './reviewUtils';
+import { canCorrectStock, personName, priceLines, reasonLines, resolutionKey, saleDay, shortLines, soldAfterDayClose, soldTime } from './reviewUtils';
 
 /**
  * One flagged sale: where, when, who, what was wrong (short stock, a price
  * change, sold after the day was closed) and the decision. "Stock corrected"
- * only shows when something was short.
+ * only shows when something was short. blockedBy ('ownerOnly' | 'ownSale'): this
+ * person may not decide, so the reason shows instead of the buttons.
  */
-export default function ReviewCard({ sale, onDecide }) {
+export default function ReviewCard({ sale, onDecide, blockedBy = null }) {
   const { t, i18n } = useTranslation();
   const { fmtCurr } = useCurrency();
   const pending = sale.reviewStatus === 'pending';
   const seller = personName(sale.createdBy);
   const shorts = shortLines(sale);
   const prices = priceLines(sale);
-  const money = moneyReasons(sale);
+  const reasons = reasonLines(sale);
   const afterClose = soldAfterDayClose(sale);
   const day = saleDay(sale);
 
@@ -46,7 +47,7 @@ export default function ReviewCard({ sale, onDecide }) {
               : t('salesReview.dayClosedLineNoDay')}
           </li>
         )}
-        {money.map((r) => (
+        {reasons.map((r) => (
           <li key={r} className="text-body-sm font-semibold text-fg" data-testid={`review-${r}`}>
             {t(`salesReview.reasons.${r}`)}
           </li>
@@ -71,7 +72,11 @@ export default function ReviewCard({ sale, onDecide }) {
         <p className="text-caption text-muted">{t('salesReview.customer', { name: sale.customerId.name })}</p>
       )}
 
-      {pending ? (
+      {pending && blockedBy ? (
+        <p className="rounded-md bg-fg/5 p-3 text-body-sm text-muted" data-testid="review-blocked">
+          {t(`salesReview.blocked.${blockedBy}`)}
+        </p>
+      ) : pending ? (
         <div className="flex flex-wrap gap-2">
           {canCorrectStock(sale) && (
             <Button onClick={() => onDecide(sale, 'stock_corrected')}>{t('salesReview.actions.stock_corrected')}</Button>

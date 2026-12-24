@@ -10,6 +10,7 @@ import ThemeSwitch from '../../../navigation/ThemeSwitch';
 import { useOnline } from '../offline/connectivity';
 import { useSaleSync } from '../offline/saleSyncContext';
 import { useCounterBranch } from '../useCounterBranch';
+import { needsAttention, othersInShop } from '../unsentSales';
 import CounterIcon from './CounterIcon';
 import CounterUserMenu from './CounterUserMenu';
 import { ConnectionChip, WaitingChip } from './StatusChips';
@@ -47,7 +48,8 @@ export default function CounterTopBar() {
   const { pathname } = useLocation();
   // Cashiers work only at the Counter; everyone else can go back to the app
   const showMainMenu = user?.role !== 'cashier';
-  const { waitingCount, attentionCount, syncing, sendNow } = useSaleSync();
+  const { waitingCount, attentionCount, others = [], syncing, sendNow } = useSaleSync();
+  const othersHere = othersInShop(others, user);
   const [listOpen, setListOpen] = useState(false);
   const [stillOffline, setStillOffline] = useState(false);
   const onSales = pathname.startsWith('/pos/sales');
@@ -85,6 +87,8 @@ export default function CounterTopBar() {
         <WaitingChip
           waiting={waitingCount}
           attention={attentionCount}
+          others={othersHere.length}
+          othersAttention={othersHere.filter(needsAttention).length}
           syncing={syncing}
           onClick={() => setListOpen(true)}
         />

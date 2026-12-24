@@ -9,9 +9,9 @@ import { useOptionalTheme } from '../../../context/themeContextValue';
 import { cn, focusRing } from '../../../design-system';
 import { setLanguage } from '../../../i18n';
 import NavIcon from '../../../navigation/navIcons';
-import ConfirmDialog from '../../stock/parts/ConfirmDialog';
 import { useSaleSync } from '../offline/saleSyncContext';
 import CounterIcon from './CounterIcon';
+import SignOutDialog from './SignOutDialog';
 import { useInstallAction } from '../../../pwa/useInstallAction';
 
 const itemClass =
@@ -114,12 +114,10 @@ export default function CounterUserMenu() {
         </Menu.Portal>
       </Menu.Root>
       {installApp.dialog}
-      <ConfirmDialog
+      <SignOutDialog
         open={confirmOut}
         onOpenChange={setConfirmOut}
-        title={t('counter.signOut.title', { count: waitingCount + attentionCount })}
-        description={t('counter.signOut.help')}
-        confirmLabel={t('shell.signOut')}
+        count={waitingCount + attentionCount}
         onConfirm={signOut}
       />
     </>

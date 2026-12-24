@@ -9,6 +9,7 @@ import ListSkeleton from '../../stock/parts/ListSkeleton';
 import { branchParam, errorMessage, useStockAccess } from '../../stock/stockShared';
 import ReviewCard from './ReviewCard';
 import ReviewDialog from './ReviewDialog';
+import { reviewBlockedBy } from './reviewUtils';
 import { refreshAfterSale } from '../../../utils/salesChanged';
 
 /**
@@ -19,7 +20,7 @@ import { refreshAfterSale } from '../../../utils/salesChanged';
 export default function SalesReviewPage() {
   const { t } = useTranslation();
   const qc = useQueryClient();
-  const { branchId } = useStockAccess();
+  const { user, branchId } = useStockAccess();
   const [status, setStatus] = useState('pending');
   const [decision, setDecision] = useState(null); // { sale, resolution }
   // A refused decision: shown in the dialog, or above the list when the sale was already decided (409)
@@ -83,7 +84,12 @@ export default function SalesReviewPage() {
         ) : (
           <ul className="flex flex-col gap-3" data-testid="review-list">
             {list.map((sale) => (
-              <ReviewCard key={sale._id} sale={sale} onDecide={(s, resolution) => decide({ sale: s, resolution })} />
+              <ReviewCard
+                key={sale._id}
+                sale={sale}
+                blockedBy={reviewBlockedBy(sale, user)}
+                onDecide={(s, resolution) => decide({ sale: s, resolution })}
+              />
             ))}
           </ul>
         )}

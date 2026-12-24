@@ -54,7 +54,7 @@ function setup({ cart = fullCart(), enqueue = vi.fn(() => Promise.resolve()), qc
   const deps = {
     subscription,
     onAccessEnded: vi.fn(),
-    user: { id: 'u1', organizationId: 'o1' },
+    user: { id: 'u1', organizationId: 'o1', firstName: 'Bilal', lastName: 'Ahmed' },
     branchId: 'b1',
     branchName: 'Lahore',
     dispatch: vi.fn(),
@@ -142,7 +142,9 @@ describe('Counter checkout errors', () => {
     });
     expect(res).toEqual({ ok: true });
     expect(createSale).not.toHaveBeenCalled();
-    expect(deps.enqueue).toHaveBeenCalledWith(expect.objectContaining({ key: 'sale-key-1', branchId: 'b1' }));
+    expect(deps.enqueue).toHaveBeenCalledWith(expect.objectContaining({ key: 'sale-key-1', branchId: 'b1', userName: 'Bilal Ahmed' }));
+    // The name stays on this device: the server refuses fields it does not know
+    expect(deps.enqueue.mock.calls[0][0].payload).not.toHaveProperty('userName');
     expect(result.current.checkoutError).toBeNull();
     expect(result.current.done.queued).toBe(true);
     expect(deps.dispatch).toHaveBeenCalledWith({ type: 'clear' });

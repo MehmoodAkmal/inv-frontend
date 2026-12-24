@@ -1,4 +1,4 @@
-import { useContext } from 'react';
+import { useContext, useState } from 'react';
 import { QueryClientContext } from '@tanstack/react-query';
 import * as Menu from '@radix-ui/react-dropdown-menu';
 import { useNavigate } from 'react-router-dom';
@@ -10,6 +10,8 @@ import NavIcon from './navIcons';
 import { showSetupLink } from './navConfig';
 import { useInstallAction } from '../pwa/useInstallAction';
 import { useSetupStatus } from '../pages/setup/useSetupStatus';
+import { useSaleSync } from '../pages/counter/offline/saleSyncContext';
+import SignOutDialog from '../pages/counter/parts/SignOutDialog';
 
 const itemClass =
   'flex min-h-touch cursor-pointer select-none items-center gap-3 rounded-md px-3 text-body-sm text-fg outline-none data-[highlighted]:bg-fg/5';
@@ -39,6 +41,10 @@ export default function UserMenu() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { user, logout } = useAuth();
+  // Counter sales this person made on this device that are not sent yet
+  const { waitingCount = 0, attentionCount = 0 } = useSaleSync();
+  const unsent = waitingCount + attentionCount;
+  const [confirmOut, setConfirmOut] = useState(false);
   const name = [user?.firstName, user?.lastName].filter(Boolean).join(' ') || user?.email || '';
   // Pages rendered without a QueryClient (some older tests) simply skip the setup link
   const hasQueryClient = Boolean(useContext(QueryClientContext));
@@ -102,7 +108,7 @@ export default function UserMenu() {
               )}
             </Menu.Group>
             <Menu.Separator className="my-1 h-px bg-border" />
-            <Menu.Item className={cn(itemClass, 'text-danger')} onSelect={signOut}>
+            <Menu.Item className={cn(itemClass, 'text-danger')} onSelect={() => (unsent > 0 ? setConfirmOut(true) : signOut())}>
               <NavIcon name="logout" className="h-4 w-4" />
               {t('shell.signOut')}
             </Menu.Item>
@@ -110,6 +116,7 @@ export default function UserMenu() {
         </Menu.Portal>
       </Menu.Root>
       {installApp.dialog}
+      <SignOutDialog open={confirmOut} onOpenChange={setConfirmOut} count={unsent} onConfirm={signOut} />
     </>
   );
 }

@@ -28,12 +28,37 @@ export function priceLines(sale) {
     .map((l) => ({ itemName: l.itemName, sellingPrice: Number(l.sellingPrice ?? 0), listPrice: Number(l.listPrice) }));
 }
 
-/** Why the sale is waiting: 'short_stock' | 'price_changed' | 'day_closed' | 'discount_high' | 'below_cost' (older sales may have none). */
+/**
+ * Why the sale is waiting: 'short_stock' | 'price_changed' | 'day_closed' | 'discount_high' |
+ * 'below_cost' | 'late_sync' | 'other_branch' (older sales may have none; a newer
+ * server may send ones this app does not know).
+ */
 export const reviewReasons = (sale) => (Array.isArray(sale?.reviewReasons) ? sale.reviewReasons : []);
 
-/** The reasons about money the seller gave away, in the order they are shown. */
-export const MONEY_REASONS = ['discount_high', 'below_cost'];
-export const moneyReasons = (sale) => MONEY_REASONS.filter((r) => reviewReasons(sale).includes(r));
+/** Reasons shown as one line each (salesReview.reasons.*), in order. The others show per product or per day. */
+const LINE_REASONS = ['discount_high', 'below_cost', 'other_branch', 'late_sync'];
+const KNOWN_REASONS = ['short_stock', 'price_changed', 'day_closed', ...LINE_REASONS];
+
+/** The reason lines for a sale; 'unknown' stands for any reason this version of the app can't name. */
+export function reasonLines(sale) {
+  const reasons = reviewReasons(sale);
+  const lines = LINE_REASONS.filter((r) => reasons.includes(r));
+  return reasons.some((r) => !KNOWN_REASONS.includes(r)) ? [...lines, 'unknown'] : lines;
+}
+
+/** Only the owner decides a sale with one of these (the server enforces it). */
+export const OWNER_ONLY_REASONS = ['discount_high', 'below_cost', 'other_branch'];
+
+/**
+ * Why this person can't decide the sale: 'ownerOnly' | 'ownSale' (they made it),
+ * or null when they can. The owner can always decide.
+ */
+export function reviewBlockedBy(sale, user) {
+  if (user?.role === 'admin') return null;
+  if (reviewReasons(sale).some((r) => OWNER_ONLY_REASONS.includes(r))) return 'ownerOnly';
+  const seller = sale?.createdBy?._id ?? sale?.createdBy;
+  return seller && user?.id && String(seller) === String(user.id) ? 'ownSale' : null;
+}
 
 /** True when the sale landed in a day whose cash drawer was already closed. */
 export const soldAfterDayClose = (sale) => reviewReasons(sale).includes('day_closed') || sale?.afterDayClose === true;
@@ -65,8 +90,8 @@ export const HOME_REVIEW_SAMPLE = 20;
  * - stock: sales that sold more than was in stock or at a price not allowed
  *   (short_stock / price_changed). Older sales without reasons count here.
  * - late:  sales that came in after their day was closed (day_closed).
- * - other: sales with a discount over the seller's limit or sold below cost
- *   (discount_high / below_cost); they use the neutral wording.
+ * - other: sales with any other reason (big discount, below cost, sent late,
+ *   another branch, or one this app does not know); they use the neutral wording.
  * - exact: false when the list is only part of the total, so the counts by
  *   reason are not known and the row should use the neutral wording.
  * - stockAllOffline: every stock sale was made offline (older sales were).
@@ -87,7 +112,7 @@ export function reviewQueueSummary(list = [], total = list.length) {
       if (!legacy && sale.offline !== true) stockAllOffline = false;
     }
     if (reasons.includes('day_closed') || sale?.afterDayClose === true) late += 1;
-    if (MONEY_REASONS.some((r) => reasons.includes(r))) other += 1;
+    if (reasonLines({ reviewReasons: reasons }).length) other += 1;
   }
   return { total: count, exact: rows.length >= count, stock, late, other, stockAllOffline };
 }

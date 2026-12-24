@@ -1,8 +1,10 @@
-import { createContext, useContext, useEffect, Suspense } from 'react';
+import { createContext, useContext, useEffect, useState, Suspense } from 'react';
 import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import ThemeToggle from '../ui/ThemeToggle';
 import NotificationBell from '../ui/NotificationBell';
+import { useSaleSync } from '../../pages/counter/offline/saleSyncContext';
+import SignOutDialog from '../../pages/counter/parts/SignOutDialog';
 
 const MinimalLayoutContext = createContext(false);
 
@@ -39,6 +41,9 @@ export const CASHIER_NAV_ITEMS = [
 export default function MinimalLayout({ children }) {
   const isNested = useContext(MinimalLayoutContext);
   const { user, logout } = useAuth();
+  const { waitingCount = 0, attentionCount = 0 } = useSaleSync();
+  const unsent = waitingCount + attentionCount;
+  const [confirmOut, setConfirmOut] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -237,7 +242,7 @@ export default function MinimalLayout({ children }) {
               {/* Logout button */}
               <button
                 type="button"
-                onClick={handleLogout}
+                onClick={() => (unsent > 0 ? setConfirmOut(true) : handleLogout())}
                 title="Sign Out"
                 aria-label="Sign Out"
                 className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-rose-700 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 border border-rose-200/80 dark:border-rose-900/50 rounded-lg hover:bg-rose-100 dark:hover:bg-rose-900/60 transition-colors shadow-xs"
@@ -295,6 +300,7 @@ export default function MinimalLayout({ children }) {
           </Suspense>
         </main>
       </div>
+      <SignOutDialog open={confirmOut} onOpenChange={setConfirmOut} count={unsent} onConfirm={handleLogout} />
     </MinimalLayoutContext.Provider>
   );
 }
