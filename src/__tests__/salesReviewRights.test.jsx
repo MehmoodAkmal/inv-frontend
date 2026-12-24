@@ -77,6 +77,11 @@ describe('New review reasons', () => {
 });
 
 describe('Who may decide', () => {
+  it('names a branch that has closed since', async () => {
+    const card = await show(MANAGER, sale(['branch_closed']));
+    expect(card).toHaveTextContent('Sold in a branch that is closed now');
+  });
+
   it.each(['discount_high', 'below_cost', 'other_branch'])('%s: only the owner', async (reason) => {
     const card = await show(MANAGER, sale(['short_stock', reason]));
     expect(card).toHaveTextContent('Only the owner can decide this sale.');

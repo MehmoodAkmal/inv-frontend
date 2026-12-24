@@ -2408,6 +2408,7 @@
       "below_cost": "Sold for less than it cost",
       "late_sync": "Sent more than 7 days after it was sold",
       "other_branch": "Sold in a different branch from the one the seller works in now",
+      "branch_closed": "Sold in a branch that is closed now",
       "unknown": "Needs a check for another reason. Update the app to see it."
     },
     "blocked": {

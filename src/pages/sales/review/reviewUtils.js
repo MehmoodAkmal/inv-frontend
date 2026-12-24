@@ -30,13 +30,13 @@ export function priceLines(sale) {
 
 /**
  * Why the sale is waiting: 'short_stock' | 'price_changed' | 'day_closed' | 'discount_high' |
- * 'below_cost' | 'late_sync' | 'other_branch' (older sales may have none; a newer
+ * 'below_cost' | 'late_sync' | 'other_branch' | 'branch_closed' (older sales may have none; a newer
  * server may send ones this app does not know).
  */
 export const reviewReasons = (sale) => (Array.isArray(sale?.reviewReasons) ? sale.reviewReasons : []);
 
 /** Reasons shown as one line each (salesReview.reasons.*), in order. The others show per product or per day. */
-const LINE_REASONS = ['discount_high', 'below_cost', 'other_branch', 'late_sync'];
+const LINE_REASONS = ['discount_high', 'below_cost', 'other_branch', 'branch_closed', 'late_sync'];
 const KNOWN_REASONS = ['short_stock', 'price_changed', 'day_closed', ...LINE_REASONS];
 
 /** The reason lines for a sale; 'unknown' stands for any reason this version of the app can't name. */
