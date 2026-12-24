@@ -1,8 +1,5 @@
 import api from './api';
 
-// ── Legacy endpoint (used by branches page for superAdmin) ─────────────────
-export const getOrganizations = () => api.get('/organizations');
-
 // ── New superAdmin admin endpoints ─────────────────────────────────────────
 export const getPlatformStats = () => api.get('/admin/stats');
 // params: search, status, plan, type (trial | paid | unlimited),

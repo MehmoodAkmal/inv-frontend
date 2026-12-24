@@ -20,9 +20,6 @@ const SEPARATORS = /[,،]/;
 /** Trim and collapse runs of spaces: "  seed   bags " → "seed bags". */
 export const normalizeCategoryName = (name) => String(name ?? '').trim().replace(/\s+/g, ' ');
 
-/** Key used to spot the same name: spaces collapsed, case ignored (like the server's nameKey). */
-export const categoryNameKey = (name) => normalizeCategoryName(name).toLowerCase();
-
 /**
  * "Seeds, fertilizer ،Seeds,, " → ['Seeds', 'fertilizer'].
  * Splits on "," and "،", trims, collapses spaces, drops empty parts and

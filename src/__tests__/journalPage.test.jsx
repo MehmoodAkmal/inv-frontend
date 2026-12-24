@@ -25,7 +25,6 @@ vi.mock('../services/ledgerService', () => ({
   listJournals: vi.fn(),
   createJournal: vi.fn(),
   reverseJournal: vi.fn(),
-  getJournal: vi.fn(),
   getLedgerEntry: vi.fn(),
   getAccountLines: vi.fn(),
 }));

@@ -47,14 +47,6 @@ export function initialForm({ item = null, categoryId = '', branchId = '' } = {}
   };
 }
 
-/** Digits and one decimal point, e.g. for quantities in kg or litres (max 3 decimals). */
-export function sanitizeQuantity(raw) {
-  const cleaned = String(raw ?? '').replace(/[^\d.]/g, '');
-  const [whole, ...rest] = cleaned.split('.');
-  if (!rest.length) return whole;
-  return `${whole}.${rest.join('').slice(0, 3)}`;
-}
-
 /** A number >= 0 from a typed string, or null when empty / not a number. */
 export function toAmount(raw) {
   if (raw === '' || raw === null || raw === undefined) return null;

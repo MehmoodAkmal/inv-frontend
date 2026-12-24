@@ -81,12 +81,6 @@ export function branchImbalance(lines, accounts) {
   return [...net.entries()].filter(([, n]) => n !== 0).map(([branchId, n]) => ({ branchId, net: n }));
 }
 
-/** True when the owner has used more than one branch (or Head office and a branch). */
-export function branchesInvolved(lines, accounts) {
-  const map = byId(accounts);
-  return new Set(filledLines(lines).map((l) => lineBranch(l, map.get(String(l.accountId))))).size > 1;
-}
-
 /** Does any line touch opening balance equity (a banner explains it)? */
 export const usesOpeningEquity = (lines, accounts) => {
   const map = byId(accounts);

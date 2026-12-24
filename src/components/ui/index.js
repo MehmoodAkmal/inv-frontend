@@ -1,5 +1,5 @@
 export { default as StatCard } from './StatCard';
-export { default as Badge, Badge as NamedBadge } from './Badge';
+export { default as Badge } from './Badge';
 export { default as DataTable } from './DataTable';
 export { default as DashboardLayout } from './DashboardLayout';
 export { default as Modal } from './Modal';
