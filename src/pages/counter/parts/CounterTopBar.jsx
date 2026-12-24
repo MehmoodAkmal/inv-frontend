@@ -52,7 +52,8 @@ export default function CounterTopBar() {
   const othersHere = othersInShop(others, user);
   const [listOpen, setListOpen] = useState(false);
   const [stillOffline, setStillOffline] = useState(false);
-  const onSales = pathname.startsWith('/pos/sales');
+  // Today's sales and Check stock lead back to the Counter
+  const awayFromSelling = pathname.startsWith('/pos/');
 
   // Could not reach the server: open the waiting list, which says so inline.
   const send = async () => {
@@ -100,12 +101,12 @@ export default function CounterTopBar() {
       </div>
       <div className="flex shrink-0 items-center gap-1">
         <Link
-          to={onSales ? '/pos' : '/pos/sales'}
+          to={awayFromSelling ? '/pos' : '/pos/sales'}
           className={cn(buttonVariants({ variant: 'ghost', size: 'md' }), 'hidden h-12 px-3 sm:inline-flex')}
         >
-          <CounterIcon name={onSales ? 'cart' : 'clock'} className="h-5 w-5 text-muted" />
-          <span className="hidden lg:inline">{onSales ? t('counter.top.newSale') : t('counter.top.todaysSales')}</span>
-          <span className="lg:hidden sr-only">{onSales ? t('counter.top.newSale') : t('counter.top.todaysSales')}</span>
+          <CounterIcon name={awayFromSelling ? 'cart' : 'clock'} className="h-5 w-5 text-muted" />
+          <span className="hidden lg:inline">{awayFromSelling ? t('counter.top.newSale') : t('counter.top.todaysSales')}</span>
+          <span className="lg:hidden sr-only">{awayFromSelling ? t('counter.top.newSale') : t('counter.top.todaysSales')}</span>
         </Link>
         <span className="hidden md:contents">
           <LanguageSwitch />

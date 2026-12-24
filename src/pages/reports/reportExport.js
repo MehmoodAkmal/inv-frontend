@@ -13,6 +13,15 @@ const quote = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
 /** A cell may be a plain value or { value, kind: 'money' | 'pct' | 'number' } (mixed tables). */
 export const cellValue = (v) => (v && typeof v === 'object' ? v.value : v);
 
+const URDU = /\p{Script=Arabic}/u;
+
+/** Does any of these texts have Urdu letters? The PDF's fonts have none. */
+export const hasUrdu = (...texts) => texts.some((v) => typeof v === 'string' && URDU.test(v));
+
+/** Is there an Urdu name in the tables to save? */
+export const specHasUrdu = (spec) =>
+  (spec?.sections ?? []).some((s) => hasUrdu(s.title) || s.rows.some((r) => r.some((c) => hasUrdu(cellValue(c)))));
+
 const rounded = (raw) => {
   const v = cellValue(raw);
   if (v === null || v === undefined) return '';

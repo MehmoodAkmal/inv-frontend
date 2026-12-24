@@ -4,6 +4,7 @@ import { login as loginApi } from '../services/authService';
 import { getSubscription } from '../services/accountService';
 import { getMyPermissions } from '../services/permissionService';
 import { SUBSCRIPTION_KEY } from './subscriptionKey';
+import { RETRY_WAITS_MS, forgetRights, noRealAnswer, readRights, saveRights } from './savedRights';
 import { catalogStore } from '../pages/counter/offline/db';
 import { setShownPerson, signedInAs, storedUser, tabProblem, tokenPerson } from '../utils/session';
 
@@ -46,6 +47,7 @@ function loadSession() {
   if (owner && user?.id && String(user.id) !== owner) {
     localStorage.removeItem('token');
     localStorage.removeItem('user');
+    forgetRights();
     return { user: null, token: null, notice: 'sessionEnded' };
   }
   return { user, token, notice: null };
@@ -73,6 +75,8 @@ export function AuthProvider({ children }) {
   const qc = useContext(QueryClientContext);
   // When permissions were last asked for
   const permissionsAskedAt = useRef(0);
+  // Ask for permissions now (null for the owner and when signed out)
+  const askPermissions = useRef(null);
 
   // Before any screen asks the server: who this tab shows. Later changes are
   // told by persist and logout, at the same moment as the saved sign-in.
@@ -87,46 +91,80 @@ export function AuthProvider({ children }) {
       setPermissionsLoading(false);
       return;
     }
+    const person = { id: user.id, role: user.role };
     let active = true;
-    setPermissionsLoading(true);
-    permissionsAskedAt.current = Date.now();
-    getMyPermissions()
-      .then(({ data }) => {
-        if (active) setPermissions(data.data.permissions);
-      })
-      .catch(() => {
-        if (active) setPermissions({});
-      })
-      .finally(() => {
-        if (active) setPermissionsLoading(false);
-      });
-    // The owner may have changed this person's access: ask again when the app is
-    // opened again. A failed try keeps what we have.
-    const onVisible = () => {
-      if (document.visibilityState !== 'visible') return;
-      if (Date.now() - permissionsAskedAt.current < PERMISSIONS_REFRESH_MS) return;
+    let latest = 0; // only the newest request counts
+    let failures = 0;
+    let retryTimer = null;
+
+    const ask = () => {
+      latest += 1;
+      const mine = latest;
+      const isOld = () => !active || mine !== latest;
+      clearTimeout(retryTimer);
       permissionsAskedAt.current = Date.now();
       getMyPermissions()
-        .then(({ data }) => {
-          if (active && data.data.permissions) setPermissions(data.data.permissions);
+        .then((res) => {
+          if (isOld()) return;
+          const next = res?.data?.data?.permissions;
+          if (!next) throw new Error('Not an answer of our server');
+          failures = 0;
+          setPermissions(next);
+          if (!tabProblem()) saveRights(person, next);
         })
-        .catch(() => {});
+        .catch((err) => {
+          if (isOld()) return;
+          if (noRealAnswer(err)) {
+            // Keep the menu: what is on screen, else the last rights of this person
+            setPermissions((shown) => shown ?? readRights(person) ?? {});
+            retryTimer = setTimeout(ask, RETRY_WAITS_MS[Math.min(failures, RETRY_WAITS_MS.length - 1)]);
+            failures += 1;
+            return;
+          }
+          // The server refused: saved rights must not be used
+          failures = 0;
+          forgetRights();
+          setPermissions({});
+        })
+        .finally(() => {
+          if (!isOld()) setPermissionsLoading(false);
+        });
+    };
+    askPermissions.current = ask;
+    setPermissions(null); // never the last person's
+    setPermissionsLoading(true);
+    ask();
+
+    // The owner may have changed this person's access: ask again when the app is
+    // opened again. After a failed try, at once.
+    const onVisible = () => {
+      if (document.visibilityState !== 'visible') return;
+      if (!failures && Date.now() - permissionsAskedAt.current < PERMISSIONS_REFRESH_MS) return;
+      ask();
+    };
+    const onOnline = () => {
+      if (failures) ask();
     };
     // A refused feature: the menu permissions changed too (already throttled)
     const onRefresh = () => {
-      permissionsAskedAt.current = 0;
-      onVisible();
+      if (document.visibilityState === 'visible') ask();
+      else permissionsAskedAt.current = 0;
     };
     document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('online', onOnline);
     window.addEventListener('features:refresh', onRefresh);
     return () => {
       active = false;
+      askPermissions.current = null;
+      clearTimeout(retryTimer);
       window.removeEventListener('features:refresh', onRefresh);
+      window.removeEventListener('online', onOnline);
       document.removeEventListener('visibilitychange', onVisible);
     };
   }, [token, user?.id, user?.role]);
 
   const persist = (userData, jwt) => {
+    if (!readRights(userData)) forgetRights(); // somebody else's
     setShownPerson(userData?.id);
     // The token last: when other tabs notice it, the new name is already there
     localStorage.setItem('user', JSON.stringify(userData));
@@ -156,6 +194,7 @@ export function AuthProvider({ children }) {
     if (tabProblem() !== 'other') {
       localStorage.removeItem('token');
       localStorage.removeItem('user');
+      forgetRights();
     }
     setShownPerson(null);
     setToken(null);
@@ -179,7 +218,10 @@ export function AuthProvider({ children }) {
     if (summary) qc?.setQueryData(SUBSCRIPTION_KEY, summary);
     const stillBlocked = blockedFromSummary(summary);
     setBlocked(stillBlocked);
-    if (!stillBlocked) qc?.invalidateQueries();
+    if (!stillBlocked) {
+      askPermissions.current?.(); // the blocked server had refused them
+      qc?.invalidateQueries();
+    }
     return summary;
   }, [qc]);
 

@@ -1,11 +1,12 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { Button } from '../../../design-system';
 import { getAccountProfile } from '../../../services/accountService';
 import { useCurrency } from '../../../utils/currency';
-import { downloadReportCsv, reportFileName } from '../reportExport';
+import { downloadReportCsv, hasUrdu, reportFileName, specHasUrdu } from '../reportExport';
+import { readCachedBusinessName } from '../../../utils/useBusinessName';
 import { periodText } from '../reportUtils';
 import { REPORTS } from '../reportCatalog';
 import { formatDateTime } from '../../../utils/dates';
@@ -21,7 +22,8 @@ function DownloadIcon() {
 /**
  * "PDF" and "Excel (CSV)" downloads. getExport(t) returns the tables to save;
  * the header lines (business, period, branch, compare, date) are added here.
- * The PDF is always in English (its fonts have no Urdu letters).
+ * The PDF is always in English (its fonts have no Urdu letters), so when a name
+ * in the report is in Urdu a line under the buttons says to use Excel instead.
  */
 export default function ExportButtons({ reportId, frame, response, getExport, disabled, showPeriod, showCompare, showBranch = true }) {
   const { t, i18n } = useTranslation();
@@ -29,6 +31,22 @@ export default function ExportButtons({ reportId, frame, response, getExport, di
   const { symbol, code } = useCurrency();
   const [busy, setBusy] = useState(null);
   const titleKey = REPORTS.find((r) => r.id === reportId)?.titleKey;
+
+  // One look per answer: getExport is a new function on every render of the report
+  const urduRows = useMemo(
+    () => Boolean(response && getExport) && specHasUrdu(getExport(i18n.getFixedT('en'))),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [response, Boolean(getExport), i18n]
+  );
+  const branchShown =
+    showBranch && !(frame.isOwner && frame.branchId === 'all')
+      ? frame.isOwner
+        ? frame.branchName(frame.branchId)
+        : frame.ownBranch?.name
+      : '';
+  const knownBusinessName =
+    queryClient.getQueryData(['account', 'profile'])?.organization?.name ?? readCachedBusinessName(frame.user?.organizationId);
+  const pdfLosesNames = Boolean(getExport) && (urduRows || hasUrdu(branchShown, knownBusinessName));
 
   const businessName = async () => {
     try {
@@ -93,27 +111,35 @@ export default function ExportButtons({ reportId, frame, response, getExport, di
   };
 
   return (
-    <div className="flex flex-wrap gap-2" role="group" aria-label={t('reports.export.label')}>
-      <Button
-        variant="secondary"
-        disabled={disabled || !getExport}
-        loading={busy === 'pdf'}
-        onClick={() => run('pdf')}
-        aria-label={t('reports.export.pdfLong')}
-      >
-        {busy !== 'pdf' && <DownloadIcon />}
-        {t('reports.export.pdf')}
-      </Button>
-      <Button
-        variant="secondary"
-        disabled={disabled || !getExport}
-        loading={busy === 'csv'}
-        onClick={() => run('csv')}
-        aria-label={t('reports.export.csvLong')}
-      >
-        {busy !== 'csv' && <DownloadIcon />}
-        {t('reports.export.csv')}
-      </Button>
+    <div className="flex flex-col gap-2 md:max-w-xs md:items-end">
+      <div className="flex flex-wrap gap-2" role="group" aria-label={t('reports.export.label')}>
+        <Button
+          variant="secondary"
+          disabled={disabled || !getExport}
+          loading={busy === 'pdf'}
+          onClick={() => run('pdf')}
+          aria-label={t('reports.export.pdfLong')}
+          aria-describedby={pdfLosesNames ? 'pdf-no-urdu' : undefined}
+        >
+          {busy !== 'pdf' && <DownloadIcon />}
+          {t('reports.export.pdf')}
+        </Button>
+        <Button
+          variant="secondary"
+          disabled={disabled || !getExport}
+          loading={busy === 'csv'}
+          onClick={() => run('csv')}
+          aria-label={t('reports.export.csvLong')}
+        >
+          {busy !== 'csv' && <DownloadIcon />}
+          {t('reports.export.csv')}
+        </Button>
+      </div>
+      {pdfLosesNames && (
+        <p id="pdf-no-urdu" className="rounded-md bg-warning/10 px-3 py-2 text-body-sm text-warning">
+          {t('reports.export.pdfNoUrdu', { button: t('reports.export.csv') })}
+        </p>
+      )}
     </div>
   );
 }

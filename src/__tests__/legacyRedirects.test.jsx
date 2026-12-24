@@ -26,7 +26,7 @@ vi.mock('../pages/stock/stockin/StockInPage', () => ({ default: () => <p>Page: s
 vi.mock('../pages/ItemsCatalog', () => ({ default: () => <p>Page: items</p> }));
 vi.mock('../pages/counter/CounterPage', () => ({ default: () => <p>Page: counter</p> }));
 vi.mock('../pages/counter/TodaySalesPage', () => ({ default: () => <p>Page: today sales</p> }));
-vi.mock('../pages/CashierStockLookup', () => ({ default: () => <p>Page: counter stock</p> }));
+vi.mock('../pages/counter/StockLookupPage', () => ({ default: () => <p>Page: counter stock</p> }));
 vi.mock('../pages/reports/screens/BranchResults', () => ({ default: () => <p>Page: branch results</p> }));
 vi.mock('../pages/reports/screens/BusinessSummary', () => ({ default: () => <p>Page: business summary</p> }));
 vi.mock('../pages/reports/screens/ProfitLoss', () => ({ default: () => <p>Page: profit and loss</p> }));

@@ -6,6 +6,7 @@ import toast from 'react-hot-toast';
 import { useAuth } from '../../../context/AuthContext';
 import { can } from '../../../utils/features';
 import { useOptionalTheme } from '../../../context/themeContextValue';
+import { canLookUpStock } from '../stockLookup';
 import { cn, focusRing } from '../../../design-system';
 import { setLanguage } from '../../../i18n';
 import NavIcon from '../../../navigation/navIcons';
@@ -17,7 +18,7 @@ import { useInstallAction } from '../../../pwa/useInstallAction';
 const itemClass =
   'flex min-h-12 cursor-pointer select-none items-center gap-3 rounded-md px-3 text-body-sm text-fg outline-none data-[highlighted]:bg-fg/5';
 
-/** Avatar menu on the Counter: other counter pages, language, theme, sign out. */
+/** Avatar menu on the Counter: other counter pages, language, theme, account, sign out. */
 export default function CounterUserMenu() {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
@@ -29,7 +30,16 @@ export default function CounterUserMenu() {
   const name = [user?.firstName, user?.lastName].filter(Boolean).join(' ') || user?.email || '';
   const canReview = can(user, permissions, 'sales', 'review');
   const canCloseDay = can(user, permissions, 'dayClose', 'view');
-  const onSales = pathname.startsWith('/pos/sales');
+  // The other Counter pages, without the one that is open
+  const pages = [
+    { to: '/pos', icon: <CounterIcon name="cart" className="h-4 w-4 text-muted" />, label: t('counter.top.newSale') },
+    { to: '/pos/sales', icon: <CounterIcon name="clock" className="h-4 w-4 text-muted" />, label: t('counter.top.todaysSales') },
+    canLookUpStock(user, permissions) && {
+      to: '/pos/stock',
+      icon: <NavIcon name="box" className="h-4 w-4 text-muted" />,
+      label: t('counter.top.checkStock'),
+    },
+  ].filter((page) => page && page.to !== pathname);
 
   const installApp = useInstallAction();
 
@@ -65,10 +75,12 @@ export default function CounterUserMenu() {
               <p className="text-caption text-muted">{t(`roles.${user?.role}`, user?.role ?? '')}</p>
             </div>
             <Menu.Group className="py-1">
-              <Menu.Item className={itemClass} onSelect={() => navigate(onSales ? '/pos' : '/pos/sales')}>
-                <CounterIcon name={onSales ? 'cart' : 'clock'} className="h-4 w-4 text-muted" />
-                {onSales ? t('counter.top.newSale') : t('counter.top.todaysSales')}
-              </Menu.Item>
+              {pages.map((page) => (
+                <Menu.Item key={page.to} className={itemClass} onSelect={() => navigate(page.to)}>
+                  {page.icon}
+                  {page.label}
+                </Menu.Item>
+              ))}
               {canCloseDay && (
                 <Menu.Item className={itemClass} onSelect={() => navigate('/day-close')}>
                   <NavIcon name="drawer" className="h-4 w-4 text-muted" />
@@ -95,6 +107,10 @@ export default function CounterUserMenu() {
                   {theme.isDark ? t('shell.lightMode') : t('shell.darkMode')}
                 </Menu.Item>
               )}
+              <Menu.Item className={itemClass} onSelect={() => navigate('/account-settings')}>
+                <NavIcon name="settings" className="h-4 w-4 text-muted" />
+                {t('shell.accountSettings')}
+              </Menu.Item>
               {installApp.visible && (
                 <Menu.Item className={itemClass} onSelect={installApp.install}>
                   <NavIcon name="download" className="h-4 w-4 text-muted" />
