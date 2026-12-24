@@ -70,6 +70,12 @@ export const organizationFieldMap = {
   'currency.symbol': 'currencySymbol',
 };
 
+/** PUT /account/organization body for "Branches share customers" (the server wants the business name too). */
+export const shareCustomersBody = (values, orgName) => ({
+  name: String(orgName ?? '').trim(),
+  shareCustomers: values.shareCustomers === true,
+});
+
 /** Discount limits: percent of a sale, 0 to 100 (0 = no discount at all for that role). */
 export const discountLimitsSchema = {
   discountLimitManager: [required(), money({ max: 100 })],

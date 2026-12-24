@@ -1,173 +1,35 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { noticeIfSavedLate, savedEntry } from './dayclose/afterCloseNotice';
-import { Button, FormError, Input as DsInput, MoneyInput, NativeSelect } from '../design-system';
-import MoneyAccountPicker from './accounts/MoneyAccountPicker';
-import { accountField } from '../services/moneyAccountService';
-import { ALREADY_SAVED, AlreadySaved, required, useForm, useSaveOnce, validateWith } from '../forms';
-import { noteRule, overpaymentMessage, paymentAmountRule } from './customers/customerFormRules';
+import { noticeIfSavedLate } from './dayclose/afterCloseNotice';
+import { Button, FormError } from '../design-system';
+import RecordPaymentForm from './customers/RecordPaymentForm';
 import { BranchFilter, SearchFilter } from './filters/FilterParts';
 import { useServerList } from '../utils/useServerList';
 import { useAuth } from '../context/AuthContext';
-import { payableCustomers, percentOf } from './customers/paymentRules';
+import { percentOf } from './customers/paymentRules';
 import SwitchedOffBadge from './customers/SwitchedOffBadge';
 import { useCurrency } from '../utils/currency';
-import {
-  recordPayment,
-  getOutstandingBalance,
-} from '../services/paymentService';
-import { getCustomers } from '../services/customerService';
+import { can } from '../utils/features';
+import { getOutstandingBalance } from '../services/paymentService';
 import { getBranches } from '../services/branchService';
 import Modal from '../components/ui/Modal';
 import Spinner from '../components/ui/Spinner';
 import Pagination from '../components/ui/Pagination';
-
-// Someone switched off may still owe money (older records): it can be collected too
-const WITH_SWITCHED_OFF = { includeInactive: true };
-
-// ── Record Payment form (stable identity — defined outside) ───────────────
-// Errors show under the field (overpayment under Amount) or in FormError above
-// the buttons; only success is a toast (done by onDone).
-function RecordPaymentForm({
-  customers,
-  branches,
-  userRole,
-  allowedBranchId,
-  initialCustomerId,
-  onDone,
-  onRefresh,
-  onCancel,
-}) {
-  const { fmtCurr } = useCurrency();
-  const once = useSaveOnce({ refresh: onRefresh }); // one key as long as the form is open
-  const isAdmin = userRole === 'admin';
-
-  const validate = (values) => {
-    const selected = customers.find((c) => c._id === values.customerId);
-    return validateWith({
-      ...(isAdmin ? { branchId: [required()] } : {}),
-      customerId: [required()],
-      amount: paymentAmountRule(selected?.currentBalance, fmtCurr),
-      note: noteRule,
-    })(values);
-  };
-
-  const { t } = useTranslation();
-  const { values, field, setValue, handleSubmit, formError, formErrorRef, submitting } = useForm({
-    initialValues: {
-      branchId: isAdmin ? '' : (allowedBranchId ?? ''),
-      customerId: initialCustomerId ?? '',
-      amount: '',
-      referenceSaleId: '',
-      note: '',
-      moneyAccountId: '',
-    },
-    validate,
-    onSubmit: async (v, { setFieldError }) => {
-      let res;
-      try {
-        const body = {
-          branchId: v.branchId || allowedBranchId,
-          customerId: v.customerId,
-          amount: Number(v.amount),
-          referenceSaleId: v.referenceSaleId || null,
-          note: v.note || null,
-          ...accountField('moneyAccountId', v.moneyAccountId),
-        };
-        res = await once.send((key) => recordPayment(body, key));
-      } catch (err) {
-        const over = overpaymentMessage(err, fmtCurr);
-        if (over) {
-          setFieldError('amount', over);
-          return;
-        }
-        throw err;
-      }
-      if (res === ALREADY_SAVED) return;
-      onDone(savedEntry(res?.data?.data)); // data: { entry, currentBalance }
-    },
-  });
-
-  const selected = customers.find((c) => c._id === values.customerId);
-  const branchField = field('branchId');
-
-  return (
-    <form onSubmit={handleSubmit} noValidate className="space-y-4">
-      {isAdmin ? (
-        <NativeSelect
-          label={t('paymentsPage.form.branch')}
-          required
-          placeholder={t('paymentsPage.form.selectBranch')}
-          options={branches
-            .filter((b) => b.isActive)
-            .map((b) => ({ value: b._id, label: b.name }))}
-          {...branchField}
-          onChange={(id) => {
-            branchField.onChange(id);
-            setValue('moneyAccountId', '');
-          }}
-        />
-      ) : (
-        <DsInput
-          label={t('paymentsPage.form.branch')}
-          value={branches.find((b) => b._id === allowedBranchId)?.name ?? '—'}
-          disabled
-          readOnly
-        />
-      )}
-
-      <NativeSelect
-        label={t('paymentsPage.form.customer')}
-        required
-        placeholder={t('paymentsPage.form.selectCustomer')}
-        hint={selected ? t('paymentsPage.form.outstanding', { amount: fmtCurr(selected.currentBalance) }) : undefined}
-        options={customers.map((c) => ({
-          value: c._id,
-          label: `${c.name}${c.isActive === false ? ` (${t('customers.switchedOff')})` : ''}${c.phone ? ` — ${c.phone}` : ''} · ${t('paymentsPage.form.owes', { amount: fmtCurr(c.currentBalance) })}`,
-        }))}
-        {...field('customerId')}
-      />
-
-      <MoneyInput label={t('paymentsPage.form.amount')} required placeholder="0.00" {...field('amount')} />
-
-      <MoneyAccountPicker
-        showWhenEmpty
-        branchId={values.branchId || allowedBranchId}
-        label={t('moneyAccounts.picker.receivedIn')}
-        {...field('moneyAccountId')}
-      />
-
-      <DsInput label={t('paymentsPage.form.note')} maxLength={500} placeholder={t('paymentsPage.form.optional')} {...field('note')} />
-
-      <AlreadySaved once={once} onFinish={onCancel} onAnother={handleSubmit} />
-      <FormError ref={formErrorRef} message={formError} />
-      <div className="flex flex-wrap justify-end gap-2 pt-1">
-        <Button variant="secondary" onClick={onCancel} disabled={submitting}>
-          {t('paymentsPage.form.cancel')}
-        </Button>
-        <Button type="submit" loading={submitting} disabled={Boolean(once.saved)}>
-          {t('paymentsPage.form.record')}
-        </Button>
-      </div>
-    </form>
-  );
-}
 
 // ══════════════════════════════════════════════════════════════════════════
 // Main Payments page
 // ══════════════════════════════════════════════════════════════════════════
 export default function Payments() {
   const { t } = useTranslation();
-  const { user } = useAuth();
+  const { user, permissions } = useAuth();
   const navigate = useNavigate();
   const { fmtCurr } = useCurrency();
   const isAdmin = user?.role === 'admin';
-  const canRecord = ['admin', 'manager', 'cashier'].includes(user?.role);
+  const canRecord = can(user, permissions, 'payments', 'record');
 
   const [branches, setBranches] = useState([]);
-  const [customers, setCustomers] = useState([]);
   const [outstanding, setOutstanding] = useState([]);
   const [outLoading, setOutLoading] = useState(true);
   const [outFailed, setOutFailed] = useState(false);
@@ -184,9 +46,6 @@ export default function Payments() {
   useEffect(() => {
     getBranches()
       .then((r) => setBranches(r.data.data))
-      .catch(() => {});
-    getCustomers(WITH_SWITCHED_OFF)
-      .then((r) => setCustomers(r.data.data))
       .catch(() => {});
   }, []);
 
@@ -223,23 +82,14 @@ export default function Payments() {
     noticeIfSavedLate(entry);
     setPayOpen(false);
     setPreselectedCustomer(null);
-    refreshAfterPayment();
-  };
-
-  const refreshAfterPayment = () => {
     fetchOutstanding();
-    getCustomers(WITH_SWITCHED_OFF)
-      .then((r) => setCustomers(r.data.data))
-      .catch(() => {});
   };
 
-  const openPayFor = (customerId, e) => {
+  const openPayFor = (customer, e) => {
     e?.stopPropagation();
-    setPreselectedCustomer(customerId);
+    setPreselectedCustomer(customer);
     setPayOpen(true);
   };
-
-  const payable = useMemo(() => payableCustomers(customers, outstanding), [customers, outstanding]);
 
   const totalOutstanding =
     summary?.totalOutstanding ?? outstanding.reduce((s, c) => s + (c.currentBalance || 0), 0);
@@ -413,7 +263,7 @@ export default function Payments() {
                           </Button>
                           {canRecord && (
                             <Button variant="secondary"
-                              onClick={(e) => openPayFor(c._id, e)}
+                              onClick={(e) => openPayFor(c, e)}
                             >
                               {t('paymentsPage.pay')}
                             </Button>
@@ -440,13 +290,13 @@ export default function Payments() {
         title={t('paymentsPage.record')}
       >
         <RecordPaymentForm
-          customers={payable}
+          customer={preselectedCustomer}
+          knownRows={outstanding}
           branches={branches}
-          userRole={user?.role}
+          isAdmin={isAdmin}
           allowedBranchId={user?.branchId}
-          initialCustomerId={preselectedCustomer}
           onDone={afterPayment}
-          onRefresh={refreshAfterPayment}
+          onRefresh={fetchOutstanding}
           onCancel={() => {
             setPayOpen(false);
             setPreselectedCustomer(null);

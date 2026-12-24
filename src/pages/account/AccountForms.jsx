@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Button, FormError, Input, NumberInput, PasswordInput, PhoneInput } from '../../design-system';
+import { Button, FormError, Input, NumberInput, PasswordInput, PhoneInput, Switch } from '../../design-system';
 import { useForm, validateWith } from '../../forms';
 import { assertOk } from '../customers/customerFormRules';
 import { MIN_PASSWORD } from '../auth/passwordRule';
@@ -13,6 +13,7 @@ import {
   passwordsMatch,
   profileBody,
   profileSchemaFor,
+  shareCustomersBody,
   staffProfileSchemaFor,
 } from './accountFormRules';
 
@@ -336,6 +337,43 @@ export function DiscountLimitsForm({ initialValues, orgName, onSave, onSaved }) 
       </div>
       <FormError ref={formErrorRef} message={formError} />
       <SaveRow submitting={submitting}>{t('accountForms.discount.save')}</SaveRow>
+    </form>
+  );
+}
+
+/**
+ * Owner only: may a branch sell on credit to, and collect from, the customers
+ * of the other branches? Both states are explained, the chosen one stands out.
+ */
+export function ShareCustomersForm({ initialValue, orgName, onSave, onSaved }) {
+  const { t } = useTranslation();
+  const { field, values, handleSubmit, formError, formErrorRef, submitting } = useForm({
+    initialValues: { shareCustomers: initialValue },
+    onSubmit: async (vals) => {
+      const res = assertOk(await onSave(shareCustomersBody(vals, orgName)));
+      await onSaved?.(res);
+    },
+  });
+  const { value, ...switchField } = field('shareCustomers');
+  const states = [
+    { key: 'on', chosen: values.shareCustomers },
+    { key: 'off', chosen: !values.shareCustomers },
+  ];
+  return (
+    <form onSubmit={handleSubmit} noValidate className="max-w-2xl space-y-4" aria-label={t('accountForms.share.title')}>
+      <Switch label={t('accountForms.share.title')} checked={value} {...switchField} />
+      <ul className="space-y-2 text-body-sm">
+        {states.map(({ key, chosen }) => (
+          <li
+            key={key}
+            className={chosen ? 'rounded-md border border-primary bg-primary/5 p-3 text-fg' : 'rounded-md border border-border p-3 text-muted'}
+          >
+            <span className="font-semibold">{t(`accountForms.share.${key}`)}</span> {t(`accountForms.share.${key}Help`)}
+          </li>
+        ))}
+      </ul>
+      <FormError ref={formErrorRef} message={formError} />
+      <SaveRow submitting={submitting}>{t('accountForms.share.save')}</SaveRow>
     </form>
   );
 }

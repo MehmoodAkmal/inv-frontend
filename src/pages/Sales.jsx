@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
+import { OtherBranchNote } from './customers/ShortPhone';
 import { useAuth } from '../context/AuthContext';
 import { useCanSeeCost } from '../utils/useCanSeeCost';
 import { useCurrency } from '../utils/currency';
@@ -70,7 +71,12 @@ function Pagination({ pagination, onPageChange }) {
 
 const COLS = ['date', 'customer', 'type', 'total', 'paid', 'credit', 'by', ''];
 
-const customerIdOf = (sale) => (typeof sale?.customerId === 'object' ? sale.customerId?._id : sale?.customerId) || null;
+/** Whose ledger to link to; null for another branch's customer, whose ledger staff can't open. */
+const ledgerIdOf = (sale) => {
+  const customer = sale?.customerId;
+  if (customer?.otherBranch) return null;
+  return (typeof customer === 'object' ? customer?._id : customer) || null;
+};
 
 // ── Sale detail modal ─────────────────────────────────────────────────────
 export function SaleDetail({ sale, onClose, onReturn, businessName = '', branchName = '', showLedger = true }) {
@@ -108,6 +114,7 @@ export function SaleDetail({ sale, onClose, onReturn, businessName = '', branchN
           {sale.customerId?.phone && (
             <p className="text-muted text-xs" dir="ltr">{sale.customerId.phone}</p>
           )}
+          <OtherBranchNote customer={sale.customerId} className="text-muted text-xs" />
         </div>
         <div>
           <p className="text-muted dark:text-muted">{t('salesPage.detail.recordedBy')}</p>
@@ -203,9 +210,9 @@ export function SaleDetail({ sale, onClose, onReturn, businessName = '', branchN
               <span>{t('salesPage.leftOnCredit')}</span>
               <span>{fmtCurr(leftOnCredit(sale))}</span>
             </div>
-            {showLedger && customerIdOf(sale) && (
+            {showLedger && ledgerIdOf(sale) && (
               <Link
-                to={`/customers/${customerIdOf(sale)}/ledger`}
+                to={`/customers/${ledgerIdOf(sale)}/ledger`}
                 className="text-xs font-medium text-primary underline"
               >
                 {t('salesPage.customerLedger')}
@@ -525,9 +532,9 @@ export default function Sales() {
                         {leftOnCredit(sale) > 0 ? (
                           <span className="font-medium text-warning">
                             <bdi dir="ltr">{fmtCurr(leftOnCredit(sale))}</bdi>
-                            {udhaar && customerIdOf(sale) && (
+                            {udhaar && ledgerIdOf(sale) && (
                               <Link
-                                to={`/customers/${customerIdOf(sale)}/ledger`}
+                                to={`/customers/${ledgerIdOf(sale)}/ledger`}
                                 className="ms-2 text-xs font-medium text-primary underline"
                               >
                                 {t('salesPage.customerLedger')}

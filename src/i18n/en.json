@@ -2278,7 +2278,8 @@
       "phone": "Phone (optional)",
       "save": "Save customer",
       "added": "{{name}} added",
-      "addFailed": "Could not add the customer"
+      "addFailed": "Could not add the customer",
+      "balanceHidden": "Other branch, balance hidden"
     },
     "errors": {
       "noBranch": "Choose a branch first.",
@@ -2295,7 +2296,8 @@
       "overLimit": "Your discount limit is {{limit}}%. Ask the owner.",
       "overLimitServer": "This discount is more than you are allowed. Ask the owner.",
       "overLimitOffline": "More than your limit of {{limit}}%. The sale will be saved and the owner will review it.",
-      "belowCost": "This sale is below cost. Ask the owner."
+      "belowCost": "This sale is below cost. Ask the owner.",
+      "notShared": "This customer belongs to another branch, and your shop does not share customers. Choose another customer or take cash."
     },
     "msg": {
       "added": "Added {{name}}",
@@ -2448,7 +2450,8 @@
       "other_branch": "Sold in a different branch from the one the seller works in now",
       "branch_closed": "Sold in a branch that is closed now",
       "unknown": "Needs a check for another reason. Update the app to see it.",
-      "sold_before_count": "Sold before a stock count, but sent after the count was approved. The same goods may have been taken off stock twice."
+      "sold_before_count": "Sold before a stock count, but sent after the count was approved. The same goods may have been taken off stock twice.",
+      "other_branch_customer": "Sold on credit to a customer of another branch, but your branches do not share customers"
     },
     "blocked": {
       "ownerOnly": "Only the owner can decide this sale.",
@@ -3724,7 +3727,8 @@
     "phoneFormat": "Enter a mobile number like 0300 1234567 (11 digits starting with 03).",
     "qtyUnit": "Pieces, bags and boxes must be whole numbers. Only kg and litre can have decimals.",
     "qtyMin": "Enter a quantity above 0.",
-    "qtyDecimals": "At most 3 decimal places."
+    "qtyDecimals": "At most 3 decimal places.",
+    "customersNotShared": "This customer belongs to another branch, and your shop does not share customers between branches. Only the customer's own branch can do this."
   },
   "categoryForm": {
     "name": "Category name",
@@ -3828,7 +3832,8 @@
       "cancel": "Cancel",
       "add": "Add customer",
       "save": "Save changes"
-    }
+    },
+    "overpaidUnknown": "This is more than you now have to receive from this customer. Check the balance and enter the right amount."
   },
   "expenseForms": {
     "loadFailed": "Could not load the expenses.",
@@ -4045,6 +4050,15 @@
       "cashierHint": "Use 0 for no discount at all.",
       "save": "Save discount limits",
       "saved": "Discount limits saved"
+    },
+    "share": {
+      "title": "Branches share customers",
+      "on": "On:",
+      "onHelp": "every branch can sell on credit to all your customers and take their payments. Staff see only the name and the last 3 digits of the phone of another branch's customer, and the balance only when they take a payment.",
+      "off": "Off:",
+      "offHelp": "each branch can sell on credit only to its own customers, and take payments only from them. If such a sale is made without internet, it is saved and you decide about it.",
+      "save": "Save customer sharing",
+      "saved": "Customer sharing saved"
     }
   },
   "saleForm": {
@@ -4652,7 +4666,8 @@
       "advance": "This customer has paid you {{amount}} in advance.",
       "useAdvance": "Use it up on a credit sale first. Then you can switch the customer off.",
       "openCounter": "Open Counter"
-    }
+    },
+    "otherBranch": "Other branch"
   },
   "duplicates": {
     "nameField": "This name is already in your list.",
@@ -4886,14 +4901,28 @@
       "branch": "Branch",
       "selectBranch": "Select branch",
       "customer": "Customer",
-      "selectCustomer": "Select customer",
       "outstanding": "To receive: {{amount}}",
       "owes": "to receive {{amount}}",
       "amount": "Amount",
       "note": "Note",
       "optional": "Optional",
       "cancel": "Cancel",
-      "record": "Record payment"
+      "record": "Record payment",
+      "searchPh": "Name or phone",
+      "searchHint": "Search the customers of the whole shop.",
+      "typeMore": "Type at least 2 letters of the name, or 4 digits of the phone.",
+      "searching": "Searching…",
+      "noCustomer": "No customer found.",
+      "searchFailed": "Could not search the customers.",
+      "results": "Customers found",
+      "changeCustomer": "Change",
+      "balanceLoading": "Checking the balance…",
+      "balanceFailed": "Could not check the balance.",
+      "balanceAt": "Balance at {{time}}",
+      "nothingOwed": "Nothing to receive from this customer.",
+      "customerFirst": "Choose the customer first.",
+      "branchHint": "The branch that gets this money.",
+      "notSharedBranch": "Your branches do not share customers. Choose {{branch}}, the customer's own branch."
     }
   },
   "ledgersPage": {

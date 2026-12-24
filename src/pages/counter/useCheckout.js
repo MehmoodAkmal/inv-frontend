@@ -50,6 +50,9 @@ export function withMoneyAccount(payload, payment) {
  * to the button. It belongs to the cart it was made for, so it goes away as
  * soon as the cart changes, and a new attempt clears it too.
  *
+ * customerGone: the customer chosen for a credit sale is not in the catalog any
+ * more (switched off, or the shop stopped sharing customers): choose again.
+ *
  * subscription: the summary from useSubscription. Once access has ended
  * (counterAccessEnded) the sale is not taken at all, online or offline, and
  * onAccessEnded() asks the server again (it may have been renewed).
@@ -70,6 +73,7 @@ export function useCheckout({
   moneyAccounts,
   discountLimit = null,
   online = true,
+  customerGone = false,
 }) {
   const { t } = useTranslation();
   // Null without a provider (some tests): then there is no cache to refresh.
@@ -82,7 +86,7 @@ export function useCheckout({
     lines: cart.lines,
     branchId,
     totals,
-    payment: cart.payment,
+    payment: customerGone ? { ...cart.payment, customerId: null } : cart.payment,
     discount: cart.discount,
     limit: discountLimit,
     online,
@@ -188,6 +192,7 @@ function refusalMessage(err) {
     const limit = Number(data.limit);
     return Number.isFinite(limit) ? { key: 'counter.errors.overLimit', params: { limit } } : { key: 'counter.errors.overLimitServer' };
   }
+  if (data.code === 'CUSTOMERS_NOT_SHARED') return { key: 'counter.errors.notShared' };
   if (data.code === 'BELOW_COST') return { key: 'counter.errors.belowCost' };
   const fieldText = Object.values(data.errors && typeof data.errors === 'object' ? data.errors : {}).find(
     (m) => typeof m === 'string' && m.trim()

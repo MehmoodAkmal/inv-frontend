@@ -476,6 +476,8 @@ const sources = import.meta.glob(
     '../pages/staff/StaffForms.jsx',
     '../pages/categories/CategoryForm.jsx',
     '../pages/customers/CustomerForms.jsx',
+    '../pages/customers/RecordPaymentForm.jsx',
+    '../pages/customers/CollectCustomerPicker.jsx',
     '../pages/sales/NewSaleForm.jsx',
     '../pages/sales/SaleReturns.jsx',
     '../pages/permissions/UnsavedBar.jsx',
@@ -526,7 +528,7 @@ function literalProblems(src) {
 
 describe('No English text written into the older pages', () => {
   it('has the files to scan', () => {
-    expect(Object.keys(sources).length).toBe(33);
+    expect(Object.keys(sources).length).toBe(35);
   });
 
   for (const [path, src] of Object.entries(sources)) {

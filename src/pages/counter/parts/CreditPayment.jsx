@@ -70,7 +70,7 @@ export default function CreditPayment({ total, payment, onPayment, customers, ca
             {fmtCurr(split.owed)}
           </span>
         </div>
-        {customer && (
+        {customer && !customer.balanceHidden && (
           <p className="text-caption">
             {t('counter.pay.newBalance', { amount: fmtCurr(round2((customer.balance ?? 0) + split.owed)) })}
           </p>

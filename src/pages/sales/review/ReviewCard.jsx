@@ -3,6 +3,7 @@ import { Badge, Button, Card } from '../../../design-system';
 import { useCurrency } from '../../../utils/currency';
 import { formatDateTime, formatQty } from '../../stock/stockShared';
 import { formatDay } from '../../dayclose/dayCloseUtils';
+import { OtherBranchNote } from '../../customers/ShortPhone';
 import { countedLines, personName, priceLines, reasonLines, resolutionKey, reviewChoices, saleDay, shortLines, soldAfterDayClose, soldTime } from './reviewUtils';
 
 /**
@@ -80,7 +81,10 @@ export default function ReviewCard({ sale, onDecide, blockedBy = null }) {
       </ul>
 
       {sale.customerId?.name && (
-        <p className="text-caption text-muted">{t('salesReview.customer', { name: sale.customerId.name })}</p>
+        <div>
+          <p className="text-caption text-muted">{t('salesReview.customer', { name: sale.customerId.name })}</p>
+          <OtherBranchNote customer={sale.customerId} />
+        </div>
       )}
 
       {pending && blockedBy ? (

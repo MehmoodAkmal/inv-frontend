@@ -2,14 +2,26 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, cn, focusRing } from '../../../design-system';
 import { useCurrency } from '../../../utils/currency';
+import { ShortPhone } from '../../customers/ShortPhone';
 import AddCustomerDialog from './AddCustomerDialog';
 import CounterIcon from './CounterIcon';
 
 const norm = (s) => String(s ?? '').toLowerCase();
+const digitsOf = (s) => String(s ?? '').replace(/\D/g, '');
+const FULL_PHONE = 10; // digits, without the leading 0
+
+/** Of another branch's customer only the last 3 digits are known: a whole number, or just those 3, finds them. */
+function endsLike(customer, term) {
+  if (!customer.phoneLast3 || /\p{L}/u.test(term)) return false;
+  const digits = digitsOf(term);
+  return digits === customer.phoneLast3 || (digits.length >= FULL_PHONE && digits.endsWith(customer.phoneLast3));
+}
+const phoneFound = (c, term) => (c.phone ? norm(c.phone).includes(term) : endsLike(c, term));
 
 /**
  * Who is buying on credit: search by name or phone, see what they already owe,
- * or add a new customer (when allowed and online).
+ * or add a new customer (when allowed and online). Another branch's customer
+ * (balanceHidden) shows no phone and no balance, never "0".
  */
 export default function CustomerPicker({ customers, value, onChange, canAdd, online, branchId, onAdded }) {
   const { t } = useTranslation();
@@ -25,7 +37,9 @@ export default function CustomerPicker({ customers, value, onChange, canAdd, onl
           <p className="truncate text-body-sm font-semibold text-fg">{selected.name}</p>
           <p className="text-caption text-muted">
             {selected.phone ? `${selected.phone} · ` : ''}
-            {t('counter.customer.owes', { amount: fmtCurr(selected.balance ?? 0) })}
+            <ShortPhone last3={selected.phoneLast3} />
+            {selected.phoneLast3 ? ' · ' : ''}
+            {selected.balanceHidden ? t('counter.customer.balanceHidden') : t('counter.customer.owes', { amount: fmtCurr(selected.balance ?? 0) })}
           </p>
         </div>
         <Button variant="secondary" className="h-12 shrink-0" onClick={() => onChange(null)}>
@@ -36,7 +50,7 @@ export default function CustomerPicker({ customers, value, onChange, canAdd, onl
   }
 
   const term = norm(q.trim());
-  const matches = (term ? customers.filter((c) => norm(c.name).includes(term) || norm(c.phone).includes(term)) : customers).slice(0, 6);
+  const matches = (term ? customers.filter((c) => norm(c.name).includes(term) || phoneFound(c, term)) : customers).slice(0, 6);
 
   return (
     <div className="flex flex-col gap-2">
@@ -66,10 +80,15 @@ export default function CustomerPicker({ customers, value, onChange, canAdd, onl
               <span className="min-w-0">
                 <span className="block truncate text-body-sm font-medium text-fg">{c.name}</span>
                 {c.phone && <span className="block text-caption text-muted">{c.phone}</span>}
+                <ShortPhone last3={c.phoneLast3} className="block text-start text-caption text-muted" />
               </span>
-              <span className={cn('money shrink-0 text-caption', c.balance > 0 ? 'text-warning' : 'text-muted')}>
-                {fmtCurr(c.balance ?? 0)}
-              </span>
+              {c.balanceHidden ? (
+                <span className="max-w-[50%] text-end text-caption text-muted">{t('counter.customer.balanceHidden')}</span>
+              ) : (
+                <span className={cn('money shrink-0 text-caption', c.balance > 0 ? 'text-warning' : 'text-muted')}>
+                  {fmtCurr(c.balance ?? 0)}
+                </span>
+              )}
             </button>
           </li>
         ))}

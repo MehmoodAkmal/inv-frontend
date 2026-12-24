@@ -67,6 +67,7 @@ const amountOf = (url, b) => {
   return b.amount;
 };
 const list = (url) => {
+  if (/\/collect$/.test(url)) return { ...ali, balanceAt: '2026-12-24T08:00:00.000Z' };
   if (/^\/branches/.test(url)) return [main];
   if (/^\/items/.test(url)) return [sugar, tea];
   if (/^\/customers/.test(url) || url === '/payments/outstanding') return [ali];
@@ -166,8 +167,9 @@ const FORMS = [
       fireEvent.click(screen.getAllByRole('button', { name: /^Record payment/i })[0]);
       const d = dialog();
       await findOption(d.getByLabelText(/^Branch/), 'Main');
+      type(d.getByLabelText(/^Customer/, { selector: 'input' }), 'Ali');
+      fireEvent.click(await d.findByRole('button', { name: /Ali Khan/ }));
       changeValue(d.getByLabelText(/^Branch/), BRANCH);
-      changeValue(d.getByLabelText(/^Customer/), ali._id);
       type(d.getByLabelText(/^Amount/), '1000');
     },
   },

@@ -11,7 +11,7 @@ import Customers from '../pages/Customers';
 import CustomerLedgers from '../pages/CustomerLedgers';
 import Payments from '../pages/Payments';
 import CustomerStatement from '../pages/CustomerStatement';
-import { createCustomer, deactivateCustomer, getCustomers, updateCustomer } from '../services/customerService';
+import { createCustomer, deactivateCustomer, getCustomers, getCustomerToCollect, updateCustomer } from '../services/customerService';
 import {
   getCustomerLedger,
   getOutstandingBalance,
@@ -42,6 +42,8 @@ const ali = {
 
 vi.mock('../services/customerService', () => ({
   getCustomers: vi.fn(),
+  getCustomerToCollect: vi.fn(),
+  lookupCustomers: vi.fn(),
   createCustomer: vi.fn(),
   updateCustomer: vi.fn(),
   deactivateCustomer: vi.fn(() => Promise.resolve({ data: { success: true } })),
@@ -101,6 +103,7 @@ beforeEach(async () => {
   createCustomer.mockImplementation((body) => ok({ _id: 'c9', ...body }));
   updateCustomer.mockImplementation((id, body) => ok({ _id: id, ...body }));
   recordPayment.mockImplementation(() => ok({ currentBalance: 0 }));
+  getCustomerToCollect.mockImplementation((id) => fail(404, { message: `No route for ${id}` })); // older server: the row's balance
   getCustomerLedger.mockImplementation(() =>
     Promise.resolve({
       data: {
@@ -278,7 +281,7 @@ describe('Record payment on the Payments page', () => {
     renderAt(<Payments />);
     fireEvent.click(await screen.findByRole('button', { name: 'Pay' }));
     const d = dialog();
-    await waitFor(() => expect(d.getByLabelText(/^Customer/)).toHaveValue(ali._id));
+    expect(d.getByTestId('collect-customer')).toHaveTextContent('Ali Khan');
     changeValue(d.getByLabelText(/^Branch/), 'b'.repeat(24));
     return d;
   }
@@ -493,7 +496,7 @@ describe("Payment saved after today's close", () => {
     renderAt(<Payments />);
     fireEvent.click(await screen.findByRole('button', { name: 'Pay' }));
     const d = dialog();
-    await waitFor(() => expect(d.getByLabelText(/^Customer/)).toHaveValue(ali._id));
+    expect(d.getByTestId('collect-customer')).toHaveTextContent('Ali Khan');
     changeValue(d.getByLabelText(/^Branch/), 'b'.repeat(24));
     changeValue(d.getByLabelText(/^Amount/), '100');
     fireEvent.click(d.getByRole('button', { name: 'Record payment' }));
@@ -573,7 +576,7 @@ describe('Customer payment: where the money was received', () => {
     withQuery(<Payments />);
     fireEvent.click(await screen.findByRole('button', { name: 'Pay' }));
     const d = dialog();
-    await waitFor(() => expect(d.getByLabelText(/^Customer/)).toHaveValue(ali._id));
+    expect(d.getByTestId('collect-customer')).toHaveTextContent('Ali Khan');
     changeValue(d.getByLabelText(/^Branch/), 'b'.repeat(24));
     changeValue(d.getByLabelText(/^Amount/), '200');
     expect(await d.findByLabelText('Shop JazzCash')).toBeInTheDocument();
@@ -597,7 +600,7 @@ describe('Customer payment: where the money was received', () => {
     withQuery(<Payments />);
     fireEvent.click(await screen.findByRole('button', { name: 'Pay' }));
     const d = dialog();
-    await waitFor(() => expect(d.getByLabelText(/^Customer/)).toHaveValue(ali._id));
+    expect(d.getByTestId('collect-customer')).toHaveTextContent('Ali Khan');
     changeValue(d.getByLabelText(/^Branch/), 'b'.repeat(24));
     fireEvent.click(await d.findByLabelText('Shop JazzCash'));
     changeValue(d.getByLabelText(/^Branch/), 'c'.repeat(24));
@@ -715,19 +718,14 @@ describe('Switching off a customer with a balance', () => {
 describe('A switched-off customer who still owes', () => {
   const omar = { ...ali, _id: 'e'.repeat(24), name: 'Omar Old', currentBalance: 900, isActive: false };
 
-  it.each([
-    ['the full list has them', () => ok([ali, omar])],
-    ['this person may not see the customer list', () => fail(403, {})],
-  ])('Pay on their row opens the form with them chosen: %s', async (_name, answer) => {
-    getCustomers.mockImplementation(answer);
+  it('Pay on their row opens the form with them chosen', async () => {
     getOutstandingBalance.mockImplementation(() => ok([omar]));
     renderAt(<Payments />);
     const row = (await screen.findByText('Omar Old')).closest('tr');
     expect(within(row).getByText('Switched off')).toBeInTheDocument();
     fireEvent.click(within(row).getByRole('button', { name: 'Pay' }));
-    const customer = dialog().getByLabelText(/^Customer/);
-    expect(customer).toHaveValue(omar._id);
-    expect(customer).toHaveTextContent('Omar Old (Switched off)');
+    const customer = dialog().getByTestId('collect-customer');
+    expect(customer).toHaveTextContent('Omar Old Switched off');
     changeValue(dialog().getByLabelText(/^Branch/), 'b'.repeat(24));
     changeValue(dialog().getByLabelText(/^Amount/), '900');
     fireEvent.click(dialog().getByRole('button', { name: 'Record payment' }));
@@ -737,12 +735,6 @@ describe('A switched-off customer who still owes', () => {
         expect.any(String)
       )
     );
-  });
-
-  it('the Payments page asks for switched-off customers too', async () => {
-    renderAt(<Payments />);
-    await screen.findByText('Ali Khan');
-    expect(getCustomers).toHaveBeenCalledWith({ includeInactive: true });
   });
 
   it('Customer dues lists them while they owe, marked, and leaves out settled ones', async () => {
