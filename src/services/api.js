@@ -1,5 +1,6 @@
 import axios, { AxiosError } from 'axios';
 import { TAB_CHECK_EVENT, tabProblem } from '../utils/session';
+import { timeoutFor } from '../utils/requestLimits';
 
 // Dynamically normalize API base URL (supports full backend URL or relative path)
 const getBaseURL = () => {
@@ -35,6 +36,7 @@ api.interceptors.request.use((config) => {
   const token = localStorage.getItem('token');
   // Signing in never needs the old sign-in, and a wrong password must not end it.
   if (token && !isSignIn(config)) config.headers.Authorization = `Bearer ${token}`;
+  config.timeout = timeoutFor(config);
   return config;
 });
 

@@ -401,7 +401,9 @@ export default function SalaryPayroll() {
   };
 
   const afterRecord = (res) => {
-    toast.success(res?.data?.message || t('salaryPage.toast.recorded'));
+    // A repeat of a save that had worked is a normal success too
+    const message = res?.data?.replayed ? null : res?.data?.message;
+    toast.success(message || t('salaryPage.toast.recorded'));
     setRecordInitial(null);
     fetchPaymentsData();
   };
@@ -986,6 +988,7 @@ export default function SalaryPayroll() {
             paidSoFar={paidSoFar}
             onSave={recordSalaryPayment}
             onSaved={afterRecord}
+            onRefresh={fetchPaymentsData}
             onCancel={() => setRecordInitial(null)}
           />
         </Modal>

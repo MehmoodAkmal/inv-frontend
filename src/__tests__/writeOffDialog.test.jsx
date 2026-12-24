@@ -75,7 +75,7 @@ describe('Write off dialog', () => {
     const [customerId, body, key] = createWriteOff.mock.calls[0];
     expect(customerId).toBe(ALI._id);
     expect(body).toEqual({ amount: 200, reason: 'moved away' });
-    expect(key).toMatch(/^writeoff-/);
+    expect(key).toMatch(/^[\w-]{16,}$/);
     await waitFor(() => expect(onDone).toHaveBeenCalledWith({ writeOff: WRITE_OFF, currentBalance: 0, replayed: false }));
   });
 
@@ -125,15 +125,17 @@ describe('Write off dialog', () => {
     expect(toast.error).not.toHaveBeenCalled();
   });
 
-  it('a key used for other details is explained and a NEW key is made', async () => {
+  it('a key used for other details asks first; only "separate entry" makes a new key', async () => {
     createWriteOff
       .mockImplementationOnce(() => fail(409, { code: 'IDEMPOTENCY_KEY_REUSED', message: 'x' }))
       .mockImplementationOnce(() => ok({ writeOff: WRITE_OFF, currentBalance: 0 }));
     renderDialog();
     fireEvent.change(reasonBox(), { target: { value: 'gone' } });
     fireEvent.click(confirm());
-    expect(await dialog().findByRole('alert')).toHaveTextContent('already used with other details');
-    fireEvent.click(confirm());
+    expect(await dialog().findByRole('alert')).toHaveTextContent('This entry was already saved');
+    fireEvent.click(confirm()); // turned off until the person chooses
+    expect(createWriteOff).toHaveBeenCalledTimes(1);
+    fireEvent.click(dialog().getByRole('button', { name: /separate entry/ }));
     await waitFor(() => expect(createWriteOff).toHaveBeenCalledTimes(2));
     expect(createWriteOff.mock.calls[1][2]).not.toBe(createWriteOff.mock.calls[0][2]);
   });

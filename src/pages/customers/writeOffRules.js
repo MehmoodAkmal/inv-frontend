@@ -61,36 +61,27 @@ export function reasonError(reason, max = MAX_REASON) {
 /** The POST body: only the keys the server accepts (it rejects unknown keys). */
 export const buildBody = (values) => ({ amount: parseAmount(values.amount), reason: String(values.reason ?? '').trim() });
 
-/** A fresh Idempotency-Key. */
-export function newIdempotencyKey() {
-  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return `writeoff-${crypto.randomUUID()}`;
-  return `writeoff-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
-}
-
 /** Server codes explained in our own words, per dialog. */
-const CREATE_BANNERS = ['IDEMPOTENCY_KEY_REUSED'];
 const REVERSE_BANNERS = ['WRITEOFF_ENTRY_MISSING', 'LEDGER_OPENING_PENDING', 'LEDGER_PAUSED', 'WRITEOFF_REVERSED'];
 
 /**
  * How a failed create / reverse is shown:
  *   { code, where: 'field', field: 'amount', key }   under the amount (over the balance, nothing owed)
- *   { code, where: 'banner', key, newKey?: true }    a banner in the dialog
+ *   { code, where: 'banner', key }                   a banner in the dialog
  * null = not one of ours: let parseServerError map errors{} and message.
- * newKey: the Idempotency-Key was used for different details; make a new one.
+ * (IDEMPOTENCY_KEY_REUSED never gets here: useSaveOnce asks the person.)
  * scope: 'create' (customers.writeOff.errors.*) or 'reverse' (customers.writeOffs.reverse.errors.*).
  */
 export function writeOffErrorInfo(err, scope = 'create') {
   const data = err?.response?.data;
   const code = data?.code;
-  const base = scope === 'reverse' ? 'customers.writeOffs.reverse.errors' : 'customers.writeOff.errors';
   if (scope === 'create') {
     if (code === 'BUSINESS_RULE' && data?.errors?.amount) {
       return { code, where: 'field', field: 'amount', key: 'customers.writeOff.errors.amountTooMuch' };
     }
-    if (CREATE_BANNERS.includes(code)) return { code, where: 'banner', key: `${base}.${code}`, newKey: true };
     return null;
   }
-  if (REVERSE_BANNERS.includes(code)) return { code, where: 'banner', key: `${base}.${code}` };
+  if (REVERSE_BANNERS.includes(code)) return { code, where: 'banner', key: `customers.writeOffs.reverse.errors.${code}` };
   return null;
 }
 

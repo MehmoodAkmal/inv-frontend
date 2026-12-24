@@ -34,7 +34,7 @@ import {
   MoneyInput,
   NativeSelect,
 } from '../design-system';
-import { useForm } from '../forms';
+import { ALREADY_SAVED, AlreadySaved, useForm, useSaveOnce } from '../forms';
 import {
   assertOk,
   noteRule,
@@ -124,10 +124,12 @@ function StatementPaymentForm({
   customerSales,
   loadingSales,
   onDone,
+  onRefresh,
   onCancel,
 }) {
   const { formatCurrency: fmtCurr } = useCurrency();
   const { t } = useTranslation();
+  const once = useSaveOnce({ refresh: onRefresh }); // one key as long as the form is open
   const { field, handleSubmit, formError, formErrorRef, submitting } = useForm({
     initialValues: { amount: '', referenceSaleId: '', note: '', moneyAccountId: '' },
     validate: { amount: paymentAmountRule(balance, fmtCurr), note: noteRule },
@@ -138,16 +140,15 @@ function StatementPaymentForm({
       }
       let res;
       try {
-        res = assertOk(
-          await recordPayment({
-            customerId,
-            branchId,
-            amount: Number(values.amount),
-            note: values.note.trim() || null,
-            referenceSaleId: values.referenceSaleId || null,
-            ...accountField('moneyAccountId', values.moneyAccountId),
-          })
-        );
+        const body = {
+          customerId,
+          branchId,
+          amount: Number(values.amount),
+          note: values.note.trim() || null,
+          referenceSaleId: values.referenceSaleId || null,
+          ...accountField('moneyAccountId', values.moneyAccountId),
+        };
+        res = await once.send(async (key) => assertOk(await recordPayment(body, key)));
       } catch (err) {
         const over = overpaymentMessage(err, fmtCurr);
         if (over) {
@@ -156,6 +157,7 @@ function StatementPaymentForm({
         }
         throw err;
       }
+      if (res === ALREADY_SAVED) return;
       onDone(savedEntry(res?.data?.data)); // data: { entry, currentBalance }
     },
   });
@@ -221,12 +223,13 @@ function StatementPaymentForm({
         {...field('note')}
       />
 
+      <AlreadySaved once={once} onFinish={onCancel} onAnother={handleSubmit} />
       <FormError ref={formErrorRef} message={formError} />
       <div className="flex flex-wrap items-center justify-end gap-2 pt-3 border-t border-border">
         <Button variant="secondary" onClick={onCancel} disabled={submitting}>
           {t('statementPage.form.cancel')}
         </Button>
-        <Button type="submit" loading={submitting}>
+        <Button type="submit" loading={submitting} disabled={Boolean(once.saved)}>
           {t('statementPage.form.record')}
         </Button>
       </div>
@@ -859,6 +862,7 @@ function Statement({ customerId }) {
             toast.success(t('customers.writeOff.toast.done'));
             fetchLedger();
           }}
+          onRefresh={fetchLedger}
         />
 
         {/* ── Record Payment Modal Form ───────────────────────────────── */}
@@ -876,6 +880,7 @@ function Statement({ customerId }) {
             customerSales={customerSales}
             loadingSales={loadingSales}
             onDone={afterPayment}
+            onRefresh={fetchLedger}
             onCancel={() => setPayModalOpen(false)}
           />
         </Modal>

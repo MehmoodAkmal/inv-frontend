@@ -1,9 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { BranchDot, Button, Drawer, DrawerContent, FormError, Select, branchColorClass } from '../../../design-system';
-import { messageText, parseServerError, useFocusOnError } from '../../../forms';
+import { ALREADY_SAVED, AlreadySaved, messageText, parseServerError, useFocusOnError, useSaveOnce } from '../../../forms';
 import { useCurrency } from '../../../utils/currency';
 import { useCanSeeCost } from '../../../utils/useCanSeeCost';
 import { qtyDecimals, roundQty } from '../../../utils/quantity';
@@ -42,6 +42,13 @@ function AdjustForm({ presetItemId, onDone }) {
   const [tried, setTried] = useState(false);
   const [serverError, setServerError] = useState(null);
   const { formRef, formErrorRef, focusError } = useFocusOnError();
+  const refresh = () => {
+    qc.invalidateQueries({ queryKey: ['stock'] });
+    qc.invalidateQueries({ queryKey: ['adjustments'] });
+    qc.invalidateQueries({ queryKey: ['home'] });
+  };
+  const once = useSaveOnce({ refresh }); // one key as long as the form is open, also when the quantity changes
+  const sending = useRef(false); // a second tap before the button turns off
   // Any change makes the old server message stale
   const edit = (fn) => (...args) => {
     setServerError(null);
@@ -72,17 +79,19 @@ function AdjustForm({ presetItemId, onDone }) {
       : messageText(t, serverError?.fieldErrors[k]);
 
   const mutation = useMutation({
-    mutationFn: (body) => createAdjustment(body).then(unwrap),
+    mutationFn: (body) => once.send((key) => createAdjustment(body, key).then(unwrap)),
     onSuccess: (adj) => {
+      if (adj === ALREADY_SAVED) return; // <AlreadySaved> asks what to do
       toast.success(adj?.status === 'pending' ? t('adjustments.toast.pending') : t('adjustments.toast.applied'));
-      qc.invalidateQueries({ queryKey: ['stock'] });
-      qc.invalidateQueries({ queryKey: ['adjustments'] });
-      qc.invalidateQueries({ queryKey: ['home'] });
+      refresh();
       onDone();
     },
     onError: (e) => {
       setServerError(parseServerError(e, { fieldNames: SERVER_FIELDS, fieldMap: FIELD_MAP }));
       focusError();
+    },
+    onSettled: () => {
+      sending.current = false;
     },
   });
 
@@ -104,14 +113,15 @@ function AdjustForm({ presetItemId, onDone }) {
   });
 
   const submit = (e) => {
-    e.preventDefault();
-    if (mutation.isPending) return;
+    e?.preventDefault();
+    if (mutation.isPending || sending.current) return;
     setTried(true);
     setServerError(null);
     if (Object.keys(errors).length) {
       focusError();
       return;
     }
+    sending.current = true;
     mutation.mutate({
       ...(isOwner ? { branchId } : {}),
       itemId,
@@ -242,9 +252,15 @@ function AdjustForm({ presetItemId, onDone }) {
         </div>
       ) : null}
 
+      <AlreadySaved
+        once={once}
+        titleFor={(qty) => (qty === null ? null : t('alreadySaved.quantity', { qty: `\u2066${formatQty(qty, { sign: true })}\u2069` }))}
+        onFinish={onDone}
+        onAnother={submit}
+      />
       <FormError ref={formErrorRef} message={messageText(t, serverError?.formError)} />
       <div className="sticky bottom-0 -mx-4 border-t border-border bg-surface-raised px-4 py-3">
-        <Button type="submit" loading={mutation.isPending} className="w-full">
+        <Button type="submit" loading={mutation.isPending} disabled={Boolean(once.saved)} className="w-full">
           {approval ? t('adjustments.form.sendForApproval') : t('adjustments.form.save')}
         </Button>
       </div>

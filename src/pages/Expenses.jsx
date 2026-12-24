@@ -337,11 +337,14 @@ export default function Expenses() {
 
   const openCreateModal = () => setCreateOpen(true);
 
+  const refreshExpenses = () => {
+    fetchExpensesList();
+    fetchMoMData();
+  };
   const afterCreate = () => {
     toast.success(t('expensesPage.toast.created'));
     setCreateOpen(false);
-    fetchExpensesList();
-    fetchMoMData();
+    refreshExpenses();
   };
 
   const openEditModal = (exp, e) => {
@@ -873,6 +876,7 @@ export default function Expenses() {
             categories={categoryOptions}
             onSave={createExpense}
             onSaved={afterCreate}
+            onRefresh={refreshExpenses}
             onCancel={() => setCreateOpen(false)}
           />
         </Modal>

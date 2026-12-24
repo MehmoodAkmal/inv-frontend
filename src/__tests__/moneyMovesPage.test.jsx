@@ -210,7 +210,7 @@ describe('add dialog', () => {
     await waitFor(() => expect(createMove).toHaveBeenCalledTimes(1));
     const [body, key] = createMove.mock.calls[0];
     expect(body).toEqual({ kind: 'capital', day: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/), amount: 1500, toAccountId: DRAWER._id });
-    expect(key).toMatch(/^move-/);
+    expect(key).toMatch(/^[\w-]{16,}$/);
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(toast.success).toHaveBeenCalledWith('Money move saved.');
   });
@@ -297,14 +297,16 @@ describe('add dialog', () => {
     expect(createMove.mock.calls[2][1]).not.toBe(createMove.mock.calls[0][1]);
   });
 
-  it('IDEMPOTENCY_KEY_REUSED makes a new key and asks to save again', async () => {
+  it('IDEMPOTENCY_KEY_REUSED asks first; only "separate entry" makes a new key', async () => {
     createMove.mockImplementationOnce(() => fail(409, { code: 'IDEMPOTENCY_KEY_REUSED', message: 'x' }));
     await openAdd();
     pick('Money put into', DRAWER._id);
     amount('100');
     save();
-    expect(await dialog().findByRole('alert')).toHaveTextContent('check the details and save again');
-    save();
+    expect(await dialog().findByRole('alert')).toHaveTextContent('This entry was already saved');
+    save(); // turned off until the person chooses
+    expect(createMove).toHaveBeenCalledTimes(1);
+    fireEvent.click(dialog().getByRole('button', { name: /separate entry/ }));
     await waitFor(() => expect(createMove).toHaveBeenCalledTimes(2));
     expect(createMove.mock.calls[1][1]).not.toBe(createMove.mock.calls[0][1]);
   });

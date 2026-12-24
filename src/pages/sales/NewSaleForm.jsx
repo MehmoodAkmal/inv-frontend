@@ -9,7 +9,7 @@ import {
   NumberInput,
   RadioGroup,
 } from '../../design-system';
-import { parseServerError, useFocusOnError, useForm } from '../../forms';
+import { ALREADY_SAVED, AlreadySaved, parseServerError, useFocusOnError, useForm, useSaveOnce } from '../../forms';
 import { useCurrency } from '../../utils/currency';
 import { qtyDecimals } from '../../utils/quantity';
 import { assertOk } from '../customers/customerFormRules';
@@ -26,12 +26,12 @@ import {
 
 /**
  * Manual "Record new sale" on the Sales page (not the Counter: no offline
- * queue, no Idempotency-Key, same POST /sales body as before).
+ * queue). One Idempotency-Key per open form (useSaveOnce).
  *
  * Problems show under the field, a line's problem on that line (server
  * errors 'items.2.quantity' → line 3), and the rest in FormError above the
  * buttons. Only success is a toast (done by onSaved).
- * onSave(body) does the request and returns the axios response.
+ * onSave(body, key) does the request and returns the axios response.
  */
 
 const HEADER_FIELDS = ['branchId', 'paymentType', 'customerId', 'discount', 'amountPaid', 'note', 'moneyAccountId'];
@@ -127,6 +127,7 @@ export default function NewSaleForm({
   onRetryLists,
   onSave,
   onSaved,
+  onRefresh,
   onCancel,
   showCredit = true,
   showDiscount = true,
@@ -138,6 +139,7 @@ export default function NewSaleForm({
     { key: 0, itemId: '', quantity: '1', sellingPrice: '' },
   ]);
   const { formRef, focusError } = useFocusOnError();
+  const once = useSaveOnce({ refresh: onRefresh });
 
   const {
     values,
@@ -162,7 +164,8 @@ export default function NewSaleForm({
     onSubmit: async (v, { setFieldError, setFormError }) => {
       const sent = lines; // the lines as they were when sent
       try {
-        assertOk(await onSave(newSaleBody(v, sent)));
+        const res = await once.send(async (key) => assertOk(await onSave(newSaleBody(v, sent), key)));
+        if (res === ALREADY_SAVED) return;
       } catch (err) {
         const parsed = parseServerError(err, { fieldNames: HEADER_FIELDS, lists: ['items'] });
         const lineErrors = parsed.lineErrors.items ?? {};
@@ -341,12 +344,13 @@ export default function NewSaleForm({
 
       <Input label={t('saleForm.form.note')} maxLength={500} placeholder={t('saleForm.form.notePh')} {...field('note')} />
 
+      <AlreadySaved once={once} onFinish={onCancel} onAnother={handleSubmit} />
       <FormError ref={formErrorRef} message={formError} />
       <div className="flex justify-end gap-2 pt-2">
         <Button variant="secondary" onClick={onCancel} disabled={submitting}>
           {t('saleForm.form.cancel')}
         </Button>
-        <Button type="submit" loading={submitting}>
+        <Button type="submit" loading={submitting} disabled={Boolean(once.saved)}>
           {t('saleForm.form.record')}
         </Button>
       </div>

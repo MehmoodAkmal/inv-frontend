@@ -3,12 +3,13 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { BranchDot, Button, Card, CardBody, FormError, SearchInput, branchColorClass, cn, focusRing } from '../../../design-system';
-import { messageText, parseServerError, useFocusOnError } from '../../../forms';
+import { AlreadySavedBox, messageText, parseServerError, useFocusOnError } from '../../../forms';
+import { alreadySavedInfo, newIdempotencyKey } from '../../../utils/idempotency';
 import { getBranches } from '../../../services/branchService';
 import { getItems } from '../../../services/itemService';
 import { getStock } from '../../../services/stockService';
 import { sendStockIn } from '../../stock/stockin/sendStockIn';
-import { idOf, unwrap } from '../../stock/stockShared';
+import { idOf, stockSavedText, unwrap } from '../../stock/stockShared';
 import ListSkeleton from '../../stock/parts/ListSkeleton';
 import { copyToAllBranches, countEntered, rowsToSave, setCell } from '../openingStockUtils';
 import StepHeading from '../parts/StepHeading';
@@ -18,9 +19,12 @@ import Notice from '../parts/Notice';
 import LoadError from '../parts/LoadError';
 import StockGrid from './StockGrid';
 
+const rowId = (r) => `${r.branchId}:${r.itemId}`;
+
 /**
  * Step 4: what is on the shelves today, per branch. Rows left at 0 are skipped;
- * saved rows are cleared so pressing Save again never adds them twice.
+ * saved rows are cleared so pressing Save again never adds them twice, and a
+ * row whose answer was lost is sent again with the same key.
  */
 export default function OpeningStockStep({ onContinue, onBack }) {
   const { t } = useTranslation();
@@ -37,6 +41,8 @@ export default function OpeningStockStep({ onContinue, onBack }) {
   // "Nothing to save" or "N rows couldn't be saved": shown above the Save button, not in a toast.
   const [saveError, setSaveError] = useState(null);
   const savingRef = useRef(false);
+  // One Idempotency-Key per branch and product, kept until that row is saved (also when its quantity changes)
+  const keys = useRef(new Map());
   const { formErrorRef, focusError } = useFocusOnError();
 
   const branchList = branches.data ?? [];
@@ -66,9 +72,13 @@ export default function OpeningStockStep({ onContinue, onBack }) {
     toast.success(t('setup.stock.copied', { name: nameOfBranch(activeId), count: branchIds.length - 1 }));
   };
 
-  const save = async () => {
+  const sameRow = (a) => (b) => a.branchId === b.branchId && a.itemId === b.itemId;
+
+  /** Saves every row, or only `only` ({ branchId, itemId }). */
+  const save = async (only) => {
     if (savingRef.current) return; // a second tap while saving does nothing
-    const rows = rowsToSave(grid, branchIds, itemList);
+    const all = rowsToSave(grid, branchIds, itemList);
+    const rows = only ? all.filter(sameRow(only)) : all;
     if (rows.length === 0) {
       setSaveError({ key: 'setup.stock.nothingToSave' });
       focusError();
@@ -76,7 +86,8 @@ export default function OpeningStockStep({ onContinue, onBack }) {
     }
     savingRef.current = true;
     setSaveError(null);
-    setFailures([]);
+    const others = only ? failures.filter((f) => !sameRow(only)(f)) : [];
+    setFailures(others);
     setSaving({ done: 0, total: rows.length });
     const failed = [];
     let next = grid;
@@ -84,17 +95,21 @@ export default function OpeningStockStep({ onContinue, onBack }) {
       const r = rows[i];
       try {
         // opening:true makes the report call it "Opening stock", not "Bought in"
-        await sendStockIn({ ...r, opening: true });
+        const id = rowId(r);
+        if (!keys.current.has(id)) keys.current.set(id, newIdempotencyKey());
+        await sendStockIn({ ...r, opening: true }, { idempotencyKey: keys.current.get(id) });
+        keys.current.delete(id);
         next = setCell(next, r.branchId, r.itemId, { qty: '' });
       } catch (err) {
-        failed.push({ ...r, message: parseServerError(err).formError });
+        const already = alreadySavedInfo(err);
+        failed.push({ ...r, already, message: already ? null : parseServerError(err).formError });
       }
       setSaving({ done: i + 1, total: rows.length });
     }
     setGrid(next);
     setSaving(null);
     savingRef.current = false;
-    setFailures(failed);
+    setFailures([...others, ...failed]);
     qc.invalidateQueries({ queryKey: ['setup'] });
     qc.invalidateQueries({ queryKey: ['stock'] });
     qc.invalidateQueries({ queryKey: ['home'] });
@@ -105,6 +120,24 @@ export default function OpeningStockStep({ onContinue, onBack }) {
       focusError();
     }
   };
+
+  // The row was saved by an earlier try: clear it, or (only on that press) save it as another entry
+  const finishRow = (row) => {
+    keys.current.delete(rowId(row));
+    setGrid((g) => setCell(g, row.branchId, row.itemId, { qty: '' }));
+    setFailures((list) => list.filter((f) => !sameRow(row)(f)));
+    setSaveError(null);
+    qc.invalidateQueries({ queryKey: ['setup'] });
+    qc.invalidateQueries({ queryKey: ['stock'] });
+    qc.invalidateQueries({ queryKey: ['home'] });
+  };
+  const saveRowAgain = (row) => {
+    if (savingRef.current) return;
+    keys.current.delete(rowId(row));
+    save(row);
+  };
+  const refused = failures.filter((f) => !f.already);
+  const alreadyThere = failures.filter((f) => f.already);
 
   const loading = branches.isLoading || items.isLoading || stock.isLoading;
   const loadFailed = branches.isError || items.isError || stock.isError;
@@ -184,10 +217,10 @@ export default function OpeningStockStep({ onContinue, onBack }) {
               </div>
             )}
 
-            {failures.length > 0 && (
+            {refused.length > 0 && (
               <Notice tone="danger" title={t('setup.stock.failedTitle')}>
                 <ul className="list-disc ps-5">
-                  {failures.map((f) => (
+                  {refused.map((f) => (
                     <li key={`${f.branchId}-${f.itemId}`}>
                       {nameOfBranch(f.branchId)} · {nameOfItem(f.itemId)}: {messageText(t, f.message)}
                     </li>
@@ -197,9 +230,20 @@ export default function OpeningStockStep({ onContinue, onBack }) {
             )}
 
             <FormError ref={formErrorRef} message={messageText(t, saveError)} />
+            {alreadyThere.map((f) => (
+              <AlreadySavedBox
+                key={rowId(f)}
+                title={stockSavedText(t, `${nameOfItem(f.itemId)} (${nameOfBranch(f.branchId)})`, f.already.amount)}
+                createdAt={f.already.createdAt}
+                finishLabel={t('alreadySaved.finishLine')}
+                anotherLabel={t('alreadySaved.anotherLine')}
+                onFinish={() => finishRow(f)}
+                onAnother={() => saveRowAgain(f)}
+              />
+            ))}
 
             <div className="flex justify-end">
-              <Button onClick={save} loading={Boolean(saving)}>
+              <Button onClick={() => save()} loading={Boolean(saving)}>
                 {t('setup.stock.save')}
               </Button>
             </div>

@@ -3,11 +3,11 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { Button, Checkbox, Dialog, DialogContent, DialogFooter, FormError, Select, Textarea, cn } from '../../design-system';
-import { parseServerError } from '../../forms';
+import { ALREADY_SAVED, AlreadySaved, parseServerError, useSaveOnce } from '../../forms';
 import { useCurrency } from '../../utils/currency';
 import { qtyDecimals } from '../../utils/quantity';
 import { createSaleReturn } from '../../services/saleService';
-import { newIdempotencyKey, toQty, unwrap } from '../stock/stockShared';
+import { toQty, unwrap } from '../stock/stockShared';
 import NumberInput from '../stock/parts/NumberInput';
 import { refundFor, returnableItems, settlementFor } from './returnUtils';
 import { refreshAfterSale } from '../../utils/salesChanged';
@@ -23,7 +23,7 @@ const SERVER_FIELDS = ['items', 'reason', 'note', 'refundAccountId'];
 const LOSS_REASONS = ['damaged', 'expired'];
 const NO_SERVER_ERROR = { fieldErrors: {}, formError: null };
 
-function ReturnForm({ sale, onDone, onCancel }) {
+function ReturnForm({ sale, onDone, onRefresh, onCancel }) {
   const { t } = useTranslation();
   const { fmtCurr } = useCurrency();
   const qc = useQueryClient();
@@ -36,7 +36,18 @@ function ReturnForm({ sale, onDone, onCancel }) {
   const [refundAccount, setRefundAccount] = useState(''); // '' = the branch's drawer
   const [tried, setTried] = useState(false);
   const [serverError, setServerError] = useState(NO_SERVER_ERROR);
-  const keyRef = useRef(null);
+  const refresh = () => {
+    qc.invalidateQueries({ queryKey: ['sale', sale._id] });
+    refreshAfterSale(qc);
+  };
+  // One key as long as the form is open, also when a quantity changes
+  const once = useSaveOnce({
+    refresh: () => {
+      refresh();
+      onRefresh?.();
+    },
+  });
+  const sending = useRef(false); // a second tap before the button turns off
   // A message from parseServerError: an i18n key (server text as fallback) or the server's text
   const say = (m) => (!m ? undefined : m.key ? t(m.key, { ...m.values, defaultValue: m.text }) : m.text);
 
@@ -52,40 +63,39 @@ function ReturnForm({ sale, onDone, onCancel }) {
   const cashBack = settle.kind === 'cash' && money.refund > 0;
 
   const mutation = useMutation({
-    mutationFn: ({ body, key }) => createSaleReturn(sale._id, body, key).then(unwrap),
+    mutationFn: (body) => once.send((key) => createSaleReturn(sale._id, body, key).then(unwrap)),
     onSuccess: (ret) => {
-      keyRef.current = null;
+      if (ret === ALREADY_SAVED) return; // <AlreadySaved> asks what to do
       toast.success(t('returns.toast.done', { amount: fmtCurr(ret?.totalRefund ?? money.refund, 0) }));
       noticeIfSavedLate(ret);
-      qc.invalidateQueries({ queryKey: ['sale', sale._id] });
-      refreshAfterSale(qc);
+      refresh();
       onDone(ret);
     },
     // Shown in the form, under the field it is about or above the buttons
     onError: (e) => setServerError(parseServerError(e, { fieldNames: SERVER_FIELDS })),
+    onSettled: () => {
+      sending.current = false;
+    },
   });
 
   const edit = (fn) => (...a) => {
-    keyRef.current = null;
     setServerError(NO_SERVER_ERROR);
     fn(...a);
   };
 
   const submit = (e) => {
-    e.preventDefault();
+    e?.preventDefault();
+    if (mutation.isPending || sending.current) return;
     setTried(true);
     setServerError(NO_SERVER_ERROR);
     if (!chosen.length || overMax.length) return;
-    if (!keyRef.current) keyRef.current = newIdempotencyKey();
+    sending.current = true;
     mutation.mutate({
-      key: keyRef.current,
-      body: {
-        items: chosen.map((i) => ({ itemId: i.itemId, quantity: parsed[i.itemId] })),
-        ...(reason ? { reason: REASONS[reason], reasonCode: reason } : {}),
-        restock,
-        ...(note.trim() ? { note: note.trim() } : {}),
-        ...accountField('refundAccountId', cashBack ? refundAccount : ''),
-      },
+      items: chosen.map((i) => ({ itemId: i.itemId, quantity: parsed[i.itemId] })),
+      ...(reason ? { reason: REASONS[reason], reasonCode: reason } : {}),
+      restock,
+      ...(note.trim() ? { note: note.trim() } : {}),
+      ...accountField('refundAccountId', cashBack ? refundAccount : ''),
     });
   };
 
@@ -183,12 +193,13 @@ function ReturnForm({ sale, onDone, onCancel }) {
         />
       )}
 
+      <AlreadySaved once={once} onFinish={onCancel} onAnother={submit} />
       <FormError message={say(serverError.formError)} />
       <DialogFooter>
         <Button variant="secondary" onClick={onCancel}>
           {t('stock.actions.goBack')}
         </Button>
-        <Button type="submit" loading={mutation.isPending} disabled={Boolean(overMax.length)}>
+        <Button type="submit" loading={mutation.isPending} disabled={Boolean(overMax.length || once.saved)}>
           {t('returns.confirm')}
         </Button>
       </DialogFooter>
@@ -196,8 +207,11 @@ function ReturnForm({ sale, onDone, onCancel }) {
   );
 }
 
-/** A customer brings goods back: choose how many of each and see the refund. */
-export default function ReturnDialog({ sale, open, onOpenChange, onDone }) {
+/**
+ * A customer brings goods back: choose how many of each and see the refund.
+ * onRefresh() when it closes and the return may have been saved.
+ */
+export default function ReturnDialog({ sale, open, onOpenChange, onDone, onRefresh }) {
   const { t } = useTranslation();
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -205,6 +219,7 @@ export default function ReturnDialog({ sale, open, onOpenChange, onDone }) {
         {open && sale && (
           <ReturnForm
             sale={sale}
+            onRefresh={onRefresh}
             onCancel={() => onOpenChange(false)}
             onDone={(ret) => {
               onDone?.(ret);

@@ -10,7 +10,7 @@ import {
   NativeSelect,
   Textarea,
 } from '../../design-system';
-import { dayClosedInfo, useForm } from '../../forms';
+import { ALREADY_SAVED, AlreadySaved, dayClosedInfo, useForm, useSaveOnce } from '../../forms';
 import MoneyAccountPicker from '../accounts/MoneyAccountPicker';
 import { assertOk } from '../customers/customerFormRules';
 import {
@@ -31,7 +31,8 @@ import {
 /**
  * Record / edit an expense. Problems show under the field (server errors.amount,
  * errors.date…) or in FormError above the buttons; only success is a toast
- * (done by onSaved). onSave(body) does the request and returns the axios response.
+ * (done by onSaved). onSave(body) does the request and returns the axios response;
+ * a new expense also gets its Idempotency-Key, one per open form: onSave(body, key).
  *
  * A closed day (409 DAY_CLOSED): staff are told only the owner can change it;
  * the owner gets "Change a closed day" and a reason, and the form resends
@@ -90,14 +91,14 @@ function LockedBranch({ name }) {
   return <Input label={t('expenseForms.branch')} value={name} disabled readOnly />;
 }
 
-function Actions({ submitting, onCancel, label }) {
+function Actions({ submitting, onCancel, label, blocked = false }) {
   const { t } = useTranslation();
   return (
     <div className="flex flex-wrap items-center justify-end gap-2 border-t border-neutral-100 pt-3 dark:border-neutral-800">
       <Button variant="secondary" onClick={onCancel} disabled={submitting}>
         {t('common.cancel')}
       </Button>
-      <Button type="submit" loading={submitting}>
+      <Button type="submit" loading={submitting} disabled={blocked}>
         {label}
       </Button>
     </div>
@@ -136,11 +137,13 @@ export function ExpenseCreateForm({
   categories,
   onSave,
   onSaved,
+  onRefresh,
   onCancel,
 }) {
   const { t } = useTranslation();
   const max = todayLocal();
   const { canOverride, guard } = useClosedDay();
+  const once = useSaveOnce({ refresh: onRefresh });
   const { values: current, field, setValue, handleSubmit, formError, formErrorRef, submitting } = useForm({
     initialValues: {
       branchId: isAdmin ? '' : (userBranchId ?? ''),
@@ -161,9 +164,9 @@ export function ExpenseCreateForm({
         return;
       }
       const body = { branchId, ...expenseBody(values), ...expenseAccountExtra(values), ...closedDayExtra(values) };
-      const res = await guard(() => onSave(body), { setFieldError, setFormError });
-      if (res === SHOWN) return;
-      assertOk(res);
+      const save = () => once.send(async (key) => assertOk(await onSave(body, key)));
+      const res = await guard(save, { setFieldError, setFormError });
+      if (res === SHOWN || res === ALREADY_SAVED) return;
       await onSaved?.();
     },
   });
@@ -193,8 +196,9 @@ export function ExpenseCreateForm({
       <CommonFields field={field} categories={categories} max={max} />
       <PaidFrom branchId={isAdmin ? current.branchId : userBranchId} field={field} />
       {canOverride && <ClosedDayOverride field={field} values={current} />}
+      <AlreadySaved once={once} onFinish={onCancel} onAnother={handleSubmit} />
       <FormError ref={formErrorRef} message={formError} />
-      <Actions submitting={submitting} onCancel={onCancel} label={t('expenseForms.record')} />
+      <Actions submitting={submitting} onCancel={onCancel} blocked={Boolean(once.saved)} label={t('expenseForms.record')} />
     </form>
   );
 }

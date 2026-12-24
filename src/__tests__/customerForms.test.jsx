@@ -312,7 +312,7 @@ describe('Record payment on the Payments page', () => {
       amount: 400,
       referenceSaleId: null,
       note: null,
-    });
+    }, expect.any(String));
   });
 
   it('sends one request when the button is tapped twice', async () => {
@@ -371,7 +371,7 @@ describe('Quick payment in the customer drawer', () => {
       amount: 400,
       branchId: 'b'.repeat(24),
       note: null,
-    });
+    }, expect.any(String));
 
     const ledgerCalls = getCustomerLedger.mock.calls.length;
     const listCalls = getCustomers.mock.calls.length;
@@ -455,7 +455,7 @@ describe('Customer statement', () => {
       amount: 200,
       note: null,
       referenceSaleId: null,
-    });
+    }, expect.any(String));
   });
 
   it('shows the server overpayment under the amount', async () => {

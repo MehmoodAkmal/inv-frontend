@@ -3,7 +3,10 @@ import { useAuth } from '../../context/AuthContext';
 import { can as canDo } from '../../utils/features';
 import { useBranchSelection } from '../../navigation/branchSelection';
 import { roundQty } from '../../utils/quantity';
+import { newIdempotencyKey } from '../../utils/idempotency';
 import { formatDate as formatDateIn, formatDateTime as formatDateTimeIn } from '../../utils/dates';
+
+export { newIdempotencyKey };
 
 /** `res.data.data` from an axios response. */
 export const unwrap = (res) => res?.data?.data;
@@ -20,14 +23,6 @@ export function nameOf(ref, list = []) {
 
 /** The server's message, else the fallback. */
 export const errorMessage = (err, fallback) => err?.response?.data?.message || fallback;
-
-/** A fresh key for one send attempt (reused if the same attempt is retried). */
-export function newIdempotencyKey() {
-  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-    return crypto.randomUUID();
-  }
-  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
-}
 
 /** Whole number >= 0 from an input string, or null when empty / not a number. */
 export function toWholeNumber(raw) {
@@ -76,3 +71,9 @@ export function formatQty(n, { sign = false } = {}) {
   if (!sign || v === 0) return v < 0 ? `−${s}` : s;
   return v > 0 ? `+${s}` : `−${s}`;
 }
+
+/** "5 of Sugar was already added to the stock" (without the number when the server does not say). */
+export const stockSavedText = (t, name, qty) =>
+  typeof qty === 'number'
+    ? t('alreadySaved.lineQty', { name, qty: `\u2066${formatQty(qty)}\u2069` })
+    : t('alreadySaved.line', { name });

@@ -10,7 +10,6 @@ import {
   movesCsvFilename,
   movesCsvSpec,
   overdraw,
-  newIdempotencyKey,
   parseAmount,
   presetOf,
   reasonError,
@@ -121,17 +120,9 @@ describe('error mapping and key', () => {
       expect(moveErrorInfo(err(c))).toMatchObject({ where: 'banner', key: `ledger.moves.errors.${c}` });
     }
   });
-  it('asks for a new key only when the old one was used for different details', () => {
-    expect(moveErrorInfo(err('IDEMPOTENCY_KEY_REUSED')).newKey).toBe(true);
-    expect(moveErrorInfo(err('LEDGER_PAUSED')).newKey).toBeUndefined();
-  });
   it('leaves everything else to the form mapper', () => {
     expect(moveErrorInfo(err('VALIDATION_ERROR'))).toBeNull();
     expect(moveErrorInfo(new Error('network'))).toBeNull();
-  });
-  it('makes a different key each time', () => {
-    expect(newIdempotencyKey()).not.toBe(newIdempotencyKey());
-    expect(newIdempotencyKey().length).toBeLessThanOrEqual(100);
   });
 });
 

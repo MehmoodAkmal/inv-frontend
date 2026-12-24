@@ -173,12 +173,6 @@ export function buildBody(values, accounts) {
   };
 }
 
-/** A fresh Idempotency-Key. */
-export function newIdempotencyKey() {
-  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return `journal-${crypto.randomUUID()}`;
-  return `journal-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
-}
-
 /** The label of an account in a picker: "6300 Bank charges" (code only when it has a short one). */
 export function accountOptionLabel(account, t, lang) {
   const code = shownCode(account);
@@ -300,13 +294,12 @@ const BANNER_CODES = [
   'LEDGER_ENTRY_MISSING',
   'LEDGER_JOURNAL_FAILED',
   'JOURNAL_REVERSED',
-  'IDEMPOTENCY_KEY_REUSED',
 ];
 
 /**
  * How a failed create / reverse is shown, for the codes with their own words:
- *   { code, key, values?, newKey? }
- * newKey: the Idempotency-Key was used for different details; make a new one.
+ *   { code, key, values? }
+ * (IDEMPOTENCY_KEY_REUSED never gets here: useSaveOnce asks the person.)
  * null = not one of ours (see journalServerErrors).
  */
 export function journalErrorInfo(err, fmt = (n) => String(n)) {
@@ -315,7 +308,6 @@ export function journalErrorInfo(err, fmt = (n) => String(n)) {
   if (code === 'JOURNAL_UNBALANCED') {
     return { code, key: 'ledger.journal.errors.JOURNAL_UNBALANCED', values: { difference: fmt(Math.abs(Number(data?.details?.difference) || 0)) } };
   }
-  if (code === 'IDEMPOTENCY_KEY_REUSED') return { code, key: 'ledger.journal.errors.IDEMPOTENCY_KEY_REUSED', newKey: true };
   if (BANNER_CODES.includes(code)) return { code, key: `ledger.journal.errors.${code}` };
   return null;
 }
@@ -324,13 +316,13 @@ const FORM_FIELDS = ['day', 'reason', 'reference'];
 
 /**
  * Everything a failed save should show:
- *   { fieldErrors: { day, reason, reference }, rowErrors: { [rowKey]: { accountId|branchId|debit|credit: message } }, formError, newKey }
+ *   { fieldErrors: { day, reason, reference }, rowErrors: { [rowKey]: { accountId|branchId|debit|credit: message } }, formError }
  * Messages are `{ key, values }` or `{ text }`. `sentKeys` maps "lines.2.credit" to the third row sent.
  * A BUSINESS_RULE on an account becomes our own words for its reason (CONTROLLED, INACTIVE, NOT_FOUND, HEAD_ONLY).
  */
 export function journalServerErrors(err, { sentKeys = [], fmt } = {}) {
   const info = journalErrorInfo(err, fmt);
-  if (info) return { fieldErrors: {}, rowErrors: {}, formError: { key: info.key, values: info.values }, newKey: Boolean(info.newKey) };
+  if (info) return { fieldErrors: {}, rowErrors: {}, formError: { key: info.key, values: info.values } };
 
   const { fieldErrors, formError, lineErrors } = parseServerError(err, { fieldNames: FORM_FIELDS, lists: ['lines'] });
   const data = err?.response?.data ?? {};
@@ -352,7 +344,7 @@ export function journalServerErrors(err, { sentKeys = [], fmt } = {}) {
     delete fieldErrors.lines;
   }
   if (!form && !Object.keys(fieldErrors).length && !Object.keys(rowErrors).length) form = { key: 'validation.unexpected' };
-  return { fieldErrors, rowErrors, formError: form, newKey: false };
+  return { fieldErrors, rowErrors, formError: form };
 }
 
 /* ------------------------------------------------------------------- the list */

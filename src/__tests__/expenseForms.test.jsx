@@ -119,7 +119,7 @@ describe('Record expense form', () => {
       amount: 1200,
       description: 'Bijli bill',
       date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
-    });
+    }, expect.any(String));
   });
 
   it('shows a server failure (500) in the form, not as a toast, then saves on retry', async () => {
@@ -166,7 +166,8 @@ describe('Record expense form', () => {
     fireEvent.click(d.getByRole('button', { name: 'Record Expense' }));
     await waitFor(() =>
       expect(createExpense).toHaveBeenCalledWith(
-        expect.objectContaining({ branchId: BRANCH, amount: 75.5 })
+        expect.objectContaining({ branchId: BRANCH, amount: 75.5 }),
+        expect.any(String)
       )
     );
   });

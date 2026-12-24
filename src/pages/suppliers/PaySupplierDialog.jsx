@@ -1,4 +1,3 @@
-import { useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
@@ -15,11 +14,11 @@ import {
   Textarea,
   branchColorClass,
 } from '../../design-system';
-import { maxLen, useForm } from '../../forms';
+import { ALREADY_SAVED, AlreadySaved, maxLen, useForm, useSaveOnce } from '../../forms';
 import { paySupplier } from '../../services/supplierService';
 import { accountField } from '../../services/moneyAccountService';
 import MoneyAccountPicker from '../accounts/MoneyAccountPicker';
-import { newIdempotencyKey, unwrap } from '../stock/stockShared';
+import { unwrap } from '../stock/stockShared';
 import { useMoney } from '../dayclose/useMoney';
 import { useSupplierAccess } from './useSupplierAccess';
 import { balanceAfterPayment, validatePayment } from './supplierUtils';
@@ -36,7 +35,7 @@ function PayForm({ supplier, onDone, onCancel }) {
   const money = useMoney();
   const access = useSupplierAccess();
   const owed = Number(supplier.currentBalance) || 0;
-  const keyRef = useRef(null); // one key per payment attempt; kept when the same attempt is retried
+  const once = useSaveOnce({ refresh: () => refreshSuppliers(qc) }); // one key as long as this form is open, also when the amount changes
 
   const initialBranch = () => {
     if (!access.isOwner) return access.ownBranch?.id ?? '';
@@ -73,20 +72,16 @@ function PayForm({ supplier, onDone, onCancel }) {
     validate,
     fieldMap: FIELD_MAP,
     onSubmit: async (v, { setFieldError }) => {
-      if (!keyRef.current) keyRef.current = newIdempotencyKey();
       let saved;
       try {
-        saved = await paySupplier(
-          supplier._id,
-          {
-            amount: Number(v.amount),
-            ...(access.isOwner ? { branchId: v.branchId } : {}),
-            ...(v.note.trim() ? { note: v.note.trim() } : {}),
-            ...(v.advance ? { allowAdvance: true } : {}),
-            ...accountField('moneyAccountId', v.moneyAccountId),
-          },
-          keyRef.current
-        ).then(unwrap);
+        const body = {
+          amount: Number(v.amount),
+          ...(access.isOwner ? { branchId: v.branchId } : {}),
+          ...(v.note.trim() ? { note: v.note.trim() } : {}),
+          ...(v.advance ? { allowAdvance: true } : {}),
+          ...accountField('moneyAccountId', v.moneyAccountId),
+        };
+        saved = await once.send((key) => paySupplier(supplier._id, body, key).then(unwrap));
       } catch (err) {
         // The server's overpayment rule (the balance changed meanwhile): say it simply, under the amount
         const data = err?.response?.data;
@@ -99,7 +94,7 @@ function PayForm({ supplier, onDone, onCancel }) {
         }
         throw err;
       }
-      keyRef.current = null;
+      if (saved === ALREADY_SAVED) return;
       toast.success(
         t('suppliers.toast.paid', { amount: money(Number(v.amount)), name: supplier.name })
       );
@@ -109,22 +104,10 @@ function PayForm({ supplier, onDone, onCancel }) {
     },
   });
 
-  // Changing the amount, the tick box or the branch makes it a new attempt (new key)
-  const keyed = (name) => {
-    const props = field(name);
-    return {
-      ...props,
-      onChange: (v) => {
-        keyRef.current = null;
-        props.onChange(v);
-      },
-    };
-  };
-
-  const amount = keyed('amount');
+  const amount = field('amount');
   // Checkbox takes `checked`, Select takes `onValueChange`; the rest goes straight through
-  const { value: advanceValue, ...advanceProps } = keyed('advance');
-  const { value: _branchValue, onChange: onBranchValue, ...branchProps } = keyed('branchId');
+  const { value: advanceValue, ...advanceProps } = field('advance');
+  const { value: _branchValue, onChange: onBranchValue, ...branchProps } = field('branchId');
   // Each branch has its own accounts: a new branch starts again from its drawer
   const onBranch = (v) => {
     onBranchValue(v);
@@ -178,7 +161,7 @@ function PayForm({ supplier, onDone, onCancel }) {
       <MoneyAccountPicker
         branchId={payBranchId}
         label={t('moneyAccounts.picker.paidFrom')}
-        {...keyed('moneyAccountId')}
+        {...field('moneyAccountId')}
       />
 
       <Textarea label={t('suppliers.pay.note')} maxLength={500} {...field('note')} />
@@ -193,12 +176,13 @@ function PayForm({ supplier, onDone, onCancel }) {
         </p>
       )}
 
+      <AlreadySaved once={once} onFinish={onCancel} onAnother={handleSubmit} />
       <FormError ref={formErrorRef} message={formError} />
       <DialogFooter>
         <Button variant="secondary" onClick={onCancel}>
           {t('stock.actions.goBack')}
         </Button>
-        <Button type="submit" loading={submitting}>
+        <Button type="submit" loading={submitting} disabled={Boolean(once.saved)}>
           {t('suppliers.pay.confirm')}
         </Button>
       </DialogFooter>

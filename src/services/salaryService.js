@@ -1,6 +1,8 @@
 import api from './api';
+import { withKey } from '../utils/idempotency';
 
-export const recordSalaryPayment = (data) => api.post('/salary', data);
+/** idempotencyKey: one per open form; the same key again never records twice. */
+export const recordSalaryPayment = (data, idempotencyKey) => api.post('/salary', data, withKey(idempotencyKey));
 export const getSalaryPayments = (params = {}) => api.get('/salary', { params });
 
 /**

@@ -138,7 +138,7 @@ describe('Record new sale form', () => {
     fireEvent.click(d.getByRole('button', { name: 'Record sale' }));
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Sale recorded'));
     expect(createSale).toHaveBeenCalledTimes(1);
-    expect(createSale.mock.calls[0]).toHaveLength(1); // no Idempotency-Key here
+    expect(createSale.mock.calls[0]).toHaveLength(2); // the body and its Idempotency-Key
     expect(createSale).toHaveBeenCalledWith({
       branchId: BRANCH,
       paymentType: 'cash',
@@ -147,7 +147,7 @@ describe('Record new sale form', () => {
       discount: 0,
       amountPaid: 300,
       note: null,
-    });
+    }, expect.any(String));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 

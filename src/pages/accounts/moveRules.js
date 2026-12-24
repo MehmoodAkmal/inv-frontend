@@ -135,26 +135,19 @@ export function reasonError(reason) {
   return null;
 }
 
-/** A fresh Idempotency-Key. */
-export function newIdempotencyKey() {
-  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return `move-${crypto.randomUUID()}`;
-  return `move-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
-}
-
 /** Server codes the dialog explains in its own words (ledger.moves.errors.<CODE>). */
 const BANNER_CODES = ['LEDGER_NOT_STARTED', 'LEDGER_OPENING_PENDING', 'LEDGER_PAUSED', 'LEDGER_ENTRY_MISSING', 'MOVE_REVERSED'];
 
 /**
  * How a failed create / reverse is shown:
  *   { code, where: 'field', field: 'day', key }   DAY_CLOSED: under the date
- *   { code, where: 'banner', key, newKey?: true } a banner in the dialog
+ *   { code, where: 'banner', key }                a banner in the dialog
  * null = not one of ours: let parseServerError map errors{} and message.
- * newKey: the Idempotency-Key was used for different details; make a new one.
+ * (IDEMPOTENCY_KEY_REUSED never gets here: useSaveOnce asks the person.)
  */
 export function moveErrorInfo(err) {
   const code = err?.response?.data?.code;
   if (code === 'DAY_CLOSED') return { code, where: 'field', field: 'day', key: 'ledger.moves.errors.DAY_CLOSED' };
-  if (code === 'IDEMPOTENCY_KEY_REUSED') return { code, where: 'banner', key: 'ledger.moves.errors.IDEMPOTENCY_KEY_REUSED', newKey: true };
   if (BANNER_CODES.includes(code)) return { code, where: 'banner', key: `ledger.moves.errors.${code}` };
   return null;
 }

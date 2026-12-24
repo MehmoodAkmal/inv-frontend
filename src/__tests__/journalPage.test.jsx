@@ -318,7 +318,7 @@ describe('add dialog', () => {
         { accountId: 'bank', branchId: null, credit: 150 },
       ],
     });
-    expect(key).toMatch(/^journal-/);
+    expect(key).toMatch(/^[\w-]{16,}$/);
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(toast.success).toHaveBeenCalledWith('Manual entry saved.');
   });
@@ -433,13 +433,15 @@ describe('add dialog', () => {
     expect(createJournal.mock.calls[2][1]).not.toBe(createJournal.mock.calls[0][1]);
   });
 
-  it('IDEMPOTENCY_KEY_REUSED makes a new key', async () => {
+  it('IDEMPOTENCY_KEY_REUSED asks first; only "separate entry" makes a new key', async () => {
     createJournal.mockImplementationOnce(() => fail(409, { code: 'IDEMPOTENCY_KEY_REUSED', message: 'x' }));
     await openAdd();
     await fillBalanced();
     save();
-    expect(await dialog().findByRole('alert')).toHaveTextContent('check the details and save again');
-    save();
+    expect(await dialog().findByRole('alert')).toHaveTextContent('This entry was already saved');
+    save(); // turned off until the person chooses
+    expect(createJournal).toHaveBeenCalledTimes(1);
+    fireEvent.click(dialog().getByRole('button', { name: /separate entry/ }));
     await waitFor(() => expect(createJournal).toHaveBeenCalledTimes(2));
     expect(createJournal.mock.calls[1][1]).not.toBe(createJournal.mock.calls[0][1]);
   });

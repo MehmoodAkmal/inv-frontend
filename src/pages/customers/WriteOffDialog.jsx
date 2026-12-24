@@ -1,27 +1,31 @@
-import { useRef } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Button, Dialog, DialogContent, DialogFooter, FormError, MoneyInput, Textarea } from '../../design-system';
-import { useForm } from '../../forms';
+import { ALREADY_SAVED, AlreadySaved, useForm, useSaveOnce } from '../../forms';
 import { useCurrency } from '../../utils/currency';
 import { Amount } from '../accounts/LedgerFrame';
-import { useCreateWriteOff } from './writeOffQueries';
-import { MAX_REASON, balanceAfter, buildBody, fullBalanceText, newIdempotencyKey, parseAmount, writeOffErrorInfo, writeOffErrors } from './writeOffRules';
+import { refreshAfterWriteOff, useCreateWriteOff } from './writeOffQueries';
+import { MAX_REASON, balanceAfter, buildBody, fullBalanceText, parseAmount, writeOffErrorInfo, writeOffErrors } from './writeOffRules';
 
 const ltr = (text) => `⁦${text}⁩`; // amounts read left to right, also in Urdu
 
 /**
  * The form. It is mounted only while the dialog is open, so the Idempotency-Key
- * made here lives exactly as long as one opening: it is KEPT when a request
- * fails (a retry cannot write off twice) and a new one is made on the next
- * opening, after success or Cancel (or when the server says it was used for
- * other details). Problems show inline, never in a toast.
+ * of useSaveOnce lives exactly as long as one opening, also when a request
+ * fails or the amount changes (a retry cannot write off twice).
+ * Problems show inline, never in a toast.
  */
-function WriteOffForm({ customer, onDone, onCancel }) {
+function WriteOffForm({ customer, onDone, onRefresh, onCancel }) {
   const { t } = useTranslation();
   const { fmtCurr } = useCurrency();
   const create = useCreateWriteOff();
-  const keyRef = useRef(null);
-  if (keyRef.current === null) keyRef.current = newIdempotencyKey();
+  const qc = useQueryClient();
+  const once = useSaveOnce({
+    refresh: () => {
+      refreshAfterWriteOff(qc);
+      onRefresh?.();
+    },
+  });
   const balance = Number(customer.currentBalance) || 0;
 
   const { values, field, setValue, handleSubmit, formError, formErrorRef, submitting } = useForm({
@@ -30,15 +34,15 @@ function WriteOffForm({ customer, onDone, onCancel }) {
     onSubmit: async (v, { setFieldError, setFormError }) => {
       let result;
       try {
-        result = await create.mutateAsync({ customerId: customer._id, body: buildBody(v), idempotencyKey: keyRef.current });
+        result = await once.send((key) => create.mutateAsync({ customerId: customer._id, body: buildBody(v), idempotencyKey: key }));
       } catch (err) {
         const info = writeOffErrorInfo(err, 'create');
         if (!info) throw err; // useForm maps errors{} (amount, reason) and the message
-        if (info.newKey) keyRef.current = newIdempotencyKey();
         if (info.where === 'field') setFieldError(info.field, { key: info.key });
         else setFormError({ key: info.key });
         return;
       }
+      if (result === ALREADY_SAVED) return;
       onDone(result);
     },
   });
@@ -86,12 +90,13 @@ function WriteOffForm({ customer, onDone, onCancel }) {
       />
       <p className="text-caption text-muted">{t('customers.writeOff.laterHint')}</p>
 
+      <AlreadySaved once={once} onFinish={onCancel} onAnother={handleSubmit} />
       <FormError ref={formErrorRef} message={formError} />
       <DialogFooter>
         <Button variant="secondary" onClick={onCancel} disabled={submitting}>
           {t('customers.writeOff.cancel')}
         </Button>
-        <Button type="submit" variant="danger" loading={submitting}>
+        <Button type="submit" variant="danger" loading={submitting} disabled={Boolean(once.saved)}>
           {confirmLabel}
         </Button>
       </DialogFooter>
@@ -101,14 +106,14 @@ function WriteOffForm({ customer, onDone, onCancel }) {
 
 /**
  * Write off (part of) a customer's balance. customer: { _id, name, currentBalance } or null = closed.
- * onDone({ writeOff, currentBalance }) after it worked. Owner only: the caller decides who sees it.
+ * onDone({ writeOff, currentBalance }) after it worked. onRefresh() when it closes and may have worked. Owner only: the caller decides who sees it.
  */
-export default function WriteOffDialog({ customer, onOpenChange, onDone }) {
+export default function WriteOffDialog({ customer, onOpenChange, onDone, onRefresh }) {
   const { t } = useTranslation();
   return (
     <Dialog open={Boolean(customer)} onOpenChange={onOpenChange}>
       <DialogContent title={t('customers.writeOff.title')}>
-        {customer && <WriteOffForm key={customer._id} customer={customer} onDone={onDone} onCancel={() => onOpenChange(false)} />}
+        {customer && <WriteOffForm key={customer._id} customer={customer} onDone={onDone} onRefresh={onRefresh} onCancel={() => onOpenChange(false)} />}
       </DialogContent>
     </Dialog>
   );

@@ -110,7 +110,7 @@ describe('Record salary payment form', () => {
       month: expect.stringMatching(/^\d{4}-\d{2}$/),
       amount: 30000,
       note: 'December',
-    });
+    }, expect.any(String));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 

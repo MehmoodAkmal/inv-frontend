@@ -154,7 +154,8 @@ describe('Closed day: record expense', () => {
     fireEvent.click(d.getByRole('button', { name: 'Record Expense' }));
     await waitFor(() => expect(createExpense).toHaveBeenCalledTimes(2));
     expect(createExpense).toHaveBeenLastCalledWith(
-      expect.objectContaining({ branchId: BRANCH, amount: 300, closedDayReason: 'Forgot the bill' })
+      expect.objectContaining({ branchId: BRANCH, amount: 300, closedDayReason: 'Forgot the bill' }),
+      expect.any(String)
     );
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Expense recorded successfully'));
   });

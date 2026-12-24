@@ -882,8 +882,7 @@
         "LEDGER_PAUSED": "The books are paused right now, so money moves cannot be saved. Try again later.",
         "DAY_CLOSED": "That day is closed for the cash drawer. Use a day that is still open, or record an opposite move today.",
         "MOVE_REVERSED": "This move was already reversed.",
-        "LEDGER_ENTRY_MISSING": "The books are missing the entry for this move. Ask support to run repost, then try again.",
-        "IDEMPOTENCY_KEY_REUSED": "That did not go through. Please check the details and save again."
+        "LEDGER_ENTRY_MISSING": "The books are missing the entry for this move. Ask support to run repost, then try again."
       },
       "export": {
         "capped": "Only the newest {{count}} of {{total}} moves were exported. Narrow the dates to get the rest.",
@@ -1055,8 +1054,7 @@
         "LEDGER_PAUSED": "The books are paused right now, so entries cannot be saved. Try again later.",
         "LEDGER_ENTRY_MISSING": "The books are missing the entry for this record. Ask support to run repost, then try again.",
         "LEDGER_JOURNAL_FAILED": "The entry could not be posted and nothing was saved. Please try again.",
-        "JOURNAL_REVERSED": "This entry was already reversed.",
-        "IDEMPOTENCY_KEY_REUSED": "That did not go through. Please check the details and save again."
+        "JOURNAL_REVERSED": "This entry was already reversed."
       },
       "export": {
         "capped": "Only the newest {{count}} of {{total}} entries were exported. Narrow the dates to get the rest.",
@@ -3660,6 +3658,20 @@
       "empty": "People show here once clients add their team."
     }
   },
+  "alreadySaved": {
+    "title": "{{amount}} was already saved",
+    "quantity": "A stock change of {{qty}} was already saved",
+    "titleNoAmount": "This entry was already saved",
+    "time": "Saved on {{time}}",
+    "explain": "Your earlier try did go through. The changes you made after it are not saved.",
+    "finish": "Finish and close",
+    "another": "Save this as another, separate entry",
+    "line": "{{name}} was already added to the stock",
+    "lineQty": "{{qty}} of {{name}} was already added to the stock",
+    "transfer": "This transfer was already sent",
+    "finishLine": "Finish this product",
+    "anotherLine": "Add this as another, separate entry"
+  },
   "validation": {
     "required": "This is required",
     "tooShort": "Use at least {{min}} letters",
@@ -3675,6 +3687,7 @@
     "dateMax": "Choose {{max}} or an earlier date",
     "dateRange": "The end date cannot be before the start date",
     "network": "Could not reach the server. Check your internet and try again.",
+    "networkSafe": "No answer from the server. What you typed is still here. It is safe to press Save again: it will not be saved twice.",
     "unexpected": "Something went wrong. Please try again.",
     "fixErrors": "Please fix the marked fields.",
     "retry": "Try again",
@@ -4467,8 +4480,7 @@
         "amountOver": "You cannot write off more than you have to receive from this customer.",
         "amountTooMuch": "There is now less to receive from this customer. Close this window and open it again to see the current balance.",
         "reasonRequired": "Write a reason (at least 3 characters).",
-        "reasonLong": "The reason can be {{max}} characters at most.",
-        "IDEMPOTENCY_KEY_REUSED": "This request was already used with other details. Please check the amount and reason, then try again."
+        "reasonLong": "The reason can be {{max}} characters at most."
       }
     },
     "writeOffs": {

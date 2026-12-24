@@ -8,7 +8,6 @@ import {
   canWriteOff,
   fullBalanceText,
   karachiDay,
-  newIdempotencyKey,
   parseAmount,
   reasonError,
   writeOffErrorInfo,
@@ -75,23 +74,12 @@ describe('amount and reason rules', () => {
   it('sends only the keys the server accepts', () => {
     expect(buildBody({ amount: '200.5', reason: '  gone  ', extra: 1 })).toEqual({ amount: 200.5, reason: 'gone' });
   });
-
-  it('makes a new Idempotency-Key each time', () => {
-    const a = newIdempotencyKey();
-    expect(a).toMatch(/^writeoff-/);
-    expect(newIdempotencyKey()).not.toBe(a);
-  });
 });
 
 describe('server answers become inline messages', () => {
   it('over the balance or nothing owed (BUSINESS_RULE on amount) goes under the amount', () => {
     const info = writeOffErrorInfo(err(400, { code: 'BUSINESS_RULE', errors: { amount: 'too much (balance: 300.00)' } }));
     expect(info).toMatchObject({ where: 'field', field: 'amount', key: 'customers.writeOff.errors.amountTooMuch' });
-  });
-
-  it('a key used for other details asks for a new key', () => {
-    const info = writeOffErrorInfo(err(409, { code: 'IDEMPOTENCY_KEY_REUSED' }));
-    expect(info).toMatchObject({ where: 'banner', newKey: true, key: 'customers.writeOff.errors.IDEMPOTENCY_KEY_REUSED' });
   });
 
   it('validation errors and network errors are left to the form', () => {

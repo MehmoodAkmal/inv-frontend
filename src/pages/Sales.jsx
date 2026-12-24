@@ -564,6 +564,7 @@ export default function Sales() {
             }}
             onSave={createSale}
             onSaved={afterCreate}
+            onRefresh={fetchSales}
             onCancel={() => setNewOpen(false)}
           />
         </div>
@@ -610,6 +611,7 @@ export default function Sales() {
           if (id) openDetail(id);
         }}
         onDone={() => fetchSales()}
+        onRefresh={fetchSales}
       />
     </div>
   );

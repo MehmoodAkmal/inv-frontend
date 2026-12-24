@@ -251,12 +251,11 @@ describe('server errors', () => {
     expect(r.formError).toEqual({ text: 'Add at least 2 accounts' });
   });
 
-  it('banner codes, key reuse, and the network', () => {
+  it('banner codes and the network', () => {
     for (const code of ['LEDGER_NOT_STARTED', 'LEDGER_OPENING_PENDING', 'LEDGER_PAUSED', 'JOURNAL_REVERSED', 'LEDGER_ENTRY_MISSING', 'LEDGER_JOURNAL_FAILED']) {
       expect(journalServerErrors(fail(409, { code, message: 'x' })).formError.key).toBe(`ledger.journal.errors.${code}`);
       expect(en.ledger.journal.errors[code]).toBeTruthy();
     }
-    expect(journalServerErrors(fail(409, { code: 'IDEMPOTENCY_KEY_REUSED', message: 'x' })).newKey).toBe(true);
     expect(journalErrorInfo(fail(400, { code: 'VALIDATION_ERROR' }))).toBeNull();
     const net = journalServerErrors({ isAxiosError: true, code: 'ERR_NETWORK', message: 'Network Error' });
     expect(net.formError.key).toBe('validation.network');

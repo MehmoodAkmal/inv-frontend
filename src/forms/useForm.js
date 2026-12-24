@@ -25,7 +25,7 @@ import { parseServerError } from './serverErrors';
  *   setServerError (field errors under the fields, the rest in FormError).
  *   It runs once at a time (a second tap while saving does nothing).
  * - fieldMap: server error key → form field, for names that differ.
- * - The hook does not make Idempotency keys; forms keep their own.
+ * - The hook does not make Idempotency keys; see useSaveOnce.
  */
 const noErrors = () => ({});
 

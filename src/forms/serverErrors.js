@@ -1,4 +1,5 @@
 import { isNoResponse } from '../pages/counter/offline/connectivity';
+import { isSafeToRepeat } from '../utils/requestLimits';
 
 /**
  * Turn a failed request into messages for a form.
@@ -33,12 +34,9 @@ export function parseServerError(err, { fieldNames = [], fieldMap = {}, lists } 
       err.isAxiosError ||
       err.request !== undefined ||
       /^(ERR_NETWORK|ECONNABORTED|ETIMEDOUT)$/.test(err.code ?? '');
-    return {
-      ...none,
-      formError: {
-        key: looksLikeRequest && isNoResponse(err) ? 'validation.network' : 'validation.unexpected',
-      },
-    };
+    if (!looksLikeRequest || !isNoResponse(err)) return { ...none, formError: { key: 'validation.unexpected' } };
+    // A save with a key can be sent again without saving twice: say so.
+    return { ...none, formError: { key: isSafeToRepeat(err.config) ? 'validation.networkSafe' : 'validation.network' } };
   }
 
   const status = Number(response.status) || 0;

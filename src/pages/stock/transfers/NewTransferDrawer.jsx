@@ -3,11 +3,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { BranchDot, Button, Drawer, DrawerContent, FormError, Select, branchColorClass, cn, focusRing } from '../../../design-system';
-import { messageText, parseServerError, useFocusOnError } from '../../../forms';
+import { ALREADY_SAVED, AlreadySaved, messageText, parseServerError, useFocusOnError, useSaveOnce } from '../../../forms';
 import { getStock } from '../../../services/stockService';
 import { getItems } from '../../../services/itemService';
 import { sendTransfer } from '../../../services/transferService';
-import { formatQty, idOf, newIdempotencyKey, unwrap, useStockAccess } from '../stockShared';
+import { formatQty, idOf, unwrap, useStockAccess } from '../stockShared';
 import { hasErrors, validateTransfer } from './transferUtils';
 import ItemPicker from '../parts/ItemPicker';
 import { qtyDecimals, roundQty, unitAllowsDecimals } from '../../../utils/quantity';
@@ -17,7 +17,7 @@ import ScanMessage from '../parts/ScanMessage';
 import NumberInput from '../parts/NumberInput';
 import TextArea from '../parts/TextArea';
 
-function TransferForm({ presetItemId, onDone }) {
+function TransferForm({ presetItemId, onDone, onCancel }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const { isOwner, branchId, branches, activeBranches, ownBranch } = useStockAccess();
@@ -26,7 +26,13 @@ function TransferForm({ presetItemId, onDone }) {
   const [lines, setLines] = useState(() => (presetItemId ? [{ itemId: presetItemId, quantity: '' }] : []));
   const [note, setNote] = useState('');
   const [showErrors, setShowErrors] = useState(false);
-  const keyRef = useRef(null); // one key per send attempt; kept for a retry of the same attempt
+  const refresh = () => {
+    qc.invalidateQueries({ queryKey: ['stock'] });
+    qc.invalidateQueries({ queryKey: ['transfers'] });
+    qc.invalidateQueries({ queryKey: ['home'] });
+  };
+  const once = useSaveOnce({ refresh }); // one key as long as the form is open, also when a line changes
+  const sending = useRef(false); // a second tap before the button turns off
   // The failed send: under the branch / note, on the product line (items.N.x), or above Send.
   const [serverError, setServerError] = useState(null);
   const [sentIds, setSentIds] = useState([]);
@@ -59,7 +65,6 @@ function TransferForm({ presetItemId, onDone }) {
   const errors = validateTransfer({ fromBranchId, toBranchId, lines: fullLines });
 
   const changed = (fn) => (...args) => {
-    keyRef.current = null; // the form changed: a new send is a new attempt
     setServerError(null);
     fn(...args);
   };
@@ -69,13 +74,11 @@ function TransferForm({ presetItemId, onDone }) {
   };
 
   const mutation = useMutation({
-    mutationFn: ({ payload, key }) => sendTransfer(payload, key).then(unwrap),
+    mutationFn: (payload) => once.send((key) => sendTransfer(payload, key).then(unwrap)),
     onSuccess: (tr) => {
-      keyRef.current = null;
+      if (tr === ALREADY_SAVED) return; // <AlreadySaved> asks what to do
       toast.success(t('transfers.toast.sent', { number: tr?.transferNumber ?? '' }));
-      qc.invalidateQueries({ queryKey: ['stock'] });
-      qc.invalidateQueries({ queryKey: ['transfers'] });
-      qc.invalidateQueries({ queryKey: ['home'] });
+      refresh();
       onDone(tr);
     },
     onError: (err) => {
@@ -86,6 +89,9 @@ function TransferForm({ presetItemId, onDone }) {
         })
       );
       focusError();
+    },
+    onSettled: () => {
+      sending.current = false;
     },
   });
 
@@ -121,13 +127,6 @@ function TransferForm({ presetItemId, onDone }) {
   useScanGuard({
     scopeRef: formRef,
     blockEnter: true,
-    // Characters a scanner drops into a box must not start a new send attempt by themselves
-    snapshot: () => {
-      const key = keyRef.current;
-      return () => {
-        keyRef.current = key;
-      };
-    },
     onScan: (code) => {
       if (mutation.isPending) return;
       if (!fromBranchId) return tell('warning', 'scan.pickFrom');
@@ -148,8 +147,8 @@ function TransferForm({ presetItemId, onDone }) {
   }, [focusLine, formRef]);
 
   const submit = (e) => {
-    e.preventDefault();
-    if (mutation.isPending) return;
+    e?.preventDefault();
+    if (mutation.isPending || sending.current) return;
     setShowErrors(true);
     setServerError(null);
     if (hasErrors(errors)) {
@@ -157,15 +156,12 @@ function TransferForm({ presetItemId, onDone }) {
       return;
     }
     setSentIds(fullLines.map((l) => l.itemId));
-    if (!keyRef.current) keyRef.current = newIdempotencyKey();
+    sending.current = true;
     mutation.mutate({
-      key: keyRef.current,
-      payload: {
-        ...(isOwner ? { fromBranchId } : {}),
-        toBranchId,
-        items: fullLines.map((l) => ({ itemId: l.itemId, quantity: Number(l.quantity) })),
-        ...(note.trim() ? { note: note.trim() } : {}),
-      },
+      ...(isOwner ? { fromBranchId } : {}),
+      toBranchId,
+      items: fullLines.map((l) => ({ itemId: l.itemId, quantity: Number(l.quantity) })),
+      ...(note.trim() ? { note: note.trim() } : {}),
     });
   };
 
@@ -275,16 +271,17 @@ function TransferForm({ presetItemId, onDone }) {
         label={t('transfers.form.note')}
         value={note}
         onChange={(e) => {
-          setServerError(null); // the key stays: a note alone does not make it a new send (as before)
+          setServerError(null);
           setNote(e.target.value);
         }}
         maxLength={500}
         error={say(serverError?.fieldErrors.note)}
       />
 
+      <AlreadySaved once={once} titleFor={() => t('alreadySaved.transfer')} onFinish={onCancel} onAnother={submit} />
       <FormError ref={formErrorRef} message={say(serverError?.formError)} />
       <div className="sticky bottom-0 -mx-4 flex gap-2 border-t border-border bg-surface-raised px-4 py-3">
-        <Button type="submit" loading={mutation.isPending} className="flex-1">
+        <Button type="submit" loading={mutation.isPending} disabled={Boolean(once.saved)} className="flex-1">
           {t('transfers.form.send')}
         </Button>
       </div>
@@ -301,6 +298,7 @@ export default function NewTransferDrawer({ open, onOpenChange, presetItemId, on
         {open && (
           <TransferForm
             presetItemId={presetItemId}
+            onCancel={() => onOpenChange(false)}
             onDone={(tr) => {
               onOpenChange(false);
               onSent?.(tr);

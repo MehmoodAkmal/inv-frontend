@@ -13,7 +13,7 @@ import {
   RowActions,
 } from '../design-system';
 import { BranchFilter, SearchFilter } from './filters/FilterParts';
-import { useForm } from '../forms';
+import { ALREADY_SAVED, AlreadySaved, useForm, useSaveOnce } from '../forms';
 import { CustomerCreateForm, CustomerEditForm } from './customers/CustomerForms';
 import {
   noteRule,
@@ -63,22 +63,24 @@ function SkeletonRow() {
 // ══════════════════════════════════════════════════════════════════════════
 // Quick payment (inside the drawer): amount up to the balance, optional note
 // ══════════════════════════════════════════════════════════════════════════
-function QuickPaymentForm({ customerId, branchId, balance, onDone, onCancel }) {
+function QuickPaymentForm({ customerId, branchId, balance, onDone, onRefresh, onCancel }) {
   const { fmtCurr } = useCurrency();
   const { t } = useTranslation();
+  const once = useSaveOnce({ refresh: onRefresh }); // one key as long as the form is open
   const { field, handleSubmit, formError, formErrorRef, submitting } = useForm({
     initialValues: { amount: '', note: '', moneyAccountId: '' },
     validate: { amount: paymentAmountRule(balance, fmtCurr), note: noteRule },
     onSubmit: async (values, { setFieldError }) => {
       let res;
       try {
-        res = await recordPayment({
+        const body = {
           customerId,
           amount: Number(values.amount),
           branchId,
           note: values.note || null,
           ...accountField('moneyAccountId', values.moneyAccountId),
-        });
+        };
+        res = await once.send((key) => recordPayment(body, key));
       } catch (err) {
         const over = overpaymentMessage(err, fmtCurr);
         if (over) {
@@ -87,6 +89,7 @@ function QuickPaymentForm({ customerId, branchId, balance, onDone, onCancel }) {
         }
         throw err;
       }
+      if (res === ALREADY_SAVED) return;
       onDone(savedEntry(res?.data?.data)); // data: { entry, currentBalance }
     },
   });
@@ -107,12 +110,13 @@ function QuickPaymentForm({ customerId, branchId, balance, onDone, onCancel }) {
         label={t('moneyAccounts.picker.receivedIn')}
         {...field('moneyAccountId')}
       />
+      <AlreadySaved once={once} onFinish={onCancel} onAnother={handleSubmit} />
       <FormError ref={formErrorRef} message={formError} />
       <div className="flex justify-end gap-2">
         <Button variant="secondary" size="sm" onClick={onCancel} disabled={submitting}>
           {t('customers.page.quick.cancel')}
         </Button>
-        <Button type="submit" size="sm" loading={submitting}>
+        <Button type="submit" size="sm" loading={submitting} disabled={Boolean(once.saved)}>
           {t('customers.page.quick.record')}
         </Button>
       </div>
@@ -167,6 +171,10 @@ function CustomerDetailDrawer({
     toast.success(t('customers.page.toast.paymentRecorded'));
     noticeIfSavedLate(entry);
     setShowPay(false);
+    refreshAfterPayment();
+  };
+
+  const refreshAfterPayment = () => {
     setPage(1);
     fetchLedger();
     onCustomerUpdated(); // refresh parent list
@@ -248,6 +256,7 @@ function CustomerDetailDrawer({
             branchId={branchId}
             balance={balance}
             onDone={afterPayment}
+            onRefresh={refreshAfterPayment}
             onCancel={() => setShowPay(false)}
           />
         )}
@@ -743,6 +752,7 @@ export default function Customers() {
           toast.success(t('customers.writeOff.toast.done'));
           fetchCustomers();
         }}
+        onRefresh={fetchCustomers}
       />
 
       <ConfirmDialog

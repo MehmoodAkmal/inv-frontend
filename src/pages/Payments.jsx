@@ -6,7 +6,7 @@ import { noticeIfSavedLate, savedEntry } from './dayclose/afterCloseNotice';
 import { Button, FormError, Input as DsInput, MoneyInput, NativeSelect } from '../design-system';
 import MoneyAccountPicker from './accounts/MoneyAccountPicker';
 import { accountField } from '../services/moneyAccountService';
-import { required, useForm, validateWith } from '../forms';
+import { ALREADY_SAVED, AlreadySaved, required, useForm, useSaveOnce, validateWith } from '../forms';
 import { noteRule, overpaymentMessage, paymentAmountRule } from './customers/customerFormRules';
 import { BranchFilter, SearchFilter } from './filters/FilterParts';
 import { useAuth } from '../context/AuthContext';
@@ -32,9 +32,11 @@ function RecordPaymentForm({
   allowedBranchId,
   initialCustomerId,
   onDone,
+  onRefresh,
   onCancel,
 }) {
   const { fmtCurr } = useCurrency();
+  const once = useSaveOnce({ refresh: onRefresh }); // one key as long as the form is open
   const isAdmin = userRole === 'admin';
 
   const validate = (values) => {
@@ -61,14 +63,15 @@ function RecordPaymentForm({
     onSubmit: async (v, { setFieldError }) => {
       let res;
       try {
-        res = await recordPayment({
+        const body = {
           branchId: v.branchId || allowedBranchId,
           customerId: v.customerId,
           amount: Number(v.amount),
           referenceSaleId: v.referenceSaleId || null,
           note: v.note || null,
           ...accountField('moneyAccountId', v.moneyAccountId),
-        });
+        };
+        res = await once.send((key) => recordPayment(body, key));
       } catch (err) {
         const over = overpaymentMessage(err, fmtCurr);
         if (over) {
@@ -77,6 +80,7 @@ function RecordPaymentForm({
         }
         throw err;
       }
+      if (res === ALREADY_SAVED) return;
       onDone(savedEntry(res?.data?.data)); // data: { entry, currentBalance }
     },
   });
@@ -134,12 +138,13 @@ function RecordPaymentForm({
 
       <DsInput label={t('paymentsPage.form.note')} maxLength={500} placeholder={t('paymentsPage.form.optional')} {...field('note')} />
 
+      <AlreadySaved once={once} onFinish={onCancel} onAnother={handleSubmit} />
       <FormError ref={formErrorRef} message={formError} />
       <div className="flex flex-wrap justify-end gap-2 pt-1">
         <Button variant="secondary" onClick={onCancel} disabled={submitting}>
           {t('paymentsPage.form.cancel')}
         </Button>
-        <Button type="submit" loading={submitting}>
+        <Button type="submit" loading={submitting} disabled={Boolean(once.saved)}>
           {t('paymentsPage.form.record')}
         </Button>
       </div>
@@ -213,6 +218,10 @@ export default function Payments() {
     noticeIfSavedLate(entry);
     setPayOpen(false);
     setPreselectedCustomer(null);
+    refreshAfterPayment();
+  };
+
+  const refreshAfterPayment = () => {
     fetchOutstanding();
     getCustomers()
       .then((r) => setCustomers(r.data.data))
@@ -433,6 +442,7 @@ export default function Payments() {
           allowedBranchId={user?.branchId}
           initialCustomerId={preselectedCustomer}
           onDone={afterPayment}
+          onRefresh={refreshAfterPayment}
           onCancel={() => {
             setPayOpen(false);
             setPreselectedCustomer(null);

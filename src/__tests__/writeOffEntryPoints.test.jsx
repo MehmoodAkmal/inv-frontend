@@ -84,7 +84,7 @@ describe('Customers: the Write off balance action', () => {
     fireEvent.change(dialog().getByLabelText(/^Reason/), { target: { value: 'cannot be reached' } });
     const calls = getCustomers.mock.calls.length;
     fireEvent.click(dialog().getAllByRole('button', { name: /^Write off/ }).find((b) => b.type === 'submit'));
-    await waitFor(() => expect(createWriteOff).toHaveBeenCalledWith(ali._id, { amount: 500, reason: 'cannot be reached' }, expect.stringMatching(/^writeoff-/)));
+    await waitFor(() => expect(createWriteOff).toHaveBeenCalledWith(ali._id, { amount: 500, reason: 'cannot be reached' }, expect.stringMatching(/^[\w-]{16,}$/)));
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Balance written off.'));
     await waitFor(() => expect(getCustomers.mock.calls.length).toBeGreaterThan(calls));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();

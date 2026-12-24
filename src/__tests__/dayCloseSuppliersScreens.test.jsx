@@ -461,7 +461,7 @@ describe('Pay supplier', () => {
     expect(toast.success).toHaveBeenCalled();
   });
 
-  it('shows no internet inside the dialog, and a changed amount is a new attempt', async () => {
+  it('shows no internet inside the dialog, and a changed amount keeps the same key', async () => {
     mockUser = { id: 'm1', role: 'manager', branchId: 'b1' };
     mockPermissions = { suppliers: { view: true, pay: true } };
     supplierService.paySupplier.mockImplementationOnce(() =>
@@ -476,7 +476,7 @@ describe('Pay supplier', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Save payment' }));
     await waitFor(() => expect(supplierService.paySupplier).toHaveBeenCalledTimes(2));
-    expect(supplierService.paySupplier.mock.calls[1][2]).not.toBe(supplierService.paySupplier.mock.calls[0][2]);
+    expect(supplierService.paySupplier.mock.calls[1][2]).toBe(supplierService.paySupplier.mock.calls[0][2]);
   });
 
   it('makes the owner choose the paying branch', async () => {

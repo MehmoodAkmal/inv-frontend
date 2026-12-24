@@ -1,10 +1,11 @@
 import api from './api';
+import { withKey } from '../utils/idempotency';
 
 /**
  * POST /api/v1/stock/adjustments
  * @param {{ branchId?, itemId, quantityChange, reason, note? }} data
  */
-export const createAdjustment = (data) => api.post('/stock/adjustments', data);
+export const createAdjustment = (data, idempotencyKey) => api.post('/stock/adjustments', data, withKey(idempotencyKey));
 
 /**
  * GET /api/v1/stock/adjustments

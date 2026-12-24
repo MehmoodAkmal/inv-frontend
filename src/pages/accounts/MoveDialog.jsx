@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useCurrency } from '../../utils/currency';
 import {
@@ -14,23 +14,23 @@ import {
   RadioGroup,
   todayKarachi,
 } from '../../design-system';
-import { useForm } from '../../forms';
-import { useCreateMove, useMoneyBalance } from './ledgerQueries';
+import { ALREADY_SAVED, AlreadySaved, useForm, useSaveOnce } from '../../forms';
+import { refreshAfterMove, useCreateMove, useMoneyBalance } from './ledgerQueries';
 import { formatDay } from './ledgerRules';
-import { PRESETS, MAX_NOTE, accountLabel, accountsFor, buildBody, emptyValues, moveErrorInfo, moveErrors, newIdempotencyKey, overdraw, parseAmount, presetOf } from './moveRules';
+import { PRESETS, MAX_NOTE, accountLabel, accountsFor, buildBody, emptyValues, moveErrorInfo, moveErrors, overdraw, parseAmount, presetOf } from './moveRules';
 
 /**
  * The form. It is mounted only while the dialog is open, so the Idempotency-Key
- * made here lives exactly as long as one opening: it is KEPT when a request
- * fails (a retry cannot record the move twice) and a new one is made on the
- * next opening, after success or Cancel. Problems show inline, never in a toast.
+ * of useSaveOnce lives exactly as long as one opening, also when a request
+ * fails or the amount changes (a retry cannot record the move twice).
+ * Problems show inline, never in a toast.
  */
 function MoveForm({ accounts, startDate, onSaved, onCancel }) {
   const { t, i18n } = useTranslation();
   const { fmtCurr } = useCurrency();
   const create = useCreateMove();
-  const keyRef = useRef(null);
-  if (keyRef.current === null) keyRef.current = newIdempotencyKey();
+  const qc = useQueryClient();
+  const once = useSaveOnce({ refresh: () => refreshAfterMove(qc) });
   const today = todayKarachi();
 
   const { values, field, setValues, handleSubmit, formError, formErrorRef, submitting } = useForm({
@@ -39,15 +39,15 @@ function MoveForm({ accounts, startDate, onSaved, onCancel }) {
     onSubmit: async (v, { setFieldError, setFormError }) => {
       let move;
       try {
-        move = await create.mutateAsync({ body: buildBody(v), idempotencyKey: keyRef.current });
+        move = await once.send((key) => create.mutateAsync({ body: buildBody(v), idempotencyKey: key }));
       } catch (err) {
         const info = moveErrorInfo(err);
         if (!info) throw err; // useForm maps errors{} (day, amount, accounts…) and the message
-        if (info.newKey) keyRef.current = newIdempotencyKey();
         if (info.where === 'field') setFieldError(info.field, { key: info.key });
         else setFormError({ key: info.key });
         return;
       }
+      if (move === ALREADY_SAVED) return;
       onSaved(move);
     },
   });
@@ -127,12 +127,13 @@ function MoveForm({ accounts, startDate, onSaved, onCancel }) {
         {...field('note')}
       />
 
+      <AlreadySaved once={once} onFinish={onCancel} onAnother={handleSubmit} />
       <FormError ref={formErrorRef} message={formError} />
       <DialogFooter>
         <Button variant="secondary" onClick={onCancel} disabled={submitting}>
           {t('ledger.moves.form.cancel')}
         </Button>
-        <Button type="submit" loading={submitting}>
+        <Button type="submit" loading={submitting} disabled={Boolean(once.saved)}>
           {t('ledger.moves.form.save')}
         </Button>
       </DialogFooter>

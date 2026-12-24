@@ -9,7 +9,7 @@ import {
   PhoneInput,
   Textarea,
 } from '../../design-system';
-import { useForm } from '../../forms';
+import { ALREADY_SAVED, AlreadySaved, useForm, useSaveOnce } from '../../forms';
 import { useCurrency } from '../../utils/currency';
 import { assertOk } from '../customers/customerFormRules';
 import { useTranslation } from 'react-i18next';
@@ -33,14 +33,14 @@ import { latestSalaryPayout, noticeIfSavedLate } from '../dayclose/afterCloseNot
  * onSave(body) does the request and returns the axios response.
  */
 
-function Actions({ submitting, onCancel, label }) {
+function Actions({ submitting, onCancel, label, blocked = false }) {
   const { t } = useTranslation();
   return (
     <div className="flex flex-wrap items-center justify-end gap-2 border-t border-neutral-100 pt-3 dark:border-neutral-800">
       <Button variant="secondary" onClick={onCancel} disabled={submitting}>
         {t('common.cancel')}
       </Button>
-      <Button type="submit" loading={submitting}>
+      <Button type="submit" loading={submitting} disabled={blocked}>
         {label}
       </Button>
     </div>
@@ -54,10 +54,12 @@ function Actions({ submitting, onCancel, label }) {
  * (null when this page does not know, e.g. another month).
  * Paid or Partial is worked out by the server from the agreed salary.
  * Paying more than the salary needs the Bonus tick and a note.
+ * onSave(body, key): one Idempotency-Key per open form (useSaveOnce).
  */
-export function SalaryPaymentForm({ employees, initialValues, paidSoFar, onSave, onSaved, onCancel }) {
+export function SalaryPaymentForm({ employees, initialValues, paidSoFar, onSave, onSaved, onRefresh, onCancel }) {
   const { t } = useTranslation();
   const { fmtCurr } = useCurrency();
+  const once = useSaveOnce({ refresh: onRefresh });
   const lookup = (vals) => {
     const emp = employees.find((x) => x._id === vals.employeeId);
     return { salary: emp?.monthlySalary ?? 0, paid: emp ? (paidSoFar?.(emp._id, vals.month) ?? null) : null };
@@ -66,7 +68,8 @@ export function SalaryPaymentForm({ employees, initialValues, paidSoFar, onSave,
     initialValues: { moneyAccountId: '', isBonus: false, ...initialValues },
     validate: salaryPaymentValidate(lookup, (n) => fmtCurr(n)),
     onSubmit: async (values) => {
-      const res = assertOk(await onSave(salaryPaymentBody(values)));
+      const res = await once.send(async (key) => assertOk(await onSave(salaryPaymentBody(values), key)));
+      if (res === ALREADY_SAVED) return;
       await onSaved?.(res);
       // The payout just made is the last entry of payments[]
       noticeIfSavedLate(latestSalaryPayout(res?.data?.data));
@@ -147,8 +150,9 @@ export function SalaryPaymentForm({ employees, initialValues, paidSoFar, onSave,
         placeholder={t('salaryForms.notePlaceholder')}
         {...field('note')}
       />
+      <AlreadySaved once={once} onFinish={onCancel} onAnother={handleSubmit} />
       <FormError ref={formErrorRef} message={formError} />
-      <Actions submitting={submitting} onCancel={onCancel} label={t('salaryForms.record')} />
+      <Actions submitting={submitting} onCancel={onCancel} blocked={Boolean(once.saved)} label={t('salaryForms.record')} />
     </form>
   );
 }

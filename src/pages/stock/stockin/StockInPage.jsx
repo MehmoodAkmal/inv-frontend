@@ -19,7 +19,9 @@ import {
   Skeleton,
   branchColorClass,
 } from '../../../design-system';
-import { messageText, parseServerError, useFocusOnError } from '../../../forms';
+import { AlreadySavedBox, messageText, parseServerError, useFocusOnError, useRefreshOnClose } from '../../../forms';
+import { alreadySavedInfo } from '../../../utils/idempotency';
+import { isRetryable } from '../../../utils/network';
 import { getItems, updateItem } from '../../../services/itemService';
 import { roundQty, unitAllowsDecimals } from '../../../utils/quantity';
 import { useScanGuard } from '../../../utils/useScanGuard';
@@ -27,7 +29,7 @@ import { findByCode } from '../../counter/scanner';
 import ProductFormDialog from '../products/ProductFormDialog';
 import ScanMessage from '../parts/ScanMessage';
 import UnknownCode from './UnknownCode';
-import { idOf, unwrap, useStockAccess } from '../stockShared';
+import { idOf, newIdempotencyKey, stockSavedText, unwrap, useStockAccess } from '../stockShared';
 import ItemPicker from '../parts/ItemPicker';
 import StockSubnav from '../parts/StockSubnav';
 import { useMoney } from '../../dayclose/useMoney';
@@ -51,6 +53,7 @@ const NO_SERVER_ERROR = { fields: {}, lineKey: null, line: {}, form: null };
 let lineSeq = 0;
 const newLine = (item) => ({
   key: `l${(lineSeq += 1)}`,
+  requestKey: newIdempotencyKey(), // kept as long as the line is here, also when it is edited
   itemId: idOf(item),
   quantity: '',
   costPrice: item.costPrice !== undefined && item.costPrice !== null ? String(item.costPrice) : '',
@@ -68,7 +71,7 @@ export default function StockInPage() {
   const canSuppliers = can('suppliers', 'view');
   // Changing a selling price needs the Items: Edit right (the owner always has it)
   const canSetPrice = can('items', 'edit');
-  const { run, progress, saving } = useStockInSave();
+  const { run, refresh, progress, saving } = useStockInSave();
 
   const [branchId, setBranchId] = useState(() =>
     isOwner ? (topBranch !== 'all' ? topBranch : activeBranches.length === 1 ? String(activeBranches[0]._id) : '') : (ownBranch?.id ?? '')
@@ -83,6 +86,12 @@ export default function StockInPage() {
   const [done, setDone] = useState(null);
   // The failed save: under "Paid now" / branch / note, on the line that failed, or above Save.
   const [serverError, setServerError] = useState(NO_SERVER_ERROR);
+  // A line the server had already saved with other details: { lineKey, amount, createdAt } until the person chooses
+  const [reused, setReused] = useState(null);
+  const lists = useRefreshOnClose(refresh); // leaving the page after a lost answer
+  const reusedLine = reused && lines.find((l) => l.key === reused.lineKey);
+  const sending = useRef(false); // a second tap before the button turns off
+  const unsure = useRef(new Map()); // requestKey → what was paid on a line whose answer was lost
   const { formRef, formErrorRef, focusError } = useFocusOnError();
   const say = (m) => messageText(t, m);
   // Any change starts over: the old server message no longer applies.
@@ -271,7 +280,17 @@ export default function StockInPage() {
 
   const submit = async (e) => {
     e.preventDefault();
-    if (saving || lookups) return;
+    if (saving || sending.current || lookups || reusedLine) return;
+    sending.current = true;
+    try {
+      await save(lines);
+    } finally {
+      sending.current = false;
+    }
+  };
+
+  // `lines`: as on screen, only the key of a line may be newer
+  const save = async (lines) => {
     setShowErrors(true);
     setServerError(NO_SERVER_ERROR);
     if (hasErrors(errors)) {
@@ -292,10 +311,11 @@ export default function StockInPage() {
       paidFromAccountId: showPaidFrom ? paidFrom : '',
     });
     const parts = supplier ? spreadPaid(lines, paidNum) : [];
-    const result = await run(requests);
+    const result = await run(requests, lines.map((l) => l.requestKey));
     // A paid part saved after today's close: an info toast (never blocks)
     noticeIfSavedLate(Boolean(result.afterDayClose));
     if (result.failedIndex === null) {
+      lists.settled();
       formNumber.current += 1;
       toast.success(t('stockIn.toast.saved', { count: lines.length }));
       setDone({
@@ -320,22 +340,60 @@ export default function StockInPage() {
       if (PAGE_FIELDS[key]) fields[PAGE_FIELDS[key]] = msg;
       else if (LINE_FIELDS[key]) line[LINE_FIELDS[key]] = msg;
     }
-    let form = parsed.formError;
+    lists.failed(result.error);
+    const failed = lines[result.failedIndex];
+    const already = alreadySavedInfo(result.error);
+    if (already) setReused({ lineKey: failed.key, ...already });
+    else if (isRetryable(result.error) && !unsure.current.has(failed.requestKey)) {
+      unsure.current.set(failed.requestKey, parts[result.failedIndex] ?? 0);
+    }
+    let form = already ? null : parsed.formError;
     if (result.savedCount) {
       // Say what was saved; the reason stays under its field (or is told here).
-      const message = say(form) ?? t('stockIn.errors.fix');
+      const message = already ? alreadyTitle(failed, already.amount) : (say(form) ?? t('stockIn.errors.fix'));
       form = { key: 'stockIn.toast.partly', values: { saved: result.savedCount, left: lines.length - result.savedCount, message } };
     }
-    setServerError({ fields, lineKey: lines[result.failedIndex]?.key ?? null, line, form });
-    focusError();
+    setServerError({ fields, lineKey: failed?.key ?? null, line, form });
+    if (!already) focusError(); // the question takes the focus itself
     if (result.savedCount) {
       setLines((ls) => ls.slice(result.savedCount));
       if (supplier && paid !== '') setPaid(String(Math.max(0, Math.round((paidNum - savedPaid) * 100) / 100)));
     }
   };
 
+  const alreadyTitle = (line, qty) => stockSavedText(t, itemById.get(line.itemId)?.name ?? '', qty);
+
+  // "It is in the stock already": the line goes, with what was paid on it
+  const finishReused = () => {
+    const rest = lines.filter((l) => l.key !== reusedLine.key);
+    const paidOnIt = unsure.current.get(reusedLine.requestKey) ?? 0;
+    toast.success(t('stockIn.toast.saved', { count: 1 }));
+    refresh();
+    if (!rest.length) return reset();
+    setReused(null);
+    setServerError(NO_SERVER_ERROR);
+    setLines(rest);
+    if (supplier && paid !== '') setPaid(String(Math.max(0, Math.round((paidNum - paidOnIt) * 100) / 100)));
+  };
+
+  // "Add it as well": only this press gives the line a new key
+  const addReusedAgain = async () => {
+    if (sending.current) return;
+    sending.current = true;
+    const next = lines.map((l) => (l.key === reusedLine.key ? { ...l, requestKey: newIdempotencyKey() } : l));
+    setLines(next);
+    setReused(null);
+    try {
+      await save(next);
+    } finally {
+      sending.current = false;
+    }
+  };
+
   const reset = () => {
     setDone(null);
+    setReused(null);
+    unsure.current.clear();
     setLines([]);
     setPaid('');
     setPaidFrom('');
@@ -550,7 +608,18 @@ export default function StockInPage() {
               </div>
             )}
             <FormError ref={formErrorRef} message={say(serverError.form)} />
-            <Button type="submit" size="lg" loading={saving} disabled={lookups > 0} className="w-full">
+            {reusedLine && (
+              <AlreadySavedBox
+                key={reusedLine.key}
+                title={alreadyTitle(reusedLine, reused.amount)}
+                createdAt={reused.createdAt}
+                finishLabel={t('alreadySaved.finishLine')}
+                anotherLabel={t('alreadySaved.anotherLine')}
+                onFinish={finishReused}
+                onAnother={addReusedAgain}
+              />
+            )}
+            <Button type="submit" size="lg" loading={saving} disabled={lookups > 0 || Boolean(reusedLine)} className="w-full">
               {t('stockIn.save')}
             </Button>
           </Card>

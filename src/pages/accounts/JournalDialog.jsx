@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useCurrency } from '../../utils/currency';
 import { useBranchSelection } from '../../navigation/branchSelection';
@@ -15,10 +16,10 @@ import {
   cn,
   todayKarachi,
 } from '../../design-system';
-import { useForm } from '../../forms';
+import { ALREADY_SAVED, AlreadySaved, useForm, useSaveOnce } from '../../forms';
 import { messageText } from '../../forms/serverErrors';
 import { Amount } from './LedgerFrame';
-import { useCreateJournal } from './ledgerQueries';
+import { refreshAfterMove, useCreateJournal } from './ledgerQueries';
 import { branchName } from './ledgerRules';
 import {
   MAX_LINES,
@@ -36,7 +37,6 @@ import {
   initialValues,
   journalErrors,
   journalServerErrors,
-  newIdempotencyKey,
   openingCorrection,
   rupees,
   templateLines,
@@ -51,9 +51,9 @@ const ltr = (text) => `⁦${text}⁩`; // amounts read left to right, also in Ur
 
 /**
  * The form. It is mounted only while the dialog is open, so the Idempotency-Key
- * made here lives exactly as long as one opening: it is KEPT when a request
- * fails (a retry cannot post the entry twice) and a new one is made on the
- * next opening, after success or Cancel. Problems show inline, never in a toast.
+ * of useSaveOnce lives exactly as long as one opening, also when a request
+ * fails or a line changes (a retry cannot post the entry twice).
+ * Problems show inline, never in a toast.
  */
 function JournalForm({ accounts, startDate, prefill, onSaved, onCancel }) {
   const { t, i18n } = useTranslation();
@@ -61,8 +61,8 @@ function JournalForm({ accounts, startDate, prefill, onSaved, onCancel }) {
   const { fmtCurr } = useCurrency();
   const { branches } = useBranchSelection();
   const create = useCreateJournal();
-  const keyRef = useRef(null);
-  if (keyRef.current === null) keyRef.current = newIdempotencyKey();
+  const qc = useQueryClient();
+  const once = useSaveOnce({ refresh: () => refreshAfterMove(qc) });
   const today = todayKarachi();
   const formEl = useRef(null);
   // Problems under one row: { [rowKey]: { accountId?, branchId?, debit?, credit? } }
@@ -91,15 +91,15 @@ function JournalForm({ accounts, startDate, prefill, onSaved, onCancel }) {
       const { body, sentKeys } = buildBody(v, accounts);
       let journal;
       try {
-        journal = await create.mutateAsync({ body, idempotencyKey: keyRef.current });
+        journal = await once.send((key) => create.mutateAsync({ body, idempotencyKey: key }));
       } catch (err) {
         const result = journalServerErrors(err, { sentKeys, fmt: (n) => ltr(fmtCurr(n, 2)) });
-        if (result.newKey) keyRef.current = newIdempotencyKey();
         for (const [name, message] of Object.entries(result.fieldErrors)) setFieldError(name, message);
         setRowErrors(result.rowErrors);
         setFormError(result.formError);
         return;
       }
+      if (journal === ALREADY_SAVED) return;
       onSaved(journal);
     },
   });
@@ -333,12 +333,13 @@ function JournalForm({ accounts, startDate, prefill, onSaved, onCancel }) {
         </ul>
       )}
 
+      <AlreadySaved once={once} onFinish={onCancel} onAnother={handleSubmit} />
       <FormError ref={formErrorRef} message={formError} />
       <DialogFooter>
         <Button variant="secondary" onClick={onCancel} disabled={submitting}>
           {t('ledger.journal.form.cancel')}
         </Button>
-        <Button type="submit" loading={submitting} disabled={!allowed}>
+        <Button type="submit" loading={submitting} disabled={!allowed || Boolean(once.saved)}>
           {t('ledger.journal.form.save')}
         </Button>
       </DialogFooter>
