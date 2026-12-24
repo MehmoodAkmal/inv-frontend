@@ -1,15 +1,17 @@
 /** Pure helpers for Stock in (receiving stock, optionally from a supplier). */
 import { isBelowCost } from '../../../forms/rules';
 import { karachiDay } from '../../../utils/dates';
+import { roundQty } from '../../../utils/quantity';
 
 const cents = (v) => Math.round((Number(v) || 0) * 100);
 
-/** quantity × cost price of one line, in cents (bad input counts as 0). */
+/** quantity × cost price of one line, in cents (bad input counts as 0). Rounded as the server does (lineAmount): 2.5 × 19.99 is 49.98. */
 const lineCents = (line) => {
   const q = Number(line.quantity);
   const c = Number(line.costPrice);
   if (!Number.isFinite(q) || q <= 0 || !Number.isFinite(c) || c < 0) return 0;
-  return Math.round(q * c * 100);
+  if (Number.isInteger(q)) return Math.round(q * c * 100);
+  return Math.round(Number((roundQty(q) * c * 100).toPrecision(12)));
 };
 
 /** Value of one line (quantity × cost price). */
@@ -89,8 +91,11 @@ export const BILL_NUMBER_MAX = 50;
 /** Products on one bill (POST /purchases refuses more). */
 export const MAX_LINES = 100;
 
-/** How the server compares bill numbers: capital letters, no spaces. */
-export const billNumberKey = (number) => String(number ?? '').replace(/\s+/g, '').toUpperCase();
+/** How the server compares bill numbers: letters and digits of any script only, in capitals. */
+export const billNumberKey = (number) =>
+  String(number ?? '')
+    .replace(/[^\p{L}\p{N}]+/gu, '')
+    .toUpperCase();
 
 /**
  * The POST /purchases body: the whole bill in one request. The server spreads
