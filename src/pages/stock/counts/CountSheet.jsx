@@ -11,18 +11,23 @@ import { findByCode } from '../../counter/scanner';
 import ScanMessage from '../parts/ScanMessage';
 import { saveStockCountLines, submitStockCount } from '../../../services/stockCountService';
 import { idOf, unwrap } from '../stockShared';
-import { changedLines, keepPopulated } from './countUtils';
+import { useCountClock } from './countClock';
+import { changedLines, editLine, isWholeNewNumber, keepPopulated, linesBody, timesNotKnown } from './countUtils';
+import UnsentSalesNote from './UnsentSalesNote';
 import QuickFilter from '../parts/QuickFilter';
 import ConfirmDialog from '../parts/ConfirmDialog';
 
 /**
  * Phone-first counting sheet: one big row per product with a number box.
- * Counts are kept on the device until "Save" (or "Submit") sends them.
+ * Counts stay on this page until "Save" (or "Submit") sends them, each with how
+ * long ago it was first and last changed, so sales made since are not mistaken
+ * for missing stock.
  */
 export default function CountSheet({ count }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
-  const [values, setValues] = useState({});
+  const clock = useCountClock();
+  const [edits, setEdits] = useState({}); // { [itemId]: { value, firstAt, lastAt, recount? } }, not saved yet
   const [search, setSearch] = useState('');
   const [show, setShow] = useState('all');
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -31,10 +36,10 @@ export default function CountSheet({ count }) {
   const lines = count.lines ?? [];
   const valueOf = (l) => {
     const id = idOf(l.itemId);
-    if (id in values) return values[id];
+    if (id in edits) return edits[id].value;
     return l.countedQuantity === null || l.countedQuantity === undefined ? '' : String(l.countedQuantity);
   };
-  const pending = changedLines(lines, values);
+  const pending = changedLines(lines, edits);
   const countedNow = lines.filter((l) => valueOf(l) !== '').length;
   const q = search.trim().toLowerCase();
   const shown = lines.filter(
@@ -45,27 +50,38 @@ export default function CountSheet({ count }) {
     qc.invalidateQueries({ queryKey: ['stockCount', count._id] });
     qc.invalidateQueries({ queryKey: ['stockCounts'] });
   };
+  // The seconds are worked out here, at the moment of sending, so a retry gets new ones.
+  const sendLines = async (changes) => {
+    setSentIds(changes.map((c) => c.itemId));
+    const body = linesBody(changes, clock.now());
+    try {
+      return await saveStockCountLines(count._id, body);
+    } catch (err) {
+      if (!timesNotKnown(err)) throw err;
+      return saveStockCountLines(count._id, body.map(({ itemId, countedQuantity }) => ({ itemId, countedQuantity })));
+    }
+  };
+  // Forget what was sent, but keep a number changed again while it was being sent
+  const dropSent = (sent) =>
+    setEdits((s) => Object.fromEntries(Object.entries(s).filter(([id, edit]) => edit !== sent[id])));
   const save = useMutation({
-    mutationFn: (changes) => {
-      setSentIds(changes.map((c) => idOf(c.itemId)));
-      return saveStockCountLines(count._id, changes).then(unwrap);
-    },
-    onSuccess: (updated) => {
+    mutationFn: ({ changes }) => sendLines(changes).then(unwrap),
+    onSuccess: (updated, { sent }) => {
       qc.setQueryData(['stockCount', count._id], (old) => old && keepPopulated(old, updated));
-      setValues({});
+      dropSent(sent);
       refresh();
     },
   });
   const submit = useMutation({
     mutationFn: async () => {
-      setSentIds(pending.map((c) => idOf(c.itemId)));
-      if (pending.length) await saveStockCountLines(count._id, pending);
+      setSentIds([]);
+      if (pending.length) await sendLines(pending);
       return submitStockCount(count._id).then(unwrap);
     },
     onSuccess: (updated) => {
       toast.success(t('counts.toast.submitted'));
       qc.setQueryData(['stockCount', count._id], (old) => old && keepPopulated(old, updated));
-      setValues({});
+      setEdits({});
       setConfirmOpen(false);
       refresh();
       qc.invalidateQueries({ queryKey: ['home'] });
@@ -80,6 +96,8 @@ export default function CountSheet({ count }) {
 
   useScanGuard({
     scopeRef: rootRef,
+    // A scan typed into another product's box is not an edit of that product
+    snapshot: () => () => setEdits(edits),
     onScan: (code) => {
       if (save.isPending || submit.isPending) return;
       const problem = (tone, key, extra) => {
@@ -100,7 +118,11 @@ export default function CountSheet({ count }) {
       if (!decimal) {
         save.reset();
         submit.reset();
-        setValues((s) => ({ ...s, [id]: String(roundQty((Number(s[id] ?? line.countedQuantity) || 0) + 1)) }));
+        const now = clock.now();
+        setEdits((s) => {
+          const next = String(roundQty((Number(s[id]?.value ?? line.countedQuantity) || 0) + 1));
+          return { ...s, [id]: editLine(s[id], next, now) };
+        });
       }
       setLastScan({ id, decimal });
     },
@@ -124,7 +146,7 @@ export default function CountSheet({ count }) {
   const onSave = () => {
     if (save.isPending) return;
     submit.reset();
-    save.mutate(pending, { onSuccess: () => toast.success(t('counts.toast.saved')) });
+    save.mutate({ changes: pending, sent: edits }, { onSuccess: () => toast.success(t('counts.toast.saved')) });
   };
 
   // Problems are told on the page: a count the server refused on its row
@@ -140,14 +162,17 @@ export default function CountSheet({ count }) {
   const hasLineErrors = Object.keys(lineErrors).length > 0;
   const submitMessage =
     say(submitError?.formError) ?? (submitError && hasLineErrors ? t('validation.fixErrors') : undefined);
-  const editCount = (id, v) => {
+  const editCount = (id, v, whole) => {
     save.reset();
     submit.reset();
-    setValues((s) => ({ ...s, [id]: v }));
+    const now = clock.now();
+    setEdits((s) => ({ ...s, [id]: editLine(s[id], v, now, { whole }) }));
   };
 
   return (
     <div ref={rootRef}>
+      <UnsentSalesNote branchId={idOf(count.branchId)} className="mb-3" />
+      <p className="ds-name mb-3 text-body-sm text-muted">{t('counts.tip')}</p>
       <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-center">
         <SearchInput label={t('counts.sheet.search')} value={search} onChange={setSearch} className="sm:max-w-xs sm:flex-1" />
         <QuickFilter
@@ -192,7 +217,13 @@ export default function CountSheet({ count }) {
                   dir="ltr"
                   placeholder="—"
                   value={v}
-                  onChange={(e) => editCount(id, sanitizeQty(e.target.value, l.unit ?? l.itemId?.unit ?? 'kg'))}
+                  onChange={(e) =>
+                    editCount(
+                      id,
+                      sanitizeQty(e.target.value, l.unit ?? l.itemId?.unit ?? 'kg'),
+                      isWholeNewNumber(v, e.target.value, e.nativeEvent)
+                    )
+                  }
                   aria-invalid={error ? true : undefined}
                   aria-describedby={error ? `${inputId}-error` : undefined}
                   className={cn(
@@ -242,7 +273,9 @@ export default function CountSheet({ count }) {
         loading={submit.isPending}
         error={submitMessage}
         onConfirm={() => !submit.isPending && submit.mutate()}
-      />
+      >
+        <UnsentSalesNote branchId={idOf(count.branchId)} />
+      </ConfirmDialog>
     </div>
   );
 }

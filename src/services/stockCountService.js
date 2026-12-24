@@ -18,7 +18,7 @@ export const getStockCountById = (id) => api.get(`/stock-counts/${id}`);
 /**
  * PUT /api/v1/stock-counts/:id/lines (draft only)
  * @param {string} id
- * @param {[{ itemId, countedQuantity }]} lines
+ * @param {[{ itemId, countedQuantity, secondsSinceFirstEdit?, secondsSinceLastEdit?, recount? }]} lines
  */
 export const saveStockCountLines = (id, lines) => api.put(`/stock-counts/${id}/lines`, { lines });
 

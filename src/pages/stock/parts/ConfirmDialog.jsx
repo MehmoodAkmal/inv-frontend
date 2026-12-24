@@ -4,7 +4,7 @@ import { Button, Dialog, DialogContent, DialogFooter, FormError } from '../../..
 import TextArea from './TextArea';
 
 /**
- * Yes / no question with an optional reason box.
+ * Yes / no question with an optional reason box, and `children` (e.g. a warning) above it.
  * onConfirm(reason) may return a promise; the dialog stays open while it runs.
  * If the request fails, the caller passes `error` (shown above the buttons) and/or
  * `reasonError` (shown under the reason box), already translated.
@@ -22,6 +22,7 @@ export default function ConfirmDialog({
   error,
   reasonError,
   onConfirm,
+  children,
 }) {
   const { t } = useTranslation();
   const [reason, setReason] = useState('');
@@ -49,6 +50,7 @@ export default function ConfirmDialog({
             onConfirm(reason.trim());
           }}
         >
+          {children}
           {reasonLabel && (
             <TextArea
               label={reasonLabel}

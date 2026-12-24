@@ -318,7 +318,7 @@ describe('Stock counts', () => {
       { itemId: 'i2', countedQuantity: 4 },
       { itemId: 'i3', countedQuantity: 2 },
     ];
-    expect(changedLines(lines, { i1: '5', i2: '4', i3: '' })).toEqual([
+    expect(changedLines(lines, { i1: { value: '5' }, i2: { value: '4' }, i3: { value: '' } })).toEqual([
       { itemId: 'i1', countedQuantity: 5 },
       { itemId: 'i3', countedQuantity: null },
     ]);

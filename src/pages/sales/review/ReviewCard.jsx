@@ -1,14 +1,15 @@
 import { useTranslation } from 'react-i18next';
 import { Badge, Button, Card } from '../../../design-system';
 import { useCurrency } from '../../../utils/currency';
-import { formatDateTime } from '../../stock/stockShared';
+import { formatDateTime, formatQty } from '../../stock/stockShared';
 import { formatDay } from '../../dayclose/dayCloseUtils';
-import { canCorrectStock, personName, priceLines, reasonLines, resolutionKey, saleDay, shortLines, soldAfterDayClose, soldTime } from './reviewUtils';
+import { countedLines, personName, priceLines, reasonLines, resolutionKey, reviewChoices, saleDay, shortLines, soldAfterDayClose, soldTime } from './reviewUtils';
 
 /**
  * One flagged sale: where, when, who, what was wrong (short stock, a price
- * change, sold after the day was closed) and the decision. "Stock corrected"
- * only shows when something was short. blockedBy ('ownerOnly' | 'ownSale'): this
+ * change, sold after the day was closed, sold before a stock count) and the
+ * decision. "Stock corrected" only shows when something was short, "Put stock
+ * back" when a count had already left the goods out. blockedBy ('ownerOnly' | 'ownSale'): this
  * person may not decide, so the reason shows instead of the buttons.
  */
 export default function ReviewCard({ sale, onDecide, blockedBy = null }) {
@@ -19,6 +20,7 @@ export default function ReviewCard({ sale, onDecide, blockedBy = null }) {
   const shorts = shortLines(sale);
   const prices = priceLines(sale);
   const reasons = reasonLines(sale);
+  const counted = countedLines(sale);
   const afterClose = soldAfterDayClose(sale);
   const day = saleDay(sale);
 
@@ -48,8 +50,17 @@ export default function ReviewCard({ sale, onDecide, blockedBy = null }) {
           </li>
         )}
         {reasons.map((r) => (
-          <li key={r} className="text-body-sm font-semibold text-fg" data-testid={`review-${r}`}>
+          <li key={r} className="ds-name text-body-sm font-semibold text-fg" data-testid={`review-${r}`}>
             {t(`salesReview.reasons.${r}`)}
+          </li>
+        ))}
+        {counted.map((l, i) => (
+          <li key={`counted-${l.itemId ?? l.itemName}-${i}`} className="ds-name text-body-sm text-fg" data-testid="review-counted">
+            <bdi className="font-semibold">{l.itemName}</bdi>
+            {': '}
+            {l.countedAt
+              ? t('salesReview.countedLine', { qty: formatQty(l.quantity), time: formatDateTime(l.countedAt, i18n.language) })
+              : t('salesReview.countedLineNoTime', { qty: formatQty(l.quantity) })}
           </li>
         ))}
         {shorts.map((l, i) => (
@@ -78,12 +89,11 @@ export default function ReviewCard({ sale, onDecide, blockedBy = null }) {
         </p>
       ) : pending ? (
         <div className="flex flex-wrap gap-2">
-          {canCorrectStock(sale) && (
-            <Button onClick={() => onDecide(sale, 'stock_corrected')}>{t('salesReview.actions.stock_corrected')}</Button>
-          )}
-          <Button variant={canCorrectStock(sale) ? 'secondary' : 'primary'} onClick={() => onDecide(sale, 'accepted')}>
-            {t('salesReview.actions.accepted')}
-          </Button>
+          {reviewChoices(sale).map((choice, i) => (
+            <Button key={choice} variant={i === 0 ? 'primary' : 'secondary'} onClick={() => onDecide(sale, choice)}>
+              {t(`salesReview.actions.${choice}`)}
+            </Button>
+          ))}
         </div>
       ) : (
         <p className="text-caption text-muted">

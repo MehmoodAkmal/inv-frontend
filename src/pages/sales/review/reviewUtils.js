@@ -1,8 +1,8 @@
 /** Sales-to-review helpers (offline sales that sold more than the branch had). */
 
-export const RESOLUTIONS = ['stock_corrected', 'accepted'];
+export const RESOLUTIONS = ['stock_corrected', 'accepted', 'stock_put_back'];
 
-/** i18n key for a resolution: salesReview.resolution.stock_corrected | accepted */
+/** i18n key for a resolution: salesReview.resolution.stock_corrected | accepted | stock_put_back */
 export const resolutionKey = (r) => `salesReview.resolution.${RESOLUTIONS.includes(r) ? r : 'pending'}`;
 
 /** Lines that were short: [{ itemName, quantity, shortQuantity, had }] */
@@ -30,13 +30,13 @@ export function priceLines(sale) {
 
 /**
  * Why the sale is waiting: 'short_stock' | 'price_changed' | 'day_closed' | 'discount_high' |
- * 'below_cost' | 'late_sync' | 'other_branch' | 'branch_closed' (older sales may have none; a newer
+ * 'below_cost' | 'late_sync' | 'other_branch' | 'branch_closed' | 'sold_before_count' (older sales may have none; a newer
  * server may send ones this app does not know).
  */
 export const reviewReasons = (sale) => (Array.isArray(sale?.reviewReasons) ? sale.reviewReasons : []);
 
 /** Reasons shown as one line each (salesReview.reasons.*), in order. The others show per product or per day. */
-const LINE_REASONS = ['discount_high', 'below_cost', 'other_branch', 'branch_closed', 'late_sync'];
+const LINE_REASONS = ['sold_before_count', 'discount_high', 'below_cost', 'other_branch', 'branch_closed', 'late_sync'];
 const KNOWN_REASONS = ['short_stock', 'price_changed', 'day_closed', ...LINE_REASONS];
 
 /** The reason lines for a sale; 'unknown' stands for any reason this version of the app can't name. */
@@ -47,7 +47,7 @@ export function reasonLines(sale) {
 }
 
 /** Only the owner decides a sale with one of these (the server enforces it). */
-export const OWNER_ONLY_REASONS = ['discount_high', 'below_cost', 'other_branch'];
+export const OWNER_ONLY_REASONS = ['discount_high', 'below_cost', 'other_branch', 'sold_before_count'];
 
 /**
  * Why this person can't decide the sale: 'ownerOnly' | 'ownSale' (they made it),
@@ -69,6 +69,38 @@ export const soldAfterDayClose = (sale) => reviewReasons(sale).includes('day_clo
  */
 export const canCorrectStock = (sale) =>
   Array.isArray(sale?.reviewReasons) ? sale.reviewReasons.includes('short_stock') : true;
+
+/** Made before a stock count that was already approved when the sale arrived, so its goods were taken off twice. */
+export const soldBeforeCount = (sale) => reviewReasons(sale).includes('sold_before_count');
+
+/** The goods such a sale took from stock after the count: [{ itemId, itemName, quantity, countedAt }] */
+export const countedLines = (sale) =>
+  (Array.isArray(sale?.countedItems) ? sale.countedItems : [])
+    .map((l) => ({ ...l, quantity: Number(l.quantity) || 0 }))
+    .filter((l) => l.quantity > 0);
+
+/**
+ * The decisions to offer, main button first (salesReview.actions.*):
+ * 'stock_put_back' | 'stock_corrected' | 'leave_stock' | 'accepted'.
+ * Nothing taken from stock (all of it was short) means nothing to put back.
+ */
+export function reviewChoices(sale) {
+  if (!soldBeforeCount(sale)) return [...(canCorrectStock(sale) ? ['stock_corrected'] : []), 'accepted'];
+  return [
+    ...(countedLines(sale).length ? ['stock_put_back'] : []),
+    ...(canCorrectStock(sale) ? ['stock_corrected'] : []),
+    'leave_stock',
+  ];
+}
+
+/** Body of POST /sales/:id/review for a choice. Any choice but the put-back says that stock stays as it is. */
+export function reviewBody(sale, choice, note) {
+  return {
+    resolution: choice === 'leave_stock' ? 'accepted' : choice,
+    ...(soldBeforeCount(sale) && choice !== 'stock_put_back' ? { leaveStock: true } : {}),
+    ...(note ? { note } : {}),
+  };
+}
 
 /** The business day (Pakistan time) the sale belongs to, "YYYY-MM-DD"; '' when unknown. */
 export function saleDay(sale) {

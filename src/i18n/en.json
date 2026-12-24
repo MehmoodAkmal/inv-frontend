@@ -1442,7 +1442,17 @@
       "difference": "Difference",
       "notCounted": "Not counted",
       "match": "Match",
-      "approvedNote": "Approved: stock was corrected to match the count."
+      "approvedNote": "Approved: stock was corrected to match the count.",
+      "countAgain": "Sold while counting, count again",
+      "countAgainNote_one": "{{count}} product was sold or moved while it was being counted, so its number may be wrong. Count it again in a new count.",
+      "countAgainNote_other": "{{count}} products were sold or moved while they were being counted, so their numbers may be wrong. Count them again in a new count.",
+      "onlyAgain": "Count again",
+      "movedOut": "System had {{start}} when it was counted. After that {{qty}} went out, so {{end}} left.",
+      "movedIn": "System had {{start}} when it was counted. After that {{qty}} came in, making {{end}}.",
+      "stockSetOut": "Counted {{start}}. After that {{qty}} went out, so stock was set to {{end}}.",
+      "stockSetIn": "Counted {{start}}. After that {{qty}} came in, so stock was set to {{end}}.",
+      "changedSinceSubmit_one": "The difference of {{count}} product changed after the count was sent to you, because of a late sale or stock change. The numbers below are the final ones.",
+      "changedSinceSubmit_other": "The differences of {{count}} products changed after the count was sent to you, because of late sales or stock changes. The numbers below are the final ones."
     },
     "approve": {
       "title": "Approve this count?",
@@ -1464,6 +1474,14 @@
       "approved": "Count approved, stock corrected",
       "rejected": "Count rejected",
       "failed": "Could not save the count"
+    },
+    "tip": "Tip: count one category at a time, and best when the shop is quiet.",
+    "unsent": {
+      "sendFirst": "Send the sales on this device before you submit, or the count may be wrong.",
+      "waiting_one": "{{count}} sale of yours is still waiting to send.",
+      "waiting_other": "{{count}} sales of yours are still waiting to send.",
+      "attention_one": "{{count}} sale of yours was not accepted by the server. Open the Counter and look at “Needs attention”.",
+      "attention_other": "{{count}} sales of yours were not accepted by the server. Open the Counter and look at “Needs attention”."
     }
   },
   "returns": {
@@ -2359,7 +2377,7 @@
   },
   "salesReview": {
     "title": "Sales to review",
-    "description": "Sales that need your check: more than the branch had in stock, a price the seller may not set, a big discount, sold below cost, made after the day was closed, sent very late, or sold in another branch. Check, then decide.",
+    "description": "Sales that need your check: more than the branch had in stock, a price the seller may not set, a big discount, sold below cost, made after the day was closed, sent very late, sold in another branch, or sold before a stock count. Check, then decide.",
     "tabs": {
       "pending": "Waiting",
       "reviewed": "Done"
@@ -2367,11 +2385,14 @@
     "resolution": {
       "pending": "Waiting",
       "stock_corrected": "Stock corrected",
-      "accepted": "Accepted as is"
+      "accepted": "Accepted as is",
+      "stock_put_back": "Stock put back"
     },
     "actions": {
       "stock_corrected": "Stock corrected",
-      "accepted": "Accept as is"
+      "accepted": "Accept as is",
+      "stock_put_back": "Put stock back",
+      "leave_stock": "Leave stock as it is"
     },
     "confirm": {
       "stock_corrected": {
@@ -2381,6 +2402,18 @@
       "accepted": {
         "title": "Accept as is?",
         "help": "The sale stays as it is. It only records your decision."
+      },
+      "stock_put_back": {
+        "title": "Put stock back?",
+        "help": "These goods were already gone when the shelf was counted, so they were taken off stock twice. This adds them back."
+      },
+      "leave_stock": {
+        "title": "Leave stock as it is?",
+        "help": "Nothing is added back to stock. Choose this if the counted number still had these goods in it."
+      },
+      "stock_corrected_counted": {
+        "title": "Stock corrected?",
+        "help": "Use this if you have already fixed the stock yourself. Nothing is added back to stock."
       }
     },
     "note": "Note (optional)",
@@ -2394,7 +2427,9 @@
     "toast": {
       "stock_corrected": "Marked as stock corrected",
       "accepted": "Accepted as is",
-      "failed": "Could not save the decision"
+      "failed": "Could not save the decision",
+      "stock_put_back": "Stock put back",
+      "leave_stock": "Stock left as it is"
     },
     "loadFailed": "Could not load the sales",
     "emptyPending": "Nothing to review",
@@ -2409,12 +2444,16 @@
       "late_sync": "Sent more than 7 days after it was sold",
       "other_branch": "Sold in a different branch from the one the seller works in now",
       "branch_closed": "Sold in a branch that is closed now",
-      "unknown": "Needs a check for another reason. Update the app to see it."
+      "unknown": "Needs a check for another reason. Update the app to see it.",
+      "sold_before_count": "Sold before a stock count, but sent after the count was approved. The same goods may have been taken off stock twice."
     },
     "blocked": {
       "ownerOnly": "Only the owner can decide this sale.",
       "ownSale": "You made this sale, so someone else must check it."
-    }
+    },
+    "countedLine": "{{qty}} taken from stock, but it was counted later, on {{time}}",
+    "countedLineNoTime": "{{qty}} taken from stock, but it was counted later",
+    "putBackLine": "{{qty}} goes back to stock"
   },
   "dayClose": {
     "title": "Close the day",

@@ -9,20 +9,21 @@ import ListSkeleton from '../../stock/parts/ListSkeleton';
 import { branchParam, errorMessage, useStockAccess } from '../../stock/stockShared';
 import ReviewCard from './ReviewCard';
 import ReviewDialog from './ReviewDialog';
-import { reviewBlockedBy } from './reviewUtils';
+import { reviewBlockedBy, reviewBody } from './reviewUtils';
 import { refreshAfterSale } from '../../../utils/salesChanged';
 
 /**
  * Sales to review (owner, and managers with sales.review): sales made offline
  * that sold more than the branch had in stock. Someone checks the shelf and
- * either corrects the stock or accepts the sale as it is.
+ * either corrects the stock or accepts the sale as it is. A sale made before an
+ * approved stock count can also have its goods put back (owner only).
  */
 export default function SalesReviewPage() {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const { user, branchId } = useStockAccess();
   const [status, setStatus] = useState('pending');
-  const [decision, setDecision] = useState(null); // { sale, resolution }
+  const [decision, setDecision] = useState(null); // { sale, choice } (reviewChoices)
   // A refused decision: shown in the dialog, or above the list when the sale was already decided (409)
   const [failure, setFailure] = useState(null); // { where: 'dialog' | 'page', fieldErrors, formError }
   const say = (m) => (!m ? undefined : m.key ? t(m.key, { ...m.values, defaultValue: m.text }) : m.text);
@@ -38,11 +39,13 @@ export default function SalesReviewPage() {
   const list = q.data?.data ?? [];
 
   const mutation = useMutation({
-    mutationFn: ({ sale, resolution, note }) => reviewSale(sale._id, { resolution, ...(note ? { note } : {}) }),
+    mutationFn: ({ sale, choice, note }) => reviewSale(sale._id, reviewBody(sale, choice, note)),
     onSuccess: (_res, vars) => {
-      toast.success(t(`salesReview.toast.${vars.resolution}`));
+      toast.success(t(`salesReview.toast.${vars.choice}`));
       decide(null);
       refreshAfterSale(qc);
+      // The put-back is saved as a stock correction
+      if (vars.choice === 'stock_put_back') qc.invalidateQueries({ queryKey: ['adjustments'] });
     },
     onError: (err) => {
       const parsed = parseServerError(err, { fieldNames: ['note'] });
@@ -88,14 +91,15 @@ export default function SalesReviewPage() {
                 key={sale._id}
                 sale={sale}
                 blockedBy={reviewBlockedBy(sale, user)}
-                onDecide={(s, resolution) => decide({ sale: s, resolution })}
+                onDecide={(s, choice) => decide({ sale: s, choice })}
               />
             ))}
           </ul>
         )}
       </div>
       <ReviewDialog
-        resolution={decision?.resolution ?? null}
+        sale={decision?.sale}
+        choice={decision?.choice ?? null}
         loading={mutation.isPending}
         formError={failure?.where === 'dialog' ? say(failure.formError) : undefined}
         noteError={failure?.where === 'dialog' ? say(failure.fieldErrors.note) : undefined}

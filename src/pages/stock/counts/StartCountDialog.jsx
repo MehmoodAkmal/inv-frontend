@@ -81,6 +81,7 @@ function StartForm({ onClose }) {
           ...(categories.data ?? []).map((c) => ({ value: String(c._id), label: c.name })),
         ]}
       />
+      <p className="ds-name text-body-sm text-muted">{t('counts.tip')}</p>
       <FormError message={say(serverError?.formError)} />
       <DialogFooter>
         <Button variant="secondary" onClick={onClose}>

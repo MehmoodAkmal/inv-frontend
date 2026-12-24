@@ -22,7 +22,7 @@ export const getSalesForReview = (params = {}) => api.get('/sales/review', { par
 /**
  * POST /api/v1/sales/:id/review
  * @param {string} saleId
- * @param {{ resolution: 'stock_corrected'|'accepted', note?: string }} data
+ * @param {{ resolution: 'stock_corrected'|'accepted'|'stock_put_back', leaveStock?: true, note?: string }} data
  */
 export const reviewSale = (saleId, data) => api.post(`/sales/${saleId}/review`, data);
 
