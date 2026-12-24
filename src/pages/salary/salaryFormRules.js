@@ -83,6 +83,17 @@ export const salaryPaymentBody = (values) => ({
   ...(values.moneyAccountId ? { moneyAccountId: values.moneyAccountId } : {}),
 });
 
+/** True when this is the person's own employee record (linked login). The owner may pay anyone. */
+export function isOwnEmployee(employee, user) {
+  if (!user || user.role === 'admin') return false;
+  const linked = employee?.userId?._id ?? employee?.userId;
+  const me = user.id ?? user._id;
+  return Boolean(linked && me) && String(linked) === String(me);
+}
+
+/** The server's "that is your own salary" refusal (pay and reverse). */
+export const isOwnSalaryRefusal = (err) => err?.response?.data?.code === 'SALARY_OWN_RECORD';
+
 /** The branch an employee works at (populated or plain id), '' when unknown. */
 export const employeeBranchId = (employee) => {
   const b = employee?.branchId;

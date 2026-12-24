@@ -28,7 +28,7 @@ import {
   noteTotal,
   parseAmount,
 } from './dayCloseUtils';
-import { makeCloseValidate } from './closeFormRules';
+import { makeCloseValidate, openingNeedsNote } from './closeFormRules';
 import { useMoney } from './useMoney';
 
 // The server calls the count countedCash.
@@ -119,7 +119,7 @@ function CountForm({ data, branchId, branchName, date, dayLabel, onClosed }) {
   const suggested = hasNumber(data.openingSuggested) ? Number(data.openingSuggested) : null;
   const limit = hasNumber(data.reasonRequiredAbove) ? Number(data.reasonRequiredAbove) : REASON_REQUIRED_ABOVE;
 
-  const { values, field, setValue, setValues, handleSubmit, formError, formErrorRef, setServerError } = useForm({
+  const { values, field, setValue, setValues, handleSubmit, formError, formErrorRef, setServerError, setFieldError } = useForm({
     initialValues: {
       openingCash: suggested === null ? '' : String(suggested),
       openingSame: false,
@@ -128,7 +128,7 @@ function CountForm({ data, branchId, branchName, date, dayLabel, onClosed }) {
       leftInDrawer: '',
       note: '',
     },
-    validate: makeCloseValidate({ net, suggested, limit }),
+    validate: makeCloseValidate({ net, suggested, limit, money }),
     fieldMap: FIELD_MAP,
     // Saving waits for "Yes, close the day" in the confirm step
     onSubmit: () => setConfirming(true),
@@ -142,6 +142,9 @@ function CountForm({ data, branchId, branchName, date, dayLabel, onClosed }) {
   const diff = shouldHold === null ? null : cashDifference(shouldHold, amount);
   const handover = handedOver(amount, left);
   const reasonNeeded = needsReason(diff, limit);
+  // The start amount is not what the last close left: the note says why
+  const openingOff = openingNeedsNote(opening, suggested, limit);
+  const openingFigures = openingOff ? { opening: money(opening), suggested: money(suggested) } : null;
   // Only the owner, only after go-live, only when cash is handed over
   const showHandedTo = isOwner && ledgerOn && handover !== null && handover > 0;
   const handoverAccounts = useQuery({ ...pickerAccountsQuery(branchId, 'handover'), enabled: showHandedTo });
@@ -188,6 +191,11 @@ function CountForm({ data, branchId, branchName, date, dayLabel, onClosed }) {
     onError: (err) => {
       setConfirming(false);
       setServerError(err);
+      if (err?.response?.data?.code === 'OPENING_NOTE_REQUIRED') {
+        // The last close changed meanwhile: get its amount, so the form can show both figures
+        setFieldError('note', { key: 'dayClose.note.requiredOpeningServer' });
+        qc.invalidateQueries({ queryKey: ['dayClose', 'expected', branchId, date] });
+      }
       // Closed meanwhile (e.g. on another device): load the saved record
       if (err?.response?.status === 409) qc.invalidateQueries({ queryKey: ['dayClose', 'month', branchId] });
     },
@@ -195,7 +203,12 @@ function CountForm({ data, branchId, branchName, date, dayLabel, onClosed }) {
 
   let noteHint = t('dayClose.note.hint');
   if (reasonNeeded) noteHint = t('dayClose.note.hintRequired', { limit: money(limit) });
+  else if (openingOff) noteHint = t('dayClose.note.hintOpening', openingFigures);
   else if (diff && diff.kind !== 'exact') noteHint = t('dayClose.note.hintDiff');
+
+  let noteLabel = t('dayClose.note.label');
+  if (reasonNeeded) noteLabel = t('dayClose.note.labelRequired');
+  else if (openingOff) noteLabel = t('dayClose.note.labelOpening');
 
   return (
     <>
@@ -218,13 +231,20 @@ function CountForm({ data, branchId, branchName, date, dayLabel, onClosed }) {
           {suggested !== null && (
             <Checkbox
               label={t('dayClose.opening.same', { amount: money(suggested) })}
-              checked={openingSame}
+              checked={openingSame && opening === suggested}
               onChange={(checked) => {
                 setValue('openingSame', checked);
                 if (checked) setValues({ openingCash: String(suggested), openingEdited: false });
               }}
             />
           )}
+          <div aria-live="polite">
+            {openingOff && (
+              <p className="rounded-md bg-warning/10 px-4 py-3 text-body-sm text-fg" data-testid="opening-off">
+                {t('dayClose.opening.different', { ...openingFigures, date: formatDay(data.openingFrom, i18n.language) })}
+              </p>
+            )}
+          </div>
         </div>
 
         <div className="rounded-md bg-fg/5 p-3" data-testid="should-hold" aria-live="polite">
@@ -286,8 +306,8 @@ function CountForm({ data, branchId, branchName, date, dayLabel, onClosed }) {
         )}
 
         <Textarea
-          label={reasonNeeded ? t('dayClose.note.labelRequired') : t('dayClose.note.label')}
-          required={reasonNeeded}
+          label={noteLabel}
+          required={reasonNeeded || openingOff}
           hint={noteHint}
           maxLength={500}
           {...field('note')}

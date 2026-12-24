@@ -8,6 +8,7 @@ import { getBranches } from '../services/branchService';
 import { setLanguage } from '../i18n';
 import { chooseRowAction, rowActionNames } from '../test/rowActions';
 import Customers from '../pages/Customers';
+import CustomerLedgers from '../pages/CustomerLedgers';
 import Payments from '../pages/Payments';
 import CustomerStatement from '../pages/CustomerStatement';
 import { createCustomer, deactivateCustomer, getCustomers, updateCustomer } from '../services/customerService';
@@ -238,12 +239,13 @@ describe('Edit customer form', () => {
 });
 
 describe('Customers row ⋮ menu', () => {
-  it('Deactivate opens the confirm dialog with focus inside, without opening the drawer', async () => {
+  it('Switch off opens the confirm dialog with focus inside, without opening the drawer', async () => {
+    getCustomers.mockImplementation(() => ok([{ ...ali, currentBalance: 0 }]));
     renderAt(<Customers />);
     await screen.findByText('Ali Khan');
-    await chooseRowAction(/more actions for ali khan/i, 'Deactivate customer');
+    await chooseRowAction(/more actions for ali khan/i, 'Switch off customer');
     const box = screen.getByRole('dialog');
-    expect(box).toHaveTextContent(/deactivate/i);
+    expect(box).toHaveTextContent(/switch off/i);
     await waitFor(() => expect(box.contains(document.activeElement)).toBe(true));
     expect(screen.queryByRole('button', { name: 'Record Payment' })).not.toBeInTheDocument();
     expect(deactivateCustomer).not.toHaveBeenCalled();
@@ -605,5 +607,178 @@ describe('Customer payment: where the money was received', () => {
     fireEvent.click(d.getByRole('button', { name: 'Record payment' }));
     await waitFor(() => expect(recordPayment).toHaveBeenCalled());
     expect(recordPayment.mock.calls[0][0]).not.toHaveProperty('moneyAccountId');
+  });
+});
+
+const LRI = '\u2066';
+const PDI = '\u2069';
+const hasBalance = (balance) =>
+  fail(409, { code: 'CUSTOMER_HAS_BALANCE', message: 'Server text', data: { balance } });
+const pickSwitchOff = async () => {
+  await screen.findByText('Ali Khan');
+  await chooseRowAction(/more actions for ali khan/i, 'Switch off customer');
+};
+const buttonNames = () => dialog().getAllByRole('button').map((b) => b.textContent.trim()).filter(Boolean);
+
+describe('Switching off a customer with a balance', () => {
+  it('says how much is owed without asking the server, and the owner can collect or write off', async () => {
+    renderAt(<Customers />);
+    await pickSwitchOff();
+    expect(dialog().getByText('Ali Khan still has money to pay')).toBeInTheDocument();
+    const box = screen.getByTestId('switch-off-blocked');
+    expect(box).toHaveTextContent('You still have to receive');
+    expect(box).toHaveTextContent('500');
+    expect(box).toHaveTextContent('Collect it or write it off first');
+    expect(buttonNames()).toEqual(['Close', 'Write off balance', 'Record Payment']);
+    expect(deactivateCustomer).not.toHaveBeenCalled();
+  });
+
+  it('Record Payment opens the customer on the payment form', async () => {
+    renderAt(<Customers />);
+    await pickSwitchOff();
+    fireEvent.click(dialog().getByRole('button', { name: 'Record Payment' }));
+    expect(await screen.findByText('Quick Payment')).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByLabelText(/^Amount/)).toHaveFocus());
+  });
+
+  it('a balance only the server knows: shows it, reloads the list and never toasts an error', async () => {
+    getCustomers.mockImplementation(() => ok([{ ...ali, currentBalance: 0 }]));
+    deactivateCustomer.mockImplementationOnce(() => hasBalance(750.5));
+    renderAt(
+      <QueryClientProvider client={new QueryClient()}>
+        <Customers />
+      </QueryClientProvider>
+    );
+    await pickSwitchOff();
+    fireEvent.click(dialog().getByRole('button', { name: 'Confirm' }));
+    expect(await screen.findByTestId('switch-off-blocked')).toHaveTextContent('750.5');
+    expect(getCustomers).toHaveBeenCalledTimes(2);
+    expect(toast.error).not.toHaveBeenCalled();
+    // The write-off starts from the server's balance, not the old one in the list
+    fireEvent.click(dialog().getByRole('button', { name: 'Write off balance' }));
+    expect(await screen.findByLabelText(/^Amount to write off/)).toHaveValue('750.5');
+  });
+
+  it('a manager who may record payments can collect, but not write off', async () => {
+    authUser = { id: 'u2', role: 'manager', branchId: 'b'.repeat(24) };
+    authPerms = { customers: { deactivate: true }, payments: { record: true } };
+    renderAt(<Customers />);
+    await pickSwitchOff();
+    expect(screen.getByTestId('switch-off-blocked')).toHaveTextContent('only the owner can write it off');
+    expect(buttonNames()).toEqual(['Close', 'Record Payment']);
+  });
+
+  it('without the payments right the only way is the owner', async () => {
+    authUser = { id: 'u2', role: 'manager', branchId: 'b'.repeat(24) };
+    authPerms = { customers: { deactivate: true }, payments: { record: false } };
+    renderAt(<Customers />);
+    await pickSwitchOff();
+    expect(screen.getByTestId('switch-off-blocked')).toHaveTextContent('Ask the owner');
+    expect(buttonNames()).toEqual(['Close']);
+  });
+
+  it('an advance has its own text and no payment or write-off', async () => {
+    getCustomers.mockImplementation(() => ok([{ ...ali, currentBalance: 0 }]));
+    deactivateCustomer.mockImplementationOnce(() => hasBalance(-300));
+    renderAt(<Customers />);
+    await pickSwitchOff();
+    fireEvent.click(dialog().getByRole('button', { name: 'Confirm' }));
+    const box = await screen.findByTestId('switch-off-blocked');
+    expect(box).toHaveTextContent('has paid you');
+    expect(box).toHaveTextContent('300');
+    expect(box).not.toHaveTextContent('-');
+    expect(box).toHaveTextContent('Use it up on a credit sale first');
+    expect(buttonNames()).toEqual(['Close']);
+    expect(dialog().getByRole('link', { name: 'Open Counter' })).toHaveAttribute('href', '/pos');
+  });
+
+  it('another refusal stays in the dialog', async () => {
+    getCustomers.mockImplementation(() => ok([{ ...ali, currentBalance: 0 }]));
+    deactivateCustomer.mockImplementationOnce(() => fail(400, { message: 'Customer is already inactive' }));
+    renderAt(<Customers />);
+    await pickSwitchOff();
+    fireEvent.click(dialog().getByRole('button', { name: 'Confirm' }));
+    expect(await dialog().findByRole('alert')).toHaveTextContent('Customer is already inactive');
+  });
+
+  it('reads in Urdu, with the amount kept left to right', async () => {
+    await act(() => setLanguage('ur'));
+    renderAt(<Customers />);
+    await screen.findByText('Ali Khan');
+    await chooseRowAction(/Ali Khan/, 'گاہک بند کریں');
+    const text = screen.getByTestId('switch-off-blocked').textContent;
+    expect(text).toMatch(new RegExp(`${LRI}[^${PDI}]*500${PDI}`));
+    expect(text).toContain('معاف');
+  });
+});
+
+describe('A switched-off customer who still owes', () => {
+  const omar = { ...ali, _id: 'e'.repeat(24), name: 'Omar Old', currentBalance: 900, isActive: false };
+
+  it.each([
+    ['the full list has them', () => ok([ali, omar])],
+    ['this person may not see the customer list', () => fail(403, {})],
+  ])('Pay on their row opens the form with them chosen: %s', async (_name, answer) => {
+    getCustomers.mockImplementation(answer);
+    getOutstandingBalance.mockImplementation(() => ok([omar]));
+    renderAt(<Payments />);
+    const row = (await screen.findByText('Omar Old')).closest('tr');
+    expect(within(row).getByText('Switched off')).toBeInTheDocument();
+    fireEvent.click(within(row).getByRole('button', { name: 'Pay' }));
+    const customer = dialog().getByLabelText(/^Customer/);
+    expect(customer).toHaveValue(omar._id);
+    expect(customer).toHaveTextContent('Omar Old (Switched off)');
+    changeValue(dialog().getByLabelText(/^Branch/), 'b'.repeat(24));
+    changeValue(dialog().getByLabelText(/^Amount/), '900');
+    fireEvent.click(dialog().getByRole('button', { name: 'Record payment' }));
+    await waitFor(() =>
+      expect(recordPayment).toHaveBeenCalledWith(
+        expect.objectContaining({ customerId: omar._id, amount: 900 }),
+        expect.any(String)
+      )
+    );
+  });
+
+  it('the Payments page asks for switched-off customers too', async () => {
+    renderAt(<Payments />);
+    await screen.findByText('Ali Khan');
+    expect(getCustomers).toHaveBeenCalledWith({ includeInactive: true });
+  });
+
+  it('Customer dues lists them while they owe, marked, and leaves out settled ones', async () => {
+    getCustomers.mockImplementation(() =>
+      ok([ali, omar, { ...omar, _id: 'z1', name: 'Zain Settled', currentBalance: 0 }])
+    );
+    renderAt(<CustomerLedgers />);
+    expect(await screen.findByText('Omar Old')).toBeInTheDocument();
+    expect(screen.getAllByText('Switched off')).toHaveLength(1);
+    expect(screen.queryByText('Zain Settled')).not.toBeInTheDocument();
+  });
+
+  it('the Customers page and the statement mark them', async () => {
+    getCustomers.mockImplementation(() => ok([omar]));
+    const { unmount } = renderAt(<Customers />);
+    await screen.findByText('Omar Old');
+    expect(screen.getAllByText('Switched off').length).toBeGreaterThan(0);
+    unmount();
+
+    getCustomerLedger.mockImplementation(() =>
+      Promise.resolve({
+        data: {
+          success: true,
+          data: { customer: { ...omar, openingBalance: 900, branch: 'Main' }, entries: [] },
+          pagination: { total: 0, totalPages: 1 },
+        },
+      })
+    );
+    render(
+      <MemoryRouter initialEntries={[`/customers/${omar._id}/ledger`]}>
+        <Routes>
+          <Route path="/customers/:id/ledger" element={<CustomerStatement />} />
+        </Routes>
+      </MemoryRouter>
+    );
+    expect(await screen.findByText('Switched off')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Record Payment' })).toBeEnabled();
   });
 });

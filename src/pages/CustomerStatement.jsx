@@ -678,8 +678,10 @@ function Statement({ customerId }) {
                         </h2>
                         <Badge
                           variant={customer?.isActive !== false ? 'success' : 'neutral'}
-                          label={customer?.isActive !== false ? t('statementPage.header.active') : t('statementPage.header.inactive')}
+                          label={customer?.isActive !== false ? t('statementPage.header.active') : t('customers.switchedOff')}
                           dot
+                          // The paper goes to the customer
+                          className={customer?.isActive === false ? 'no-print' : ''}
                         />
                         {customer?.branch && (
                           <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-fg/5 text-fg">

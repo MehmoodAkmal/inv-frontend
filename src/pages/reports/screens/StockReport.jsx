@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { cn } from '../../../design-system';
 import { useCurrency } from '../../../utils/currency';
 import ReportFrame from '../parts/ReportFrame';
 import KpiCard from '../parts/KpiCard';
@@ -6,9 +7,10 @@ import ListSkeleton from '../../stock/parts/ListSkeleton';
 import StockValueChart from './StockValueChart';
 import StockLists from './StockLists';
 import StockMovements from './StockMovements';
-import { STOCK_LISTS, movementLines } from '../reportData';
+import { STOCK_LISTS, hasStockValue, movementLines } from '../reportData';
 import { useReportFrame } from '../useReportFrame';
 import { useReport } from '../useReport';
+import { useCanSeeCost } from '../../../utils/useCanSeeCost';
 import { changePct, formatNumber, periodText } from '../reportUtils';
 
 /** "What stock do I have, and what moved?" — value now, lists to act on, movements in the period. */
@@ -25,6 +27,9 @@ export default function StockReport() {
   const compareLabel = cm ? periodText(res?.compareTo, i18n.language) : '';
   const loading = q.isLoading || !d;
   const showBranch = frame.allBranches;
+  const canSeeCost = useCanSeeCost();
+  // Absent (not 0) without cost rights: then nothing about value is shown or exported
+  const showValue = loading ? canSeeCost : hasStockValue(onHand);
 
   const getExport = (tr) => {
     const listCols = (list) => [
@@ -32,7 +37,8 @@ export default function StockReport() {
       { label: 'SKU' },
       ...(showBranch ? [{ label: tr('reports.branches.branch') }] : []),
       { label: tr('reports.stock.quantity'), number: true },
-      list === 'slowMovers' ? { label: tr('reports.stock.value'), money: true } : { label: tr('reports.stock.reorderLevel'), number: true },
+      ...(list === 'slowMovers' && showValue ? [{ label: tr('reports.stock.value'), money: true }] : []),
+      ...(list !== 'slowMovers' ? [{ label: tr('reports.stock.reorderLevel'), number: true }] : []),
       ...(list === 'slowMovers' ? [{ label: tr('reports.stock.lastSold') }] : []),
     ];
     const listRow = (list) => (r) => [
@@ -40,25 +46,26 @@ export default function StockReport() {
       r.sku ?? '',
       ...(showBranch ? [r.branchName] : []),
       r.quantity,
-      list === 'slowMovers' ? r.stockValue : r.reorderLevel,
+      ...(list === 'slowMovers' && showValue ? [r.stockValue] : []),
+      ...(list !== 'slowMovers' ? [r.reorderLevel] : []),
       ...(list === 'slowMovers' ? [r.lastSoldAt ? String(r.lastSoldAt).slice(0, 10) : tr('reports.stock.neverSold')] : []),
     ];
     const lines = movementLines(m, cm);
     return {
       sections: [
         {
-          title: tr('reports.stock.valueByBranch'),
+          title: tr(showValue ? 'reports.stock.valueByBranch' : 'reports.stock.stockByBranch'),
           columns: [
             { label: tr('reports.branches.branch') },
-            { label: tr('reports.stock.value'), money: true },
+            ...(showValue ? [{ label: tr('reports.stock.value'), money: true }] : []),
             { label: tr('reports.stock.units'), number: true },
             { label: tr('reports.stock.lowStock'), number: true },
             { label: tr('reports.stock.outOfStock'), number: true },
             { label: tr('reports.stock.slowMovers'), number: true },
           ],
           rows: [
-            ...(onHand?.branches ?? []).map((b) => [b.branchName, b.stockValue, b.units, b.lowStockCount, b.outOfStockCount, b.slowMoverCount]),
-            [tr('reports.total'), onHand?.stockValue, onHand?.units, onHand?.lowStock?.length, onHand?.outOfStock?.length, onHand?.slowMovers?.length],
+            ...(onHand?.branches ?? []).map((b) => [b.branchName, ...(showValue ? [b.stockValue] : []), b.units, b.lowStockCount, b.outOfStockCount, b.slowMoverCount]),
+            [tr('reports.total'), ...(showValue ? [onHand?.stockValue] : []), onHand?.units, onHand?.lowStock?.length, onHand?.outOfStock?.length, onHand?.slowMovers?.length],
           ],
         },
         ...STOCK_LISTS.map((list) => ({ title: tr(`reports.stock.${list}`), columns: listCols(list), rows: (onHand?.[list] ?? []).map(listRow(list)) })),
@@ -93,8 +100,10 @@ export default function StockReport() {
       onRetry={() => q.refetch()}
       getExport={d ? getExport : null}
     >
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <KpiCard loading={loading} label={t('reports.stock.value')} value={onHand && fmtCurr(onHand.stockValue, 0)} detail={t('reports.stock.valueHint')} />
+      <div className={cn('grid grid-cols-1 gap-4 sm:grid-cols-2', showValue ? 'xl:grid-cols-4' : 'xl:grid-cols-3')}>
+        {showValue && (
+          <KpiCard loading={loading} label={t('reports.stock.value')} value={onHand && fmtCurr(onHand.stockValue, 0)} detail={t('reports.stock.valueHint')} />
+        )}
         <KpiCard
           loading={loading}
           label={t('reports.stock.units')}
@@ -104,8 +113,13 @@ export default function StockReport() {
         <KpiCard
           loading={loading}
           label={t('reports.stock.inTransit')}
-          value={transit && fmtCurr(transit.value, 0)}
-          detail={transit && t('reports.stock.inTransitDetail', { count: transit.transfers ?? 0, units: formatNumber(transit.units) })}
+          value={transit && (showValue ? fmtCurr(transit.value, 0) : formatNumber(transit.units))}
+          detail={
+            transit &&
+            (showValue
+              ? t('reports.stock.inTransitDetail', { count: transit.transfers ?? 0, units: formatNumber(transit.units) })
+              : t('reports.stock.inTransitCount', { count: transit.transfers ?? 0 }))
+          }
         />
         <KpiCard
           loading={loading}
@@ -120,7 +134,7 @@ export default function StockReport() {
         <ListSkeleton rows={5} className="h-12" />
       ) : (
         <>
-          {showBranch && (onHand.branches?.length ?? 0) > 1 && <StockValueChart rows={onHand.branches} branches={frame.branches} />}
+          {showValue && showBranch && (onHand.branches?.length ?? 0) > 1 && <StockValueChart rows={onHand.branches} branches={frame.branches} />}
           <StockLists onHand={onHand} showBranch={showBranch} branches={frame.branches} slowDays={d.slowMoverDays} />
           <StockMovements movements={m} compareMovements={cm} compareLabel={compareLabel} />
         </>

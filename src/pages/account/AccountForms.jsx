@@ -13,6 +13,7 @@ import {
   passwordsMatch,
   profileBody,
   profileSchemaFor,
+  staffProfileSchemaFor,
 } from './accountFormRules';
 
 /**
@@ -35,38 +36,60 @@ function SaveRow({ submitting, children, className = 'flex justify-end pt-2' }) 
   );
 }
 
-/** Personal profile: name, email, phone. `children` sit above the button (read-only info). */
-export function ProfileForm({ initialValues, onSave, onSaved, children }) {
+/**
+ * Personal profile: name, email, phone. `children` sit above the button (read-only info).
+ * nameLocked: staff only see their name (the server refuses a change with NAME_OWNER_ONLY).
+ */
+export function ProfileForm({ initialValues, nameLocked = false, onSave, onSaved, children }) {
   const { t } = useTranslation();
   const { field, handleSubmit, formError, formErrorRef, submitting } = useForm({
     initialValues,
-    validate: profileSchemaFor(initialValues?.phone),
-    onSubmit: async (values) => {
-      const res = assertOk(await onSave(profileBody(values)));
+    validate: (nameLocked ? staffProfileSchemaFor : profileSchemaFor)(initialValues?.phone),
+    onSubmit: async (values, { setFormError }) => {
+      let res;
+      try {
+        res = assertOk(await onSave(profileBody(values)));
+      } catch (err) {
+        if (err?.response?.data?.code !== 'NAME_OWNER_ONLY') throw err;
+        // The saved name is not the one sent back: the owner changed it since this page opened
+        setFormError('accountForms.profile.nameChanged');
+        return;
+      }
       await onSaved?.(res);
     },
   });
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-5">
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      {nameLocked ? (
         <Input
-          label={t('accountForms.profile.firstName')}
-          required
-          maxLength={50}
-          autoComplete="given-name"
-          placeholder={t('accountForms.profile.firstNamePh')}
-          {...field('firstName')}
+          label={t('accountForms.profile.name')}
+          readOnly
+          value={`${initialValues?.firstName ?? ''} ${initialValues?.lastName ?? ''}`.trim()}
+          hint={t('accountForms.profile.nameLocked')}
+          error={field('firstName').error ?? field('lastName').error}
+          inputClassName="bg-fg/5"
         />
-        <Input
-          label={t('accountForms.profile.lastName')}
-          required
-          maxLength={50}
-          autoComplete="family-name"
-          placeholder={t('accountForms.profile.lastNamePh')}
-          {...field('lastName')}
-        />
-      </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Input
+            label={t('accountForms.profile.firstName')}
+            required
+            maxLength={50}
+            autoComplete="given-name"
+            placeholder={t('accountForms.profile.firstNamePh')}
+            {...field('firstName')}
+          />
+          <Input
+            label={t('accountForms.profile.lastName')}
+            required
+            maxLength={50}
+            autoComplete="family-name"
+            placeholder={t('accountForms.profile.lastNamePh')}
+            {...field('lastName')}
+          />
+        </div>
+      )}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Input
           label={t('accountForms.profile.email')}

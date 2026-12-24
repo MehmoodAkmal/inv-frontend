@@ -5,12 +5,13 @@ import { useCurrency } from '../../../utils/currency';
 import DataTable from '../parts/DataTable';
 import { formatDate } from '../../stock/stockShared';
 import { formatNumber } from '../reportUtils';
-import { STOCK_LISTS } from '../reportData';
+import { STOCK_LISTS, hasStockValue } from '../reportData';
 
 /** Low / out of stock / slow-moving products, as tabs with counts. */
 export default function StockLists({ onHand, showBranch, branches, slowDays }) {
   const { t, i18n } = useTranslation();
   const { fmtCurr } = useCurrency();
+  const showValue = hasStockValue(onHand);
   const [tab, setTab] = useState('lowStock');
 
   const columns = (list) => [
@@ -51,21 +52,28 @@ export default function StockLists({ onHand, showBranch, branches, slowDays }) {
         </span>
       ),
     },
-    list === 'slowMovers'
-      ? {
-          key: 'value',
-          label: t('reports.stock.value'),
-          align: 'end',
-          sort: (r) => r.stockValue,
-          render: (r) => <span className="money">{fmtCurr(r.stockValue, 0)}</span>,
-        }
-      : {
-          key: 'reorder',
-          label: t('reports.stock.reorderLevel'),
-          align: 'end',
-          sort: (r) => r.reorderLevel,
-          render: (r) => <span className="money text-muted">{formatNumber(r.reorderLevel)}</span>,
-        },
+    ...(list === 'slowMovers' && showValue
+      ? [
+          {
+            key: 'value',
+            label: t('reports.stock.value'),
+            align: 'end',
+            sort: (r) => r.stockValue,
+            render: (r) => <span className="money">{fmtCurr(r.stockValue, 0)}</span>,
+          },
+        ]
+      : []),
+    ...(list !== 'slowMovers'
+      ? [
+          {
+            key: 'reorder',
+            label: t('reports.stock.reorderLevel'),
+            align: 'end',
+            sort: (r) => r.reorderLevel,
+            render: (r) => <span className="money text-muted">{formatNumber(r.reorderLevel)}</span>,
+          },
+        ]
+      : []),
     ...(list === 'slowMovers'
       ? [
           {
@@ -104,7 +112,7 @@ export default function StockLists({ onHand, showBranch, branches, slowDays }) {
                   columns={columns(list)}
                   rows={onHand[list]}
                   rowKey={(r) => `${r.itemId}-${r.branchId}`}
-                  defaultSort={list === 'slowMovers' ? { key: 'value', dir: 'desc' } : { key: 'quantity', dir: 'asc' }}
+                  defaultSort={list === 'slowMovers' ? { key: showValue ? 'value' : 'quantity', dir: 'desc' } : { key: 'quantity', dir: 'asc' }}
                 />
               )}
             </TabsContent>

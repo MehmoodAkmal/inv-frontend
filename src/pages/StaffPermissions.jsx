@@ -16,6 +16,7 @@ import {
   resetStaffPermissions,
   updateStaffPermissions,
 } from '../services/staffService';
+import { usableCatalog } from './permissions/usableRights';
 import PermissionCard from './permissions/PermissionCard';
 import UnsavedBar from './permissions/UnsavedBar';
 import { changedOverrideKeys, resolveOverrides, toggleOverride } from './permissions/overrides';
@@ -45,8 +46,9 @@ export default function StaffPermissions() {
     getStaffPermissions(id)
       .then((res) => {
         if (!active) return;
-        const { user, roleDefault, overrides, catalog } = res.data.data;
-        setPerson({ user, roleDefault, catalog });
+        const { user, roleDefault, overrides, catalog, notUsed } = res.data.data;
+        // Rights that do nothing for this role are left out; their stored values stay in the draft
+        setPerson({ user, roleDefault, catalog: usableCatalog(catalog, user.role, notUsed) });
         setSaved(overrides ?? {});
         setDraft(overrides ?? {});
       })

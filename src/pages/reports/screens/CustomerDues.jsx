@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BranchDot, Card, CardHeader, EmptyState, SearchInput, branchColorClass, cn } from '../../../design-system';
 import { useCurrency } from '../../../utils/currency';
+import SwitchedOffBadge from '../../customers/SwitchedOffBadge';
 import ReportFrame from '../parts/ReportFrame';
 import DataTable from '../parts/DataTable';
 import ReportIcon from '../parts/ReportIcon';
@@ -71,9 +72,8 @@ export default function CustomerDues() {
       render: (r) => (
         <span className="block">
           <span className="block">{r.name}</span>
-          <span className="block text-caption font-normal text-muted">
-            {[r.phone, r.isActive === false ? t('reports.dues.inactive') : null].filter(Boolean).join(' · ')}
-          </span>
+          {r.phone && <span className="block text-caption font-normal text-muted">{r.phone}</span>}
+          <SwitchedOffBadge customer={r} className="mt-0.5" />
         </span>
       ),
     },
@@ -135,7 +135,7 @@ export default function CustomerDues() {
           { label: tr('reports.dues.oldestDays'), number: true },
         ],
         rows: (d?.customers ?? []).map((c) => [
-          c.name,
+          c.isActive === false ? `${c.name} (${tr('customers.switchedOff')})` : c.name,
           c.phone ?? '',
           ...(showBranch ? [c.branchName ?? ''] : []),
           c.balance,

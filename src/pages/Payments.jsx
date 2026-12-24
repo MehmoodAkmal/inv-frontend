@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -10,7 +10,8 @@ import { ALREADY_SAVED, AlreadySaved, required, useForm, useSaveOnce, validateWi
 import { noteRule, overpaymentMessage, paymentAmountRule } from './customers/customerFormRules';
 import { BranchFilter, SearchFilter } from './filters/FilterParts';
 import { useAuth } from '../context/AuthContext';
-import { percentOf } from './customers/paymentRules';
+import { payableCustomers, percentOf } from './customers/paymentRules';
+import SwitchedOffBadge from './customers/SwitchedOffBadge';
 import { useCurrency } from '../utils/currency';
 import {
   recordPayment,
@@ -21,6 +22,9 @@ import { getBranches } from '../services/branchService';
 import Modal from '../components/ui/Modal';
 import Spinner from '../components/ui/Spinner';
 import Pagination from '../components/ui/Pagination';
+
+// Someone switched off may still owe money (older records): it can be collected too
+const WITH_SWITCHED_OFF = { includeInactive: true };
 
 // ── Record Payment form (stable identity — defined outside) ───────────────
 // Errors show under the field (overpayment under Amount) or in FormError above
@@ -118,12 +122,10 @@ function RecordPaymentForm({
         required
         placeholder={t('paymentsPage.form.selectCustomer')}
         hint={selected ? t('paymentsPage.form.outstanding', { amount: fmtCurr(selected.currentBalance) }) : undefined}
-        options={customers
-          .filter((c) => c.isActive && c.currentBalance > 0)
-          .map((c) => ({
-            value: c._id,
-            label: `${c.name}${c.phone ? ` — ${c.phone}` : ''} · ${t('paymentsPage.form.owes', { amount: fmtCurr(c.currentBalance) })}`,
-          }))}
+        options={customers.map((c) => ({
+          value: c._id,
+          label: `${c.name}${c.isActive === false ? ` (${t('customers.switchedOff')})` : ''}${c.phone ? ` — ${c.phone}` : ''} · ${t('paymentsPage.form.owes', { amount: fmtCurr(c.currentBalance) })}`,
+        }))}
         {...field('customerId')}
       />
 
@@ -183,7 +185,7 @@ export default function Payments() {
     getBranches()
       .then((r) => setBranches(r.data.data))
       .catch(() => {});
-    getCustomers()
+    getCustomers(WITH_SWITCHED_OFF)
       .then((r) => setCustomers(r.data.data))
       .catch(() => {});
   }, []);
@@ -223,7 +225,7 @@ export default function Payments() {
 
   const refreshAfterPayment = () => {
     fetchOutstanding();
-    getCustomers()
+    getCustomers(WITH_SWITCHED_OFF)
       .then((r) => setCustomers(r.data.data))
       .catch(() => {});
   };
@@ -233,6 +235,8 @@ export default function Payments() {
     setPreselectedCustomer(customerId);
     setPayOpen(true);
   };
+
+  const payable = useMemo(() => payableCustomers(customers, outstanding), [customers, outstanding]);
 
   const totalOutstanding =
     summary?.totalOutstanding ?? outstanding.reduce((s, c) => s + (c.currentBalance || 0), 0);
@@ -380,7 +384,10 @@ export default function Payments() {
                           <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-xs font-bold text-primary-foreground shrink-0">
                             {c.name[0].toUpperCase()}
                           </div>
-                          <span className="font-semibold text-fg text-sm">{c.name}</span>
+                          <div className="flex flex-col items-start gap-0.5">
+                            <span className="font-semibold text-fg text-sm">{c.name}</span>
+                            <SwitchedOffBadge customer={c} />
+                          </div>
                         </div>
                       </td>
                       <td className="table-td"><bdi dir="ltr">{c.phone || '—'}</bdi></td>
@@ -436,7 +443,7 @@ export default function Payments() {
         title={t('paymentsPage.record')}
       >
         <RecordPaymentForm
-          customers={customers}
+          customers={payable}
           branches={branches}
           userRole={user?.role}
           allowedBranchId={user?.branchId}

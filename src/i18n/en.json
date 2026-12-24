@@ -2074,7 +2074,10 @@
         "transferCancelledBack": "Transfers cancelled (came back)",
         "adjustedAdded": "Corrections: added",
         "adjustedRemoved": "Corrections: removed"
-      }
+      },
+      "stockByBranch": "Stock by branch",
+      "inTransitCount_one": "{{count}} transfer",
+      "inTransitCount_other": "{{count}} transfers"
     },
     "products": {
       "productsSold": "Products sold",
@@ -2124,7 +2127,6 @@
       "oldestDays": "Days unpaid",
       "daysAgo_one": "{{count}} day",
       "daysAgo_other": "{{count}} days",
-      "inactive": "Inactive",
       "search": "Search customer or phone",
       "statementHint": "Click a customer to open their statement.",
       "noneTitle": "No money to receive from anyone",
@@ -2554,7 +2556,11 @@
       "hintDiff": "Why is it different? For example: paid the electrician 500 from the drawer.",
       "labelRequired": "Reason for the difference",
       "hintRequired": "The difference is more than {{limit}}, so write the reason.",
-      "required": "The difference is big. Write the reason."
+      "required": "The difference is big. Write the reason.",
+      "labelOpening": "Why is the start amount different?",
+      "hintOpening": "At the start you wrote {{opening}}, but the last close left {{suggested}}.",
+      "requiredOpening": "At the start you wrote {{opening}}, but the last close left {{suggested}}. Write why.",
+      "requiredOpeningServer": "The cash at start of day is not the amount the last close left. Write why."
     },
     "actions": {
       "close": "Close the day"
@@ -2637,7 +2643,8 @@
       "fromClose": "From close of {{date}}",
       "same": "Same as yesterday ({{amount}})",
       "required": "Enter the cash that was in the drawer at the start of the day.",
-      "confirmNeeded": "Tick \"Same as yesterday\" or change the amount."
+      "confirmNeeded": "Tick \"Same as yesterday\" or change the amount.",
+      "different": "The close of {{date}} left {{suggested}} in the drawer, but you wrote {{opening}}. Write why in the note below."
     },
     "shouldHold": {
       "needOpening": "Enter the cash at start of day first.",
@@ -2743,6 +2750,13 @@
       "label": "Cash handed to",
       "hint": "Where the cash you take out of the drawer goes. Leave it as Cash with owner unless you put it in a bank or wallet.",
       "record": "Cash handed to"
+    },
+    "openingDiff": {
+      "left": "Left at the last close",
+      "leftOn": "Left at the close of {{date}}",
+      "less": "The day started with {{amount}} less",
+      "more": "The day started with {{amount}} more",
+      "same": "The day started with the same amount"
     }
   },
   "suppliers": {
@@ -3872,6 +3886,11 @@
       "reversed": "Cancelled",
       "old": "Old payment",
       "oldHelp": "Made before payments were tracked one by one. It cannot be cancelled here."
+    },
+    "own": {
+      "row": "Your own salary: the owner records it",
+      "pay": "You can't record your own salary. Ask the owner to record it.",
+      "reverse": "You can't cancel your own salary payment. Ask the owner to do it."
     }
   },
   "staffForms": {
@@ -3933,7 +3952,8 @@
       "role": "System Role",
       "location": "Assigned Location",
       "status": "Account Status",
-      "active": "Active"
+      "active": "Active",
+      "helpStaff": "Update your phone number and login email address."
     },
     "security": {
       "title": "Change Account Password",
@@ -3983,7 +4003,10 @@
       "emailHint": "Used for signing in to your account.",
       "phone": "Phone Number",
       "phoneHint": "Direct contact phone for official notifications.",
-      "save": "Save Profile Changes"
+      "save": "Save Profile Changes",
+      "name": "Name",
+      "nameLocked": "Only the owner can change your name.",
+      "nameChanged": "Only the owner can change your name, and it was changed a moment ago. Reload this page, then save again."
     },
     "password": {
       "current": "Current Password",
@@ -4211,7 +4234,7 @@
     "customer": {
       "ledger": "View ledger",
       "edit": "Edit customer",
-      "deactivate": "Deactivate customer",
+      "deactivate": "Switch off customer",
       "writeoff": "Write off balance",
       "reactivate": "Reactivate customer"
     },
@@ -4583,15 +4606,12 @@
       "toast": {
         "added": "Customer added",
         "updated": "Customer updated",
-        "deactivated": "Customer deactivated",
+        "deactivated": "Customer switched off",
         "paymentRecorded": "Payment recorded"
       },
-      "errors": {
-        "deactivate": "Failed to deactivate"
-      },
       "confirm": {
-        "title": "Deactivate customer",
-        "body": "Deactivate \"{{name}}\"? They won't appear in credit sale or payment forms."
+        "title": "Switch off customer",
+        "body": "Switch off \"{{name}}\"? They won't appear in credit sale or payment forms."
       },
       "drawer": {
         "noPhone": "No phone",
@@ -4619,6 +4639,18 @@
         "cancel": "Cancel",
         "record": "Record"
       }
+    },
+    "switchedOff": "Switched off",
+    "switchOff": {
+      "owesTitle": "{{name}} still has money to pay",
+      "owes": "You still have to receive {{amount}} from this customer.",
+      "collectOrWriteOff": "Collect it or write it off first. Then you can switch the customer off.",
+      "collect": "Collect it first. Then you can switch the customer off. If it can't be collected, only the owner can write it off.",
+      "askOwner": "It has to be collected or written off first. Ask the owner.",
+      "advanceTitle": "{{name}} has an advance with you",
+      "advance": "This customer has paid you {{amount}} in advance.",
+      "useAdvance": "Use it up on a credit sale first. Then you can switch the customer off.",
+      "openCounter": "Open Counter"
     }
   },
   "duplicates": {
@@ -4952,7 +4984,6 @@
       "noPhone": "No phone",
       "opening": "Opening:",
       "active": "Active Account",
-      "inactive": "Inactive",
       "currentBalance": "Current Balance",
       "owed": "Still to receive",
       "settled": "Account is fully settled",

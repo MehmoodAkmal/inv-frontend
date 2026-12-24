@@ -30,7 +30,6 @@ import {
   getCustomers,
   createCustomer,
   updateCustomer,
-  deactivateCustomer,
 } from '../services/customerService';
 import { getBranches } from '../services/branchService';
 import { recordPayment, getCustomerLedger } from '../services/paymentService';
@@ -38,7 +37,8 @@ import MoneyAccountPicker from './accounts/MoneyAccountPicker';
 import { can as canDo } from '../utils/features';
 import { accountField } from '../services/moneyAccountService';
 import Modal from '../components/ui/Modal';
-import ConfirmDialog from '../components/ui/ConfirmDialog';
+import SwitchOffDialog from './customers/SwitchOffDialog';
+import SwitchedOffBadge from './customers/SwitchedOffBadge';
 import TurnOnDialog from './customers/TurnOnDialog';
 import Spinner from '../components/ui/Spinner';
 import Pagination from '../components/ui/Pagination';
@@ -132,6 +132,7 @@ function CustomerDetailDrawer({
   branches,
   userRole,
   allowedBranchId,
+  startPaying = false,
   onClose,
   onCustomerUpdated,
 }) {
@@ -143,7 +144,7 @@ function CustomerDetailDrawer({
   const [page, setPage] = useState(1);
 
   const [ledgerFailed, setLedgerFailed] = useState(false);
-  const [showPay, setShowPay] = useState(false);
+  const [showPay, setShowPay] = useState(startPaying);
 
   const fetchLedger = useCallback(async () => {
     setLedgerLoading(true);
@@ -244,7 +245,7 @@ function CustomerDetailDrawer({
             <span
               className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold ${customer.isActive ? 'badge-active' : 'badge-inactive'}`}
             >
-              {customer.isActive ? t('common.active') : t('common.inactive')}
+              {customer.isActive ? t('common.active') : t('customers.switchedOff')}
             </span>
           </div>
         </div>
@@ -405,6 +406,11 @@ export default function Customers() {
 
   // Drawer
   const [selectedCustomer, setSelectedCustomer] = useState(null);
+  const [startPaying, setStartPaying] = useState(false); // open it on the payment form
+  const openCustomer = (c, paying = false) => {
+    setStartPaying(paying);
+    setSelectedCustomer(c);
+  };
 
   // Create
   const [createOpen, setCreateOpen] = useState(false);
@@ -416,11 +422,8 @@ export default function Customers() {
   // Write off (owner only)
   const [writeOffTarget, setWriteOffTarget] = useState(null);
 
-  // Deactivate
-  const [confirmOpen, setConfirmOpen] = useState(false);
-  const [deactivating, setDeactivating] = useState(false);
-  const [deactivateTarget, setDeactivateTarget] = useState(null);
-  const [actionError, setActionError] = useState(null);
+  // Switch off / back on
+  const [switchOffTarget, setSwitchOffTarget] = useState(null);
   const [reactivateTarget, setReactivateTarget] = useState(null);
 
   useEffect(() => {
@@ -493,23 +496,11 @@ export default function Customers() {
     fetchCustomers();
   };
 
-  const handleDeactivate = async () => {
-    setDeactivating(true);
-    setActionError(null);
-    try {
-      await deactivateCustomer(deactivateTarget._id);
-      toast.success(t('customers.page.toast.deactivated'));
-      setConfirmOpen(false);
-      setDeactivateTarget(null);
-      if (selectedCustomer?._id === deactivateTarget._id) setSelectedCustomer(null);
-      fetchCustomers();
-    } catch (err) {
-      setConfirmOpen(false);
-      setDeactivateTarget(null);
-      setActionError(err.response?.data?.message || t('customers.page.errors.deactivate'));
-    } finally {
-      setDeactivating(false);
-    }
+  const afterSwitchOff = (c) => {
+    toast.success(t('customers.page.toast.deactivated'));
+    setSwitchOffTarget(null);
+    if (selectedCustomer?._id === c._id) setSelectedCustomer(null);
+    fetchCustomers();
   };
 
   // ── Render ─────────────────────────────────────────────────────────────
@@ -561,8 +552,6 @@ export default function Customers() {
           ))}
         </div>
       )}
-
-      {actionError && <FormError message={actionError} />}
 
       {/* ── Filters ───────────────────────────────────────────────────── */}
       <div className="flex flex-wrap items-end gap-3">
@@ -616,7 +605,7 @@ export default function Customers() {
                 {customers.map((c) => (
                   <tr
                     key={c._id}
-                    onClick={() => setSelectedCustomer(c)}
+                    onClick={() => openCustomer(c)}
                     className="table-row cursor-pointer"
                   >
                     <td className="table-td">
@@ -624,7 +613,11 @@ export default function Customers() {
                         <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-xs font-bold text-primary-foreground shrink-0">
                           {c.name[0].toUpperCase()}
                         </div>
-                        <span className="font-semibold text-fg text-sm">{c.name}</span>
+                        <div>
+                          <span className="font-semibold text-fg text-sm">{c.name}</span>
+                          {/* On a phone the Status column is out of sight */}
+                          <SwitchedOffBadge customer={c} className="ms-2 md:hidden" />
+                        </div>
                       </div>
                     </td>
                     <td className="table-td"><bdi dir="ltr">{c.phone || '—'}</bdi></td>
@@ -641,7 +634,7 @@ export default function Customers() {
                     </td>
                     <td className="table-td">
                       <span className={c.isActive ? 'badge-active' : 'badge-inactive'}>
-                        {c.isActive ? t('common.active') : t('common.inactive')}
+                        {c.isActive ? t('common.active') : t('customers.switchedOff')}
                       </span>
                     </td>
                     <td className="table-td py-1 text-end">
@@ -675,10 +668,7 @@ export default function Customers() {
                             icon: 'deactivate',
                             danger: true,
                             hidden: !(c.isActive && canDeactivate),
-                            onSelect: () => {
-                              setDeactivateTarget(c);
-                              setConfirmOpen(true);
-                            },
+                            onSelect: () => setSwitchOffTarget(c),
                           },
                           {
                             id: 'reactivate',
@@ -705,6 +695,7 @@ export default function Customers() {
       {selectedCustomer && (
         <CustomerDetailDrawer
           customer={selectedCustomer}
+          startPaying={startPaying}
           branches={branches}
           userRole={user?.role}
           allowedBranchId={user?.branchId}
@@ -755,17 +746,26 @@ export default function Customers() {
         onRefresh={fetchCustomers}
       />
 
-      <ConfirmDialog
-        isOpen={confirmOpen}
-        onClose={() => {
-          setConfirmOpen(false);
-          setDeactivateTarget(null);
-        }}
-        onConfirm={handleDeactivate}
-        loading={deactivating}
-        title={t('customers.page.confirm.title')}
-        message={t('customers.page.confirm.body', { name: deactivateTarget?.name ?? '' })}
-      />
+      {switchOffTarget && (
+        <SwitchOffDialog
+          key={switchOffTarget._id}
+          customer={switchOffTarget}
+          isOwner={isAdmin}
+          canPay={canDo(user, permissions, 'payments', 'record')}
+          canSell={canDo(user, permissions, 'sales', 'create')}
+          onClose={() => setSwitchOffTarget(null)}
+          onDone={afterSwitchOff}
+          onStale={fetchCustomers}
+          onRecordPayment={(c) => {
+            setSwitchOffTarget(null);
+            openCustomer(c, true);
+          }}
+          onWriteOff={(c) => {
+            setSwitchOffTarget(null);
+            setWriteOffTarget(c);
+          }}
+        />
+      )}
     </div>
   );
 }

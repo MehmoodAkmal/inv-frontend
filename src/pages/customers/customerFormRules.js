@@ -1,3 +1,4 @@
+import { round2 } from '../accounts/ledgerRules';
 import { maxLen, minLen, money, pkPhone, required } from '../../forms';
 
 /**
@@ -58,6 +59,14 @@ export function overpaymentMessage(err, fmtCurr) {
     values: { balance: fmtCurr(Number(match[1])) },
     text,
   };
+}
+
+/** The balance in a 409 CUSTOMER_HAS_BALANCE answer; null for any other error. */
+export function balanceInTheWay(err) {
+  const data = err?.response?.data;
+  if (data?.code !== 'CUSTOMER_HAS_BALANCE') return null;
+  const balance = round2(Number(data.data?.balance) || 0);
+  return balance === 0 ? null : balance;
 }
 
 /**

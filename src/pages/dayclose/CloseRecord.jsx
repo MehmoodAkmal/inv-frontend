@@ -7,6 +7,7 @@ import { allAccountsQuery } from '../accounts/moneyAccountQueries';
 import { formatDateTime } from '../stock/stockShared';
 import ExpectedCard from './ExpectedCard';
 import DifferenceText from './DifferenceText';
+import OpeningDifference from './OpeningDifference';
 import OwnerDecision from './OwnerDecision';
 import CloseStatusBadge from './CloseStatusBadge';
 import CloseShareBar from './CloseShareBar';
@@ -75,6 +76,7 @@ function EarlierAttempts({ attempts }) {
                 {t('dayClose.attempts.line', { expected: money(a.expectedCash), counted: money(a.countedCash) })}
               </span>
               <DifferenceText diff={differenceOf(a)} className="text-caption" />
+              <OpeningDifference close={a} className="self-start" />
               <span className="text-caption text-muted">
                 {by ? t('dayClose.record.closedByAt', { name: by, time }) : t('dayClose.record.closedAt', { time })}
               </span>
@@ -171,7 +173,11 @@ export default function CloseRecord({ close, dayLabel, branchName, justClosed, n
               <div>
                 <dt className="text-body-sm text-muted">{t('dayClose.record.opening')}</dt>
                 <dd className="money mt-0.5 text-body font-semibold text-fg">{money(close.openingCash)}</dd>
-                {close.openingFrom && (
+                {close.openingSuggested != null ? (
+                  <dd className="mt-1">
+                    <OpeningDifference close={close} />
+                  </dd>
+                ) : close.openingFrom && (
                   <dd className="text-caption text-muted">
                     {t('dayClose.opening.fromClose', { date: formatDay(close.openingFrom, i18n.language) })}
                   </dd>

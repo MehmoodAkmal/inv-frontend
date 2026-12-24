@@ -223,7 +223,7 @@ describe('Money owed to me (customer ledgers)', () => {
     renderPage(<CustomerLedgers />);
     expect(await screen.findByText('Bilal Traders')).toBeInTheDocument();
     await pickBranch();
-    await waitFor(() => expect(getCustomers).toHaveBeenLastCalledWith({ branchId: BRANCH }));
+    await waitFor(() => expect(getCustomers).toHaveBeenLastCalledWith({ branchId: BRANCH, includeInactive: true }));
     changeValue(screen.getByRole('searchbox', { name: 'Search customer' }), 'tariq');
     await waitFor(() => expect(screen.queryByText('Bilal Traders')).not.toBeInTheDocument());
     expect(screen.getByText('Tariq Farms')).toBeInTheDocument();

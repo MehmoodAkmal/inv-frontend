@@ -17,6 +17,12 @@ export const profileSchemaFor = (originalPhone) => ({
 });
 export const profileSchema = profileSchemaFor();
 
+/** Staff see their name but can't change it, so it can't stop their other changes. */
+export const staffProfileSchemaFor = (originalPhone) => {
+  const { email: emailRule, phone } = profileSchemaFor(originalPhone);
+  return { email: emailRule, phone };
+};
+
 /** PUT /account/profile body: the same shape the page always sent. */
 export const profileBody = (values) => ({
   firstName: String(values.firstName ?? '').trim(),

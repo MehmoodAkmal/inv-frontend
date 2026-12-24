@@ -11,6 +11,7 @@ import {
 } from '../forms';
 import { getRolePermissions, updateRolePermissions } from '../services/permissionService';
 import { changedKeys } from './permissions/permissionDiff';
+import { usableCatalog } from './permissions/usableRights';
 import PermissionCard from './permissions/PermissionCard';
 import UnsavedBar from './permissions/UnsavedBar';
 
@@ -22,7 +23,8 @@ export default function Permissions() {
   const [rolePermissions, setRolePermissions] = useState(EMPTY_ROLES);
   // The last copy the server has: compared with rolePermissions to find unsaved changes
   const [savedPermissions, setSavedPermissions] = useState(EMPTY_ROLES);
-  const [catalog, setCatalog] = useState({});
+  // What can be ticked, per role (rights that do nothing for a role are left out)
+  const [catalogs, setCatalogs] = useState(EMPTY_ROLES);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [customRoles, setCustomRoles] = useState({});
@@ -42,7 +44,14 @@ export default function Permissions() {
       };
       setRolePermissions(loaded);
       setSavedPermissions(loaded);
-      setCatalog(results[0].data.data.catalog);
+      setCatalogs(
+        Object.fromEntries(
+          ROLES.map((role, i) => {
+            const { catalog, notUsed } = results[i].data.data;
+            return [role, usableCatalog(catalog, role, notUsed)];
+          })
+        )
+      );
       setCustomRoles({
         manager: results[0].data.data.hasCustomDefault,
         cashier: results[1].data.data.hasCustomDefault,
@@ -63,10 +72,10 @@ export default function Permissions() {
       Object.fromEntries(
         ROLES.map((role) => [
           role,
-          changedKeys(catalog, savedPermissions[role], rolePermissions[role]).length,
+          changedKeys(catalogs[role], savedPermissions[role], rolePermissions[role]).length,
         ])
       ),
-    [catalog, savedPermissions, rolePermissions]
+    [catalogs, savedPermissions, rolePermissions]
   );
   const dirtyCount = ROLES.reduce((total, role) => total + dirtyByRole[role], 0);
   const canEdit = !loading && !loadError;
@@ -159,8 +168,8 @@ export default function Permissions() {
                 customRoles[role] ? 'permissions.customDefaults' : 'permissions.systemDefaults'
               )}
               permissions={rolePermissions[role]}
-              catalog={catalog}
-              changed={changedKeys(catalog, savedPermissions[role], rolePermissions[role])}
+              catalog={catalogs[role]}
+              changed={changedKeys(catalogs[role], savedPermissions[role], rolePermissions[role])}
               onToggle={(module, action) => toggle(role, module, action)}
             />
           ))}

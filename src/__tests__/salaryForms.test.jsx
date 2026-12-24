@@ -9,7 +9,7 @@ import { recordSalaryPayment, getSalaryPayments, reverseSalaryPayment } from '..
 import { createEmployee, deactivateEmployee, getEmployees, updateEmployee } from '../services/employeeService';
 import { employeeSchema, salaryPaymentSchema } from '../pages/salary/salaryFormRules';
 import { validateWith } from '../forms';
-import { changeValue } from '../test/select';
+import { changeValue, openSelect } from '../test/select';
 
 let authUser = { id: 'u1', role: 'admin', branchId: null };
 vi.mock('../context/AuthContext', () => ({
@@ -504,5 +504,62 @@ describe('Correct payment', () => {
     const d = await openCorrect();
     fireEvent.click(d.getByRole('button', { name: 'Record payment' }));
     expect(await screen.findByRole('dialog', { name: 'Record Salary Payment' })).toBeInTheDocument();
+  });
+});
+
+describe("A manager's own salary", () => {
+  const mine = { ...bilal, _id: '9'.repeat(24), name: 'Maryam', userId: 'm1' };
+  const OWN = { code: 'SALARY_OWN_RECORD' };
+
+  beforeEach(() => {
+    authUser = { id: 'm1', role: 'manager', branchId: BRANCH };
+    getEmployees.mockImplementation(() => ok([{ ...bilal, userId: null }, mine]));
+  });
+
+  it('has no Pay or Correct on the own row, and is not in the form', async () => {
+    getSalaryPayments.mockImplementation(() =>
+      ok([{ _id: 'r1', employeeId: { _id: mine._id }, amount: 1000, status: 'partial', payments: [{ amount: 1000 }] }])
+    );
+    renderPage();
+    const row = (await screen.findByText('Maryam')).closest('tr');
+    expect(within(row).queryByRole('button')).not.toBeInTheDocument();
+    expect(row).toHaveTextContent('Your own salary: the owner records it');
+    const other = screen.getByText('Bilal').closest('tr');
+    expect(within(other).getByRole('button', { name: 'Record Payment' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getAllByRole('button', { name: /^Record Payment/ })[0]);
+    const list = openSelect(dialog().getByLabelText(/^Employee/));
+    expect(list).toHaveTextContent('Bilal');
+    expect(list).not.toHaveTextContent('Maryam');
+  });
+
+  it('the owner pays anyone, also a record linked to the own login', async () => {
+    authUser = { id: 'm1', role: 'admin', branchId: null };
+    renderPage();
+    const row = (await screen.findByText('Maryam')).closest('tr');
+    expect(within(row).getByRole('button', { name: 'Record Payment' })).toBeInTheDocument();
+  });
+
+  it('when the app can not tell, the refusal shows in the pay form', async () => {
+    getEmployees.mockImplementation(() => ok([bilal]));
+    recordSalaryPayment.mockImplementationOnce(() => fail(403, { ...OWN, message: 'server text' }));
+    const d = await openRecord();
+    changeValue(d.getByLabelText(/^Employee/), bilal._id);
+    fireEvent.click(d.getByRole('button', { name: 'Record Payment' }));
+    expect(await d.findByRole('alert')).toHaveTextContent("You can't record your own salary. Ask the owner to record it.");
+  });
+
+  it('and in the cancel form', async () => {
+    getEmployees.mockImplementation(() => ok([bilal]));
+    getSalaryPayments.mockImplementation(() =>
+      ok([{ _id: 'r1', employeeId: { _id: bilal._id }, amount: 1000, status: 'partial', payments: [{ amount: 1000, paidAt: '2026-12-02T08:00:00Z' }] }])
+    );
+    reverseSalaryPayment.mockImplementationOnce(() => fail(403, { ...OWN, message: 'server text' }));
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Correct payment' }));
+    fireEvent.click(dialog().getByRole('button', { name: /^Cancel the payment/ }));
+    changeValue(dialog().getByLabelText(/^Why are you/), 'wrong amount');
+    fireEvent.click(dialog().getByRole('button', { name: 'Cancel this payment' }));
+    expect(await dialog().findByRole('alert')).toHaveTextContent("You can't cancel your own salary payment.");
   });
 });

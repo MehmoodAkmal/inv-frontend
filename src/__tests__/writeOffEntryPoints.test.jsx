@@ -58,8 +58,8 @@ describe('Customers: the Write off balance action', () => {
   it('the owner sees it on a customer who owes money, and not on one who owes nothing', async () => {
     render(wrap(<Customers />));
     await screen.findByText('Ali Khan');
-    expect(await rowActionNames(/more actions for ali khan/i)).toEqual(['View ledger', 'Edit customer', 'Write off balance', 'Deactivate customer']);
-    expect(await rowActionNames(/more actions for sara paid/i)).toEqual(['View ledger', 'Edit customer', 'Deactivate customer']);
+    expect(await rowActionNames(/more actions for ali khan/i)).toEqual(['View ledger', 'Edit customer', 'Write off balance', 'Switch off customer']);
+    expect(await rowActionNames(/more actions for sara paid/i)).toEqual(['View ledger', 'Edit customer', 'Switch off customer']);
   });
 
   it.each(['manager', 'cashier'])('a %s never sees it, and has no Bad debts link', async (role) => {

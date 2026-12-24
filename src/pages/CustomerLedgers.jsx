@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Button, FormError, SearchInput } from '../design-system';
 import { BranchFilter } from './filters/FilterParts';
+import SwitchedOffBadge from './customers/SwitchedOffBadge';
 import { useAuth } from '../context/AuthContext';
 import { getCustomers } from '../services/customerService';
 import { getOutstandingBalance } from '../services/paymentService';
@@ -75,13 +76,14 @@ export default function CustomerLedgers() {
       }
 
       const [custRes, outRes] = await Promise.allSettled([
-        getCustomers(params),
+        getCustomers({ ...params, includeInactive: true }),
         getOutstandingBalance(params),
       ]);
 
       let custList = [];
       if (custRes.status === 'fulfilled' && custRes.value?.data?.success) {
-        custList = custRes.value.data.data || [];
+        // A switched-off customer is listed only while there is a balance (the total counts it)
+        custList = (custRes.value.data.data || []).filter((c) => c.isActive !== false || Number(c.currentBalance));
         setCustomers(custList);
       } else {
         // Without the customer list there is nothing to show: say so, with "Try again"
@@ -226,6 +228,7 @@ export default function CustomerLedgers() {
             <span className="font-semibold text-fg block">
               {val}
             </span>
+            <SwitchedOffBadge customer={row} className="my-0.5" />
             {row.address && (
               <span className="text-[11px] text-muted block truncate max-w-[200px]">
                 {row.address}

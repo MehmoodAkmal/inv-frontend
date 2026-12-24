@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import AccountSettings from '../pages/AccountSettings';
+import { getAccountProfile, updateAccountProfile } from '../services/accountService';
 
 let mockUser = {
   id: 'u1',
@@ -187,5 +188,74 @@ describe('AccountSettings Page', () => {
 
     // Cashier should NOT see Organization & Business tab
     expect(screen.queryByText('Organization & Business')).not.toBeInTheDocument();
+  });
+});
+
+describe('Staff see their name but cannot change it', () => {
+  const staffProfile = (extra = {}) =>
+    Promise.resolve({
+      data: {
+        success: true,
+        // No employee block: nothing is linked to this login
+        data: {
+          user: { firstName: 'Sana', lastName: 'K', email: 'sana@shop.pk', phone: '03001234567' },
+          organization: { name: 'Apex', currency: { code: 'PKR', symbol: 'Rs.' } },
+          ...extra,
+        },
+      },
+    });
+  const open = async (role = 'cashier') => {
+    vi.clearAllMocks();
+    mockUser = { id: 'u5', firstName: 'Sana', lastName: 'K', email: 'sana@shop.pk', role, branchId: 'b1' };
+    getAccountProfile.mockImplementation(() => staffProfile());
+    render(
+      <MemoryRouter>
+        <AccountSettings />
+      </MemoryRouter>
+    );
+    return screen.findByLabelText('Name');
+  };
+
+  it.each(['manager', 'cashier'])('%s: read-only name with the reason, and the phone still saves', async (role) => {
+    const name = await open(role);
+    expect(name).toHaveValue('Sana K');
+    expect(name).toHaveAttribute('readonly');
+    expect(name).toHaveAccessibleDescription('Only the owner can change your name.');
+    expect(screen.queryByLabelText(/First Name/)).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/Phone Number/), { target: { value: '03007654321' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save Profile Changes' }));
+    await waitFor(() =>
+      expect(updateAccountProfile).toHaveBeenCalledWith({
+        firstName: 'Sana',
+        lastName: 'K',
+        email: 'sana@shop.pk',
+        phone: '03007654321',
+      })
+    );
+  });
+
+  it('NAME_OWNER_ONLY (the owner renamed them meanwhile) is explained in the form', async () => {
+    await open();
+    updateAccountProfile.mockImplementationOnce(() =>
+      Promise.reject({ response: { status: 403, data: { code: 'NAME_OWNER_ONLY', message: 'server text' } } })
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Save Profile Changes' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('it was changed a moment ago');
+  });
+
+  it('a server refusal of the saved name shows under Name, never silently', async () => {
+    const name = await open();
+    updateAccountProfile.mockImplementationOnce(() =>
+      Promise.reject({ response: { status: 400, data: { code: 'VALIDATION_ERROR', errors: { lastName: 'Last name is too short' } } } })
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Save Profile Changes' }));
+    expect(await screen.findByText('Last name is too short')).toBeInTheDocument();
+    expect(name).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it('the Work tab opens without an employee block', async () => {
+    await open();
+    fireEvent.click(screen.getByRole('button', { name: 'Work & Employment' }));
+    expect(screen.getByText('Contact Administrator')).toBeInTheDocument();
   });
 });

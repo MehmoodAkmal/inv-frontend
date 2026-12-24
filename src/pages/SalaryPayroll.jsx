@@ -15,6 +15,7 @@ import { getBranches } from '../services/branchService';
 import { Button, DateInput, FormError, NativeSelect, RowActions } from '../design-system';
 import { BranchFilter, SearchFilter } from './filters/FilterParts';
 import { EmployeeForm, SalaryPaymentForm } from './salary/SalaryForms';
+import { isOwnEmployee } from './salary/salaryFormRules';
 import CorrectPaymentDialog from './salary/CorrectPaymentDialog';
 
 import {
@@ -255,6 +256,7 @@ export default function SalaryPayroll() {
         balanceRemaining: Math.max(0, monthlySalary - amountPaid),
         status,
         paymentRecord: p || null,
+        isOwn: isOwnEmployee(emp, user),
       };
     });
 
@@ -283,7 +285,7 @@ export default function SalaryPayroll() {
     });
 
     return rows;
-  }, [employees, payments, isManager, managerBranchId, selectedBranch, branches, statusFilter, searchEmployee, t]);
+  }, [employees, payments, isManager, managerBranchId, selectedBranch, branches, statusFilter, searchEmployee, t, user]);
 
   const handleExportPayroll = () => {
     // The button is disabled when there is nothing to export
@@ -408,9 +410,9 @@ export default function SalaryPayroll() {
     fetchPaymentsData();
   };
 
-  // Active employees this person can pay (managers: their own branch)
+  // Active employees this person can pay (managers: their own branch, never themselves)
   const payableEmployees = employees.filter((e) => {
-    if (!e.isActive) return false;
+    if (!e.isActive || isOwnEmployee(e, user)) return false;
     if (isManager && managerBranchId) {
       const bid = e.branchId?._id ?? e.branchId;
       return String(bid) === String(managerBranchId);
@@ -560,7 +562,9 @@ export default function SalaryPayroll() {
       key: 'actions',
       label: t('salaryPage.cols.action'),
       align: 'right',
-      render: (_, row) => (
+      render: (_, row) => row.isOwn ? (
+        <span className="block min-w-[9rem] text-end text-caption text-muted">{t('salaryForms.own.row')}</span>
+      ) : (
         <div className="flex items-center justify-end" onClick={(e) => e.stopPropagation()}>
           <Button variant="secondary"
             type="button"

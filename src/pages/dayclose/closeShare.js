@@ -6,6 +6,7 @@ import {
   moneyOutLines,
   closeStatus,
   differenceOf,
+  openingDifferenceOf,
   formatDay,
   includesMoneyOut,
   lateChangeAmount,
@@ -74,6 +75,13 @@ export function closeSummaryRows(close, { t, money, dayLabel = '', branchName = 
 
   divider('d1');
   if (close.openingCash != null) add('opening', 'line', t('dayClose.opening.label'), m(close.openingCash));
+  // Only when the day started with another amount than the last close left
+  const started = openingDifferenceOf(close);
+  if (started && started.kind !== 'exact') {
+    add('openingSuggested', 'line', t('dayClose.openingDiff.left'), m(close.openingSuggested));
+    const kind = started.kind === 'short' ? 'less' : 'more';
+    add('openingDifference', 'text', '', t(`dayClose.openingDiff.${kind}`, { amount: m(started.amount) }));
+  }
   if (b.cashSales != null) add('cashSales', 'line', t('dayClose.expected.cashSales'), m(b.cashSales));
   if (b.cashRefunds != null) add('cashRefunds', 'line', t('dayClose.expected.cashRefunds'), m(b.cashRefunds));
   if (b.customerPaymentsCash != null) {

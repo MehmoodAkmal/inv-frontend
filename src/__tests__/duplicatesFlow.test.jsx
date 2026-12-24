@@ -271,14 +271,14 @@ describe('Customers page', () => {
     await screen.findByText('Old Customer');
     const names = await rowActionNames(/more actions for old customer/i);
     expect(names).toContain('Reactivate customer');
-    expect(names).not.toContain('Deactivate customer');
+    expect(names).not.toContain('Switch off customer');
   });
 
   it('an active customer has no Reactivate', async () => {
     render(wrap(<Customers />));
     await screen.findByText('Ali Khan');
     const names = await rowActionNames(/more actions for ali khan/i);
-    expect(names).toContain('Deactivate customer');
+    expect(names).toContain('Switch off customer');
     expect(names).not.toContain('Reactivate customer');
   });
 

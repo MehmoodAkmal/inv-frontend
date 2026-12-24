@@ -5,6 +5,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { setLanguage } from '../i18n';
 import { BranchSelectionContext } from '../navigation/branchSelection';
 import DayClosePage from '../pages/dayclose/DayClosePage';
+import CloseRecord from '../pages/dayclose/CloseRecord';
+import { closeSummaryRows } from '../pages/dayclose/closeShare';
 import DayCloseHistoryPage from '../pages/dayclose/DayCloseHistoryPage';
 import * as dayCloseService from '../services/dayCloseService';
 import toast from 'react-hot-toast';
@@ -67,7 +69,7 @@ const openPage = async () => {
 const openingBox = () => screen.getByRole('textbox', { name: /Cash at start of day/ });
 const countedBox = () => screen.getByRole('textbox', { name: 'Cash in the drawer' });
 const leftBox = () => screen.getByRole('textbox', { name: /Leave in drawer for tomorrow/ });
-const noteBox = () => screen.getByRole('textbox', { name: /Note \(optional\)|Reason for the difference/ });
+const noteBox = () => screen.getByRole('textbox', { name: /Note \(optional\)|Reason for the difference|Why is the start amount different/ });
 const typeIn = (el, value) => fireEvent.change(el, { target: { value } });
 const submit = () => fireEvent.click(screen.getByRole('button', { name: 'Close the day' }));
 const confirm = async () =>
@@ -350,5 +352,149 @@ describe('Saved closes: opening, drawer and note count', () => {
     const lines = screen.getAllByTestId('history-handover');
     expect(lines).toHaveLength(1);
     expect(lines[0]).toHaveTextContent('Handed over Rs. 1,950 · left Rs. 1,000');
+  });
+});
+
+describe('Opening cash that is not what the last close left', () => {
+  const start = async (opening) => {
+    dayCloseService.getExpectedCash.mockImplementation(() => ok(WITH_SUGGESTION));
+    await openPage();
+    typeIn(openingBox(), String(opening));
+    // Counted exactly what this start amount gives, so the day's own difference is 0
+    typeIn(countedBox(), String(opening + 12500));
+    typeIn(leftBox(), '0');
+  };
+
+  it('more than Rs 500 less: says both figures and wants a note before anything is sent', async () => {
+    await start(1000);
+    expect(screen.getByTestId('opening-off')).toHaveTextContent(
+      'The close of 5 Jan left Rs. 2,000 in the drawer, but you wrote Rs. 1,000.'
+    );
+    expect(screen.getByTestId('cash-difference')).toHaveTextContent('Exactly right');
+    submit();
+    expect(
+      await screen.findByText('At the start you wrote Rs. 1,000, but the last close left Rs. 2,000. Write why.')
+    ).toBeInTheDocument();
+    expect(noteBox()).toHaveAttribute('aria-invalid', 'true');
+    expect(noteBox()).toBeRequired();
+    expect(noteBox()).toHaveFocus();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    typeIn(noteBox(), 'Owner took 1000 at night');
+    submit();
+    await confirm();
+    await waitFor(() =>
+      expect(dayCloseService.closeDay).toHaveBeenCalledWith(
+        expect.objectContaining({ openingCash: 1000, note: 'Owner took 1000 at night' })
+      )
+    );
+  });
+
+  it.each([
+    [1500, false],
+    [2500, false],
+    [1499, true],
+    [2501, true],
+  ])('start amount %i: note needed = %s', async (opening, needed) => {
+    await start(opening);
+    expect(Boolean(screen.queryByTestId('opening-off'))).toBe(needed);
+    submit();
+    if (needed) await waitFor(() => expect(noteBox()).toHaveAttribute('aria-invalid', 'true'));
+    else expect(await screen.findByRole('dialog')).toBeInTheDocument();
+  });
+
+  it('the owner is asked too', async () => {
+    mockUser = { id: 'o1', role: 'admin', branchId: null };
+    mockPermissions = null;
+    dayCloseService.getExpectedCash.mockImplementation(() => ok(WITH_SUGGESTION));
+    renderWith(<DayClosePage />, { selectedBranchId: 'b1' });
+    await screen.findByTestId('expected-cash');
+    typeIn(openingBox(), '100');
+    expect(screen.getByTestId('opening-off')).toBeInTheDocument();
+    expect(noteBox()).toBeRequired();
+  });
+
+  it('OPENING_NOTE_REQUIRED from the server: under the note, and the new last close is loaded', async () => {
+    // The app knows of no earlier close; another device closed it meanwhile
+    await openPage();
+    typeIn(openingBox(), '1000');
+    typeIn(countedBox(), '13500');
+    typeIn(leftBox(), '0');
+    dayCloseService.closeDay.mockImplementationOnce(() =>
+      Promise.reject({
+        response: { status: 400, data: { code: 'OPENING_NOTE_REQUIRED', message: 'x', errors: { note: 'Please write a note' } } },
+      })
+    );
+    let release;
+    dayCloseService.getExpectedCash.mockImplementation(
+      () => new Promise((resolve) => { release = () => resolve({ data: { success: true, data: WITH_SUGGESTION } }); })
+    );
+    submit();
+    await confirm();
+    expect(
+      await screen.findByText('The cash at start of day is not the amount the last close left. Write why.')
+    ).toBeInTheDocument();
+    expect(noteBox()).toHaveAttribute('aria-invalid', 'true');
+    await waitFor(() => expect(release).toBeTypeOf('function'));
+    await act(async () => release());
+    expect(await screen.findByTestId('opening-off')).toHaveTextContent('Rs. 2,000');
+    expect(openingBox()).toHaveValue('1000');
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  const CLOSE = {
+    id: 'c1',
+    branchId: 'b1',
+    date: TODAY,
+    openingCash: 1000,
+    openingSuggested: 5000,
+    openingFrom: '2000-01-05',
+    expectedCash: 9000,
+    countedCash: 9000,
+    difference: 0,
+    leftInDrawer: 0,
+    handedOver: 9000,
+    status: 'pending',
+    note: 'n',
+    closedBy: { name: 'Bilal' },
+    closedAt: new Date().toISOString(),
+  };
+  const showRecord = (close, props) =>
+    renderWith(<CloseRecord close={close} dayLabel="Friday" branchName="Lahore" {...props} />);
+
+  it('the owner sees the smaller start amount next to Approve, also when the day adds up', async () => {
+    showRecord(CLOSE, { isOwner: true });
+    const line = screen.getByTestId('opening-difference');
+    expect(line).toHaveTextContent('Left at the close of 5 Jan: Rs. 5,000');
+    expect(line).toHaveTextContent('The day started with Rs. 4,000 less');
+    expect(screen.queryByText('From close of 5 Jan')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Approve' })).toBeInTheDocument();
+  });
+
+  it.each([
+    [{ openingCash: 5500 }, 'The day started with Rs. 500 more'],
+    [{ openingCash: 5000 }, 'The day started with the same amount'],
+    [{ openingCash: 200, openingSuggested: 0 }, 'The day started with Rs. 200 more'],
+  ])('%o reads "%s"', (change, text) => {
+    showRecord({ ...CLOSE, ...change });
+    expect(screen.getByTestId('opening-difference')).toHaveTextContent(text);
+  });
+
+  it('nothing to compare with (null or an old record): as before', () => {
+    const { unmount } = showRecord({ ...CLOSE, openingSuggested: null });
+    expect(screen.queryByTestId('opening-difference')).not.toBeInTheDocument();
+    expect(screen.getByText('From close of 5 Jan')).toBeInTheDocument();
+    unmount();
+    const { openingSuggested: _gone, ...old } = CLOSE;
+    showRecord(old);
+    expect(screen.queryByTestId('opening-difference')).not.toBeInTheDocument();
+  });
+
+  it('the shared slip carries it only when the amounts differ', () => {
+    const t = (key, v) => `${key}${v?.amount ? ` ${v.amount}` : ''}`;
+    const keys = (close) => closeSummaryRows(close, { t, money: String }).map((r) => r.key);
+    expect(keys(CLOSE)).toEqual(expect.arrayContaining(['openingSuggested', 'openingDifference']));
+    expect(keys({ ...CLOSE, openingCash: 5000 })).not.toContain('openingSuggested');
+    expect(keys({ ...CLOSE, openingSuggested: null })).not.toContain('openingSuggested');
   });
 });

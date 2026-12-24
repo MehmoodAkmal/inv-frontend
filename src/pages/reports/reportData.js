@@ -103,6 +103,9 @@ export function movementLines(m, cm) {
 /** Which top / bottom lists to show: profit lists need the profit figures. */
 export const rankingTabs = (profit) => [...(profit ? ['topByProfit', 'bottomByProfit'] : []), 'topByUnits', 'bottomByUnits'];
 
+/** Whether the stock report has its money figures: the server leaves them out for people who may not see cost. */
+export const hasStockValue = (onHand) => typeof onHand?.stockValue === 'number';
+
 export const STOCK_LISTS = ['lowStock', 'outOfStock', 'slowMovers'];
 
 export const BUCKETS = [

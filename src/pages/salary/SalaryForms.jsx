@@ -18,6 +18,7 @@ import {
   employeeBody,
   employeeBranchId,
   employeeSchema,
+  isOwnSalaryRefusal,
   salaryPaymentBody,
   salaryPaymentValidate,
   salaryReverseSchema,
@@ -67,8 +68,15 @@ export function SalaryPaymentForm({ employees, initialValues, paidSoFar, onSave,
   const { values, field, setValue, handleSubmit, formError, formErrorRef, submitting } = useForm({
     initialValues: { moneyAccountId: '', isBonus: false, ...initialValues },
     validate: salaryPaymentValidate(lookup, (n) => fmtCurr(n)),
-    onSubmit: async (values) => {
-      const res = await once.send(async (key) => assertOk(await onSave(salaryPaymentBody(values), key)));
+    onSubmit: async (values, { setFormError }) => {
+      let res;
+      try {
+        res = await once.send(async (key) => assertOk(await onSave(salaryPaymentBody(values), key)));
+      } catch (err) {
+        if (!isOwnSalaryRefusal(err)) throw err;
+        setFormError('salaryForms.own.pay');
+        return;
+      }
       if (res === ALREADY_SAVED) return;
       await onSaved?.(res);
       // The payout just made is the last entry of payments[]
@@ -168,8 +176,15 @@ export function SalaryReverseForm({ payout, onSave, onSaved, onCancel }) {
   const { field, handleSubmit, formError, formErrorRef, submitting } = useForm({
     initialValues: { reason: '' },
     validate: salaryReverseSchema,
-    onSubmit: async (values) => {
-      const res = assertOk(await onSave({ reason: values.reason.trim() }));
+    onSubmit: async (values, { setFormError }) => {
+      let res;
+      try {
+        res = assertOk(await onSave({ reason: values.reason.trim() }));
+      } catch (err) {
+        if (!isOwnSalaryRefusal(err)) throw err;
+        setFormError('salaryForms.own.reverse');
+        return;
+      }
       await onSaved?.(res);
     },
   });

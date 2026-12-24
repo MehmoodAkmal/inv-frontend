@@ -46,6 +46,16 @@ function wordsFor(diff) {
 /** Same words for a saved close (its `difference` is counted − expected). */
 export const differenceOf = (close) => (close ? wordsFor(cents(close.difference)) : null);
 
+/**
+ * Cash the day started with − what the last close left (openingSuggested), in
+ * the same words: 'short' = started with less. null when either is not known
+ * (old records, or no earlier close to compare with).
+ */
+export const openingDifferenceOf = (close) =>
+  close?.openingSuggested == null || close.openingCash == null
+    ? null
+    : cashDifference(close.openingSuggested, close.openingCash);
+
 /** Design-system tone for a difference kind. */
 export const DIFF_TONE = { short: 'danger', extra: 'warning', exact: 'success' };
 

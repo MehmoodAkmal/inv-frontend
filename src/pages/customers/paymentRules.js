@@ -12,3 +12,13 @@ export function percentOf(row, totalOutstanding) {
   if (total <= 0) return 0;
   return Math.min(100, Math.max(0, ((Number(row?.currentBalance) || 0) / total) * 100));
 }
+
+/**
+ * Who a payment can be recorded for: everyone who owes, switched off or not.
+ * `rows` (the table on the page) are added, so "Pay" on a row always finds its
+ * customer, also when the full list did not load or this person may not see it.
+ */
+export function payableCustomers(customers = [], rows = []) {
+  const listed = new Set(customers.map((c) => c._id));
+  return [...customers, ...rows.filter((c) => !listed.has(c._id))].filter((c) => c.currentBalance > 0);
+}

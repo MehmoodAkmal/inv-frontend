@@ -372,12 +372,13 @@ export default function AccountSettings() {
                   {t('accountPage.profile.title')}
                 </h3>
                 <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
-                  {t('accountPage.profile.help')}
+                  {t(isManager || isCashier ? 'accountPage.profile.helpStaff' : 'accountPage.profile.help')}
                 </p>
               </div>
 
               <ProfileForm
                 initialValues={profileValues}
+                nameLocked={isManager || isCashier}
                 onSave={updateAccountProfile}
                 onSaved={handleProfileSaved}
               >
