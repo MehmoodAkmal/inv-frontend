@@ -36,6 +36,7 @@ const AppUsers = lazy(() => import('./pages/AppUsers'));
 const MyTeam = lazy(() => import('./pages/MyTeam'));
 const Categories = lazy(() => import('./pages/Categories'));
 const ItemsCatalog = lazy(() => import('./pages/ItemsCatalog'));
+const RatesPage = lazy(() => import('./pages/rates/RatesPage'));
 const StockPage = lazy(() => import('./pages/stock/StockPage'));
 const TransfersPage = lazy(() => import('./pages/stock/transfers/TransfersPage'));
 const AdjustmentsPage = lazy(() => import('./pages/stock/adjustments/AdjustmentsPage'));
@@ -207,6 +208,7 @@ export function AppContent() {
                   <Route path="/my-team" element={<MyTeam />} />
                 </Route>
                 <Route path="/permissions" element={<Permissions />} />
+                <Route path="/rates" element={<RatesPage />} />
                 <Route element={<RoleRoute feature="salaries" />}>
                   <Route path="/employees" element={<AppUsersStaff />} />
                 </Route>

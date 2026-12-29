@@ -8,6 +8,7 @@ import DirectionProvider from '../i18n/DirectionProvider';
 import BranchSelectionProvider from './BranchSelectionProvider';
 import { useBranchCount } from './branchSelection';
 import { useLedgerStatus } from '../pages/accounts/ledgerQueries';
+import { useRates } from '../pages/rates/rateQueries';
 import { filterNav, navSectionsFor } from './navConfig';
 import ShellTopBar from './ShellTopBar';
 import RailNav from './RailNav';
@@ -28,23 +29,29 @@ export default function AppShell({ children }) {
 
 /**
  * "Start ledger" shows only until the ledger has started (owners only; hidden
- * while we don't know yet). The status is read here, below the data provider.
+ * while we don't know yet), "Today's rates" only when a product has a daily
+ * rate. Both are read here, below the data provider.
  */
-function ShellWithLedger({ children }) {
+function ShellWithData({ children }) {
   const { user } = useAuth();
   const status = useLedgerStatus({ enabled: user?.role === 'admin' && hasFeature(user, 'accounting') }).data;
   const ledgerStarted = status ? status.started === true && !status.openingPending : true;
-  return <ShellLayout ledgerStarted={ledgerStarted}>{children}</ShellLayout>;
+  const hasDailyRates = Boolean(useRates({ enabled: user?.role === 'admin' }).data?.items?.length);
+  return (
+    <ShellLayout ledgerStarted={ledgerStarted} hasDailyRates={hasDailyRates}>
+      {children}
+    </ShellLayout>
+  );
 }
 
-/** Without a query client (a shell mounted on its own) there is nothing to read: no "Start ledger". */
+/** Without a query client (a shell mounted on its own) there is nothing to read: no "Start ledger", no "Today's rates". */
 function ShellGate({ children }) {
   const qc = useContext(QueryClientContext);
-  return qc ? <ShellWithLedger>{children}</ShellWithLedger> : <ShellLayout ledgerStarted>{children}</ShellLayout>;
+  return qc ? <ShellWithData>{children}</ShellWithData> : <ShellLayout ledgerStarted>{children}</ShellLayout>;
 }
 
 /** Inside the branch provider, so the menu can hide multi-branch items. */
-function ShellLayout({ children, ledgerStarted }) {
+function ShellLayout({ children, ledgerStarted, hasDailyRates = false }) {
   const { t } = useTranslation();
   const { user, permissions, permissionsLoading } = useAuth();
   const { isMultiBranch } = useBranchCount();
@@ -56,8 +63,9 @@ function ShellLayout({ children, ledgerStarted }) {
         sections: navSectionsFor(user),
         multiBranch: isMultiBranch,
         ledgerStarted,
+        hasDailyRates,
       }),
-    [user, permissions, permissionsLoading, isMultiBranch, ledgerStarted]
+    [user, permissions, permissionsLoading, isMultiBranch, ledgerStarted, hasDailyRates]
   );
 
   return (

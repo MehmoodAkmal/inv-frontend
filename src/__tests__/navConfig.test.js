@@ -30,7 +30,7 @@ const FULL_STAFF_PERMS = {
 
 describe('navConfig filterNav', () => {
   it('shows the owner every section and item', () => {
-    const nav = filterNav({ role: 'admin' }, null);
+    const nav = filterNav({ role: 'admin' }, null, { hasDailyRates: true });
     expect(ids(nav)).toEqual(['home', 'sell', 'stock', 'money', 'reports', 'accounts', 'settings']);
     expect(paths(nav)).toEqual(paths(NAV_SECTIONS));
   });
@@ -92,6 +92,15 @@ describe('navConfig filterNav', () => {
   it('shows nothing to superAdmin or signed-out users', () => {
     expect(filterNav({ role: 'superAdmin' }, null)).toEqual([]);
     expect(filterNav(null, null)).toEqual([]);
+  });
+});
+
+describe("Today's rates in the menu", () => {
+  it('shows only to the owner, and only with a daily-rate product', () => {
+    expect(paths(filterNav({ role: 'admin' }, null))).not.toContain('/rates');
+    const stock = filterNav({ role: 'admin' }, null, { hasDailyRates: true }).find((s) => s.id === 'stock');
+    expect(stock.items.map((i) => i.to).slice(0, 3)).toEqual(['/categories', '/items', '/rates']);
+    expect(paths(filterNav({ role: 'manager' }, FULL_STAFF_PERMS, { hasDailyRates: true }))).not.toContain('/rates');
   });
 });
 

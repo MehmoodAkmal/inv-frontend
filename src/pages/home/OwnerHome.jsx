@@ -85,6 +85,7 @@ export default function OwnerHome() {
           unclosedDays={d.recentDayCloses?.data?.unclosed}
           todayStatus={d.recentDayCloses?.data?.todayStatus}
           pendingDayCloses={d.pendingDayCloses?.data}
+          ratesNotSet={d.rates?.data?.notSet}
           isOwner={d.isOwner}
           loading={d.summary.isLoading}
         />

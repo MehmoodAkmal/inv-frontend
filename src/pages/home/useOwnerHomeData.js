@@ -13,6 +13,7 @@ import { getDayCloses } from '../../services/dayCloseService';
 import { karachiToday, toISODate } from '../../design-system';
 import { addDaysISO, monthOf, monthsCovering, unclosedList } from '../dayclose/dayCloseUtils';
 import { pendingQuery } from '../dayclose/dayCloseQueries';
+import { ratesQuery } from '../rates/rateQueries';
 import { loadAllPages } from '../../utils/loadAllPages';
 import { HOME_REVIEW_SAMPLE, reviewQueueSummary } from '../sales/review/reviewUtils';
 
@@ -145,6 +146,8 @@ export function useOwnerHomeData() {
       },
       // Manager / cashier closes waiting for the owner's OK (every branch, oldest first)
       pendingQuery({ enabled: isOwner && hasFeature(user, 'dayClose') }),
+      // Products whose rate changes daily (shared with the menu, one request)
+      { ...ratesQuery(), enabled: isOwner },
     ],
   });
 
@@ -165,6 +168,7 @@ export function useOwnerHomeData() {
     salesReview,
     recentDayCloses,
     pendingDayCloses,
+    rates,
   ] = queries;
 
   // A feature that was just switched off must not show what was loaded before
@@ -193,5 +197,6 @@ export function useOwnerHomeData() {
     salesReview,
     recentDayCloses: only(can('dayClose', 'view'), recentDayCloses),
     pendingDayCloses: only(owner('dayClose'), pendingDayCloses),
+    rates,
   };
 }

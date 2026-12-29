@@ -17,12 +17,14 @@ import {
   MoneyInput,
   NumberInput,
   Select,
+  Switch,
   branchColorClass,
   cn,
   controlClasses,
 } from '../../../design-system';
 import { messageText, parseServerError, useFocusOnError } from '../../../forms';
 import { useCurrency } from '../../../utils/currency';
+import { useMoney } from '../../dayclose/useMoney';
 import { useCanSeeCost } from '../../../utils/useCanSeeCost';
 import { useScanGuard } from '../../../utils/useScanGuard';
 import { getCategories } from '../../../services/categoryService';
@@ -44,7 +46,7 @@ const linkClass = 'font-medium text-primary underline-offset-2 hover:underline';
 
 // Body keys the server can name in `errors` (POST /items, PUT /items/:id). openingStock.N
 // errors go on that stock row; a whole-list one ('openingStock') goes above the buttons.
-const SERVER_FIELDS = ['name', 'categoryId', 'unit', 'sku', 'barcode', 'costPrice', 'sellingPrice', 'reorderLevel'];
+const SERVER_FIELDS = ['name', 'categoryId', 'unit', 'sku', 'barcode', 'costPrice', 'sellingPrice', 'reorderLevel', 'dailyRate'];
 const NO_SERVER_ERROR = { fieldErrors: {}, formError: null, lineErrors: {} };
 
 /** "Stock you have now": branch + quantity rows (add mode only). */
@@ -173,6 +175,7 @@ function ProductForm({
   const { t } = useTranslation();
   const qc = useQueryClient();
   const { can, isOwner, branchId: topBarBranch, activeBranches, ownBranch } = useStockAccess();
+  const money = useMoney();
   const isEdit = Boolean(item);
   // The server leaves the cost out for people who may not see it: they edit the rest and the saved cost stays
   const canSeeCost = useCanSeeCost();
@@ -246,7 +249,9 @@ function ProductForm({
   const errorText = (key) => t(key.includes('.') ? key : `productForm.errors.${key}`);
   const err = (k) => (tried && errors[k] ? errorText(errors[k]) : say(serverError.fieldErrors[k]));
   // An old product that already sells below cost, prices not touched: a passive notice only.
-  const legacyBelowCost = isEdit && !costHidden && sellsBelowCost(current) && !pricesChanged(current, initial);
+  const legacyBelowCost = isEdit && !current.dailyRate && !initial.dailyRate && !costHidden && sellsBelowCost(current) && !pricesChanged(current, initial);
+  // Only the owner sets the rate of a daily product
+  const priceLocked = !isOwner && current.dailyRate;
   const serverRowErrors = Object.fromEntries(
     Object.entries(serverError.lineErrors.openingStock ?? {})
       .filter(([i]) => sentRowKeys[i])
@@ -266,7 +271,7 @@ function ProductForm({
             ? t('productForm.toast.addedWithStock', { name, count: stocked })
             : t('productForm.toast.added', { name })
       );
-      for (const key of ['items', 'stock', 'setup', 'home']) qc.invalidateQueries({ queryKey: [key] });
+      for (const key of ['items', 'stock', 'setup', 'home', 'rates']) qc.invalidateQueries({ queryKey: [key] });
       onSaved?.(saved);
       onClose();
     },
@@ -389,13 +394,28 @@ function ProductForm({
           )}
           <MoneyInput
             label={t('productForm.price')}
-            hint={t('productForm.priceHint')}
+            hint={t(priceLocked ? 'productForm.ownerSetsRate' : 'productForm.priceHint')}
+            disabled={priceLocked}
             required
             value={form.sellingPrice}
             onChange={set('sellingPrice')}
             error={err('sellingPrice')}
           />
         </div>
+        {isOwner && (
+          <Switch
+            label={t('productForm.dailyRate')}
+            hint={t('productForm.dailyRateHint')}
+            checked={form.dailyRate}
+            onChange={set('dailyRate')}
+            error={err('dailyRate')}
+          />
+        )}
+        {current.dailyRate && !priceLocked && sellsBelowCost(current) && (
+          <p className="rounded-md bg-warning/10 p-3 text-body-sm text-warning" role="status">
+            {t('rates.belowCost', { cost: money(current.costPrice) })}
+          </p>
+        )}
         {legacyBelowCost && (
           <p className="rounded-md bg-warning/10 p-3 text-body-sm text-warning" role="status">
             {t('productForm.belowCost')}

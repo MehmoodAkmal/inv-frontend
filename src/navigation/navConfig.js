@@ -9,6 +9,7 @@
  *    Owners (admin) and superAdmin skip permission checks, like RoleRoute does.
  *  - feature: hidden when the shop doesn't have it (utils/features), the owner too.
  *  - multiBranchOnly: hidden unless the shop has 2+ active branches.
+ *  - dailyRatesOnly: hidden unless a product has a daily rate (filterNav's hasDailyRates).
  *  - ledgerNotStarted: shown only until the ledger has started (filterNav's ledgerStarted).
  *
  * The Counter (/pos) is not in the rail: it opens from the top bar's
@@ -120,6 +121,14 @@ export const NAV_SECTIONS = [
         icon: 'box',
         roles: ALL_STAFF,
         permission: ['items', 'view'],
+      },
+      {
+        // Products whose price changes every day (vegetables, chicken)
+        to: '/rates',
+        labelKey: 'nav.items.rates',
+        icon: 'trend',
+        roles: OWNER,
+        dailyRatesOnly: true,
       },
       {
         to: '/stock',
@@ -388,7 +397,7 @@ export function canSeeItem(item, user, permissions, permissionsLoading = false) 
 export function filterNav(
   user,
   permissions,
-  { permissionsLoading = false, sections = NAV_SECTIONS, multiBranch = true, ledgerStarted = false } = {}
+  { permissionsLoading = false, sections = NAV_SECTIONS, multiBranch = true, ledgerStarted = false, hasDailyRates = false } = {}
 ) {
   return sections
     .filter((section) => !section.ownerOnly || user?.role === 'admin')
@@ -397,6 +406,7 @@ export function filterNav(
       items: section.items.filter(
         (item) =>
           (!item.multiBranchOnly || multiBranch) &&
+          (!item.dailyRatesOnly || hasDailyRates) &&
           (!item.ledgerNotStarted || !ledgerStarted) &&
           canSeeItem(item, user, permissions, permissionsLoading)
       ),

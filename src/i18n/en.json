@@ -68,7 +68,8 @@
       "moneyMoves": "Money moves",
       "journal": "Manual entries",
       "writeOffs": "Bad debts",
-      "purchaseBills": "Purchase bills"
+      "purchaseBills": "Purchase bills",
+      "rates": "Today's rates"
     },
     "collapsePanel": "Hide menu panel",
     "expandPanel": "Show menu panel"
@@ -250,7 +251,11 @@
       "todayOpen_one": "{{count}} branch hasn't closed today",
       "todayOpen_other": "{{count}} branches haven't closed today",
       "todayOpenOne": "Today isn't closed yet",
-      "todayOpenDetail": "Count the cash in the drawer before you go home"
+      "todayOpenDetail": "Count the cash in the drawer before you go home",
+      "rates": "Today's rates are not set",
+      "ratesDetail_one": "{{count}} product still has its last rate",
+      "ratesDetail_other": "{{count}} products still have their last rate",
+      "setRates": "Set rates"
     },
     "branches": {
       "title": "Branches today",
@@ -3681,7 +3686,10 @@
       "updated": "{{name}} saved",
       "failed": "Could not save the product. Please try again."
     },
-    "barcodeClearHint": "Empty the box and save to remove the barcode."
+    "barcodeClearHint": "Empty the box and save to remove the barcode.",
+    "dailyRate": "Rate changes daily",
+    "dailyRateHint": "For vegetables, chicken and similar. You set the rate each day on one screen.",
+    "ownerSetsRate": "Only the owner sets this rate."
   },
   "platform": {
     "common": {
@@ -3967,7 +3975,10 @@
     "categoryAdded": "Category \"{{name}}\" added",
     "count_one": "{{count}} item",
     "count_other": "{{count}} items",
-    "statMarginHow": "Calculation"
+    "statMarginHow": "Calculation",
+    "dailyBadge": "Daily rate",
+    "dailyOnDone": "\"{{name}}\" now has a daily rate",
+    "dailyOffDone": "\"{{name}}\" now has a fixed price"
   },
   "customerForms": {
     "loadCustomersFailed": "Could not load the customers.",
@@ -4380,7 +4391,9 @@
   "rowActions": {
     "product": {
       "edit": "Edit product",
-      "archive": "Archive product"
+      "archive": "Archive product",
+      "dailyOn": "Rate changes daily",
+      "dailyOff": "Make the price fixed"
     },
     "expense": {
       "edit": "Edit expense",
@@ -5800,5 +5813,38 @@
       "PAID_AT_SALE": "This was paid as part of a sale, so it cannot be undone here. Use a sale return instead.",
       "BRANCH_CLOSED": "This cash was taken in a branch that is now closed, so it cannot be undone."
     }
+  },
+  "rates": {
+    "title": "Today's rates",
+    "tabToday": "Today",
+    "history": "History",
+    "notSet_one": "{{count}} not set yet",
+    "notSet_other": "{{count}} not set yet",
+    "allSet": "All rates are set",
+    "product": "Product",
+    "unit": "Unit",
+    "cost": "Cost",
+    "last": "Last rate",
+    "today": "Today's rate",
+    "status": "Status",
+    "rateFor": "Today's rate for {{name}}",
+    "setToday": "Set today",
+    "changedNow": "Just changed",
+    "keep": "Keep yesterday's rates",
+    "save": "Save: {{changed}} new, {{same}} same as last",
+    "belowCost": "Below cost ({{cost}}). You can still save.",
+    "belowCostCount_one": "{{count}} below cost",
+    "belowCostCount_other": "{{count}} below cost",
+    "aboveZero": "Write a rate above 0, or leave it empty.",
+    "changedElsewhere": "Some rates were changed a moment ago. Check them and save again.",
+    "saved": "Today's rates are saved",
+    "empty": "No product has a daily rate yet. Turn on \"Rate changes daily\" for a product.",
+    "allProducts": "All products",
+    "savedBy": "Saved by {{name}}",
+    "to": "to",
+    "kept_one": "{{count}} kept the same",
+    "kept_other": "{{count}} kept the same",
+    "historyEmpty": "No rates saved yet.",
+    "showMore": "Show more"
   }
 }
