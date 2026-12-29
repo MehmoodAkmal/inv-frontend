@@ -155,9 +155,14 @@ export default function StockInPage() {
   const ledgerOn = accounting && ledgerStatus.data?.started === true;
   const ownerMoneyIn = ledgerOn && !supplier;
 
+  // Only the owner changes the price of a daily-rate product
+  const maySetPrice = (line) => canSetPrice && (isOwner || itemById.get(line.itemId)?.dailyRate !== true);
+  const withoutLockedPrices = (list) =>
+    list.map((l) => (l.sellingPrice === '' || maySetPrice(l) ? l : { ...l, sellingPrice: '' }));
+
   const total = stockInTotal(lines);
   const paidNum = supplier ? Number(paid) || 0 : 0;
-  const errors = validateStockIn({ branchId, lines, paid, withSupplier: Boolean(supplier), canSetPrice, billDate });
+  const errors = validateStockIn({ branchId, lines: withoutLockedPrices(lines), paid, withSupplier: Boolean(supplier), canSetPrice, billDate });
   const asking = Boolean(reusedLine || savedBill || exists); // a question waits for an answer
   const sameBill = `${supplier?._id ?? ''}|${billNumberKey(billNumber)}`;
   const nameOf = (line) => itemById.get(line.itemId)?.name ?? '';
@@ -325,8 +330,9 @@ export default function StockInPage() {
     }
   };
 
-  // `lines`: as on screen, only the key of a line may be newer
-  const save = async (lines) => {
+  // `asked`: as on screen, only the key of a line may be newer
+  const save = async (asked) => {
+    const lines = withoutLockedPrices(asked);
     setShowErrors(true);
     setServerError(NO_SERVER_ERROR);
     // A date that was typed but not finished would be left out without a word
@@ -676,7 +682,7 @@ export default function StockInPage() {
                         Object.fromEntries(Object.entries(serverError.lines[l.key]).map(([f, m]) => [f, say(m)]))
                       }
                       disabled={saving}
-                      canSetPrice={canSetPrice}
+                      canSetPrice={maySetPrice(l)}
                       highlight={lastScan?.itemId === l.itemId}
                       onChange={edited((next) => {
                         setLastScan(null);

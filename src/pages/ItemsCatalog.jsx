@@ -1,10 +1,11 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useContext } from 'react';
+import { QueryClientContext } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
 import { useCanSeeCost } from '../utils/useCanSeeCost';
 import { useCurrency } from '../utils/currency';
 import { useTranslation } from 'react-i18next';
-import { getItems, deactivateItem } from '../services/itemService';
+import { getItems, deactivateItem, updateItem } from '../services/itemService';
 import { getCategories, createCategories } from '../services/categoryService';
 import { formatCategoryName } from '../utils/formatters';
 
@@ -18,10 +19,13 @@ import {
   SkeletonCard,
   Pagination,
 } from '../components/ui';
-import { Button, FormError, RowActions, SearchInput } from '../design-system';
+import { Badge, Button, FormError, RowActions, SearchInput } from '../design-system';
 import ProductFormDialog from './stock/products/ProductFormDialog';
 import { catalogTotals } from './stock/products/catalogTotals';
 import { useServerList } from '../utils/useServerList';
+import { messageText, parseServerError, useFocusOnError } from '../forms';
+import RatesLink from './rates/RatesLink';
+import { refreshAfterRates } from './rates/rateQueries';
 import CategoryForm from './categories/CategoryForm';
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
@@ -56,6 +60,7 @@ export default function ItemsCatalog() {
   const canSeeCost = useCanSeeCost();
   const unitName = (u) => t(`setup.units.${u || 'piece'}`, { defaultValue: u || 'piece' });
   const isAdmin = ['admin', 'superAdmin'].includes(user?.role);
+  const isOwner = user?.role === 'admin';
   const canCreate = isAdmin || Boolean(permissions?.items?.create);
   const canEdit = isAdmin || Boolean(permissions?.items?.edit);
   const canDeactivate = isAdmin || Boolean(permissions?.items?.deactivate);
@@ -86,6 +91,8 @@ export default function ItemsCatalog() {
   const [deactivateTarget, setDeactivateTarget] = useState(null);
   const [deactivating, setDeactivating] = useState(false);
   const [actionError, setActionError] = useState(null);
+  const { formErrorRef, focusError } = useFocusOnError();
+  const qc = useContext(QueryClientContext);
 
   // ── 1. Fetch Categories ───────────────────────────────────────────────────
   const fetchCategoriesData = useCallback(async () => {
@@ -167,6 +174,13 @@ export default function ItemsCatalog() {
       onSelect: () => openEditModal(item),
     },
     {
+      id: 'dailyRate',
+      label: t(item.dailyRate ? 'rowActions.product.dailyOff' : 'rowActions.product.dailyOn'),
+      icon: item.dailyRate ? 'lock' : 'reactivate',
+      hidden: !isOwner,
+      onSelect: () => toggleDailyRate(item),
+    },
+    {
       id: 'archive',
       label: t('rowActions.product.archive'),
       icon: 'archive',
@@ -175,6 +189,25 @@ export default function ItemsCatalog() {
       onSelect: () => openDeactivateDialog(item),
     },
   ];
+
+  // The row changes in place: a shop may mark many products one after the other
+  const toggleDailyRate = async (item) => {
+    const dailyRate = !item.dailyRate;
+    setActionError(null);
+    try {
+      const res = await updateItem(item._id, { dailyRate });
+      setItems((list) =>
+        list.map((i) => (i._id === item._id ? { ...i, dailyRate, rateDay: res.data?.data?.rateDay ?? i.rateDay } : i))
+      );
+      toast.success(t(dailyRate ? 'catalog.dailyOnDone' : 'catalog.dailyOffDone', { name: item.name }));
+      refreshAfterRates(qc);
+    } catch (err) {
+      const { fieldErrors, formError } = parseServerError(err, { fieldNames: ['sellingPrice', 'dailyRate'] });
+      const reason = messageText(t, fieldErrors.sellingPrice ?? fieldErrors.dailyRate ?? formError);
+      setActionError(`${item.name}: ${reason}`);
+      focusError();
+    }
+  };
 
   const handleDeactivateConfirm = async () => {
     if (!deactivateTarget) return;
@@ -187,6 +220,7 @@ export default function ItemsCatalog() {
         setDeactivateOpen(false);
         setDeactivateTarget(null);
         fetchItemsData();
+        qc?.invalidateQueries({ queryKey: ['rates'] });
       } else {
         setDeactivateOpen(false);
         setActionError(res.data?.message || t('catalog.archiveFailed'));
@@ -232,6 +266,7 @@ export default function ItemsCatalog() {
             <span className="text-xs font-bold text-fg block">
               {val}
             </span>
+            {row.dailyRate && <Badge variant="info">{t('catalog.dailyBadge')}</Badge>}
             <div className="flex items-center gap-1.5 mt-0.5">
               <span className="money text-[10px] text-muted">
                 {row.sku ? row.sku : t('catalog.noSku')}
@@ -359,7 +394,8 @@ export default function ItemsCatalog() {
 
           {/* Action Buttons: Visible if permitted */}
           {(canCreate || canCreateCategory) && (
-            <div className="flex items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <RatesLink />
               {canCreateCategory && (
                 <Button variant="secondary"
                   type="button"
@@ -381,7 +417,7 @@ export default function ItemsCatalog() {
           )}
         </div>
 
-        {actionError && <FormError message={actionError} />}
+        {actionError && <FormError ref={formErrorRef} message={actionError} />}
 
         {/* ── Summary StatCards (they stay while a search loads) ─────────── */}
         {loadFailed ? null : !totals ? (
@@ -648,6 +684,7 @@ export default function ItemsCatalog() {
                       {item.name}
                     </h3>
                     <div className="flex flex-wrap items-center gap-1.5 mb-3">
+                      {item.dailyRate && <Badge variant="info">{t('catalog.dailyBadge')}</Badge>}
                       {item.sku && (
                         <span className="money text-[10px] text-muted bg-fg/5 px-1.5 py-0.5 rounded">
                           {item.sku}

@@ -38,7 +38,7 @@ export const undoCheckQuery = (id) => ({
 const refresh = (qc, keys) => Promise.all(keys.map((key) => qc.invalidateQueries({ queryKey: [key] })));
 
 /** Everything a new bill changes. */
-export const refreshAfterBill = (qc) => refresh(qc, ['purchases', 'stock', 'items', 'suppliers', 'reports', 'home']);
+export const refreshAfterBill = (qc) => refresh(qc, ['purchases', 'stock', 'items', 'rates', 'suppliers', 'reports', 'home']);
 
 /** Everything an undone bill changes. */
 export const refreshAfterBillUndo = (qc) =>

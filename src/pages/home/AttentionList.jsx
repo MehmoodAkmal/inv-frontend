@@ -78,6 +78,7 @@ export default function AttentionList({
   unclosedDays,
   todayStatus,
   pendingDayCloses,
+  ratesNotSet = 0,
   isOwner,
   loading,
   compareLink = true,
@@ -118,6 +119,18 @@ export default function AttentionList({
     });
   }
   const remainingCloses = waitingCloses.filter((c) => !bigCloses.includes(c));
+
+  // Daily-rate products still on their last rate: a morning job
+  if (isOwner && ratesNotSet > 0) {
+    rows.push({
+      key: 'rates',
+      tone: 'warning',
+      title: t('home.attention.rates'),
+      detail: t('home.attention.ratesDetail', { count: ratesNotSet }),
+      actionLabel: t('home.attention.setRates'),
+      to: '/rates',
+    });
+  }
 
   // Stock sent by another branch that still has to be booked in
   if (incoming?.count > 0) {

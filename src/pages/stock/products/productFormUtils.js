@@ -4,7 +4,7 @@ import { isBelowCost } from '../../../forms/rules';
  * Add / edit product form: plain helpers (no React), so they are easy to test.
  *
  * form: { name, categoryId, sku, barcode, unit, costPrice, sellingPrice,
- *         reorderLevel, stockRows: [{ key, branchId, quantity }] }
+ *         reorderLevel, dailyRate, stockRows: [{ key, branchId, quantity }] }
  * Numbers are kept as the strings typed; '' = not filled in.
  */
 
@@ -31,6 +31,7 @@ export function initialForm({ item = null, categoryId = '', branchId = '' } = {}
       costPrice: str(item.costPrice),
       sellingPrice: str(item.sellingPrice),
       reorderLevel: str(item.reorderLevel),
+      dailyRate: item.dailyRate === true,
       stockRows: [],
     };
   }
@@ -43,6 +44,7 @@ export function initialForm({ item = null, categoryId = '', branchId = '' } = {}
     costPrice: '',
     sellingPrice: '',
     reorderLevel: '',
+    dailyRate: false,
     stockRows: [newStockRow(branchId)],
   };
 }
@@ -88,7 +90,8 @@ export function stockValue(rows, costPrice) {
  * Error keys (i18n, under productForm.errors, or a full 'validation.*' key) by
  * field. Stock row errors are under `rows[key]`. Empty object = OK to save.
  * initial: the saved product's form (edit); the selling-below-cost check then
- * only runs when a price was changed.
+ * only runs when a price was changed. A daily rate may be below cost; making
+ * such a product's price fixed again may not.
  */
 export function validateProduct(form, { withStock = false, initial = null, costHidden = false } = {}) {
   const errors = {};
@@ -102,7 +105,12 @@ export function validateProduct(form, { withStock = false, initial = null, costH
   else if (toAmount(form.costPrice) === null) errors.costPrice = 'amount';
   if (form.sellingPrice === '') errors.sellingPrice = 'priceRequired';
   else if (toAmount(form.sellingPrice) === null) errors.sellingPrice = 'amount';
-  else if (!errors.costPrice && sellsBelowCost(form) && pricesChanged(form, initial)) {
+  else if (
+    !form.dailyRate &&
+    !errors.costPrice &&
+    sellsBelowCost(form) &&
+    (initial?.dailyRate || pricesChanged(form, initial))
+  ) {
     errors.sellingPrice = 'validation.priceBelowCost';
   }
   if (form.reorderLevel !== '' && toAmount(form.reorderLevel) === null) errors.reorderLevel = 'amount';
@@ -125,17 +133,21 @@ export function validateProduct(form, { withStock = false, initial = null, costH
 /**
  * Body for POST /items (add) or PUT /items/:id (edit). `initial` is the saved
  * product's form (edit): a barcode that was there and is empty now is sent as
- * '' so the server removes it.
+ * '' so the server removes it. A daily product's price is only sent when it was
+ * changed here: a form left open must not bring back an older rate.
  */
 export function buildPayload(form, { isEdit = false, initial = null, skuEdited = false, withStock = false, costHidden = false } = {}) {
+  const keepRate =
+    isEdit && Boolean(form.dailyRate || initial?.dailyRate) && samePrice(form.sellingPrice, initial?.sellingPrice);
   const body = {
     name: form.name.trim(),
     categoryId: form.categoryId,
     unit: form.unit,
     ...(costHidden ? {} : { costPrice: Number(form.costPrice) }),
-    sellingPrice: Number(form.sellingPrice),
+    ...(keepRate ? {} : { sellingPrice: Number(form.sellingPrice) }),
     reorderLevel: toAmount(form.reorderLevel) ?? 0,
   };
+  if (Boolean(form.dailyRate) !== Boolean(initial?.dailyRate)) body.dailyRate = form.dailyRate;
   const sku = form.sku.trim();
   // Add: a suggested SKU the owner did not touch is left to the server, which
   // makes the same code (and never one that was taken a moment ago).
