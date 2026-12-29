@@ -168,7 +168,19 @@ export function SaleDetail({ sale, onClose, onReturn, businessName = '', branchN
                     )}
                   </td>
                   <td className="px-3 py-2 text-muted dark:text-muted">{line.quantity}</td>
-                  <td className="px-3 py-2 text-muted dark:text-muted">{fmtCurr(line.sellingPrice)}</td>
+                  <td className="px-3 py-2 text-muted dark:text-muted">
+                    {fmtCurr(line.sellingPrice)}
+                    {line.usualPrice > 0 && line.usualPrice !== line.sellingPrice && (
+                      <span className="block text-xs">
+                        {line.usualPrice > line.sellingPrice
+                          ? t('salesPage.detail.belowUsual', {
+                              usual: fmtCurr(line.usualPrice),
+                              amount: fmtCurr(line.usualPrice - line.sellingPrice),
+                            })
+                          : t('counter.price.usual', { price: fmtCurr(line.usualPrice) })}
+                      </span>
+                    )}
+                  </td>
                   {canSeeCost && (
                     <td className="px-3 py-2 text-muted money text-xs dark:text-muted">
                       {line.costPriceAtSale === undefined || line.costPriceAtSale === null ? '—' : fmtCurr(line.costPriceAtSale)}

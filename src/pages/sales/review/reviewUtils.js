@@ -28,15 +28,22 @@ export function priceLines(sale) {
     .map((l) => ({ itemName: l.itemName, sellingPrice: Number(l.sellingPrice ?? 0), listPrice: Number(l.listPrice) }));
 }
 
+/** Open-price lines sold below their lowest price: [{ itemName, sellingPrice, lowestPrice }] */
+export function lowPriceLines(sale) {
+  return (sale?.items ?? [])
+    .filter((l) => Number(l.lowestPrice) > 0)
+    .map((l) => ({ itemName: l.itemName, sellingPrice: Number(l.sellingPrice ?? 0), lowestPrice: Number(l.lowestPrice) }));
+}
+
 /**
  * Why the sale is waiting: 'short_stock' | 'price_changed' | 'day_closed' | 'discount_high' |
- * 'below_cost' | 'late_sync' | 'other_branch' | 'other_branch_customer' | 'branch_closed' | 'sold_before_count' (older sales may have none; a newer
+ * 'below_cost' | 'price_low' | 'late_sync' | 'other_branch' | 'other_branch_customer' | 'branch_closed' | 'sold_before_count' (older sales may have none; a newer
  * server may send ones this app does not know).
  */
 export const reviewReasons = (sale) => (Array.isArray(sale?.reviewReasons) ? sale.reviewReasons : []);
 
 /** Reasons shown as one line each (salesReview.reasons.*), in order. The others show per product or per day. */
-const LINE_REASONS = ['sold_before_count', 'discount_high', 'below_cost', 'other_branch', 'other_branch_customer', 'branch_closed', 'late_sync'];
+const LINE_REASONS = ['sold_before_count', 'discount_high', 'price_low', 'below_cost', 'other_branch', 'other_branch_customer', 'branch_closed', 'late_sync'];
 const KNOWN_REASONS = ['short_stock', 'price_changed', 'day_closed', ...LINE_REASONS];
 
 /** The reason lines for a sale; 'unknown' stands for any reason this version of the app can't name. */
@@ -47,7 +54,7 @@ export function reasonLines(sale) {
 }
 
 /** Only the owner decides a sale with one of these (the server enforces it). */
-export const OWNER_ONLY_REASONS = ['discount_high', 'below_cost', 'other_branch', 'other_branch_customer', 'sold_before_count'];
+export const OWNER_ONLY_REASONS = ['discount_high', 'price_low', 'below_cost', 'other_branch', 'other_branch_customer', 'sold_before_count'];
 
 /**
  * Why this person can't decide the sale: 'ownerOnly' | 'ownSale' (they made it),

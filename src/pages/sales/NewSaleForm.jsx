@@ -11,6 +11,7 @@ import {
 } from '../../design-system';
 import { ALREADY_SAVED, AlreadySaved, parseServerError, useFocusOnError, useForm, useSaveOnce } from '../../forms';
 import { useCurrency } from '../../utils/currency';
+import { noPrice } from '../../utils/openPrice';
 import { qtyDecimals } from '../../utils/quantity';
 import { assertOk } from '../customers/customerFormRules';
 import MoneyAccountPicker from '../accounts/MoneyAccountPicker';
@@ -67,7 +68,7 @@ function LineItemRow({ line, index, items, field, onChange, onRemove, canRemove 
         {...itemProps}
         onChange={(id) => {
           const item = items.find((i) => i._id === id);
-          onChange(index, { itemId: id, sellingPrice: item ? String(item.sellingPrice) : '' });
+          onChange(index, { itemId: id, sellingPrice: item && !noPrice(item) ? String(item.sellingPrice) : '' });
         }}
       />
       <NumberInput

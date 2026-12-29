@@ -1,4 +1,5 @@
 import { maxLen, money, required, validateWith } from '../../forms';
+import { isOpenPrice } from '../../utils/openPrice';
 import { qtyProblem, roundQty } from '../../utils/quantity';
 import { accountField } from '../../services/moneyAccountService';
 
@@ -6,7 +7,7 @@ import { accountField } from '../../services/moneyAccountService';
  * Rules for the manual "Record new sale" form on the Sales page. Same limits as
  * createSaleSchema and the sale service on the server, never stricter:
  * quantity above 0 (3 decimals for kg and litre, a whole number for other
- * units, like the Counter), price 0 or more, discount not over the
+ * units, like the Counter), price 0 or more (above 0 for an open price), discount not over the
  * subtotal, a customer for credit, amount paid not over the total, note up to 500.
  */
 
@@ -64,14 +65,15 @@ export function newSaleErrors(values, lines, { isAdmin, fmtCurr = String, items 
   })(values);
 
   for (const line of lines) {
+    const item = items.find((i) => String(i._id) === String(line.itemId));
     for (const field of LINE_FIELDS) {
-      const problem = validateWith({ [field]: lineRules[field] })(line)[field];
+      const rules = field === 'sellingPrice' && isOpenPrice(item) ? [required(), money({ allowZero: false })] : lineRules[field];
+      const problem = validateWith({ [field]: rules })(line)[field];
       if (problem) errors[lineFieldName(line.key, field)] = problem;
     }
     const qtyName = lineFieldName(line.key, 'quantity');
     if (!errors[qtyName]) {
-      const unit = items.find((i) => String(i._id) === String(line.itemId))?.unit;
-      const bad = qtyProblem(line.quantity, unit);
+      const bad = qtyProblem(line.quantity, item?.unit);
       if (bad) errors[qtyName] = `validation.${bad}`;
     }
   }

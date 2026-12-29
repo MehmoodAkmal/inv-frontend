@@ -4,6 +4,7 @@ import { cn, focusRing } from '../../../design-system';
 import { useCurrency } from '../../../utils/currency';
 import { fmtQty, qtyInputMode, qtyStep, sanitizeQty } from '../../../utils/quantity';
 import { lineTotal } from '../cartMath';
+import { belowLowest, lacksPrice } from '../checkoutRules';
 import CounterIcon from './CounterIcon';
 
 const stepClass = cn(
@@ -12,19 +13,59 @@ const stepClass = cn(
   focusRing
 );
 
+/** The price of an open product: a button, with the usual and the lowest price under it when they matter. */
+function OpenPrice({ line, missing, low, added, onPrice }) {
+  const { t } = useTranslation();
+  const { fmtCurr } = useCurrency();
+  const price = missing ? t('counter.price.write') : fmtCurr(line.price);
+  return (
+    <div className="text-caption text-muted">
+      <div className="flex flex-wrap items-center gap-x-2">
+        <button
+          type="button"
+          onClick={onPrice}
+          aria-label={`${t('counter.price.title', { name: line.name })}: ${price}`}
+          data-testid="line-price"
+          className={cn(
+            'min-h-11 rounded-md border bg-surface-raised px-2 text-body-sm font-semibold hover:bg-fg/5',
+            missing ? 'border-danger text-danger' : low ? cn('border-current', low) : 'border-border text-fg',
+            focusRing
+          )}
+        >
+          {missing ? price : <bdi className="money" dir="ltr">{price}</bdi>}
+        </button>
+        <span>
+          <bdi className="money" dir="ltr">
+            × {fmtQty(line.qty)}
+          </bdi>
+          {added}
+        </span>
+      </div>
+      {!missing && line.listPrice > 0 && line.listPrice !== line.price && (
+        <p>{t('counter.price.usual', { price: fmtCurr(line.listPrice) })}</p>
+      )}
+      {low && <p className={cn('font-medium', low)}>{t('counter.price.lowest', { price: fmtCurr(line.minPrice) })}</p>}
+    </div>
+  );
+}
+
 /**
  * One line in the cart: name with "price × qty" under it, − qty +, line total
  * and remove. Only the x removes a line; "−" stops at one step. `flash` is a
  * counter that changes each time this item is added. `stockLeft` shows a
  * warning when selling more than the branch has (only possible offline).
+ * On an open product the price is a button (onPrice). `lowTone` colours a price
+ * below the lowest one: 'danger' (blocked), 'warning' (offline) or null (the owner).
  */
-export default function CartLine({ line, selected, flash = 0, stockLeft, onSelect, onStep, onQty, onQtyDone, onRemove }) {
+export default function CartLine({ line, selected, flash = 0, stockLeft, onSelect, onStep, onQty, onQtyDone, onRemove, onPrice, lowTone = null }) {
   const { t } = useTranslation();
   const { fmtCurr } = useCurrency();
   const rowRef = useRef(null);
   const [draft, setDraft] = useState(null);
   const [attempt, setAttempt] = useState(null); // the number last typed and sent to the cart
   const last = line.qty <= qtyStep(line.unit);
+  const missing = lacksPrice(line);
+  const low = lowTone && belowLowest(line) ? (lowTone === 'warning' ? 'text-warning' : 'text-danger') : null;
   const over = stockLeft !== null && stockLeft !== undefined && line.qty > Math.max(0, stockLeft);
 
   useEffect(() => {
@@ -41,6 +82,12 @@ export default function CartLine({ line, selected, flash = 0, stockLeft, onSelec
     if (attempt !== line.qty) setDraft(fmtQty(line.qty));
   }
 
+  const added = flash > 0 && (
+    <span className="ms-2 font-bold text-success" dir="ltr" aria-hidden="true">
+      +1
+    </span>
+  );
+
   return (
     <li
       ref={rowRef}
@@ -54,19 +101,19 @@ export default function CartLine({ line, selected, flash = 0, stockLeft, onSelec
       data-flash={flash ? true : undefined}
       aria-current={selected || undefined}
     >
-      <div className="cart-row">
+      <div className={cn('cart-row', line.open && 'cart-row-open')}>
         <div className="min-w-0 [grid-area:name]">
           <p className="ds-name break-words text-body-sm font-semibold leading-tight text-fg">{line.name}</p>
-          <p className="text-caption text-muted">
-            <bdi className="money" dir="ltr">
-              {fmtCurr(line.price)} × {fmtQty(line.qty)}
-            </bdi>
-            {flash > 0 && (
-              <span className="ms-2 font-bold text-success" dir="ltr" aria-hidden="true">
-                +1
-              </span>
-            )}
-          </p>
+          {line.open ? (
+            <OpenPrice line={line} missing={missing} low={low} added={added} onPrice={onPrice} />
+          ) : (
+            <p className="text-caption text-muted">
+              <bdi className="money" dir="ltr">
+                {fmtCurr(line.price)} × {fmtQty(line.qty)}
+              </bdi>
+              {added}
+            </p>
+          )}
         </div>
         <div className="flex items-center gap-1 [grid-area:stepper]" dir="ltr">
           <button
@@ -108,7 +155,7 @@ export default function CartLine({ line, selected, flash = 0, stockLeft, onSelec
             <CounterIcon name="plus" />
           </button>
         </div>
-        <span className="money min-w-0 text-end text-body-sm font-bold text-fg [grid-area:total]">{fmtCurr(lineTotal(line))}</span>
+        <span className="money min-w-0 text-end text-body-sm font-bold text-fg [grid-area:total]">{missing ? '—' : fmtCurr(lineTotal(line))}</span>
         <button
           type="button"
           onClick={(e) => {

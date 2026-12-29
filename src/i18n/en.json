@@ -2224,7 +2224,8 @@
       "left_other": "{{count}} left",
       "inCart_one": "{{count}} in the cart",
       "inCart_other": "{{count}} in the cart",
-      "label": "{{name}}, {{price}}, {{stock}}"
+      "label": "{{name}}, {{price}}, {{stock}}",
+      "askPrice": "Ask price"
     },
     "moreItems": "Showing {{shown}} of {{total}}. Type to find the rest.",
     "noMatch": "No product matches. Try another name or code.",
@@ -2314,7 +2315,11 @@
       "overLimitServer": "This discount is more than you are allowed. Ask the owner.",
       "overLimitOffline": "More than your limit of {{limit}}%. The sale will be saved and the owner will review it.",
       "belowCost": "This sale is below cost. Ask the owner.",
-      "notShared": "This customer belongs to another branch, and your shop does not share customers. Choose another customer or take cash."
+      "notShared": "This customer belongs to another branch, and your shop does not share customers. Choose another customer or take cash.",
+      "needPrice": "Write the price of every product.",
+      "priceBelowLowest": "{{name}} can't be sold below {{price}}.",
+      "priceTooLow": "The price of {{name}} is too low. Ask for more, or ask the owner.",
+      "discountTooLow": "This discount is too big for these products. Reduce it, or ask the owner."
     },
     "msg": {
       "added": "Added {{name}}",
@@ -2395,6 +2400,17 @@
     },
     "discount": {
       "limit": "Your discount limit: {{limit}}%"
+    },
+    "price": {
+      "title": "Price of {{name}}",
+      "per": "per {{unit}}",
+      "usual": "Usual {{price}}",
+      "lowest": "Lowest {{price}}",
+      "set": "Set price",
+      "write": "Write price",
+      "aboveZero": "Write a price above 0.",
+      "scanFirst": "Write the price first, then scan.",
+      "offlineLow": "Below the lowest price. The sale will be saved and the owner will review it."
     }
   },
   "salesReview": {
@@ -2468,7 +2484,8 @@
       "branch_closed": "Sold in a branch that is closed now",
       "unknown": "Needs a check for another reason. Update the app to see it.",
       "sold_before_count": "Sold before a stock count, but sent after the count was approved. The same goods may have been taken off stock twice.",
-      "other_branch_customer": "Sold on credit to a customer of another branch, but your branches do not share customers"
+      "other_branch_customer": "Sold on credit to a customer of another branch, but your branches do not share customers",
+      "price_low": "Sold below the lowest price"
     },
     "blocked": {
       "ownerOnly": "Only the owner can decide this sale.",
@@ -2476,7 +2493,8 @@
     },
     "countedLine": "{{qty}} taken from stock, but it was counted later, on {{time}}",
     "countedLineNoTime": "{{qty}} taken from stock, but it was counted later",
-    "putBackLine": "{{qty}} goes back to stock"
+    "putBackLine": "{{qty}} goes back to stock",
+    "lowLine": "Charged {{charged}}. The lowest price is {{price}}."
   },
   "dayClose": {
     "title": "Close the day",
@@ -2912,7 +2930,8 @@
       "lotCode": "Lot code (optional)",
       "lotCodeHint": "Made for you if left empty.",
       "belowCostWarning": "This selling price is lower than the cost price, so you lose money on each sale. You can still save.",
-      "value": "Value"
+      "value": "Value",
+      "noUsualNow": "No usual price now"
     },
     "supplier": {
       "title": "Supplier (optional)",
@@ -3677,7 +3696,8 @@
       "amount": "Write a number, 0 or more.",
       "quantity": "Write a quantity above 0, or leave it empty.",
       "branch": "Choose the branch for this stock.",
-      "duplicate": "This branch is already listed. Each branch only once."
+      "duplicate": "This branch is already listed. Each branch only once.",
+      "usualBelowLowest": "The usual price can't be below the lowest price."
     },
     "toast": {
       "added": "{{name}} added",
@@ -3689,7 +3709,14 @@
     "barcodeClearHint": "Empty the box and save to remove the barcode.",
     "dailyRate": "Rate changes daily",
     "dailyRateHint": "For vegetables, chicken and similar. You set the rate each day on one screen.",
-    "ownerSetsRate": "Only the owner sets this rate."
+    "ownerSetsRate": "Only the owner sets this rate.",
+    "priceType": "How is it priced?",
+    "typeFixed": "Fixed price",
+    "typeOpen": "Agreed with the customer",
+    "typeOpenHint": "The seller types the price at the Counter.",
+    "usualPrice": "Usual price (optional)",
+    "lowestPrice": "Lowest price for staff (optional)",
+    "lowestPriceHint": "Staff can never sell below cost. Set this above cost to keep some profit."
   },
   "platform": {
     "common": {
@@ -3978,7 +4005,10 @@
     "statMarginHow": "Calculation",
     "dailyBadge": "Daily rate",
     "dailyOnDone": "\"{{name}}\" now has a daily rate",
-    "dailyOffDone": "\"{{name}}\" now has a fixed price"
+    "dailyOffDone": "\"{{name}}\" now has a fixed price",
+    "openBadge": "Open price",
+    "noPrice": "No price",
+    "openOnDone": "The price of \"{{name}}\" is now agreed at the Counter"
   },
   "customerForms": {
     "loadCustomersFailed": "Could not load the customers.",
@@ -4393,7 +4423,8 @@
       "edit": "Edit product",
       "archive": "Archive product",
       "dailyOn": "Rate changes daily",
-      "dailyOff": "Make the price fixed"
+      "dailyOff": "Make the price fixed",
+      "openOn": "Agree the price at the Counter"
     },
     "expense": {
       "edit": "Edit expense",
@@ -4908,7 +4939,8 @@
       "subtotal": "Subtotal",
       "discount": "Discount",
       "total": "Total",
-      "amountPaid": "Amount paid"
+      "amountPaid": "Amount paid",
+      "belowUsual": "Usual {{usual}} · {{amount}} less"
     }
   },
   "categoriesPage": {

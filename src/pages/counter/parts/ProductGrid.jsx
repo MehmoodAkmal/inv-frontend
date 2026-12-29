@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Skeleton, cn, focusRing } from '../../../design-system';
 import { useCurrency } from '../../../utils/currency';
+import { noPrice } from '../../../utils/openPrice';
 import { floorQty, fmtQty, roundQty } from '../../../utils/quantity';
 
 export const LOW_STOCK = 5;
@@ -32,10 +33,11 @@ export function ProductTile({ item, inCart, online, onAdd }) {
   // What is still free to sell: the branch's stock less what is already in this cart
   const left = Math.max(0, floorQty(roundQty(Number(item.stock ?? 0) - inCart), item.unit));
   const blocked = left <= 0 && online;
+  const price = noPrice(item) ? t('counter.tile.askPrice') : fmtCurr(item.sellingPrice);
   // The button's name: "Urea 50kg, Rs. 4,500, 12 left" (+ how many are in the cart)
   const stockText = left <= 0 ? t('counter.tile.out') : t('counter.tile.left', { count: left });
   const label = [
-    t('counter.tile.label', { name: item.name, price: fmtCurr(item.sellingPrice), stock: stockText }),
+    t('counter.tile.label', { name: item.name, price, stock: stockText }),
     inCart > 0 ? t('counter.tile.inCart', { count: inCart }) : null,
   ]
     .filter(Boolean)
@@ -57,7 +59,7 @@ export function ProductTile({ item, inCart, online, onAdd }) {
     >
       <span className="ds-name line-clamp-2 pe-7 text-body-sm font-semibold leading-snug text-fg">{item.name}</span>
       <span className="flex flex-wrap items-end justify-between gap-x-2 gap-y-0.5">
-        <span className="money text-body font-bold text-fg">{fmtCurr(item.sellingPrice)}</span>
+        <span className="money text-body font-bold text-fg">{price}</span>
         <StockLabel left={left} online={online} />
       </span>
       {inCart > 0 && (

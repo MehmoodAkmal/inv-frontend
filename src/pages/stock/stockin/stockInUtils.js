@@ -1,6 +1,7 @@
 /** Pure helpers for Stock in (receiving stock, optionally from a supplier). */
 import { isBelowCost } from '../../../forms/rules';
 import { karachiDay } from '../../../utils/dates';
+import { isOpenPrice, noPrice } from '../../../utils/openPrice';
 import { roundQty } from '../../../utils/quantity';
 
 const cents = (v) => Math.round((Number(v) || 0) * 100);
@@ -74,9 +75,11 @@ export function validateStockIn({ branchId, lines = [], paid = '', withSupplier 
  * True when this line would leave the product selling below its cost: the new
  * selling price (or the product's current one when left empty) is lower than
  * the cost price entered. Only a warning; saving is still allowed.
+ * On an open product 0 changes nothing, and no usual price is never below cost.
  */
 export function lineSellsBelowCost(line, item) {
-  const typed = line?.sellingPrice;
+  const typed = isOpenPrice(item) && !(Number(line?.sellingPrice) > 0) ? '' : line?.sellingPrice;
+  if (typed === '' && noPrice(item)) return false;
   const effectiveSell = typed !== '' && typed !== undefined && typed !== null ? typed : item?.sellingPrice;
   const effectiveCost = line?.costPrice;
   return isBelowCost(effectiveCost, effectiveSell);

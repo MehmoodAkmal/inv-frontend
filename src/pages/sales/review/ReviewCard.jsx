@@ -4,7 +4,7 @@ import { useCurrency } from '../../../utils/currency';
 import { formatDateTime, formatQty } from '../../stock/stockShared';
 import { formatDay } from '../../dayclose/dayCloseUtils';
 import { OtherBranchNote } from '../../customers/ShortPhone';
-import { countedLines, personName, priceLines, reasonLines, resolutionKey, reviewChoices, saleDay, shortLines, soldAfterDayClose, soldTime } from './reviewUtils';
+import { countedLines, lowPriceLines, personName, priceLines, reasonLines, resolutionKey, reviewChoices, saleDay, shortLines, soldAfterDayClose, soldTime } from './reviewUtils';
 
 /**
  * One flagged sale: where, when, who, what was wrong (short stock, a price
@@ -20,6 +20,7 @@ export default function ReviewCard({ sale, onDecide, blockedBy = null }) {
   const seller = personName(sale.createdBy);
   const shorts = shortLines(sale);
   const prices = priceLines(sale);
+  const lowPrices = lowPriceLines(sale);
   const reasons = reasonLines(sale);
   const counted = countedLines(sale);
   const afterClose = soldAfterDayClose(sale);
@@ -76,6 +77,13 @@ export default function ReviewCard({ sale, onDecide, blockedBy = null }) {
             <span className="font-semibold">{l.itemName}</span>
             {': '}
             {t('salesReview.priceLine', { charged: fmtCurr(l.sellingPrice), price: fmtCurr(l.listPrice) })}
+          </li>
+        ))}
+        {lowPrices.map((l, i) => (
+          <li key={`low-${l.itemName}-${i}`} className="text-body-sm text-fg">
+            <span className="font-semibold">{l.itemName}</span>
+            {': '}
+            {t('salesReview.lowLine', { charged: fmtCurr(l.sellingPrice), price: fmtCurr(l.lowestPrice) })}
           </li>
         ))}
       </ul>

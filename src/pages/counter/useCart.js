@@ -1,5 +1,6 @@
 import { useEffect, useReducer } from 'react';
 import { minQty, qtyStep, roundQty, unitAllowsDecimals } from '../../utils/quantity';
+import { isOpenPrice } from '../../utils/openPrice';
 import { round2 } from './cartMath';
 
 /**
@@ -8,6 +9,10 @@ import { round2 } from './cartMath';
  *
  * qty is a whole number, or up to 3 decimals for kg and litre (see utils/quantity).
  * line: { itemId, name, sku, unit, listPrice, price, qty }
+ *
+ * A product with an open price (agreed with the customer) also has open: true,
+ * agreed (someone set the price) and minPrice (lowest price for staff, or null).
+ * Its listPrice is the usual price (0 = none) and its price is null until written.
  */
 
 /**
@@ -25,21 +30,45 @@ export const emptyCart = () => ({
   note: '',
 });
 
-/**
- * Cart lines whose price no longer matches the catalog: [{ itemId, name, price }]
- * with the catalog's price. Items missing from the catalog are left alone.
- */
-export function repricedLines(lines, items) {
-  if (!items) return [];
-  const moved = [];
-  for (const l of lines) {
-    const item = items[l.itemId];
-    if (!item) continue;
-    const price = Number(item.sellingPrice);
-    if (!Number.isFinite(price) || price < 0) continue;
-    if (Number(l.listPrice) !== price || Number(l.price) !== price) moved.push({ itemId: l.itemId, name: l.name, price });
+const minPriceOf = (item) => (Number(item.minPrice) > 0 ? Number(item.minPrice) : null);
+
+/** The line as the catalog wants it now; the same object when nothing is different. */
+function followItem(line, item) {
+  const price = item ? Number(item.sellingPrice) : NaN;
+  if (!Number.isFinite(price) || price < 0) return line;
+  let next;
+  if (isOpenPrice(item)) {
+    // A price someone set stays. So does the price of a product that was not open until now.
+    const agreed = Number(line.price) > 0 && (line.open ? Boolean(line.agreed) : Number(line.price) !== price);
+    next = { ...line, listPrice: price, price: agreed ? line.price : price || null, open: true, agreed, minPrice: minPriceOf(item) };
+  } else {
+    // An open product is never sold at 0, whatever an older server sends
+    if (line.open && price === 0) return line;
+    next = { ...line, listPrice: price, price };
+    for (const key of ['open', 'agreed', 'minPrice']) delete next[key];
   }
-  return moved;
+  const keys = Object.keys(next);
+  return keys.length === Object.keys(line).length && keys.every((k) => next[k] === line[k]) ? line : next;
+}
+
+/** The cart lines after a new catalog; the same array when nothing is different. Items missing from it are left alone. */
+export function followCatalog(lines, items) {
+  if (!items) return lines;
+  const next = lines.map((l) => followItem(l, items[l.itemId]));
+  return next.some((l, i) => l !== lines[i]) ? next : lines;
+}
+
+/** Cart lines the catalog gives another price: [{ itemId, name, price }] with the new price. */
+export function repricedLines(lines, items) {
+  const next = followCatalog(lines, items);
+  if (next === lines) return [];
+  return next
+    .filter((n, i) => {
+      const l = lines[i];
+      if (n === l || n.price === null) return false;
+      return Number(l.price) !== n.price || (!l.open && !n.open);
+    })
+    .map((n) => ({ itemId: n.itemId, name: n.name, price: n.price }));
 }
 
 export function cartReducer(state, action) {
@@ -59,6 +88,9 @@ export function cartReducer(state, action) {
               listPrice: Number(item.sellingPrice) || 0,
               price: Number(item.sellingPrice) || 0,
               qty: 1,
+              ...(isOpenPrice(item)
+                ? { price: Number(item.sellingPrice) || null, open: true, agreed: false, minPrice: minPriceOf(item) }
+                : {}),
             },
           ];
       return { ...state, lines, selectedId: item.id };
@@ -95,21 +127,18 @@ export function cartReducer(state, action) {
     case 'setPrice': {
       const price = Number(action.price);
       if (!Number.isFinite(price) || price < 0) return state;
-      return {
-        ...state,
-        lines: state.lines.map((l) => (l.itemId === action.itemId ? { ...l, price: round2(price) } : l)),
+      const set = (l) => {
+        if (!l.open) return { ...l, price: round2(price) };
+        return round2(price) > 0 ? { ...l, price: round2(price), agreed: true } : l;
       };
+      return { ...state, lines: state.lines.map((l) => (l.itemId === action.itemId ? set(l) : l)) };
     }
     case 'reprice': {
-      // The catalog is the only source of prices at the Counter. Same object
-      // back when nothing moved, so the effect that dispatches this never loops.
-      const moved = repricedLines(state.lines, action.items);
-      if (!moved.length) return state;
-      const byId = new Map(moved.map((m) => [m.itemId, m.price]));
-      return {
-        ...state,
-        lines: state.lines.map((l) => (byId.has(l.itemId) ? { ...l, listPrice: byId.get(l.itemId), price: byId.get(l.itemId) } : l)),
-      };
+      // The catalog is the only source of prices at the Counter, except a price
+      // agreed on an open product. Same object back when nothing moved, so the
+      // effect that dispatches this never loops.
+      const lines = followCatalog(state.lines, action.items);
+      return lines === state.lines ? state : { ...state, lines };
     }
     case 'select':
       return { ...state, selectedId: action.itemId };
@@ -131,14 +160,23 @@ export function cartReducer(state, action) {
   }
 }
 
+/**
+ * A saved line. Prices can't be changed at the Counter, so an edited price goes
+ * back to the list price; only a price agreed on an open product is kept.
+ */
+function loadLine(l) {
+  if (!l.open) return { ...l, price: l.listPrice };
+  const agreed = Boolean(l.agreed) && Number(l.price) > 0;
+  return { ...l, agreed, price: agreed ? l.price : l.listPrice || null };
+}
+
 function load(storageKey) {
   if (!storageKey) return emptyCart();
   try {
     const raw = window.localStorage.getItem(storageKey);
     const saved = raw ? JSON.parse(raw) : null;
     if (!saved || !Array.isArray(saved.lines)) return emptyCart();
-    // Prices can't be changed at the Counter: a cart saved with an edited price goes back to the list price
-    const lines = saved.lines.map((l) => ({ ...l, price: l.listPrice }));
+    const lines = saved.lines.map(loadLine);
     return { ...emptyCart(), ...saved, lines, payment: { ...EMPTY_PAYMENT, ...saved.payment } };
   } catch {
     return emptyCart();
