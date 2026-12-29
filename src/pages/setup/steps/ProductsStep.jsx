@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Badge, Button, Card, CardBody, CardHeader } from '../../../design-system';
+import { noPrice } from '../../../utils/openPrice';
 import { useCurrency } from '../../../utils/currency';
 import { getCategories } from '../../../services/categoryService';
 import { getItems } from '../../../services/itemService';
@@ -94,7 +95,7 @@ export default function ProductsStep({ onContinue, onBack }) {
                               {[it.categoryId?.name, it.sku].filter(Boolean).join(' · ')}
                             </p>
                           </div>
-                          <span className="money shrink-0 text-body-sm text-fg">{fmtCurr(it.sellingPrice, 0)}</span>
+                          <span className="money shrink-0 text-body-sm text-fg">{noPrice(it) ? t('catalog.noPrice') : fmtCurr(it.sellingPrice, 0)}</span>
                         </li>
                       ))}
                     </ul>

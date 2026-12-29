@@ -16,8 +16,8 @@ import {
   Input,
   MoneyInput,
   NumberInput,
+  RadioGroup,
   Select,
-  Switch,
   branchColorClass,
   cn,
   controlClasses,
@@ -46,7 +46,7 @@ const linkClass = 'font-medium text-primary underline-offset-2 hover:underline';
 
 // Body keys the server can name in `errors` (POST /items, PUT /items/:id). openingStock.N
 // errors go on that stock row; a whole-list one ('openingStock') goes above the buttons.
-const SERVER_FIELDS = ['name', 'categoryId', 'unit', 'sku', 'barcode', 'costPrice', 'sellingPrice', 'reorderLevel', 'dailyRate'];
+const SERVER_FIELDS = ['name', 'categoryId', 'unit', 'sku', 'barcode', 'costPrice', 'sellingPrice', 'reorderLevel', 'dailyRate', 'openPrice', 'minPrice'];
 const NO_SERVER_ERROR = { fieldErrors: {}, formError: null, lineErrors: {} };
 
 /** "Stock you have now": branch + quantity rows (add mode only). */
@@ -381,6 +381,22 @@ function ProductForm({
           </Field>
         </div>
 
+        {isOwner && (
+          <RadioGroup
+            label={t('productForm.priceType')}
+            value={current.openPrice ? 'openPrice' : current.dailyRate ? 'dailyRate' : 'fixed'}
+            onChange={(type) => {
+              set('dailyRate')(type === 'dailyRate');
+              set('openPrice')(type === 'openPrice');
+            }}
+            options={[
+              { value: 'fixed', label: t('productForm.typeFixed') },
+              { value: 'openPrice', label: t('productForm.typeOpen'), hint: t('productForm.typeOpenHint') },
+              { value: 'dailyRate', label: t('productForm.dailyRate'), hint: t('productForm.dailyRateHint') },
+            ]}
+            error={err('openPrice') || err('dailyRate')}
+          />
+        )}
         <div className="grid gap-4 sm:grid-cols-2">
           {!costHidden && (
             <MoneyInput
@@ -393,22 +409,23 @@ function ProductForm({
             />
           )}
           <MoneyInput
-            label={t('productForm.price')}
+            label={t(current.openPrice ? 'productForm.usualPrice' : 'productForm.price')}
             hint={t(priceLocked ? 'productForm.ownerSetsRate' : 'productForm.priceHint')}
             disabled={priceLocked}
-            required
+            required={!current.openPrice}
             value={form.sellingPrice}
             onChange={set('sellingPrice')}
             error={err('sellingPrice')}
           />
         </div>
-        {isOwner && (
-          <Switch
-            label={t('productForm.dailyRate')}
-            hint={t('productForm.dailyRateHint')}
-            checked={form.dailyRate}
-            onChange={set('dailyRate')}
-            error={err('dailyRate')}
+        {current.openPrice && (
+          <MoneyInput
+            label={t('productForm.lowestPrice')}
+            hint={t('productForm.lowestPriceHint')}
+            disabled={!isOwner}
+            value={form.minPrice}
+            onChange={set('minPrice')}
+            error={err('minPrice')}
           />
         )}
         {current.dailyRate && !priceLocked && sellsBelowCost(current) && (

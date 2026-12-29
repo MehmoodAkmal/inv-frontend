@@ -6,6 +6,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useCurrency } from '../../utils/currency';
 import { formatDateTime } from '../../utils/dates';
 import { formatCategoryName } from '../../utils/formatters';
+import { noPrice } from '../../utils/openPrice';
 import { fmtQty } from '../../utils/quantity';
 import CounterLayout from './CounterLayout';
 import { useOnline } from './offline/connectivity';
@@ -71,7 +72,7 @@ function StockRow({ item, others }) {
             </p>
           ))}
           <p className="money mt-1 text-body-sm text-fg">
-            <bdi dir="ltr">{fmtCurr(item.sellingPrice)}</bdi>
+            {noPrice(item) ? t('counter.tile.askPrice') : <bdi dir="ltr">{fmtCurr(item.sellingPrice)}</bdi>}
           </p>
         </div>
         <div className="flex shrink-0 flex-col items-end gap-1">

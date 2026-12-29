@@ -8,19 +8,22 @@ import { useSubscription } from '../../navigation/useSubscription';
 import { useBusinessName } from '../../utils/useBusinessName';
 import { useCurrency } from '../../utils/currency';
 import { floorQty, fmtQty, minQty, qtyStep, roundQty, unitAllowsDecimals } from '../../utils/quantity';
+import { noPrice } from '../../utils/openPrice';
 import { cartTotals } from './cartMath';
+import { lacksPrice } from './checkoutRules';
 import { useOnline } from './offline/connectivity';
 import { useSaleSync } from './offline/saleSyncContext';
 import { useCounterCatalog } from './offline/useCounterCatalog';
 import CartPanel from './parts/CartPanel';
 import { CartBar, CartSheet } from './parts/CartSheet';
 import CategoryChips from './parts/CategoryChips';
+import PriceDialog from './parts/PriceDialog';
 import ProductGrid from './parts/ProductGrid';
 import SearchBar from './parts/SearchBar';
 import SuccessPanel from './parts/SuccessPanel';
 import { printCounterReceipt } from './receipt';
 import { filterItems } from './scanner';
-import { emptyCart, repricedLines, useCart } from './useCart';
+import { emptyCart, followCatalog, repricedLines, useCart } from './useCart';
 import { can, hasFeature } from '../../utils/features';
 import { useCheckout } from './useCheckout';
 import { useDiscountLimit } from './useDiscountLimit';
@@ -57,6 +60,7 @@ export default function CounterScreen({ branchId, branchName }) {
   const [flash, setFlash] = useState(null); // the item just added: its cart line lights up for a second
   const [cameraOpen, setCameraOpen] = useState(false);
   const [cameraRead, setCameraRead] = useState(null); // what the last camera scan did: { itemId, message, at }
+  const [priceFor, setPriceFor] = useState(null); // the line whose price box is open (or waits for the camera to close)
   const searchRef = useRef(null);
   const sideCart = useMediaQuery(SIDE_CART_QUERY);
   const finePointer = useMediaQuery('(pointer: fine)');
@@ -64,6 +68,10 @@ export default function CounterScreen({ branchId, branchName }) {
   const subscription = useSubscription();
 
   const totals = cartTotals(cart.lines, discounts ? cart.discount : emptyCart().discount);
+  const unpriced = cart.lines.some(lacksPrice);
+  // Gone with its line, or when the owner makes the price fixed meanwhile
+  const priceLine = cart.lines.find((l) => l.itemId === priceFor && l.open) ?? null;
+  if (priceFor && !priceLine) setPriceFor(null);
   const itemsById = catalog.catalog?.items ?? {};
   const stockOf = (id) => (itemsById[id] ? Number(itemsById[id].stock ?? 0) : null);
   const cartQty = Object.fromEntries(cart.lines.map((l) => [l.itemId, l.qty]));
@@ -86,6 +94,9 @@ export default function CounterScreen({ branchId, branchName }) {
     }
     dispatch({ type: 'add', item });
     setFlash((f) => ({ itemId: item.id, n: (f?.n ?? 0) + 1 }));
+    // No usual price: ask now, unless one was agreed already. The first of several the camera read comes first.
+    const inCart = cart.lines.find((l) => l.itemId === item.id);
+    if (inCart ? lacksPrice(inCart) : noPrice(item)) setPriceFor((waiting) => waiting ?? item.id);
     if (next > stock) return { tone: 'warning', text: t('counter.msg.offlineOverStock', { name: item.name }) };
     return { tone: 'success', text: t('counter.msg.added', { name: item.name }) };
   };
@@ -113,17 +124,16 @@ export default function CounterScreen({ branchId, branchName }) {
         }
       : undefined;
 
-  // Prices come only from the catalog. When it brings a new price (a refresh,
-  // a sync, or a cart saved before the price changed), the cart follows it and
+  // Prices come only from the catalog, except one agreed on an open product.
+  // When it brings a new price (a refresh, a sync, or a cart saved before the price changed), the cart follows it and
   // the cashier is told, so the customer isn't charged a price nobody expects.
   const catalogItems = catalog.catalog?.items;
   const cartLines = cart.lines;
   useEffect(() => {
-    const moved = repricedLines(cartLines, catalogItems);
-    if (!moved.length) return;
+    if (followCatalog(cartLines, catalogItems) === cartLines) return;
     dispatch({ type: 'reprice', items: catalogItems });
-    const first = moved[0];
-    search.show({ tone: 'warning', text: t('counter.msg.priceUpdated', { name: first.name, price: fmtCurr(first.price) }) });
+    const [first] = repricedLines(cartLines, catalogItems);
+    if (first) search.show({ tone: 'warning', text: t('counter.msg.priceUpdated', { name: first.name, price: fmtCurr(first.price) }) });
     // search.show, t and fmtCurr are new each render; only a catalog or cart change matters here
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [catalogItems, cartLines]);
@@ -188,14 +198,19 @@ export default function CounterScreen({ branchId, branchName }) {
     customerGone,
   });
 
-  // F4 on a phone with a keyboard: if the sale is refused, open the cart so the reason is seen.
+  // A price is still missing: ask for it instead. F4 on a phone with a keyboard:
+  // if the sale is refused, open the cart so the reason is seen.
   const takePayment = async () => {
+    if (checkout.problem === 'needPrice') {
+      setPriceFor(cart.lines.find(lacksPrice)?.itemId ?? null);
+      return;
+    }
     const res = await checkout.takePayment();
     if (res?.failed && !sideCart) setSheetOpen(true);
   };
 
   useCounterKeys({
-    enabled: !checkout.done && !cameraOpen,
+    enabled: !checkout.done && !cameraOpen && !priceLine,
     searchRef,
     onTakePayment: takePayment,
     onStep: (delta) => cart.selectedId && cartDispatch({ type: 'step', itemId: cart.selectedId, delta }),
@@ -212,6 +227,11 @@ export default function CounterScreen({ branchId, branchName }) {
       if (!(sideCart || sheetOpen) || !cart.lines.some((l) => l.itemId === cart.selectedId)) return false;
       cartDispatch({ type: 'remove', itemId: cart.selectedId });
       return true;
+    },
+    onPrice: () => {
+      const line = cart.lines.find((l) => l.itemId === cart.selectedId && l.open);
+      if (line) setPriceFor(line.itemId);
+      return Boolean(line);
     },
     onTypeChar: search.typeChar,
   });
@@ -247,7 +267,7 @@ export default function CounterScreen({ branchId, branchName }) {
       canAddCustomer={canAddCustomer}
       branchId={branchId}
       onCustomerAdded={catalog.addCustomer}
-      onTakePayment={checkout.takePayment}
+      onTakePayment={takePayment}
       busy={checkout.busy}
       onLineAction={focusSearch}
       moneyAccounts={moneyAccounts}
@@ -255,6 +275,7 @@ export default function CounterScreen({ branchId, branchName }) {
       flash={flash}
       showCredit={udhaar}
       showDiscount={discounts}
+      onPrice={setPriceFor}
     />
   );
 
@@ -315,7 +336,7 @@ export default function CounterScreen({ branchId, branchName }) {
       </div>
       {!sideCart && (
         <>
-          <CartBar count={Number(fmtQty(totals.count))} total={totals.total} onOpen={() => setSheetOpen(true)} />
+          <CartBar count={Number(fmtQty(totals.count))} total={unpriced ? null : totals.total} onOpen={() => setSheetOpen(true)} />
           <CartSheet open={sheetOpen} onOpenChange={setSheetOpen}>
             {panel}
           </CartSheet>
@@ -327,6 +348,11 @@ export default function CounterScreen({ branchId, branchName }) {
         onCode={cameraScan}
         message={cameraRead?.message ? { ...cameraRead.message, at: cameraRead.at, onAddOne: addOne } : null}
         onCloseAutoFocus={(e) => {
+          // The price box opens now and takes the focus itself
+          if (priceLine) {
+            e.preventDefault();
+            return;
+          }
           // With a mouse and keyboard, back to the search box; on touch it would open the keyboard
           if (!finePointer) return;
           e.preventDefault();
@@ -335,9 +361,21 @@ export default function CounterScreen({ branchId, branchName }) {
         footer={
           <p className="flex items-center justify-between gap-3 border-t border-border pt-2 text-body-sm" data-testid="camera-cart">
             <span className="text-muted">{t('camera.cart', { count: Number(fmtQty(totals.count)) })}</span>
-            <span className="money text-title-sm font-bold text-fg">{fmtCurr(totals.total)}</span>
+            <span className="money text-title-sm font-bold text-fg">{unpriced ? '—' : fmtCurr(totals.total)}</span>
           </p>
         }
+      />
+      <PriceDialog
+        line={cameraOpen ? null : priceLine}
+        staff={discountLimit !== null}
+        online={online}
+        onSet={(price) => {
+          dispatch({ type: 'setPrice', itemId: priceFor, price });
+          setPriceFor(null);
+        }}
+        onClose={() => setPriceFor(null)}
+        // Back to search, but not from the phone's cart, and never opening a touch keyboard
+        searchRef={finePointer && !sheetOpen ? searchRef : null}
       />
       <SuccessPanel done={checkout.done} onPrint={print} onNewSale={newSale} />
     </>

@@ -7,6 +7,7 @@ import { counterProblem } from './checkoutRules';
 import { isNoResponse, isOnline, markReachable } from './offline/connectivity';
 import { newSaleKey } from './offline/saleQueue';
 import { personName, receiptFromCart, totalCreditOf } from './receipt';
+import { formatCurrency, getCurrencySymbol } from '../../utils/currency';
 import { refreshAfterSale } from '../../utils/salesChanged';
 
 const ONLINE_TIMEOUT_MS = 12_000;
@@ -126,7 +127,7 @@ export function useCheckout({
         } catch (err) {
           const unreachable = isNoResponse(err) || GATEWAY.includes(err?.response?.status);
           if (!unreachable) {
-            setFailure({ cart, message: refusalMessage(err) });
+            setFailure({ cart, message: refusalMessage(err, { lines, user }) });
             refresh?.();
             return { ok: false, failed: true };
           }
@@ -193,7 +194,7 @@ export function useCheckout({
  * the clearest, also when they are tagged to a field (errors.discount,
  * errors.amountPaid); without any, a general "could not complete" line.
  */
-function refusalMessage(err) {
+function refusalMessage(err, { lines, user }) {
   const data = err?.response?.data ?? {};
   // Over the person's discount limit, or below cost: told in plain words (en/ur), not the server's English.
   if (data.code === 'DISCOUNT_LIMIT') {
@@ -201,6 +202,15 @@ function refusalMessage(err) {
     return Number.isFinite(limit) ? { key: 'counter.errors.overLimit', params: { limit } } : { key: 'counter.errors.overLimitServer' };
   }
   if (data.code === 'CUSTOMERS_NOT_SHARED') return { key: 'counter.errors.notShared' };
+  if (data.code === 'PRICE_REQUIRED') return { key: 'counter.errors.needPrice' };
+  if (data.code === 'PRICE_TOO_LOW') {
+    // No product named: it is the discount. No lowest price told: it is the cost, which is never said.
+    if (!data.itemId) return { key: 'counter.errors.discountTooLow' };
+    const name = data.itemName ?? lines.find((l) => l.itemId === String(data.itemId))?.name ?? '';
+    return Number(data.lowestPrice) > 0
+      ? { key: 'counter.errors.priceBelowLowest', params: { name, price: formatCurrency(data.lowestPrice, getCurrencySymbol(user)) } }
+      : { key: 'counter.errors.priceTooLow', params: { name } };
+  }
   if (data.code === 'BELOW_COST') return { key: 'counter.errors.belowCost' };
   const fieldText = Object.values(data.errors && typeof data.errors === 'object' ? data.errors : {}).find(
     (m) => typeof m === 'string' && m.trim()

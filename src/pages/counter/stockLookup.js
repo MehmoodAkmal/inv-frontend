@@ -1,3 +1,4 @@
+import { noPrice } from '../../utils/openPrice';
 import { roundQty } from '../../utils/quantity';
 import { LOW_STOCK } from './parts/ProductGrid';
 import { filterItems } from './scanner';
@@ -17,12 +18,16 @@ export function countByStatus(items) {
   return counts;
 }
 
+/** By price; products without one come last in both directions. */
+const byPrice = (direction) => (a, b) =>
+  noPrice(a) - noPrice(b) || direction * (Number(a.sellingPrice ?? 0) - Number(b.sellingPrice ?? 0));
+
 const SORTS = {
   name: null, // the catalog is already in name order
   least: (a, b) => Number(a.stock ?? 0) - Number(b.stock ?? 0),
   most: (a, b) => Number(b.stock ?? 0) - Number(a.stock ?? 0),
-  cheap: (a, b) => Number(a.sellingPrice ?? 0) - Number(b.sellingPrice ?? 0),
-  dear: (a, b) => Number(b.sellingPrice ?? 0) - Number(a.sellingPrice ?? 0),
+  cheap: byPrice(1),
+  dear: byPrice(-1),
 };
 export const SORT_KEYS = Object.keys(SORTS);
 

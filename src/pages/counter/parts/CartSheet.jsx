@@ -5,7 +5,7 @@ import { CloseButton, DialogOverlay } from '../../../design-system/Dialog';
 import { useCurrency } from '../../../utils/currency';
 import CounterIcon from './CounterIcon';
 
-/** Phone: sticky bar at the bottom with the item count, the total and "Cart & pay". */
+/** Phone: sticky bar at the bottom with the item count, the total (null = a price is missing) and "Cart & pay". */
 export function CartBar({ count, total, onOpen }) {
   const { t } = useTranslation();
   const { fmtCurr } = useCurrency();
@@ -16,7 +16,7 @@ export function CartBar({ count, total, onOpen }) {
           <CounterIcon name="cart" />
           {count > 0 ? t('counter.cart.items', { count }) : t('counter.cart.title')}
         </span>
-        <span className="money">{fmtCurr(total)}</span>
+        <span className="money">{total === null ? '—' : fmtCurr(total)}</span>
       </Button>
     </div>
   );

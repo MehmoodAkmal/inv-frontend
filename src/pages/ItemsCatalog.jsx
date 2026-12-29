@@ -3,6 +3,7 @@ import { QueryClientContext } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
 import { useCanSeeCost } from '../utils/useCanSeeCost';
+import { noPrice } from '../utils/openPrice';
 import { useCurrency } from '../utils/currency';
 import { useTranslation } from 'react-i18next';
 import { getItems, deactivateItem, updateItem } from '../services/itemService';
@@ -39,7 +40,9 @@ const fmt = (n) =>
 const fmtInt = (n) => Math.round(Number(n) || 0).toLocaleString();
 
 // Margin as the reports work it out: (sell - cost) / sell, as a percent of the selling price
-const calcMargin = (cost, sell) => {
+const calcMargin = (item) => {
+  if (noPrice(item)) return { value: '—', raw: 0 };
+  const { costPrice: cost, sellingPrice: sell } = item;
   const c = Number(cost) || 0;
   const s = Number(sell) || 0;
   if (s > 0) {
@@ -178,7 +181,14 @@ export default function ItemsCatalog() {
       label: t(item.dailyRate ? 'rowActions.product.dailyOff' : 'rowActions.product.dailyOn'),
       icon: item.dailyRate ? 'lock' : 'reactivate',
       hidden: !isOwner,
-      onSelect: () => toggleDailyRate(item),
+      onSelect: () => togglePriceType(item, 'dailyRate'),
+    },
+    {
+      id: 'openPrice',
+      label: t(item.openPrice ? 'rowActions.product.dailyOff' : 'rowActions.product.openOn'),
+      icon: item.openPrice ? 'lock' : 'reactivate',
+      hidden: !isOwner,
+      onSelect: () => togglePriceType(item, 'openPrice'),
     },
     {
       id: 'archive',
@@ -191,19 +201,21 @@ export default function ItemsCatalog() {
   ];
 
   // The row changes in place: a shop may mark many products one after the other
-  const toggleDailyRate = async (item) => {
-    const dailyRate = !item.dailyRate;
+  const togglePriceType = async (item, type) => {
+    const on = !item[type];
     setActionError(null);
     try {
-      const res = await updateItem(item._id, { dailyRate });
-      setItems((list) =>
-        list.map((i) => (i._id === item._id ? { ...i, dailyRate, rateDay: res.data?.data?.rateDay ?? i.rateDay } : i))
-      );
-      toast.success(t(dailyRate ? 'catalog.dailyOnDone' : 'catalog.dailyOffDone', { name: item.name }));
+      const res = await updateItem(item._id, { [type]: on });
+      const saved = res.data?.data;
+      // One type at a time: the server drops the other type and its fields
+      const change = { dailyRate: false, openPrice: false, minPrice: undefined, [type]: on };
+      setItems((list) => list.map((i) => (i._id === item._id ? { ...i, ...change, rateDay: saved?.rateDay ?? i.rateDay } : i)));
+      const done = !on ? 'dailyOffDone' : type === 'dailyRate' ? 'dailyOnDone' : 'openOnDone';
+      toast.success(t(`catalog.${done}`, { name: item.name }));
       refreshAfterRates(qc);
     } catch (err) {
-      const { fieldErrors, formError } = parseServerError(err, { fieldNames: ['sellingPrice', 'dailyRate'] });
-      const reason = messageText(t, fieldErrors.sellingPrice ?? fieldErrors.dailyRate ?? formError);
+      const { fieldErrors, formError } = parseServerError(err, { fieldNames: ['sellingPrice', type] });
+      const reason = messageText(t, fieldErrors.sellingPrice ?? fieldErrors[type] ?? formError);
       setActionError(`${item.name}: ${reason}`);
       focusError();
     }
@@ -267,6 +279,7 @@ export default function ItemsCatalog() {
               {val}
             </span>
             {row.dailyRate && <Badge variant="info">{t('catalog.dailyBadge')}</Badge>}
+            {row.openPrice && <Badge variant="info">{t('catalog.openBadge')}</Badge>}
             <div className="flex items-center gap-1.5 mt-0.5">
               <span className="money text-[10px] text-muted">
                 {row.sku ? row.sku : t('catalog.noSku')}
@@ -321,9 +334,9 @@ export default function ItemsCatalog() {
       type: 'currency',
       align: 'right',
       sortable: true,
-      render: (val) => (
+      render: (val, row) => (
         <span className="money text-xs font-bold text-fg">
-          {fmtCurr(val)}
+          {noPrice(row) ? t('catalog.noPrice') : fmtCurr(val)}
         </span>
       ),
     },
@@ -333,7 +346,7 @@ export default function ItemsCatalog() {
       type: 'number',
       align: 'right',
       render: (_, row) => {
-        const margin = calcMargin(row.costPrice, row.sellingPrice);
+        const margin = calcMargin(row);
         return (
           <span
             className={`money text-xs font-bold ${
@@ -658,7 +671,7 @@ export default function ItemsCatalog() {
           <>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
             {items.map((item) => {
-              const margin = calcMargin(item.costPrice, item.sellingPrice);
+              const margin = calcMargin(item);
               const catName =
                 item.categoryId?.name ||
                 categories.find((c) => c._id === item.categoryId)?.name ||
@@ -685,6 +698,7 @@ export default function ItemsCatalog() {
                     </h3>
                     <div className="flex flex-wrap items-center gap-1.5 mb-3">
                       {item.dailyRate && <Badge variant="info">{t('catalog.dailyBadge')}</Badge>}
+                      {item.openPrice && <Badge variant="info">{t('catalog.openBadge')}</Badge>}
                       {item.sku && (
                         <span className="money text-[10px] text-muted bg-fg/5 px-1.5 py-0.5 rounded">
                           {item.sku}
@@ -713,7 +727,7 @@ export default function ItemsCatalog() {
                       <div>
                         <span className="text-[10px] text-muted block">{t('catalog.cols.price')}</span>
                         <span className="money font-bold text-fg">
-                          {fmtCurr(item.sellingPrice)}
+                          {noPrice(item) ? t('catalog.noPrice') : fmtCurr(item.sellingPrice)}
                         </span>
                       </div>
                     </div>

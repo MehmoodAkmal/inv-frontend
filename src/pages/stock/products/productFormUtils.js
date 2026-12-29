@@ -1,11 +1,14 @@
 import { isBelowCost } from '../../../forms/rules';
+import { noPrice } from '../../../utils/openPrice';
 
 /**
  * Add / edit product form: plain helpers (no React), so they are easy to test.
  *
  * form: { name, categoryId, sku, barcode, unit, costPrice, sellingPrice,
- *         reorderLevel, dailyRate, stockRows: [{ key, branchId, quantity }] }
+ *         reorderLevel, dailyRate, openPrice, minPrice,
+ *         stockRows: [{ key, branchId, quantity }] }
  * Numbers are kept as the strings typed; '' = not filled in.
+ * openPrice: sellingPrice is the usual price and may be empty (saved as 0).
  */
 
 export const UNITS = ['piece', 'kg', 'bag', 'litre', 'box'];
@@ -29,9 +32,11 @@ export function initialForm({ item = null, categoryId = '', branchId = '' } = {}
       barcode: item.barcode ?? '',
       unit: item.unit || 'piece',
       costPrice: str(item.costPrice),
-      sellingPrice: str(item.sellingPrice),
+      sellingPrice: noPrice(item) ? '' : str(item.sellingPrice),
       reorderLevel: str(item.reorderLevel),
       dailyRate: item.dailyRate === true,
+      openPrice: item.openPrice === true,
+      minPrice: str(item.minPrice),
       stockRows: [],
     };
   }
@@ -45,6 +50,8 @@ export function initialForm({ item = null, categoryId = '', branchId = '' } = {}
     sellingPrice: '',
     reorderLevel: '',
     dailyRate: false,
+    openPrice: false,
+    minPrice: '',
     stockRows: [newStockRow(branchId)],
   };
 }
@@ -77,6 +84,12 @@ export function pricesChanged(form, initial) {
   return !samePrice(form.costPrice, initial.costPrice) || !samePrice(form.sellingPrice, initial.sellingPrice);
 }
 
+const sameType = (form, initial) =>
+  Boolean(form.dailyRate) === Boolean(initial?.dailyRate) && Boolean(form.openPrice) === Boolean(initial?.openPrice);
+
+/** Lowest price typed, or null: empty and 0 both mean there is none. */
+const lowestOf = (form) => toAmount(form?.minPrice) || null;
+
 /** Rows that carry stock: quantity above zero. */
 export const filledRows = (rows) => (rows ?? []).filter((r) => r.quantity !== '' && Number(r.quantity) > 0);
 
@@ -91,7 +104,8 @@ export function stockValue(rows, costPrice) {
  * field. Stock row errors are under `rows[key]`. Empty object = OK to save.
  * initial: the saved product's form (edit); the selling-below-cost check then
  * only runs when a price was changed. A daily rate may be below cost; making
- * such a product's price fixed again may not.
+ * such a product's price fixed again may not. An open price may be empty; when
+ * there is one, it may not be below cost or below the lowest price for staff.
  */
 export function validateProduct(form, { withStock = false, initial = null, costHidden = false } = {}) {
   const errors = {};
@@ -103,15 +117,30 @@ export function validateProduct(form, { withStock = false, initial = null, costH
     /* no cost rules */
   } else if (form.costPrice === '') errors.costPrice = 'costRequired';
   else if (toAmount(form.costPrice) === null) errors.costPrice = 'amount';
-  if (form.sellingPrice === '') errors.sellingPrice = 'priceRequired';
-  else if (toAmount(form.sellingPrice) === null) errors.sellingPrice = 'amount';
+  // 0 was "no usual price" while the price was open: any other type needs a real one
+  const needsPrice = Boolean(initial?.openPrice) && toAmount(form.sellingPrice) === 0;
+  if (!form.openPrice && (form.sellingPrice === '' || needsPrice)) errors.sellingPrice = 'priceRequired';
+  else if (form.sellingPrice !== '' && toAmount(form.sellingPrice) === null) errors.sellingPrice = 'amount';
   else if (
     !form.dailyRate &&
+    !(form.openPrice && toAmount(form.sellingPrice) === 0) &&
     !errors.costPrice &&
     sellsBelowCost(form) &&
-    (initial?.dailyRate || pricesChanged(form, initial))
+    (!sameType(form, initial) || pricesChanged(form, initial))
   ) {
     errors.sellingPrice = 'validation.priceBelowCost';
+  }
+  if (form.openPrice) {
+    const usual = toAmount(form.sellingPrice);
+    const lowest = lowestOf(form);
+    const lowestChanged = lowest !== lowestOf(initial);
+    if (form.minPrice !== '' && toAmount(form.minPrice) === null) errors.minPrice = 'amount';
+    else if (
+      !errors.sellingPrice && usual > 0 && lowest !== null && usual < lowest &&
+      (lowestChanged || !samePrice(form.sellingPrice, initial?.sellingPrice))
+    ) {
+      errors[lowestChanged ? 'minPrice' : 'sellingPrice'] = 'usualBelowLowest';
+    }
   }
   if (form.reorderLevel !== '' && toAmount(form.reorderLevel) === null) errors.reorderLevel = 'amount';
 
@@ -133,12 +162,14 @@ export function validateProduct(form, { withStock = false, initial = null, costH
 /**
  * Body for POST /items (add) or PUT /items/:id (edit). `initial` is the saved
  * product's form (edit): a barcode that was there and is empty now is sent as
- * '' so the server removes it. A daily product's price is only sent when it was
- * changed here: a form left open must not bring back an older rate.
+ * '' so the server removes it. The price of a daily or open product is only sent
+ * when it was changed here: a form left open must not bring back an older rate.
+ * openPrice and minPrice are only sent when changed; switching one type on
+ * switches the other off on the server.
  */
 export function buildPayload(form, { isEdit = false, initial = null, skuEdited = false, withStock = false, costHidden = false } = {}) {
-  const keepRate =
-    isEdit && Boolean(form.dailyRate || initial?.dailyRate) && samePrice(form.sellingPrice, initial?.sellingPrice);
+  const notFixed = form.dailyRate || initial?.dailyRate || form.openPrice || initial?.openPrice;
+  const keepRate = isEdit && Boolean(notFixed) && samePrice(form.sellingPrice, initial?.sellingPrice);
   const body = {
     name: form.name.trim(),
     categoryId: form.categoryId,
@@ -147,7 +178,13 @@ export function buildPayload(form, { isEdit = false, initial = null, skuEdited =
     ...(keepRate ? {} : { sellingPrice: Number(form.sellingPrice) }),
     reorderLevel: toAmount(form.reorderLevel) ?? 0,
   };
-  if (Boolean(form.dailyRate) !== Boolean(initial?.dailyRate)) body.dailyRate = form.dailyRate;
+  if (!sameType(form, initial)) {
+    if (form.openPrice) body.openPrice = true;
+    else if (form.dailyRate) body.dailyRate = true;
+    else if (initial.openPrice) body.openPrice = false;
+    else body.dailyRate = false;
+  }
+  if (form.openPrice && lowestOf(form) !== lowestOf(initial)) body.minPrice = lowestOf(form);
   const sku = form.sku.trim();
   // Add: a suggested SKU the owner did not touch is left to the server, which
   // makes the same code (and never one that was taken a moment ago).

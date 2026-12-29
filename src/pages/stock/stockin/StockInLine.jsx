@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Input, MoneyInput, cn, focusRing } from '../../../design-system';
+import { noPrice } from '../../../utils/openPrice';
 import { qtyDecimals } from '../../../utils/quantity';
 import NumberInput from '../parts/NumberInput';
 import { useMoney } from '../../dayclose/useMoney';
@@ -83,7 +84,11 @@ export default function StockInLine({
             <MoneyInput
               label={t('stockIn.line.sellingPrice')}
               hint={
-                item ? t('stockIn.line.sellingNow', { price: money(item.sellingPrice) }) : undefined
+                noPrice(item)
+                  ? t('stockIn.line.noUsualNow')
+                  : item
+                    ? t('stockIn.line.sellingNow', { price: money(item.sellingPrice) })
+                    : undefined
               }
               value={line.sellingPrice}
               onChange={set('sellingPrice')}

@@ -359,7 +359,7 @@ describe('Product form', () => {
     updateItem.mockResolvedValue({ data: { data: { ...FIXED } } });
     dialog(FIXED);
     fireEvent.change(screen.getByLabelText(/Selling price/), { target: { value: '150' } });
-    fireEvent.click(screen.getByRole('switch', { name: 'Rate changes daily' }));
+    fireEvent.click(screen.getByRole('radio', { name: /^Rate changes daily/ }));
     expect(screen.getByText('Below cost (Rs. 200). You can still save.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
     await waitFor(() => expect(updateItem).toHaveBeenCalled());

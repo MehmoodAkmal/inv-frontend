@@ -1,7 +1,10 @@
+import { noPrice } from '../../../utils/openPrice';
+
 const categoryOf = (item) => String(item.categoryId?._id ?? item.categoryId ?? '');
 
-/** (sell - cost) / sell over all rows, as a percent of the selling prices. */
-function averageMargin(rows) {
+/** (sell - cost) / sell over all rows, as a percent of the selling prices. Products without a price count in neither. */
+function averageMargin(all) {
+  const rows = all.filter((i) => !noPrice(i));
   const selling = rows.reduce((sum, i) => sum + (i.sellingPrice || 0), 0);
   const cost = rows.reduce((sum, i) => sum + (i.costPrice || 0), 0);
   return selling > 0 ? ((selling - cost) / selling) * 100 : 0;

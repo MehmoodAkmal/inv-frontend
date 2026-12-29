@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Button, FormError, cn, focusRing } from '../../../design-system';
 import { useCurrency } from '../../../utils/currency';
 import { fmtQty } from '../../../utils/quantity';
+import { belowLowest, discountBelowLowest, lacksPrice } from '../checkoutRules';
 import { discountProblem, discountWarning } from '../discountRules';
 import ConfirmDialog from '../../stock/parts/ConfirmDialog';
 import CartLine from './CartLine';
@@ -38,6 +39,8 @@ function Row({ label, value, strong }) {
  * with Cash / On credit (discount and note behind a button), the totals and "Take payment" (always in view). Used on the right on tablets and in the bottom sheet
  * on phones. checkoutError (the server refused the sale, or it could not be
  * saved here) shows just above the button; the cart stays as it was.
+ * While an open product has no price there is no total, and "Take payment" stays
+ * pressable: it asks for that price. onPrice(itemId) opens the price box.
  */
 export default function CartPanel({
   cart,
@@ -59,6 +62,7 @@ export default function CartPanel({
   flash = null,
   showCredit = true,
   showDiscount = true,
+  onPrice,
 }) {
   const { t } = useTranslation();
   const { fmtCurr } = useCurrency();
@@ -74,7 +78,14 @@ export default function CartPanel({
   const extrasFilled = Boolean(cart.discount?.value) || Boolean(cart.note);
   if (lines.length === 0 && extrasChoice !== null) setExtrasChoice(null);
   else if (lines.length > 0 && extrasChoice === null && (extrasFilled || discountNeedsSeeing)) setExtrasChoice(true);
-  const extrasOpen = extrasChoice === true || discountNeedsSeeing;
+  const extrasOpen = extrasChoice === true || discountNeedsSeeing || problem === 'discountTooLow';
+  const unpriced = lines.some(lacksPrice);
+  const total = unpriced ? '—' : fmtCurr(totals.total);
+  // Below a lowest price: staff are stopped online; offline the owner reviews the sale
+  const staff = discountLimit !== null;
+  const low = staff ? lines.find(belowLowest) : undefined;
+  const lowOffline = staff && !online && (Boolean(low) || discountBelowLowest({ lines, totals }));
+  const problemValues = problem === 'priceBelowLowest' && low ? { name: low.name, price: fmtCurr(low.minPrice) } : undefined;
   const act = (action) => {
     dispatch(action);
     onLineAction?.();
@@ -119,6 +130,8 @@ export default function CartPanel({
                 onQty={(qty) => dispatch({ type: 'setQty', itemId: line.itemId, qty })}
                 onQtyDone={() => onLineAction?.()}
                 onRemove={() => act({ type: 'remove', itemId: line.itemId })}
+                onPrice={() => onPrice?.(line.itemId)}
+                lowTone={staff ? (online ? 'danger' : 'warning') : null}
               />
             ))}
           </ul>
@@ -211,9 +224,9 @@ export default function CartPanel({
         {/* Totals stay in the footer so they never scroll away from Take payment */}
         {lines.length > 0 && (
           <div className="mb-2 flex shrink-0 flex-col" data-testid="cart-totals">
-            <Row label={t('counter.cart.subtotal')} value={fmtCurr(totals.subtotal)} />
+            <Row label={t('counter.cart.subtotal')} value={unpriced ? '—' : fmtCurr(totals.subtotal)} />
             {totals.discount > 0 && <Row label={t('counter.cart.discount')} value={`−${fmtCurr(totals.discount)}`} />}
-            <Row label={t('counter.cart.total')} value={fmtCurr(totals.total)} strong />
+            <Row label={t('counter.cart.total')} value={total} strong />
           </div>
         )}
         {checkoutError ? (
@@ -221,8 +234,11 @@ export default function CartPanel({
             <FormError message={checkoutError} />
           </div>
         ) : (
-          <p className="mb-1 h-5 shrink-0 truncate text-caption font-medium text-muted" aria-live="polite">
-            {lines.length > 0 && problem ? t(`counter.errors.${problem}`) : ''}
+          <p
+            className={cn('mb-1 min-h-5 shrink-0 text-caption font-medium', !problem && lowOffline ? 'text-warning' : 'text-muted')}
+            aria-live="polite"
+          >
+            {lines.length > 0 && problem ? t(`counter.errors.${problem}`, problemValues) : lowOffline ? t('counter.price.offlineLow') : ''}
           </p>
         )}
         <Button
@@ -230,14 +246,14 @@ export default function CartPanel({
           className="h-14 w-full shrink-0 justify-between text-body"
           onClick={onTakePayment}
           loading={busy}
-          disabled={Boolean(problem) || busy}
+          disabled={(Boolean(problem) && problem !== 'needPrice') || busy}
           data-testid="take-payment"
         >
           <span>
             {t('counter.pay.take')}
             <kbd className="ms-2 hidden rounded border border-primary-foreground/40 px-1 text-caption font-normal lg:inline">F4</kbd>
           </span>
-          <span className="money">{fmtCurr(totals.total)}</span>
+          <span className="money">{total}</span>
         </Button>
       </footer>
 
