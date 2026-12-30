@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Skeleton, cn, focusRing } from '../../../design-system';
 import { useCurrency } from '../../../utils/currency';
+import { packText } from '../../../utils/packs';
 import { noPrice } from '../../../utils/openPrice';
 import { floorQty, fmtQty, roundQty } from '../../../utils/quantity';
 
@@ -10,18 +11,17 @@ const MAX_TILES = 120;
 /** As many tiles as fit; a fixed 5 or 6 columns on wide screens. */
 const GRID = 'grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-2 xl:grid-cols-5 2xl:grid-cols-6';
 
-function StockLabel({ left, online }) {
-  const { t } = useTranslation();
+function StockLabel({ left, text, online }) {
   if (left <= 0) {
     return (
       <span className={cn('text-caption font-semibold', online ? 'text-danger' : 'text-warning')}>
-        {t('counter.tile.out')}
+        {text}
       </span>
     );
   }
   return (
-    <span className={cn('money text-caption font-medium', left <= LOW_STOCK ? 'text-warning' : 'text-muted')}>
-      {t('counter.tile.left', { count: left })}
+    <span className={cn('money whitespace-normal text-caption font-medium', left <= LOW_STOCK ? 'text-warning' : 'text-muted')}>
+      {text}
     </span>
   );
 }
@@ -35,7 +35,10 @@ export function ProductTile({ item, inCart, online, onAdd }) {
   const blocked = left <= 0 && online;
   const price = noPrice(item) ? t('counter.tile.askPrice') : fmtCurr(item.sellingPrice);
   // The button's name: "Urea 50kg, Rs. 4,500, 12 left" (+ how many are in the cart)
-  const stockText = left <= 0 ? t('counter.tile.out') : t('counter.tile.left', { count: left });
+  const inPacks = packText(left, item, t);
+  let stockText = t('counter.tile.left', { count: left });
+  if (left <= 0) stockText = t('counter.tile.out');
+  else if (inPacks) stockText = t('counter.tile.leftPacks', { stock: inPacks });
   const label = [
     t('counter.tile.label', { name: item.name, price, stock: stockText }),
     inCart > 0 ? t('counter.tile.inCart', { count: inCart }) : null,
@@ -60,7 +63,7 @@ export function ProductTile({ item, inCart, online, onAdd }) {
       <span className="ds-name line-clamp-2 pe-7 text-body-sm font-semibold leading-snug text-fg">{item.name}</span>
       <span className="flex flex-wrap items-end justify-between gap-x-2 gap-y-0.5">
         <span className="money text-body font-bold text-fg">{price}</span>
-        <StockLabel left={left} online={online} />
+        <StockLabel left={left} text={stockText} online={online} />
       </span>
       {inCart > 0 && (
         <span

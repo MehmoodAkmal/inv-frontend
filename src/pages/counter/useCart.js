@@ -74,10 +74,11 @@ export function repricedLines(lines, items) {
 export function cartReducer(state, action) {
   switch (action.type) {
     case 'add': {
-      const { item } = action;
+      // qty: a weight from the weight box; 1 for a tap
+      const { item, qty = 1 } = action;
       const found = state.lines.find((l) => l.itemId === item.id);
       const lines = found
-        ? state.lines.map((l) => (l.itemId === item.id ? { ...l, qty: roundQty(l.qty + 1) } : l))
+        ? state.lines.map((l) => (l.itemId === item.id ? { ...l, qty: roundQty(l.qty + qty) } : l))
         : [
             ...state.lines,
             {
@@ -87,7 +88,7 @@ export function cartReducer(state, action) {
               unit: item.unit ?? '',
               listPrice: Number(item.sellingPrice) || 0,
               price: Number(item.sellingPrice) || 0,
-              qty: 1,
+              qty,
               ...(isOpenPrice(item)
                 ? { price: Number(item.sellingPrice) || null, open: true, agreed: false, minPrice: minPriceOf(item) }
                 : {}),

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { BranchDot, Button, Drawer, DrawerContent, FormError, Select, branchColorClass, cn, focusRing } from '../../../design-system';
 import { ALREADY_SAVED, AlreadySaved, messageText, parseServerError, useFocusOnError, useSaveOnce } from '../../../forms';
+import PackText from '../../../components/PackText';
 import { getStock } from '../../../services/stockService';
 import { getItems } from '../../../services/itemService';
 import { sendTransfer } from '../../../services/transferService';
@@ -60,7 +61,7 @@ function TransferForm({ presetItemId, onDone, onCancel }) {
     available: fromBranchId ? (available.get(idOf(it)) ?? 0) : undefined,
   }));
   const nameById = new Map(options.map((o) => [o.id, o.name]));
-  const unitById = new Map((items.data ?? []).map((it) => [idOf(it), it.unit]));
+  const itemById = new Map((items.data ?? []).map((it) => [idOf(it), it]));
   const fullLines = lines.map((l) => ({ ...l, available: available.get(l.itemId) ?? 0 }));
   const errors = validateTransfer({ fromBranchId, toBranchId, lines: fullLines });
 
@@ -255,12 +256,13 @@ function TransferForm({ presetItemId, onDone, onCancel }) {
                 <NumberInput
                   label={t('transfers.form.quantity')}
                   value={l.quantity}
-                  decimals={qtyDecimals(unitById.get(l.itemId))}
+                  decimals={qtyDecimals(itemById.get(l.itemId)?.unit)}
                   onChange={changed((v) => setLines((ls) => ls.map((x) => (x.itemId === l.itemId ? { ...x, quantity: v } : x))))}
                   hint={t('transfers.form.available', { qty: formatQty(l.available) })}
                   error={showErrors && err ? t(err.key, err.values) : lineError(l.itemId)}
                   className="mt-1"
                 />
+                <PackText typed qty={l.quantity} item={itemById.get(l.itemId)} className="mt-1 text-end" />
               </li>
             );
           })}

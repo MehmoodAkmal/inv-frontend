@@ -1,4 +1,5 @@
 /** Pure helpers for purchase bills. */
+import { packCountText } from '../../utils/packs';
 import { personName } from '../counter/receipt';
 import { formatQty, idOf } from '../stock/stockShared';
 
@@ -32,6 +33,7 @@ export function toBill(raw) {
         quantity: Number(l.quantity) || 0,
         costPrice: Number(l.costPrice) || 0,
         amount: has(l, 'amount') ? Number(l.amount) : round2((Number(l.quantity) || 0) * (Number(l.costPrice) || 0)),
+        ...(Number(l.packs) > 0 ? { packs: Number(l.packs), packName: l.packName, packCost: Number(l.packCost) || 0 } : {}),
         left: has(l, 'left') ? Number(l.left) : null,
         back: Number(l.reversedQuantity) || 0,
       }))
@@ -79,6 +81,9 @@ export function qtyText(qty, unit, t) {
   const name = unit ? t(`receipt.units.${String(unit).toLowerCase()}`, { defaultValue: unit }) : '';
   return [formatQty(qty), name].filter(Boolean).join(' ');
 }
+
+/** "5 bags" of a line that was bought in packs, else "". */
+export const packsText = (line, t) => (line.packs ? packCountText(line.packs, line.packName, t) : '');
 
 export const UNDO_REASON_MAX = 200;
 const UNDO_CODES = ['NOTHING_LEFT', 'ALREADY_REVERSED', 'LEDGER_OPENING_PENDING', 'LEDGER_PAUSED'];

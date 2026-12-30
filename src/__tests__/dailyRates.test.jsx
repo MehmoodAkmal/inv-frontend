@@ -366,11 +366,11 @@ describe('Product form', () => {
     expect(updateItem.mock.calls[0][1]).toMatchObject({ dailyRate: true, sellingPrice: 150 });
   });
 
-  it('staff have no switch, and the price of a daily product is locked', async () => {
+  it('staff cannot choose how it is priced, and the price of a daily product is locked', async () => {
     mockAuth = MANAGER;
     updateItem.mockResolvedValue({ data: { data: { ...DAILY } } });
     dialog(DAILY);
-    expect(screen.queryByRole('switch')).not.toBeInTheDocument();
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument();
     expect(screen.getByLabelText(/Selling price/)).toBeDisabled();
     expect(screen.getByText('Only the owner sets this rate.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));

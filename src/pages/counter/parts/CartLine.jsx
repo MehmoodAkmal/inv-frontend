@@ -53,13 +53,13 @@ function OpenPrice({ line, missing, low, added, onPrice }) {
 /**
  * One line in the cart: name with "price × qty" under it, − qty +, line total
  * and remove. Only the x removes a line; "−" stops at one step. `flash` is a
- * counter that changes each time this item is added. `stockLeft` shows a
+ * counter that changes each time this item is added, `flashQty` how much was. `stockLeft` shows a
  * warning when selling more than the branch has (only possible offline).
  * A kg or litre line has a button for its weight in grams or ml (onWeight).
  * On an open product the price is a button (onPrice). `lowTone` colours a price
  * below the lowest one: 'danger' (blocked), 'warning' (offline) or null (the owner).
  */
-export default function CartLine({ line, selected, flash = 0, stockLeft, onSelect, onStep, onQty, onQtyDone, onRemove, onPrice, onWeight, lowTone = null }) {
+export default function CartLine({ line, selected, flash = 0, flashQty = 1, stockLeft, onSelect, onStep, onQty, onQtyDone, onRemove, onPrice, onWeight, lowTone = null }) {
   const { t } = useTranslation();
   const { fmtCurr } = useCurrency();
   const rowRef = useRef(null);
@@ -87,7 +87,7 @@ export default function CartLine({ line, selected, flash = 0, stockLeft, onSelec
 
   const added = flash > 0 && (
     <span className="ms-2 font-bold text-success" dir="ltr" aria-hidden="true">
-      +1
+      +{fmtQty(flashQty)}
     </span>
   );
 

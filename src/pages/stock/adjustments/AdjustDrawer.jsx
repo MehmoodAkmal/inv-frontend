@@ -5,6 +5,7 @@ import toast from 'react-hot-toast';
 import { BranchDot, Button, Drawer, DrawerContent, FormError, Select, branchColorClass } from '../../../design-system';
 import { ALREADY_SAVED, AlreadySaved, messageText, parseServerError, useFocusOnError, useSaveOnce } from '../../../forms';
 import { useCurrency } from '../../../utils/currency';
+import PackText from '../../../components/PackText';
 import { useCanSeeCost } from '../../../utils/useCanSeeCost';
 import { qtyDecimals, roundQty } from '../../../utils/quantity';
 import { useScanGuard } from '../../../utils/useScanGuard';
@@ -206,15 +207,18 @@ function AdjustForm({ presetItemId, onDone }) {
         ]}
       />
 
-      <NumberInput
-        label={t('adjustments.form.quantity')}
-        required
-        value={qtyRaw}
-        decimals={qtyDecimals(item?.unit)}
-        onChange={edit(setQtyRaw)}
-        hint={after !== null ? t('adjustments.form.after', { qty: formatQty(after) }) : undefined}
-        error={err('quantity')}
-      />
+      <div>
+        <NumberInput
+          label={t('adjustments.form.quantity')}
+          required
+          value={qtyRaw}
+          decimals={qtyDecimals(item?.unit)}
+          onChange={edit(setQtyRaw)}
+          hint={after !== null ? t('adjustments.form.after', { qty: formatQty(after) }) : undefined}
+          error={err('quantity')}
+        />
+        <PackText typed qty={quantity} item={item} className="mt-1 text-end" />
+      </div>
 
       <Select
         label={t('adjustments.form.reason')}

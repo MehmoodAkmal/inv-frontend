@@ -2225,7 +2225,8 @@
       "inCart_one": "{{count}} in the cart",
       "inCart_other": "{{count}} in the cart",
       "label": "{{name}}, {{price}}, {{stock}}",
-      "askPrice": "Ask price"
+      "askPrice": "Ask price",
+      "leftPacks": "{{stock}} left"
     },
     "moreItems": "Showing {{shown}} of {{total}}. Type to find the rest.",
     "noMatch": "No product matches. Try another name or code.",
@@ -2446,7 +2447,9 @@
       },
       "onlyLeft": "Only {{weight}} left.",
       "scanFirst": "Write the weight first, then scan.",
-      "scanFirstLitre": "Write how much first, then scan."
+      "scanFirstLitre": "Write how much first, then scan.",
+      "left": "Left:",
+      "add": "Add"
     }
   },
   "salesReview": {
@@ -2967,7 +2970,10 @@
       "lotCodeHint": "Made for you if left empty.",
       "belowCostWarning": "This selling price is lower than the cost price, so you lose money on each sale. You can still save.",
       "value": "Value",
-      "noUsualNow": "No usual price now"
+      "noUsualNow": "No usual price now",
+      "typeIn": "Write it in",
+      "packSize": "1 {{pack}} = {{size}}",
+      "packResult": "{{qty}} at {{cost}}"
     },
     "supplier": {
       "title": "Supplier (optional)",
@@ -2997,7 +3003,10 @@
       "billDateFuture": "The bill date can't be after today.",
       "billDateBad": "Write the whole date, or leave it empty.",
       "onLine": "{{name}}: {{message}}",
-      "updating": "The app is being updated. Your last try may already be saved, so nothing was sent again. Wait a minute, then press Save again."
+      "updating": "The app is being updated. Your last try may already be saved, so nothing was sent again. Wait a minute, then press Save again.",
+      "packsWhole": "Write a whole number. For a part of one, choose {{unit}} above.",
+      "packChanged": "The product was changed: 1 {{pack}} is now {{size}}. Check this line, then save again.",
+      "packGone": "This product no longer has a pack. The same goods are written loose. Check this line, then save again."
     },
     "toast": {
       "saved_one": "{{count}} product added to stock",
@@ -3086,7 +3095,8 @@
       "lineBack": "{{back}} of {{qty}} taken back",
       "paidHint": "Only what was paid when the stock came in. Later payments are in the supplier's account.",
       "print": "Print",
-      "undo": "Undo this bill"
+      "undo": "Undo this bill",
+      "eachPack": "{{packs}} × {{price}} ({{qty}})"
     },
     "exists": {
       "full": "{{bill}} from {{supplier}} was entered on {{date}}, {{amount}}.",
@@ -3733,7 +3743,10 @@
       "quantity": "Write a quantity above 0, or leave it empty.",
       "branch": "Choose the branch for this stock.",
       "duplicate": "This branch is already listed. Each branch only once.",
-      "usualBelowLowest": "The usual price can't be below the lowest price."
+      "usualBelowLowest": "The usual price can't be below the lowest price.",
+      "packName": "Choose another one. This is the same as “Sold by”.",
+      "packSize": "Write how many, above 0.",
+      "packWhole": "Write a whole number."
     },
     "toast": {
       "added": "{{name}} added",
@@ -3752,7 +3765,15 @@
     "typeOpenHint": "The seller types the price at the Counter.",
     "usualPrice": "Usual price (optional)",
     "lowestPrice": "Lowest price for staff (optional)",
-    "lowestPriceHint": "Staff can never sell below cost. Set this above cost to keep some profit."
+    "lowestPriceHint": "Staff can never sell below cost. Set this above cost to keep some profit.",
+    "pack": {
+      "on": "I buy this in bags or cartons",
+      "name": "It comes in",
+      "size": "1 {{pack}} = how many {{unit}}?",
+      "costHint": "For one. Worked out from the cost of the pack."
+    },
+    "unitWarning": "The number in stock stays {{qty}}. Only the word changes: {{from}} becomes {{to}}.",
+    "unitWarningNoQty": "The number in stock stays the same. Only the word changes: {{from}} becomes {{to}}."
   },
   "platform": {
     "common": {
@@ -5914,5 +5935,68 @@
     "kept_other": "{{count}} kept the same",
     "historyEmpty": "No rates saved yet.",
     "showMore": "Show more"
+  },
+  "packs": {
+    "bag": "bag",
+    "carton": "carton",
+    "can": "can",
+    "packet": "packet",
+    "count": {
+      "bag_one": "{{n}} bag",
+      "bag_other": "{{n}} bags",
+      "carton_one": "{{n}} carton",
+      "carton_other": "{{n}} cartons",
+      "can_one": "{{n}} can",
+      "can_other": "{{n}} cans",
+      "packet_one": "{{n}} packet",
+      "packet_other": "{{n}} packets"
+    },
+    "units": {
+      "kg_one": "{{n}} kg",
+      "kg_other": "{{n}} kg",
+      "litre_one": "{{n}} litre",
+      "litre_other": "{{n}} litres",
+      "piece_one": "{{n}} piece",
+      "piece_other": "{{n}} pieces",
+      "bag_one": "{{n}} bag",
+      "bag_other": "{{n}} bags",
+      "box_one": "{{n}} box",
+      "box_other": "{{n}} boxes"
+    },
+    "many": {
+      "bag": "bags",
+      "carton": "cartons",
+      "can": "cans",
+      "packet": "packets",
+      "kg": "kg",
+      "litre": "litres",
+      "piece": "pieces",
+      "box": "boxes"
+    },
+    "howMany": {
+      "bag": "How many bags?",
+      "carton": "How many cartons?",
+      "can": "How many cans?",
+      "packet": "How many packets?"
+    },
+    "costOf": {
+      "bag": "Cost of one bag",
+      "carton": "Cost of one carton",
+      "can": "Cost of one can",
+      "packet": "Cost of one packet"
+    },
+    "each": {
+      "kg": "{{price}} each",
+      "litre": "{{price}} each",
+      "piece": "{{price}} each",
+      "bag": "{{price}} each",
+      "box": "{{price}} each"
+    },
+    "perPack": {
+      "bag": "{{price}} per bag",
+      "carton": "{{price}} per carton",
+      "can": "{{price}} per can",
+      "packet": "{{price}} per packet"
+    }
   }
 }

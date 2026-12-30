@@ -18,6 +18,7 @@ import {
   NumberInput,
   RadioGroup,
   Select,
+  Switch,
   branchColorClass,
   cn,
   controlClasses,
@@ -27,20 +28,27 @@ import { messageText, parseServerError, useFocusOnError } from '../../../forms';
 import { useCurrency } from '../../../utils/currency';
 import { useMoney } from '../../dayclose/useMoney';
 import { useCanSeeCost } from '../../../utils/useCanSeeCost';
+import { PACK_NAMES, manyWord } from '../../../utils/packs';
 import { useScanGuard } from '../../../utils/useScanGuard';
 import { getCategories } from '../../../services/categoryService';
 import { createItem, generateSku, updateItem } from '../../../services/itemService';
-import { newIdempotencyKey, unwrap, useStockAccess } from '../stockShared';
+import { getStock } from '../../../services/stockService';
+import { formatQty, idOf, newIdempotencyKey, unwrap, useStockAccess } from '../stockShared';
 import {
   UNITS,
   buildPayload,
   initialForm,
+  shownPackCost,
   filledRows,
   newStockRow,
   pricesChanged,
   sellsBelowCost,
   stockValue,
   validateProduct,
+  withCost,
+  withPackCost,
+  withPackOn,
+  withPackSize,
 } from './productFormUtils';
 
 const linkClass = 'font-medium text-primary underline-offset-2 hover:underline';
@@ -48,6 +56,7 @@ const linkClass = 'font-medium text-primary underline-offset-2 hover:underline';
 // Body keys the server can name in `errors` (POST /items, PUT /items/:id). openingStock.N
 // errors go on that stock row; a whole-list one ('openingStock') goes above the buttons.
 const SERVER_FIELDS = ['name', 'categoryId', 'unit', 'sku', 'barcode', 'costPrice', 'sellingPrice', 'reorderLevel', 'dailyRate', 'openPrice', 'minPrice'];
+const FIELD_MAP = { 'pack.name': 'packName', 'pack.size': 'packSize', pack: 'packSize' };
 const NO_SERVER_ERROR = { fieldErrors: {}, formError: null, lineErrors: {} };
 
 /** "Stock you have now": branch + quantity rows (add mode only). */
@@ -163,6 +172,68 @@ function StockSection({ rows, setRows, errors, tried, serverRowErrors, costPrice
   );
 }
 
+/** "I buy this in bags or cartons": which pack, how much is in it and what one costs. */
+function PackSection({ form, set, err, costHidden, savedCost }) {
+  const { t } = useTranslation();
+  const pack = form.packName && t(`packs.${form.packName}`);
+  return (
+    <section className="flex flex-col gap-3 rounded-lg border border-border p-4" data-testid="pack-section">
+      <Switch label={t('productForm.pack.on')} checked={form.packOn} onChange={set('packOn', withPackOn)} />
+      {form.packOn && (
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Select
+            label={t('productForm.pack.name')}
+            required
+            value={form.packName}
+            onValueChange={set('packName')}
+            options={PACK_NAMES.filter((name) => name !== form.unit || name === form.packName).map((name) => ({ value: name, label: t(`packs.${name}`) }))}
+            error={err('packName')}
+          />
+          {/* Decimals can always be typed: without the dot 49.5 would become 495 */}
+          <NumberInput
+            decimals={3}
+            label={t('productForm.pack.size', { pack, unit: manyWord(form.unit, t) })}
+            required
+            value={form.packSize}
+            onChange={set('packSize', withPackSize)}
+            error={err('packSize')}
+          />
+          {!costHidden && (
+            <MoneyInput
+              label={t(`packs.costOf.${form.packName}`)}
+              value={shownPackCost(form)}
+              onChange={set('costPrice', (f, v) => withPackCost(f, v, savedCost))}
+            />
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** Another unit does not count the stock again: 10 bags become 10 kg. Told before saving. */
+function UnitWarning({ item, from, to }) {
+  const { t } = useTranslation();
+  const { can } = useStockAccess();
+  const id = idOf(item);
+  const search = item.sku || item.name;
+  const stock = useQuery({
+    queryKey: ['stock', 'one-product', id, search],
+    queryFn: () => getStock({ search }).then(unwrap),
+    enabled: can('stock', 'view'),
+    retry: false,
+  });
+  const word = (unit) => t(`receipt.units.${unit}`, { defaultValue: unit });
+  const qty = Array.isArray(stock.data)
+    ? stock.data.filter((s) => idOf(s.itemId) === id).reduce((sum, s) => sum + (Number(s.quantity) || 0), 0)
+    : 0;
+  return (
+    <p className="rounded-md bg-warning/10 p-3 text-body-sm text-warning" role="status" data-testid="unit-warning">
+      {t(qty ? 'productForm.unitWarning' : 'productForm.unitWarningNoQty', { qty: formatQty(qty), from: word(from), to: word(to) })}
+    </p>
+  );
+}
+
 function ProductForm({
   item,
   categories: categoriesProp,
@@ -212,8 +283,9 @@ function ProductForm({
   const [serverError, setServerError] = useState(NO_SERVER_ERROR);
   const [sentRowKeys, setSentRowKeys] = useState([]); // openingStock index → row key, for row errors
   const { formRef, formErrorRef, focusError } = useFocusOnError();
-  const set = (k) => (v) => {
-    setForm((f) => ({ ...f, [k]: v }));
+  // change: (form, typed) => form, for a box that also changes another one
+  const set = (k, change) => (v) => {
+    setForm((f) => (change ? change(f, v) : { ...f, [k]: v }));
     setServerError((prev) => {
       const fieldErrors = { ...prev.fieldErrors };
       delete fieldErrors[k];
@@ -277,7 +349,7 @@ function ProductForm({
       onClose();
     },
     onError: (e) => {
-      const parsed = parseServerError(e, { fieldNames: SERVER_FIELDS, lists: ['openingStock'] });
+      const parsed = parseServerError(e, { fieldNames: SERVER_FIELDS, fieldMap: FIELD_MAP, lists: ['openingStock'] });
       // A row error the form cannot place on a row still shows above the buttons.
       const lost = Object.entries(parsed.lineErrors.openingStock ?? {})
         .filter(([i]) => !sentRowKeys[i])
@@ -347,6 +419,7 @@ function ProductForm({
             error={err('unit')}
           />
         </div>
+        {isEdit && form.unit !== initial.unit && <UnitWarning item={item} from={initial.unit} to={form.unit} />}
 
         <div className="grid gap-4 sm:grid-cols-2">
           <Input
@@ -398,14 +471,16 @@ function ProductForm({
             error={err('openPrice') || err('dailyRate')}
           />
         )}
+        <PackSection form={current} set={set} err={err} costHidden={costHidden} savedCost={initial?.costPrice} />
+
         <div className="grid gap-4 sm:grid-cols-2">
           {!costHidden && (
             <MoneyInput
               label={t('productForm.cost')}
-              hint={t('productForm.costHint')}
+              hint={t(form.packOn ? 'productForm.pack.costHint' : 'productForm.costHint')}
               required
               value={form.costPrice}
-              onChange={(v) => set('costPrice')(keepSaved(v, initial?.costPrice))}
+              onChange={(v) => set('costPrice', withCost)(keepSaved(v, initial?.costPrice))}
               error={err('costPrice')}
             />
           )}

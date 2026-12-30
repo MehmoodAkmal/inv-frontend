@@ -374,3 +374,145 @@ describe('Urdu and layout', () => {
     for (const b of [...within(box()).getAllByRole('radio'), chip('Pao 250 g'), chip('1 kg')]) expect(b.className).toMatch(/min-h-1[12]/);
   });
 });
+
+// Release 2: a product bought in bags asks for the weight before it is added.
+describe('a product with a pack', () => {
+  const BAG = { name: 'bag', size: 6 };
+  beforeEach(() => {
+    mockCatalog.items.i1 = { ...SUGAR, pack: BAG };
+    mockCatalog.items.i3 = { ...SOAP, pack: { name: 'carton', size: 24 } };
+  });
+  const add = () => fireEvent.click(within(box()).getByRole('button', { name: 'Add' }));
+  const lines = () => screen.queryAllByTestId('cart-line');
+
+  it('a tap opens an empty box and adds nothing before a weight is given', () => {
+    show();
+    tap('Sugar');
+    expect(lines()).toHaveLength(0);
+    expect(field()).toHaveValue('');
+    expect(field()).toHaveFocus();
+    expect(screen.getByTestId('weight-left')).toHaveTextContent('Left: 3 bags + 2 kg');
+    press('Enter');
+    expect(box()).toHaveTextContent('Write how much, above 0.');
+    type('250');
+    expect(result()).toHaveTextContent('250 g=Rs. 40.00');
+    press('Enter');
+    expect(box()).toBeNull();
+    expect(qtyOf('Sugar')).toHaveValue('0.25');
+    expect(lines()[0]).toHaveTextContent('+0.25');
+    expect(lines()[0]).not.toHaveTextContent('+1');
+  });
+
+  it('Cancel and Esc add nothing', () => {
+    show();
+    tap('Sugar');
+    type('250');
+    fireEvent.click(within(box()).getByRole('button', { name: 'Cancel' }));
+    tap('Sugar');
+    fireEvent.keyDown(field(), { key: 'Escape' });
+    expect(box()).toBeNull();
+    expect(lines()).toHaveLength(0);
+  });
+
+  it('from the tile it adds to the line; from the line it replaces', () => {
+    show();
+    tap('Sugar');
+    type('250');
+    add();
+    tap('Sugar');
+    expect(field()).toHaveValue('');
+    fireEvent.click(chip('Half kilo 500 g'));
+    add();
+    expect(lines()).toHaveLength(1);
+    expect(qtyOf('Sugar')).toHaveValue('0.75');
+    fireEvent.click(screen.getByTestId('line-weight'));
+    expect(field()).toHaveValue('750');
+    type('100');
+    done();
+    expect(qtyOf('Sugar')).toHaveValue('0.1');
+  });
+
+  it('a scanned barcode opens the same box, and the next scan cannot become a weight', () => {
+    show();
+    screen.getByTestId('counter-search').focus();
+    scan('111222333');
+    expect(box()).not.toBeNull();
+    expect(box()).not.toHaveTextContent('Write how much');
+    expect(lines()).toHaveLength(0);
+    scan('777888999');
+    expect(box()).toHaveTextContent('Write the weight first, then scan.');
+    expect(field()).toHaveValue('');
+    type('500');
+    press('Enter');
+    expect(lines()).toHaveLength(1);
+    expect(qtyOf('Sugar')).toHaveValue('0.5');
+  });
+
+  it('counts what is in the cart already against the stock', () => {
+    mockCatalog.items.i1 = { ...SUGAR, pack: BAG, stock: 0.5 }; // less than 1 kg can be sold too
+    show();
+    tap('Sugar');
+    type('300');
+    add();
+    tap('Sugar');
+    expect(screen.getByTestId('weight-left')).toHaveTextContent('Left: 200 g');
+    type('250');
+    press('Enter');
+    expect(box()).toHaveTextContent('Only 200 g left.');
+    type('200');
+    press('Enter');
+    expect(qtyOf('Sugar')).toHaveValue('0.5');
+    tap('Sugar');
+    expect(box()).toBeNull();
+    expect(screen.getByText('Sugar is out of stock')).toBeInTheDocument();
+  });
+
+  it('offline more than the stock can be added, with the warning', () => {
+    mockOnline = false;
+    mockCatalog.items.i1 = { ...SUGAR, pack: BAG, stock: 0 };
+    show();
+    tap('Sugar');
+    expect(screen.queryByTestId('weight-left')).toBeNull();
+    type('250');
+    press('Enter');
+    expect(qtyOf('Sugar')).toHaveValue('0.25');
+    expect(screen.getByText(/more than in stock/)).toBeInTheDocument();
+  });
+
+  it('an open price is asked for after the weight, and keeps the focus', async () => {
+    mockCatalog.items.i4 = { ...FISH, pack: BAG };
+    show();
+    tap('Fish');
+    expect(screen.queryByRole('dialog', { name: 'Price of Fish' })).toBeNull();
+    type('500');
+    expect(result().textContent).toBe('500 g');
+    press('Enter');
+    const priceBox = await screen.findByRole('dialog', { name: 'Price of Fish' });
+    await act(() => new Promise((r) => setTimeout(r, 20))); // the weight box has given the focus back by now
+    expect(within(priceBox).getByRole('textbox')).toHaveFocus();
+    fireEvent.change(within(priceBox).getByRole('textbox'), { target: { value: '800' } });
+    press('Enter');
+    expect(screen.getByTestId('cart-total')).toHaveTextContent('Rs. 400.00');
+    // More of it at the price agreed: not asked again
+    tap('Fish');
+    type('250');
+    expect(result()).toHaveTextContent('250 g=Rs. 200.00');
+    press('Enter');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByTestId('cart-total')).toHaveTextContent('Rs. 600.00');
+  });
+
+  it('a carton of pieces: a tap adds 1 piece as before', () => {
+    show();
+    tap('Soap');
+    expect(box()).toBeNull();
+    expect(qtyOf('Soap')).toHaveValue('1');
+  });
+
+  it('tiles show the stock in packs', () => {
+    show();
+    expect(screen.getByRole('button', { name: 'Sugar, Rs. 160.00, 3 bags + 2 kg left' })).toHaveTextContent('3 bags + 2 kg left');
+    expect(screen.getByRole('button', { name: /^Soap, / })).toHaveTextContent('2 cartons + 2 pieces left');
+    expect(screen.getByRole('button', { name: /^Milk, / })).toHaveTextContent('1.25 left');
+  });
+});

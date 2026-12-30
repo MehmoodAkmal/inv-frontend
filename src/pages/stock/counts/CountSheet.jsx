@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { Button, FormError, SearchInput, cn } from '../../../design-system';
+import PackText from '../../../components/PackText';
 import { messageText, parseServerError } from '../../../forms';
 import { qtyInputMode, roundQty, sanitizeQty, unitAllowsDecimals } from '../../../utils/quantity';
 import { useScanGuard } from '../../../utils/useScanGuard';
@@ -112,6 +113,7 @@ export default function CountSheet({ count }) {
 
   // Barcode scanning: each scan counts one more (kg / litre: the quantity is typed)
   const items = useQuery({ queryKey: ['items', 'active'], queryFn: () => getItems().then(unwrap) });
+  const itemById = new Map((items.data ?? []).map((it) => [idOf(it), it]));
   const [lastScan, setLastScan] = useState(null); // { id } of the row a scan found
   const [scanProblem, setScanProblem] = useState(null);
   const rootRef = useRef(null);
@@ -272,6 +274,7 @@ export default function CountSheet({ count }) {
                     error ? 'border-danger' : v === '' ? 'border-border' : 'border-primary/50'
                   )}
                 />
+                <PackText typed qty={v} item={itemById.get(id)} className="w-full text-end" />
                 {error && (
                   <p id={`${inputId}-error`} className="w-full text-end text-caption font-medium text-danger">
                     {error}

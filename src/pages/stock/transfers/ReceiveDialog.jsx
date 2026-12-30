@@ -1,11 +1,13 @@
 import { useState } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { Button, Dialog, DialogContent, DialogFooter, FormError, cn } from '../../../design-system';
+import PackText from '../../../components/PackText';
+import { getItems } from '../../../services/itemService';
 import { messageText, parseServerError, useFocusOnError } from '../../../forms';
 import { receiveTransfer } from '../../../services/transferService';
-import { formatQty, unwrap } from '../stockShared';
+import { formatQty, idOf, unwrap } from '../stockShared';
 import { receiveSummary } from './transferUtils';
 import NumberInput from '../parts/NumberInput';
 import TextArea from '../parts/TextArea';
@@ -20,6 +22,9 @@ function ReceiveForm({ transfer, onDone, onCancel }) {
   const [serverError, setServerError] = useState(null);
   const [sentIds, setSentIds] = useState([]);
   const { formRef, formErrorRef, focusError } = useFocusOnError();
+  // Only to show the numbers in bags; without the list they stay plain
+  const items = useQuery({ queryKey: ['items', 'active'], queryFn: () => getItems().then(unwrap) });
+  const itemById = new Map((items.data ?? []).map((it) => [idOf(it), it]));
   const say = (m) => messageText(t, m);
   const lineError = (itemId) => {
     const i = sentIds.indexOf(itemId);
@@ -82,6 +87,7 @@ function ReceiveForm({ transfer, onDone, onCancel }) {
                 {l.shortfall > 0 ? t('transfers.receive.short', { qty: formatQty(l.shortfall) }) : t('transfers.receive.allHere')}
               </p>
             </div>
+            <PackText typed qty={l.valid ? l.received : 0} item={itemById.get(l.itemId)} />
           </li>
         ))}
       </ul>

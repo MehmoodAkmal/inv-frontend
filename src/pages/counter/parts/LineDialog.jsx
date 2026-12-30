@@ -23,6 +23,8 @@ export default function LineDialog({ open, onClose, title, description, inputRef
           }}
           onCloseAutoFocus={(e) => {
             e.preventDefault();
+            // The next box is open already (the price, after the weight) and has the focus
+            if (document.activeElement?.tagName === 'INPUT') return;
             if (searchRef) searchRef.current?.focus();
             else if (opener.current?.tagName === 'BUTTON' && opener.current.isConnected) opener.current.focus();
           }}

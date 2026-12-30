@@ -12,7 +12,7 @@ import { formatDate, formatDateTime, nameOf } from '../stock/stockShared';
 import BillBadge from './BillBadge';
 import UndoBillDialog from './UndoBillDialog';
 import { billQuery } from './purchaseQueries';
-import { billTitle, canUndoBill, isMissingRoute, isolateAuto, qtyText } from './purchaseRules';
+import { billTitle, canUndoBill, isMissingRoute, isolateAuto, packsText, qtyText } from './purchaseRules';
 import { useBillAccess } from './useBillAccess';
 
 function BackLink() {
@@ -67,7 +67,13 @@ function Lines({ bill }) {
           <div className="min-w-0 flex-1">
             <p className="break-words text-body-sm font-semibold text-fg">{l.name}</p>
             <p className="text-caption text-muted">
-              {t('bills.detail.each', { qty: isolateAuto(qtyText(l.quantity, l.unit, t)), price: isolate(money(l.costPrice)) })}
+              {l.packs
+                ? t('bills.detail.eachPack', {
+                    packs: isolateAuto(packsText(l, t)),
+                    price: isolate(money(l.packCost)),
+                    qty: isolateAuto(qtyText(l.quantity, l.unit, t)),
+                  })
+                : t('bills.detail.each', { qty: isolateAuto(qtyText(l.quantity, l.unit, t)), price: isolate(money(l.costPrice)) })}
             </p>
             {l.left !== null && (
               <p className="text-caption text-muted">{t('bills.detail.left', { qty: isolateAuto(qtyText(l.left, l.unit, t)) })}</p>

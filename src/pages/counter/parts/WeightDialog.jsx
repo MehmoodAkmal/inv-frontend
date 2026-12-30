@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Button, DialogFooter, Input, cn, focusRing } from '../../../design-system';
 import { useCurrency } from '../../../utils/currency';
 import { sanitizeQty } from '../../../utils/quantity';
+import { packText } from '../../../utils/packs';
 import { useScanGuard } from '../../../utils/useScanGuard';
 import { gramsAsText, gramsToQty, qtyToGrams, readWeight, typedUnits, weightChips, weightText } from '../../../utils/weight';
 import { lineTotal } from '../cartMath';
@@ -20,7 +21,7 @@ function WeightForm({ line, left, onSet, onClose, inputRef }) {
   const units = typedUnits(line.unit);
   const litre = units.includes('litre');
   // byHand: the number was typed, not taken from the cart or a quick button
-  const [entry, setEntry] = useState(() => ({ unit: units[0], text: gramsAsText(qtyToGrams(line.qty), units[0]), byHand: false }));
+  const [entry, setEntry] = useState(() => ({ unit: units[0], text: line.qty ? gramsAsText(qtyToGrams(line.qty), units[0]) : '', byHand: false }));
   const [tried, setTried] = useState(false);
   const [scanned, setScanned] = useState(false);
 
@@ -172,7 +173,7 @@ function WeightForm({ line, left, onSet, onClose, inputRef }) {
           {t('common.cancel')}
         </Button>
         <Button type="submit" size="lg">
-          {t('counter.weight.set')}
+          {t(line.qty ? 'counter.weight.set' : 'counter.weight.add')}
         </Button>
       </DialogFooter>
     </form>
@@ -180,16 +181,20 @@ function WeightForm({ line, left, onSet, onClose, inputRef }) {
 }
 
 /**
- * How much of a kg or litre product: typed in grams or kilos (ml or litres), or
+ * How much of a kg or litre product: for a line in the cart, or for a product
+ * about to be added (a line without qty: the box starts empty). Typed in grams
+ * or kilos (ml or litres), or
  * one of the quick amounts. line = null: closed. `left`: the most that can be
  * sold, in kg or litres, or null for no limit (offline). onSet(qty) gets the
- * new quantity in kg or litres. searchRef: see LineDialog.
+ * weight in kg or litres. stock: shown as "Left: 3 bags + 20 kg", for a product
+ * with a pack only. searchRef: see LineDialog.
  */
-export default function WeightDialog({ line, left = null, onSet, onClose, searchRef }) {
+export default function WeightDialog({ line, left = null, stock = null, onSet, onClose, searchRef }) {
   const { t } = useTranslation();
   const { fmtCurr } = useCurrency();
   const inputRef = useRef(null);
   const unit = line ? typedUnits(line.unit)[1] : '';
+  const shelf = line?.pack && stock > 0 ? (packText(stock, line, t) ?? weightText(qtyToGrams(stock), line.unit, t)) : null;
   const per = line ? t('counter.price.per', { unit: t(`receipt.units.${unit}`) }) : '';
   return (
     <LineDialog
@@ -197,16 +202,19 @@ export default function WeightDialog({ line, left = null, onSet, onClose, search
       onClose={onClose}
       title={line ? t('counter.weight.title', { name: line.name }) : ''}
       description={
-        line && !lacksPrice(line) ? (
-          <>
+        <>
+          {line && !lacksPrice(line) && (
             <bdi className="money" dir="ltr">
               {fmtCurr(line.price)}
-            </bdi>{' '}
-            {per}
-          </>
-        ) : (
-          per
-        )
+            </bdi>
+          )}{' '}
+          {per}
+          {shelf && (
+            <span className="block" data-testid="weight-left">
+              {t('counter.weight.left')} <bdi>{shelf}</bdi>
+            </span>
+          )}
+        </>
       }
       inputRef={inputRef}
       searchRef={searchRef}

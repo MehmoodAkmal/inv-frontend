@@ -241,6 +241,10 @@ describe('rules', () => {
     expect(isBelowCost(10, 9)).toBe(true);
     expect(isBelowCost(10, 10)).toBe(false);
     expect(isBelowCost(null, 9)).toBe(false);
+    // A cost worked out from a bag counts as it is shown, with 2 decimals
+    expect(isBelowCost(7000 / 48, 145.83)).toBe(false);
+    expect(isBelowCost(String(7000 / 48), '145.82')).toBe(true);
+    expect(isBelowCost(1000 / 6, 166.66)).toBe(true); // shown as 166.67
   });
 });
 

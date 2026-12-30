@@ -125,6 +125,7 @@ export default function CartPanel({
                 line={line}
                 selected={cart.selectedId === line.itemId}
                 flash={flash?.itemId === line.itemId ? flash.n : 0}
+                flashQty={flash?.qty}
                 stockLeft={online ? null : stockOf(line.itemId)}
                 onSelect={() => dispatch({ type: 'select', itemId: line.itemId })}
                 onStep={(delta) => act({ type: 'step', itemId: line.itemId, delta })}

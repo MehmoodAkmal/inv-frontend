@@ -25,6 +25,7 @@ import { alreadySavedInfo } from '../../../utils/idempotency';
 import { isRetryable } from '../../../utils/network';
 import { getItems, updateItem } from '../../../services/itemService';
 import { roundQty, unitAllowsDecimals } from '../../../utils/quantity';
+import { packOf, unitCountText } from '../../../utils/packs';
 import { useScanGuard } from '../../../utils/useScanGuard';
 import { findByCode } from '../../counter/scanner';
 import ProductFormDialog from '../products/ProductFormDialog';
@@ -40,7 +41,7 @@ import SupplierPicker from './SupplierPicker';
 import StockInDone from './StockInDone';
 import { useStockInSave } from './useStockInSave';
 import BillExistsBox from './BillExistsBox';
-import { LINE_FIELDS, NO_SERVER_ERROR, PAGE_FIELDS, billErrors, existingBill } from './billErrors';
+import { LINE_FIELDS, NO_SERVER_ERROR, PAGE_FIELDS, billErrors, existingBill, packChanged } from './billErrors';
 import { isolate } from '../../dayclose/closeShare';
 import { karachiDay } from '../../../utils/dates';
 import { toBill } from '../../purchases/purchaseRules';
@@ -57,7 +58,10 @@ import {
   billNumberKey,
   buildPurchase,
   buildStockInRequests,
+  followPack,
   hasErrors,
+  lineBoxes,
+  lineQty,
   noteWithBill,
   spreadPaid,
   stockInTotal,
@@ -69,9 +73,7 @@ const newLine = (item) => ({
   key: `l${(lineSeq += 1)}`,
   requestKey: newIdempotencyKey(), // only used when the server cannot save a whole bill
   itemId: idOf(item),
-  quantity: '',
-  costPrice: item.costPrice !== undefined && item.costPrice !== null ? String(item.costPrice) : '',
-  savedCost: item.costPrice, // may have more decimals than the box shows
+  ...lineBoxes(item),
   sellingPrice: '',
   lotCode: '',
 });
@@ -185,13 +187,15 @@ export default function StockInPage() {
       old && [...old.filter((x) => idOf(x) !== idOf(item)), item]
     );
 
-  // A new product gets a line with 1; scanning it again adds 1. kg / litre wait for typing.
+  // A new product gets a line with 1; scanning it again adds 1. kg / litre wait for typing, and so do
+  // bags and cartons: the barcode may be the one of a single piece.
   const addScanned = edited((item) => {
     const id = idOf(item);
     const decimal = unitAllowsDecimals(item.unit);
     setLines((ls) => {
-      if (!ls.some((l) => l.itemId === id)) return ls.length >= MAX_LINES ? ls : [...ls, { ...newLine(item), quantity: decimal ? '' : '1' }];
-      if (decimal) return ls;
+      const there = ls.find((l) => l.itemId === id);
+      if (!there) return ls.length >= MAX_LINES ? ls : [...ls, { ...newLine(item), quantity: decimal || packOf(item) ? '' : '1' }];
+      if (decimal || there.inPacks) return ls;
       return ls.map((l) => (l.itemId === id ? { ...l, quantity: String(roundQty((Number(l.quantity) || 0) + 1)) } : l));
     });
     setLastScan({ itemId: id });
@@ -278,11 +282,12 @@ export default function StockInPage() {
   }, [lastScan, formRef]);
 
   const scanned = lastScan && lines.find((l) => l.itemId === lastScan.itemId);
+  const scannedCount = scanned?.inPacks ? scanned.packs : scanned?.quantity;
   let scanMessage = null;
   if (scanned) {
     scanMessage = {
       tone: 'success',
-      text: t(scanned.quantity ? 'scan.added' : 'scan.enterQty', { name: nameOf(scanned), qty: scanned.quantity }),
+      text: t(scannedCount ? 'scan.added' : 'scan.enterQty', { name: nameOf(scanned), qty: scannedCount }),
     };
   } else if (lastScan && isFull) {
     scanMessage = { tone: 'warning', text: t('stockIn.notAdded', { name: nameOf(lastScan), max: MAX_LINES }) };
@@ -317,8 +322,35 @@ export default function StockInPage() {
       : {
           ...scanMessage,
           // "Add one more"; kg and litre are typed, not counted
-          onAddOne: scannedItem && !unitAllowsDecimals(scannedItem.unit) ? () => addScanned(scannedItem) : undefined,
+          onAddOne: scannedItem && !scanned.inPacks && !unitAllowsDecimals(scannedItem.unit) ? () => addScanned(scannedItem) : undefined,
         });
+
+  // The size of a bag was changed on the product after this line was started. The line
+  // takes the new one and keeps the bags and the price typed; the person looks and saves again.
+  const takeNewPacks = async () => {
+    let now;
+    try {
+      now = new Map((await qc.fetchQuery({ queryKey: ['items', 'active'], queryFn: () => getItems().then(unwrap), staleTime: 0 })).map((it) => [idOf(it), it]));
+    } catch {
+      return false; // then the server's own words are shown
+    }
+    const follow = (l) => (now.has(l.itemId) ? followPack(l, now.get(l.itemId)) : l);
+    const told = {};
+    for (const l of lines) {
+      const line = follow(l);
+      if (line === l) continue;
+      const item = now.get(l.itemId);
+      told[l.key] = {
+        quantity: line.inPacks
+          ? { key: 'stockIn.errors.packChanged', values: { pack: t(`packs.${line.pack.name}`), size: unitCountText(line.pack.size, item.unit, t) } }
+          : { key: 'stockIn.errors.packGone' },
+      };
+    }
+    if (!Object.keys(told).length) return false;
+    setLines((ls) => ls.map(follow)); // as they are now: someone may have typed meanwhile
+    setServerError({ ...NO_SERVER_ERROR, lines: told, form: 'stockIn.errors.fix' });
+    return true;
+  };
 
   const submit = async (e) => {
     e.preventDefault();
@@ -354,7 +386,7 @@ export default function StockInPage() {
       setDone({
         branchName,
         lineCount: lines.length,
-        units: lines.reduce((s, l) => s + (Number(l.quantity) || 0), 0),
+        units: lines.reduce((s, l) => s + lineQty(l), 0),
         total,
         supplier,
         paid: paidNum,
@@ -390,6 +422,7 @@ export default function StockInPage() {
       const there = existingBill(outcome.error);
       if (already) setSavedBill(already);
       else if (there) setExists(there);
+      else if (packChanged(outcome.error) && (await takeNewPacks())) focusError();
       else {
         setServerError(
           outcome.updating

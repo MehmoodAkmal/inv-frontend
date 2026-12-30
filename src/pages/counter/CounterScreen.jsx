@@ -8,7 +8,8 @@ import { useSubscription } from '../../navigation/useSubscription';
 import { useBusinessName } from '../../utils/useBusinessName';
 import { useCurrency } from '../../utils/currency';
 import { floorQty, fmtQty, minQty, qtyStep, roundQty, unitAllowsDecimals } from '../../utils/quantity';
-import { noPrice } from '../../utils/openPrice';
+import { isOpenPrice, noPrice } from '../../utils/openPrice';
+import { packOf } from '../../utils/packs';
 import { isWeighed } from '../../utils/weight';
 import { cartTotals } from './cartMath';
 import { lacksPrice } from './checkoutRules';
@@ -37,6 +38,19 @@ import { useScanSearch } from './useScanSearch';
 
 const NO_ACCOUNTS = [];
 
+/**
+ * What the weight box works on: a cart line as it is, or, to add, the product
+ * with the price it would get (the one agreed before, if it is in the cart).
+ */
+function weightLineOf({ itemId, add }, lines, item) {
+  const line = lines.find((l) => l.itemId === itemId && isWeighed(l.unit));
+  if (!add) return line ? { ...line, pack: packOf(item) } : null;
+  if (!item || !isWeighed(item.unit)) return null;
+  const open = isOpenPrice(item);
+  const usual = Number(item.sellingPrice) || (open ? null : 0);
+  return { itemId, name: item.name, unit: item.unit, pack: packOf(item), open, price: line ? line.price : usual, qty: 0 };
+}
+
 /** The Counter for one branch: products on the left (or full screen on phones), cart on the right. */
 export default function CounterScreen({ branchId, branchName }) {
   const { t } = useTranslation();
@@ -63,7 +77,7 @@ export default function CounterScreen({ branchId, branchName }) {
   const [cameraOpen, setCameraOpen] = useState(false);
   const [cameraRead, setCameraRead] = useState(null); // what the last camera scan did: { itemId, message, at }
   const [priceFor, setPriceFor] = useState(null); // the line whose price box is open (or waits for the camera to close)
-  const [weightFor, setWeightFor] = useState(null); // the kg or litre line whose weight box is open
+  const [weightFor, setWeightFor] = useState(null); // the open weight box: { itemId, add } (add: not in the cart yet, or more of it)
   const searchRef = useRef(null);
   const sideCart = useMediaQuery(SIDE_CART_QUERY);
   const finePointer = useMediaQuery('(pointer: fine)');
@@ -75,11 +89,13 @@ export default function CounterScreen({ branchId, branchName }) {
   // Gone with its line, or when the owner makes the price fixed meanwhile
   const priceLine = cart.lines.find((l) => l.itemId === priceFor && l.open) ?? null;
   if (priceFor && !priceLine) setPriceFor(null);
-  const weightLine = cart.lines.find((l) => l.itemId === weightFor && isWeighed(l.unit)) ?? null;
-  if (weightFor && !weightLine) setWeightFor(null);
   const itemsById = catalog.catalog?.items ?? {};
+  const weightLine = weightFor && weightLineOf(weightFor, cart.lines, itemsById[weightFor.itemId]);
+  if (weightFor && !weightLine) setWeightFor(null);
   const stockOf = (id) => (itemsById[id] ? Number(itemsById[id].stock ?? 0) : null);
   const cartQty = Object.fromEntries(cart.lines.map((l) => [l.itemId, l.qty]));
+  /** What is still on the shelf beside this cart, in what the unit can hold. */
+  const freeStock = (item) => floorQty(roundQty(Number(item.stock ?? 0) - (cartQty[item.id] ?? 0)), item.unit);
   const canAddCustomer = can(user, permissions, 'customers', 'create');
   const focusSearch = () => finePointer && searchRef.current?.focus();
 
@@ -89,21 +105,31 @@ export default function CounterScreen({ branchId, branchName }) {
     return () => clearTimeout(timer);
   }, [flash]);
 
-  const addItem = (item) => {
-    const next = (cartQty[item.id] ?? 0) + 1;
+  const addQty = (item, qty) => {
+    const next = roundQty((cartQty[item.id] ?? 0) + qty);
     const stock = Number(item.stock ?? 0);
     if (online && next > stock) {
       return stock <= 0
         ? { tone: 'danger', text: t('counter.msg.outOfStock', { name: item.name }) }
         : { tone: 'danger', text: t('counter.msg.onlyLeft', { name: item.name, count: floorQty(stock, item.unit) }) };
     }
-    dispatch({ type: 'add', item });
-    setFlash((f) => ({ itemId: item.id, n: (f?.n ?? 0) + 1 }));
+    dispatch({ type: 'add', item, qty });
+    setFlash((f) => ({ itemId: item.id, n: (f?.n ?? 0) + 1, qty }));
     // No usual price: ask now, unless one was agreed already. The first of several the camera read comes first.
     const inCart = cart.lines.find((l) => l.itemId === item.id);
     if (inCart ? lacksPrice(inCart) : noPrice(item)) setPriceFor((waiting) => waiting ?? item.id);
     if (next > stock) return { tone: 'warning', text: t('counter.msg.offlineOverStock', { name: item.name }) };
     return { tone: 'success', text: t('counter.msg.added', { name: item.name }) };
+  };
+
+  /** A tap, a scan or the camera. Returns the message to show, or null. */
+  const addItem = (item) => {
+    if (!isWeighed(item.unit) || !packOf(item)) return addQty(item, 1);
+    // Bought in bags and sold loose: how much? Nothing is added before that.
+    if (online && freeStock(item) <= 0) return { tone: 'danger', text: t('counter.msg.outOfStock', { name: item.name }) };
+    setCameraOpen(false);
+    setWeightFor({ itemId: item.id, add: true });
+    return null;
   };
 
   const search = useScanSearch({
@@ -240,7 +266,7 @@ export default function CounterScreen({ branchId, branchName }) {
     },
     onWeight: () => {
       const line = cart.lines.find((l) => l.itemId === cart.selectedId && isWeighed(l.unit));
-      if (line) setWeightFor(line.itemId);
+      if (line) setWeightFor({ itemId: line.itemId });
       return Boolean(line);
     },
     onTypeChar: search.typeChar,
@@ -286,9 +312,14 @@ export default function CounterScreen({ branchId, branchName }) {
       showCredit={udhaar}
       showDiscount={discounts}
       onPrice={setPriceFor}
-      onWeight={setWeightFor}
+      onWeight={(itemId) => setWeightFor({ itemId })}
     />
   );
+
+  // For more of a product, what is in the cart already is taken off
+  const weightItem = weightLine && itemsById[weightLine.itemId];
+  let weightStock = null;
+  if (weightItem) weightStock = weightFor.add ? freeStock(weightItem) : stockOf(weightLine.itemId);
 
   const noCatalog = !catalog.loading && !catalog.catalog;
 
@@ -359,8 +390,8 @@ export default function CounterScreen({ branchId, branchName }) {
         onCode={cameraScan}
         message={cameraRead?.message ? { ...cameraRead.message, at: cameraRead.at, onAddOne: addOne } : null}
         onCloseAutoFocus={(e) => {
-          // The price box opens now and takes the focus itself
-          if (priceLine) {
+          // The price or weight box opens now and takes the focus itself
+          if (priceLine || weightLine || document.activeElement?.tagName === 'INPUT') {
             e.preventDefault();
             return;
           }
@@ -389,11 +420,13 @@ export default function CounterScreen({ branchId, branchName }) {
         searchRef={finePointer && !sheetOpen ? searchRef : null}
       />
       <WeightDialog
-        line={weightLine}
-        left={online && weightLine ? stockOf(weightLine.itemId) : null}
+        line={cameraOpen ? null : weightLine}
+        left={online ? weightStock : null}
+        stock={weightStock}
         onSet={(qty) => {
-          cartDispatch({ type: 'setQty', itemId: weightFor, qty });
           setWeightFor(null);
+          if (weightFor.add) search.show(addQty(itemsById[weightFor.itemId], qty));
+          else cartDispatch({ type: 'setQty', itemId: weightFor.itemId, qty });
         }}
         onClose={() => setWeightFor(null)}
         searchRef={finePointer && !sheetOpen ? searchRef : null}

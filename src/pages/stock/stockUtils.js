@@ -49,6 +49,7 @@ export function buildStockRows(items = [], stock = [], branchIds = []) {
         name: it.name ?? '',
         sku: it.sku ?? '',
         unit: it.unit ?? '',
+        pack: it.pack ?? null,
         categoryId: idOf(it.categoryId),
         categoryName: it.categoryId?.name ?? '',
         reorderLevel,

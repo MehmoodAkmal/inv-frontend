@@ -132,12 +132,13 @@ const priceNumber = (value) => {
 
 /**
  * True only when both prices are numbers (or number strings) and the selling
- * price is lower than the cost price. Equal prices are fine.
+ * price is lower than the cost price. Equal prices are fine. The cost counts
+ * as people see it, with 2 decimals: 145.83 is not below 145.8333.
  */
 export const isBelowCost = (cost, sell) => {
   const c = priceNumber(cost);
   const s = priceNumber(sell);
-  return c !== null && s !== null && s < c;
+  return c !== null && s !== null && s < Math.round(c * 100) / 100;
 };
 
 /**

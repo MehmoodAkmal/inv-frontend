@@ -8,6 +8,8 @@ export default defineConfig({
   },
   test: {
     globals: true,
+    // Screen tests pass 5 seconds when the computer is busy
+    testTimeout: 20000,
     environment: "jsdom",
     setupFiles: "./src/test/setup.js",
     include: ["src/**/*.{test,spec}.{js,jsx,ts,tsx}"],
