@@ -3,6 +3,13 @@ import { useTranslation } from 'react-i18next';
 import { Button, cn } from '../../design-system';
 import { primeBeep } from './feedback';
 
+/**
+ * Camera scanning is switched off for now: no button, so the scanner can't be
+ * opened anywhere (Counter, Stock in, product form). USB scanners still work.
+ * To bring it back, set VITE_CAMERA_SCAN=on and build again.
+ */
+const cameraScanOn = () => import.meta.env.VITE_CAMERA_SCAN === 'on';
+
 /** True when this device has a camera the page may use (needs HTTPS or localhost). */
 function useHasCamera() {
   const [has, setHas] = useState(false);
@@ -29,8 +36,12 @@ function useHasCamera() {
   return has;
 }
 
-/** Opens the camera scanner. Not shown on a device without a camera. */
-export default function CameraButton({ onClick, className, ...props }) {
+/** Opens the camera scanner. Not shown while switched off or on a device without a camera. */
+export default function CameraButton(props) {
+  return cameraScanOn() ? <OpenCameraButton {...props} /> : null;
+}
+
+function OpenCameraButton({ onClick, className, ...props }) {
   const { t } = useTranslation();
   const hasCamera = useHasCamera();
   if (!hasCamera) return null;

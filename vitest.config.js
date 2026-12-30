@@ -29,6 +29,8 @@ export default defineConfig({
         statements: 70,
       },
     },
+    // The camera scanner is off in the app for now; its tests keep it working.
+    env: { VITE_CAMERA_SCAN: "on" },
     css: true,
   },
 });
