@@ -31,14 +31,14 @@
   --info: 37 99 235;
   --ring: 79 70 229;
 
-  /* Menu: light rail + white panel */
-  --sidebar: 255 255 255; /* panel */
-  --sidebar-rail: 241 245 249; /* #F1F5F9 */
+  /* Side menu: white list, or a light strip of icons when hidden */
+  --sidebar: 255 255 255; /* list */
+  --sidebar-rail: 241 245 249; /* icon strip, #F1F5F9 */
   --sidebar-border: 226 232 240;
   --sidebar-hover: 226 232 240;
   --sidebar-active: 238 242 255; /* #EEF2FF */
   --sidebar-fg: 51 65 85;
-  --sidebar-muted: 71 85 105; /* 4.9:1 on the rail */
+  --sidebar-muted: 71 85 105; /* 4.9:1 on the strip */
   --sidebar-strong: 15 23 42;
   --sidebar-accent: 67 56 202; /* #4338CA on #EEF2FF: 7.6:1 */
 
@@ -114,8 +114,8 @@ html[lang='ur'] body {
   line-height: 1.9;
 }
 
-/* Product names (Counter tiles and cart lines) are often tight
-   (leading-snug + line-clamp), which cuts off Nastaliq. In Urdu give them the
+/* Product names (Counter tiles and cart lines) and menu names are often
+   tight (leading-snug + line-clamp), which cuts off Nastaliq. In Urdu give them the
    same room as body text. Wins over leading-* (higher specificity). */
 .ds-name:lang(ur),
 [dir='rtl'] .ds-name {

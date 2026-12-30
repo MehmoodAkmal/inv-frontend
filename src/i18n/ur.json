@@ -71,8 +71,8 @@
       "purchaseBills": "خریداری کے بل",
       "rates": "آج کے ریٹ"
     },
-    "collapsePanel": "مینو پینل چھپائیں",
-    "expandPanel": "مینو پینل دکھائیں"
+    "hideMenu": "مینو چھپائیں",
+    "showMenu": "مینو دکھائیں"
   },
   "shell": {
     "openMenu": "مینو کھولیں",

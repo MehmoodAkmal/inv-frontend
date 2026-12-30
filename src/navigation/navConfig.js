@@ -12,7 +12,7 @@
  *  - dailyRatesOnly: hidden unless a product has a daily rate (filterNav's hasDailyRates).
  *  - ledgerNotStarted: shown only until the ledger has started (filterNav's ledgerStarted).
  *
- * The Counter (/pos) is not in the rail: it opens from the top bar's
+ * The Counter (/pos) is not in the menu: it opens from the top bar's
  * "New sale" button (ShellTopBar), which uses COUNTER_LINK below.
  */
 
@@ -360,7 +360,6 @@ export const SUPERADMIN_NAV_SECTIONS = [
     ],
   },
   {
-    // id 'settings' puts it at the bottom of the rail
     id: 'settings',
     labelKey: 'nav.sections.account',
     icon: 'settings',
@@ -425,9 +424,9 @@ export function matchesExactly(item, items, path) {
   return Boolean(item.end) || items.some((o) => o.to.startsWith(`${item.to}/`) && matchesPath(o, path));
 }
 
-/** The (filtered) section that holds the current page; falls back to the first one. */
+/** The (filtered) section that holds the current page, or null when the menu has no such page. */
 export function sectionForPath(sections, path) {
-  return sections.find((s) => s.items.some((i) => matchesPath(i, path))) ?? sections[0] ?? null;
+  return sections.find((s) => s.items.some((i) => matchesPath(i, path))) ?? null;
 }
 
 /**
