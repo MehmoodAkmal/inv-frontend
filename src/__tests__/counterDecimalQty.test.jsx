@@ -55,13 +55,18 @@ describe('Counter quantity box (item 5)', () => {
     expect(screen.getByText('Rs. 500.00')).toBeInTheDocument();
   });
 
-  it('piece uses the numbers keypad and drops a dot', () => {
+  it('piece uses the numbers keypad and never makes 45 of 4.5', () => {
     const onQty = vi.fn();
     renderLine(SOAP, { onQty });
     const box = screen.getByRole('textbox', { name: /Quantity of Soap/i });
     expect(box).toHaveAttribute('inputmode', 'numeric');
     fireEvent.change(box, { target: { value: '4.5' } });
-    expect(onQty).toHaveBeenLastCalledWith(45);
+    expect(onQty).not.toHaveBeenCalled();
+    expect(box).toHaveValue('4.5');
+    fireEvent.blur(box);
+    expect(box).toHaveValue('3'); // back to what the cart holds
+    fireEvent.change(box, { target: { value: '4' } });
+    expect(onQty).toHaveBeenLastCalledWith(4);
   });
 
   it('typing a decimal for kg sends it, up to 3 decimals', () => {

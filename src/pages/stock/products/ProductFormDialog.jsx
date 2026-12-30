@@ -37,6 +37,8 @@ import { formatQty, idOf, newIdempotencyKey, unwrap, useStockAccess } from '../s
 import {
   UNITS,
   buildPayload,
+  canPricePack,
+  dearerThanLoose,
   initialForm,
   shownPackCost,
   filledRows,
@@ -56,7 +58,7 @@ const linkClass = 'font-medium text-primary underline-offset-2 hover:underline';
 // Body keys the server can name in `errors` (POST /items, PUT /items/:id). openingStock.N
 // errors go on that stock row; a whole-list one ('openingStock') goes above the buttons.
 const SERVER_FIELDS = ['name', 'categoryId', 'unit', 'sku', 'barcode', 'costPrice', 'sellingPrice', 'reorderLevel', 'dailyRate', 'openPrice', 'minPrice'];
-const FIELD_MAP = { 'pack.name': 'packName', 'pack.size': 'packSize', pack: 'packSize' };
+const FIELD_MAP = { 'pack.name': 'packName', 'pack.size': 'packSize', 'pack.price': 'packPrice', pack: 'packSize' };
 const NO_SERVER_ERROR = { fieldErrors: {}, formError: null, lineErrors: {} };
 
 /** "Stock you have now": branch + quantity rows (add mode only). */
@@ -175,6 +177,8 @@ function StockSection({ rows, setRows, errors, tried, serverRowErrors, costPrice
 /** "I buy this in bags or cartons": which pack, how much is in it and what one costs. */
 function PackSection({ form, set, err, costHidden, savedCost }) {
   const { t } = useTranslation();
+  const money = useMoney();
+  const loose = dearerThanLoose(form);
   const pack = form.packName && t(`packs.${form.packName}`);
   return (
     <section className="flex flex-col gap-3 rounded-lg border border-border p-4" data-testid="pack-section">
@@ -204,6 +208,20 @@ function PackSection({ form, set, err, costHidden, savedCost }) {
               value={shownPackCost(form)}
               onChange={set('costPrice', (f, v) => withPackCost(f, v, savedCost))}
             />
+          )}
+          {canPricePack(form) && (
+            <MoneyInput
+              label={t(`packs.wholePrice.${form.packName}`)}
+              hint={t('productForm.pack.priceHint')}
+              value={form.packPrice}
+              onChange={set('packPrice')}
+              error={err('packPrice')}
+            />
+          )}
+          {loose !== null && (
+            <p className="rounded-md bg-warning/10 p-3 text-body-sm text-warning sm:col-span-2" role="status" data-testid="pack-dearer">
+              {t('productForm.pack.dearer', { price: money(loose) })}
+            </p>
           )}
         </div>
       )}

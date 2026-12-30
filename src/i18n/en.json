@@ -1537,7 +1537,8 @@
     "restock": "Put the goods back on the shelf",
     "restockHint": "Not put back: the goods are written off, and their cost shows as stock lost in your reports.",
     "restockHintOn": "Stock goes up by the quantity returned.",
-    "writtenOff": "Written off"
+    "writtenOff": "Written off",
+    "packHint": "{{pack}} = {{size}}. Write the loose quantity, not the packs."
   },
   "setup": {
     "title": "Set up your shop",
@@ -2266,7 +2267,9 @@
       "subtotal": "Subtotal",
       "total": "Total",
       "note": "Note",
-      "notePlaceholder": "Add a note (optional)"
+      "notePlaceholder": "Add a note (optional)",
+      "addPack": "Add {{pack}} of {{name}}",
+      "overStockPacks": "Only {{stock}} in stock. It will be checked when sent."
     },
     "pay": {
       "how": "How is the customer paying?",
@@ -2320,7 +2323,9 @@
       "needPrice": "Write the price of every product.",
       "priceBelowLowest": "{{name}} can't be sold below {{price}}.",
       "priceTooLow": "The price of {{name}} is too low. Ask for more, or ask the owner.",
-      "discountTooLow": "This discount is too big for these products. Reduce it, or ask the owner."
+      "discountTooLow": "This discount is too big for these products. Reduce it, or ask the owner.",
+      "amountMismatch": "{{name}}: the amount no longer matches the weight. Open its weight box, write the amount again, then take the payment.",
+      "packChanged": "{{name}}: the pack was changed on the product. Remove this line and add it again."
     },
     "msg": {
       "added": "Added {{name}}",
@@ -2329,7 +2334,10 @@
       "onlyLeft_one": "Only {{count}} {{name}} left",
       "onlyLeft_other": "Only {{count}} {{name}} left",
       "offlineOverStock": "Added {{name}} — more than in stock, will be checked when sent",
-      "priceUpdated": "Price of {{name}} is now {{price}}"
+      "priceUpdated": "Price of {{name}} is now {{price}}",
+      "onlyLeftPacks": "Only {{stock}} of {{name}} left",
+      "packUpdated": "{{name}} is now {{size}} for {{price}}",
+      "packGone": "{{name}} is no longer sold in packs. It is in the cart as {{qty}} loose."
     },
     "updated": {
       "justNow": "Prices updated just now",
@@ -2449,7 +2457,11 @@
       "scanFirst": "Write the weight first, then scan.",
       "scanFirstLitre": "Write how much first, then scan.",
       "left": "Left:",
-      "add": "Add"
+      "add": "Add",
+      "byAmount": "By amount",
+      "tooSmall": "This amount is too small to weigh.",
+      "priceFirst": "There is no price yet. Add it by weight, set the price, then open this box again.",
+      "again": "The price changed. {{amount}} is now {{weight}}. Weigh it again."
     }
   },
   "salesReview": {
@@ -2533,7 +2545,9 @@
     "countedLine": "{{qty}} taken from stock, but it was counted later, on {{time}}",
     "countedLineNoTime": "{{qty}} taken from stock, but it was counted later",
     "putBackLine": "{{qty}} goes back to stock",
-    "lowLine": "Charged {{charged}}. The lowest price is {{price}}."
+    "lowLine": "Charged {{charged}}. The lowest price is {{price}}.",
+    "packLine": "{{packs}} at {{charged}} each. The price of one loose is {{price}} (price or pack changed)",
+    "amountLine": "{{amount}} taken for {{qty}}. The price of one is {{price}} (price changed, or the weight does not match)"
   },
   "dayClose": {
     "title": "Close the day",
@@ -3746,7 +3760,8 @@
       "usualBelowLowest": "The usual price can't be below the lowest price.",
       "packName": "Choose another one. This is the same as “Sold by”.",
       "packSize": "Write how many, above 0.",
-      "packWhole": "Write a whole number."
+      "packWhole": "Write a whole number.",
+      "packPrice": "Write a price above 0, or leave it empty."
     },
     "toast": {
       "added": "{{name}} added",
@@ -3770,7 +3785,9 @@
       "on": "I buy this in bags or cartons",
       "name": "It comes in",
       "size": "1 {{pack}} = how many {{unit}}?",
-      "costHint": "For one. Worked out from the cost of the pack."
+      "costHint": "For one. Worked out from the cost of the pack.",
+      "priceHint": "Leave empty if a whole one costs the same as loose.",
+      "dearer": "This is more than the same goods sold loose ({{price}})."
     },
     "unitWarning": "The number in stock stays {{qty}}. Only the word changes: {{from}} becomes {{to}}.",
     "unitWarningNoQty": "The number in stock stays the same. Only the word changes: {{from}} becomes {{to}}."
@@ -4997,7 +5014,8 @@
       "discount": "Discount",
       "total": "Total",
       "amountPaid": "Amount paid",
-      "belowUsual": "Usual {{usual}} · {{amount}} less"
+      "belowUsual": "Usual {{usual}} · {{amount}} less",
+      "byAmount": "by amount"
     }
   },
   "categoriesPage": {
@@ -5997,6 +6015,28 @@
       "carton": "{{price}} per carton",
       "can": "{{price}} per can",
       "packet": "{{price}} per packet"
+    },
+    "wholePrice": {
+      "bag": "Price of a whole bag (optional)",
+      "carton": "Price of a whole carton (optional)",
+      "can": "Price of a whole can (optional)",
+      "packet": "Price of a whole packet (optional)"
+    },
+    "wholeCosts": {
+      "bag": "A whole bag is {{price}}.",
+      "carton": "A whole carton is {{price}}.",
+      "can": "A whole can is {{price}}.",
+      "packet": "A whole packet is {{price}}."
+    },
+    "wholeCount": {
+      "bag_one": "{{n}} whole bag",
+      "bag_other": "{{n}} whole bags",
+      "carton_one": "{{n}} whole carton",
+      "carton_other": "{{n}} whole cartons",
+      "can_one": "{{n}} whole can",
+      "can_other": "{{n}} whole cans",
+      "packet_one": "{{n}} whole packet",
+      "packet_other": "{{n}} whole packets"
     }
   }
 }

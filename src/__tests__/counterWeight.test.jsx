@@ -161,6 +161,8 @@ describe('typing a weight', () => {
     expect(unit('Kg')).toHaveFocus();
     expect(unit('Kg')).toBeChecked();
     press('ArrowRight');
+    expect(unit('By amount')).toHaveFocus();
+    press('ArrowRight');
     expect(unit('Gram')).toBeChecked();
   });
 
@@ -190,7 +192,7 @@ describe('typing a weight', () => {
 
   it('litres are typed in ml', () => {
     open('Milk');
-    expect(within(box()).getAllByRole('radio').map((r) => r.textContent)).toEqual(['ml', 'Litre']);
+    expect(within(box()).getAllByRole('radio').map((r) => r.textContent)).toEqual(['ml', 'Litre', 'Rs.']);
     expect(within(box()).queryByText('Pao')).toBeNull();
     fireEvent.click(chip('500 ml'));
     expect(result()).toHaveTextContent('500 ml=Rs. 110.00');
@@ -324,7 +326,7 @@ describe('an open price', () => {
     expect(box()).toHaveTextContent('per kg');
     type('750');
     expect(result().textContent).toBe('750 g');
-    expect(box()).not.toHaveTextContent('Rs.');
+    expect(box()).not.toHaveTextContent(/Rs\. ?\d/);
     press('Enter');
     expect(screen.getByTestId('cart-total')).toHaveTextContent('—');
     fireEvent.click(screen.getByTestId('take-payment'));

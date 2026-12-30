@@ -1,32 +1,55 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, DialogFooter, Input, cn, focusRing } from '../../../design-system';
+import { Button, DialogFooter, Input, cn, focusRing, sanitizeMoney } from '../../../design-system';
 import { useCurrency } from '../../../utils/currency';
-import { sanitizeQty } from '../../../utils/quantity';
 import { packText } from '../../../utils/packs';
+import { sanitizeQty } from '../../../utils/quantity';
+import { lineAmount } from '../../../utils/saleLine';
 import { useScanGuard } from '../../../utils/useScanGuard';
 import { gramsAsText, gramsToQty, qtyToGrams, readWeight, typedUnits, weightChips, weightText } from '../../../utils/weight';
-import { lineTotal } from '../cartMath';
+import { byAmount, ownPackPrice, packPriceAt, qtyForAmount } from '../cartLines';
+import { lineTotal, round2, toAmount } from '../cartMath';
 import { lacksPrice } from '../checkoutRules';
 import LineDialog from './LineDialog';
 
 const STEPS = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 };
+/** One unit on or back; left and right change places in Urdu. 0 for any other key. */
+const stepOf = (key) => (STEPS[key] ?? 0) * (/Left|Right/.test(key) && document.documentElement.dir === 'rtl' ? -1 : 1);
 
 // A tap on a button leaves the focus in the number box, so Enter still confirms
 const keepFocus = (e) => e.preventDefault();
 
-function WeightForm({ line, left, onSet, onClose, inputRef }) {
+const RS = 'rs'; // the third way to type it: "Rs 50 of sugar"
+
+/** What was typed, as a weight: { grams, problem, amount } (amount only when typed as money). */
+function readEntry({ unit, text }, line) {
+  if (unit !== RS) return readWeight(text, unit);
+  if (lacksPrice(line)) return { grams: 0, problem: 'priceFirst' };
+  const amount = round2(toAmount(text) ?? 0);
+  if (!(amount > 0)) return { grams: 0, problem: 'aboveZero' };
+  const grams = qtyToGrams(qtyForAmount(amount, line.price));
+  return grams > 0 ? { grams, problem: null, amount } : { grams: 0, problem: 'tooSmall' };
+}
+
+/** The box at the start: how the line was typed before, or the weight it has. Empty for something new. */
+function startEntry(line, units) {
+  if (byAmount(line)) return { unit: RS, text: String(line.amount), byHand: false };
+  return { unit: units[0], text: line.qty ? gramsAsText(qtyToGrams(line.qty), units[0]) : '', byHand: false };
+}
+
+function WeightForm({ line, left, onSet, onPacks, onClose, inputRef }) {
   const { t } = useTranslation();
-  const { fmtCurr } = useCurrency();
-  const units = typedUnits(line.unit);
+  const { fmtCurr, symbol } = useCurrency();
+  const units = [...typedUnits(line.unit), RS];
   const litre = units.includes('litre');
   // byHand: the number was typed, not taken from the cart or a quick button
-  const [entry, setEntry] = useState(() => ({ unit: units[0], text: line.qty ? gramsAsText(qtyToGrams(line.qty), units[0]) : '', byHand: false }));
+  const [entry, setEntry] = useState(() => startEntry(line, units));
   const [tried, setTried] = useState(false);
   const [scanned, setScanned] = useState(false);
 
   const change = (next) => {
     setEntry(next);
+    setPackError(null);
     setTried(false);
     setScanned(false);
   };
@@ -46,19 +69,37 @@ function WeightForm({ line, left, onSet, onClose, inputRef }) {
     if (!entry.byHand && document.activeElement === inputRef.current) inputRef.current?.select();
   }, [entry, inputRef]);
 
-  const { grams, problem } = readWeight(entry.text, entry.unit);
+  const { grams, problem, amount } = readEntry(entry, line);
   const qty = gramsToQty(grams);
+  const overStock = (wanted) => {
+    if (left === null || wanted <= left) return null;
+    return left > 0 ? t('counter.weight.onlyLeft', { weight: weightText(left, line.unit, t) }) : t('counter.msg.outOfStock', { name: line.name });
+  };
   let error = null;
   if (problem === 'whole') error = t(`counter.weight.whole.${entry.unit}`);
-  else if (problem) error = t('counter.weight.aboveZero');
-  else if (left !== null && grams > left) {
-    error = left > 0 ? t('counter.weight.onlyLeft', { weight: weightText(left, line.unit, t) }) : t('counter.msg.outOfStock', { name: line.name });
-  }
+  else if (problem) error = t(`counter.weight.${problem}`);
+  else error = overStock(grams);
+
+  // Whole packs: as many as were typed (100 kg of 50 kg bags = 2), else one
+  const { pack } = line;
+  const packGrams = pack ? qtyToGrams(pack.size) : 0;
+  const packs = pack && grams > 0 && grams % packGrams === 0 ? grams / packGrams : 1;
+  const packPrice = pack ? packPriceAt(line, line.price) : null;
+  const [packError, setPackError] = useState(null);
+  const own = pack && ownPackPrice(line);
+  const cheaper = own && grams >= packGrams && own < lineAmount(pack.size, line.price);
+  const takePacks = () => {
+    const problemNow = overStock(packs * packGrams);
+    if (problemNow) setPackError(problemNow);
+    else onPacks(packs);
+  };
 
   /** The wrong unit was chosen for a typed number: it stays. Any other number keeps its weight. */
   const changeUnit = (unit) => {
     if (unit === entry.unit) return;
-    change({ ...entry, unit, text: entry.byHand || !grams ? entry.text : gramsAsText(grams, unit) });
+    let { text } = entry;
+    if (!entry.byHand && grams) text = unit === RS ? String(lineTotal({ qty, price: line.price }) || '') : gramsAsText(grams, unit);
+    change({ ...entry, unit, text });
   };
   const nextUnit = (step) => {
     const unit = units[(units.indexOf(entry.unit) + step + units.length) % units.length];
@@ -74,7 +115,7 @@ function WeightForm({ line, left, onSet, onClose, inputRef }) {
   const submit = (e) => {
     e.preventDefault();
     if (error) setTried(true);
-    else onSet(qty);
+    else onSet(qty, amount);
   };
 
   return (
@@ -84,9 +125,9 @@ function WeightForm({ line, left, onSet, onClose, inputRef }) {
         aria-label={t('counter.weight.unit')}
         className="flex gap-1 rounded-lg border border-border bg-surface p-1"
         onKeyDown={(e) => {
-          if (!STEPS[e.key]) return;
+          if (!stepOf(e.key)) return;
           e.preventDefault();
-          e.currentTarget.children[units.indexOf(nextUnit(STEPS[e.key]))].focus();
+          e.currentTarget.children[units.indexOf(nextUnit(stepOf(e.key)))].focus();
         }}
       >
         {units.map((unit) => (
@@ -95,6 +136,7 @@ function WeightForm({ line, left, onSet, onClose, inputRef }) {
             type="button"
             role="radio"
             aria-checked={entry.unit === unit}
+            aria-label={unit === RS ? t('counter.weight.byAmount') : undefined}
             tabIndex={entry.unit === unit ? 0 : -1}
             onMouseDown={keepFocus}
             onClick={() => changeUnit(unit)}
@@ -104,7 +146,7 @@ function WeightForm({ line, left, onSet, onClose, inputRef }) {
               focusRing
             )}
           >
-            {t(`counter.weight.units.${unit}`)}
+            {unit === RS ? <bdi>{symbol}</bdi> : t(`counter.weight.units.${unit}`)}
           </button>
         ))}
       </div>
@@ -118,13 +160,14 @@ function WeightForm({ line, left, onSet, onClose, inputRef }) {
         inputClassName="money h-12 text-center text-title-sm font-semibold"
         value={entry.text}
         onFocus={(e) => e.target.select()}
-        onChange={(e) => change({ ...entry, text: sanitizeQty(e.target.value, line.unit), byHand: true })}
+        onChange={(e) => change({ ...entry, text: entry.unit === RS ? sanitizeMoney(e.target.value) : sanitizeQty(e.target.value, line.unit), byHand: true })}
         onKeyDown={(e) => {
           if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
           e.preventDefault();
-          nextUnit(STEPS[e.key]);
+          nextUnit(stepOf(e.key));
         }}
-        error={tried && error ? error : undefined}
+        // Without a price an amount cannot be weighed: told at once, not after Enter
+        error={(tried || problem === 'priceFirst') && error ? error : undefined}
       />
       <div className="grid grid-cols-2 gap-2">
         {weightChips(line.unit).map((chip) => (
@@ -158,11 +201,33 @@ function WeightForm({ line, left, onSet, onClose, inputRef }) {
           <>
             <span aria-hidden="true">=</span>
             <bdi className="money" dir="ltr">
-              {fmtCurr(lineTotal({ qty, price: line.price }))}
+              {fmtCurr(amount ?? lineTotal({ qty, price: line.price }))}
             </bdi>
           </>
         )}
       </p>
+      {pack && (
+        <div className="flex flex-col gap-1">
+          {cheaper && (
+            <p className="rounded-md bg-info/10 p-2 text-body-sm text-info" role="status">
+              {t(`packs.wholeCosts.${pack.name}`, { price: fmtCurr(own) })}
+            </p>
+          )}
+          <Button type="button" variant="secondary" size="lg" className="w-full" onClick={takePacks} data-testid="weight-packs">
+            <bdi>{t(`packs.wholeCount.${pack.name}`, { count: packs, n: packs })}</bdi>
+            {packPrice !== null && (
+              <bdi className="money" dir="ltr">
+                {fmtCurr(round2(packs * packPrice))}
+              </bdi>
+            )}
+          </Button>
+          {packError && (
+            <p className="text-caption font-medium text-danger" role="alert">
+              {packError}
+            </p>
+          )}
+        </div>
+      )}
       {scanned && (
         <p className="rounded-md bg-warning/10 p-3 text-body-sm font-medium text-warning" role="alert">
           {t(litre ? 'counter.weight.scanFirstLitre' : 'counter.weight.scanFirst')}
@@ -183,13 +248,13 @@ function WeightForm({ line, left, onSet, onClose, inputRef }) {
 /**
  * How much of a kg or litre product: for a line in the cart, or for a product
  * about to be added (a line without qty: the box starts empty). Typed in grams
- * or kilos (ml or litres), or
- * one of the quick amounts. line = null: closed. `left`: the most that can be
- * sold, in kg or litres, or null for no limit (offline). onSet(qty) gets the
- * weight in kg or litres. stock: shown as "Left: 3 bags + 20 kg", for a product
+ * or kilos (ml or litres), as an amount of money, or one of the quick amounts.
+ * With a pack also as whole packs: onPacks(n). line = null: closed. `left`: the most that can be
+ * sold, in kg or litres, or null for no limit (offline). onSet(qty, amount) gets the
+ * weight in kg or litres, and the money when that was typed. stock: shown as "Left: 3 bags + 20 kg", for a product
  * with a pack only. searchRef: see LineDialog.
  */
-export default function WeightDialog({ line, left = null, stock = null, onSet, onClose, searchRef }) {
+export default function WeightDialog({ line, left = null, stock = null, onSet, onPacks, onClose, searchRef }) {
   const { t } = useTranslation();
   const { fmtCurr } = useCurrency();
   const inputRef = useRef(null);
@@ -225,6 +290,7 @@ export default function WeightDialog({ line, left = null, stock = null, onSet, o
           line={line}
           left={left === null ? null : Math.max(0, Math.floor(left * 1000 + 1e-6))}
           onSet={onSet}
+          onPacks={onPacks}
           onClose={onClose}
           inputRef={inputRef}
         />

@@ -21,7 +21,7 @@ export function discountBelowLowest({ lines, totals }) {
 /**
  * Why "Take payment" can't go ahead yet (an i18n key under counter.errors),
  * or null. Quantity rules come first (a fraction of a piece, more than 3
- * decimals, zero); then cartMath's own checks run. cartMath only allows whole
+ * decimals, zero; packs are always whole); then cartMath's own checks run. cartMath only allows whole
  * numbers, so it is given each line with a quantity of 1: its other checks
  * (branch, empty cart, customer, cash) see the same cart as before.
  * Discount rules (discountRules.js) come between the two: over 100 percent,

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { OtherBranchNote } from './customers/ShortPhone';
 import { useAuth } from '../context/AuthContext';
+import { soldByAmount, soldInPacks, soldText } from '../utils/saleLine';
 import { useCanSeeCost } from '../utils/useCanSeeCost';
 import { useCurrency } from '../utils/currency';
 import { createSale, getSales, getSaleById } from '../services/saleService';
@@ -167,10 +168,20 @@ export function SaleDetail({ sale, onClose, onReturn, businessName = '', branchN
                       </div>
                     )}
                   </td>
-                  <td className="px-3 py-2 text-muted dark:text-muted">{line.quantity}</td>
+                  <td className="px-3 py-2 text-muted dark:text-muted">
+                    {line.quantity}
+                    {(soldInPacks(line) || soldByAmount(line)) && (
+                      <span className="block text-xs" data-testid="sold-as">
+                        {soldInPacks(line) ? soldText(line, t) : t('salesPage.detail.byAmount')}
+                      </span>
+                    )}
+                  </td>
                   <td className="px-3 py-2 text-muted dark:text-muted">
                     {fmtCurr(line.sellingPrice)}
-                    {line.usualPrice > 0 && line.usualPrice !== line.sellingPrice && (
+                    {soldInPacks(line) && line.packName && (
+                      <span className="block text-xs">{t(`packs.perPack.${line.packName}`, { price: fmtCurr(line.packPrice) })}</span>
+                    )}
+                    {line.usualPrice > 0 && Math.abs(line.usualPrice - line.sellingPrice) >= 0.005 && (
                       <span className="block text-xs">
                         {line.usualPrice > line.sellingPrice
                           ? t('salesPage.detail.belowUsual', {

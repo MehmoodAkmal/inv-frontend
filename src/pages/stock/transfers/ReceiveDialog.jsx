@@ -9,6 +9,7 @@ import { messageText, parseServerError, useFocusOnError } from '../../../forms';
 import { receiveTransfer } from '../../../services/transferService';
 import { formatQty, idOf, unwrap } from '../stockShared';
 import { receiveSummary } from './transferUtils';
+import { qtyDecimals } from '../../../utils/quantity';
 import NumberInput from '../parts/NumberInput';
 import TextArea from '../parts/TextArea';
 
@@ -22,7 +23,7 @@ function ReceiveForm({ transfer, onDone, onCancel }) {
   const [serverError, setServerError] = useState(null);
   const [sentIds, setSentIds] = useState([]);
   const { formRef, formErrorRef, focusError } = useFocusOnError();
-  // Only to show the numbers in bags; without the list they stay plain
+  // For the units, and to show the numbers in bags; without the list they stay plain
   const items = useQuery({ queryKey: ['items', 'active'], queryFn: () => getItems().then(unwrap) });
   const itemById = new Map((items.data ?? []).map((it) => [idOf(it), it]));
   const say = (m) => messageText(t, m);
@@ -74,6 +75,8 @@ function ReceiveForm({ transfer, onDone, onCancel }) {
               <NumberInput
                 label={t('transfers.receive.arrived', { sent: formatQty(l.sent) })}
                 value={received[l.itemId] ?? String(l.sent)}
+                // Not known (yet): decimals can be typed, or 2.5 would become 25
+                decimals={qtyDecimals(itemById.get(l.itemId)?.unit ?? 'kg')}
                 onChange={edit((v) => setReceived((r) => ({ ...r, [l.itemId]: v })))}
                 error={!l.valid ? t('transfers.receive.tooMany', { sent: formatQty(l.sent) }) : lineError(l.itemId)}
               />

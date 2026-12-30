@@ -1,5 +1,7 @@
 /** Sales-to-review helpers (offline sales that sold more than the branch had). */
 
+import { soldByAmount, soldInPacks } from '../../../utils/saleLine';
+
 export const RESOLUTIONS = ['stock_corrected', 'accepted', 'stock_put_back'];
 
 /** i18n key for a resolution: salesReview.resolution.stock_corrected | accepted | stock_put_back */
@@ -16,16 +18,24 @@ export function shortLines(sale) {
   }));
 }
 
+function soldAs(l) {
+  if (soldInPacks(l)) return { packs: l.packs, packName: l.packName, packPrice: l.packPrice, quantity: l.quantity };
+  return soldByAmount(l) ? { amount: l.amount, quantity: l.quantity } : {};
+}
+
 export const personName = (p) => [p?.firstName, p?.lastName].filter(Boolean).join(' ');
 
 /** When the sale really happened (a closed month moves createdAt to the sync time). */
 export const soldTime = (sale) => sale?.soldAtOriginal ?? sale?.createdAt;
 
-/** Lines charged at a price the seller may not set: [{ itemName, sellingPrice, listPrice }] */
+/**
+ * Lines charged at a price the seller may not set: [{ itemName, sellingPrice, listPrice }], with how the
+ * line was sold (packs…, or amount and quantity) when it was in packs or by amount.
+ */
 export function priceLines(sale) {
   return (sale?.items ?? [])
     .filter((l) => l.listPrice !== null && l.listPrice !== undefined)
-    .map((l) => ({ itemName: l.itemName, sellingPrice: Number(l.sellingPrice ?? 0), listPrice: Number(l.listPrice) }));
+    .map((l) => ({ itemName: l.itemName, sellingPrice: Number(l.sellingPrice ?? 0), listPrice: Number(l.listPrice), ...soldAs(l) }));
 }
 
 /** Open-price lines sold below their lowest price: [{ itemName, sellingPrice, lowestPrice }] */

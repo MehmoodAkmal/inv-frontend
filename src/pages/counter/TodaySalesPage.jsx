@@ -14,6 +14,7 @@ import { useOnline } from './offline/connectivity';
 import { useSaleSync } from './offline/saleSyncContext';
 import BranchGate from './parts/BranchGate';
 import SaleDetailDialog from './parts/SaleDetailDialog';
+import { soldText } from '../../utils/saleLine';
 import { printCounterReceipt, receiptFromSale } from './receipt';
 import { linesSummary, shopDayRange, todayRows, todaySummary } from './todaySales';
 import { useCounterBranch } from './useCounterBranch';
@@ -109,7 +110,7 @@ function TodaySales({ branchId, branchName }) {
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-body-sm text-fg">
-                      {linesSummary(row.lines, (n) => t('counter.today.more', { count: n }))}
+                      {linesSummary(row.lines, (n) => t('counter.today.more', { count: n }), (l) => soldText(l, t))}
                     </span>
                     <span className="mt-0.5 flex flex-wrap items-center gap-1.5">
                       <Badge variant={row.paymentType === 'credit' ? 'info' : 'success'}>

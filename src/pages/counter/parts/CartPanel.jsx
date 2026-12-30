@@ -3,6 +3,9 @@ import { useTranslation } from 'react-i18next';
 import { Button, FormError, cn, focusRing } from '../../../design-system';
 import { useCurrency } from '../../../utils/currency';
 import { fmtQty } from '../../../utils/quantity';
+import { isWeighed } from '../../../utils/weight';
+import { packOf } from '../../../utils/packs';
+import { keyOf, lineName, unitsInCart } from '../cartLines';
 import { belowLowest, discountBelowLowest, lacksPrice } from '../checkoutRules';
 import { discountProblem, discountWarning } from '../discountRules';
 import ConfirmDialog from '../../stock/parts/ConfirmDialog';
@@ -23,6 +26,9 @@ function sharedUnit(lines) {
   return UNIT_WORDS.includes(first) && rest.every((u) => u === first) ? first : 'units';
 }
 
+/** How an action names a line: loose ones by their product, as before there were packs. */
+const idOf = (line) => (line.pack ? { key: keyOf(line) } : { itemId: line.itemId });
+
 function Row({ label, value, strong }) {
   return (
     <div className="flex items-center justify-between gap-2">
@@ -40,8 +46,10 @@ function Row({ label, value, strong }) {
  * on phones. checkoutError (the server refused the sale, or it could not be
  * saved here) shows just above the button; the cart stays as it was.
  * While an open product has no price there is no total, and "Take payment" stays
- * pressable: it asks for that price. onPrice(itemId) opens the price box,
- * onWeight(itemId) the weight box of a kg or litre line.
+ * pressable: it asks for that price. onPrice(key) opens the price box,
+ * onWeight(itemId) the weight box of a kg or litre line. onPack(itemId) adds one
+ * pack of a product sold by the piece; itemOf(itemId) is its product in the catalog.
+ * onPrice gets the line's key: a product can be there loose and in packs.
  */
 export default function CartPanel({
   cart,
@@ -65,6 +73,8 @@ export default function CartPanel({
   showDiscount = true,
   onPrice,
   onWeight,
+  onPack,
+  itemOf = () => null,
 }) {
   const { t } = useTranslation();
   const { fmtCurr } = useCurrency();
@@ -87,7 +97,7 @@ export default function CartPanel({
   const staff = discountLimit !== null;
   const low = staff ? lines.find(belowLowest) : undefined;
   const lowOffline = staff && !online && (Boolean(low) || discountBelowLowest({ lines, totals }));
-  const problemValues = problem === 'priceBelowLowest' && low ? { name: low.name, price: fmtCurr(low.minPrice) } : undefined;
+  const problemValues = problem === 'priceBelowLowest' && low ? { name: lineName(low, t), price: fmtCurr(low.minPrice) } : undefined;
   const act = (action) => {
     dispatch(action);
     onLineAction?.();
@@ -100,7 +110,7 @@ export default function CartPanel({
           {t('counter.cart.title')}
           {totals.count > 0 && (
             <span className="ms-2 text-body-sm font-normal text-muted" data-testid="cart-summary">
-              {t('counter.cart.products', { count: lines.length })}
+              {t('counter.cart.products', { count: new Set(lines.map((l) => l.itemId)).size })}
               {' · '}
               {t(`counter.cart.unitCount.${sharedUnit(lines)}`, { count: Number(fmtQty(totals.count)) })}
             </span>
@@ -121,20 +131,23 @@ export default function CartPanel({
           <ul className="divide-y divide-border">
             {lines.map((line) => (
               <CartLine
-                key={line.itemId}
+                key={keyOf(line)}
                 line={line}
-                selected={cart.selectedId === line.itemId}
-                flash={flash?.itemId === line.itemId ? flash.n : 0}
+                item={itemOf(line.itemId)}
+                selected={cart.selectedId === keyOf(line)}
+                flash={flash?.key === keyOf(line) ? flash.n : 0}
                 flashQty={flash?.qty}
                 stockLeft={online ? null : stockOf(line.itemId)}
-                onSelect={() => dispatch({ type: 'select', itemId: line.itemId })}
-                onStep={(delta) => act({ type: 'step', itemId: line.itemId, delta })}
+                used={unitsInCart(lines, line.itemId)}
+                onSelect={() => dispatch({ type: 'select', ...idOf(line) })}
+                onStep={(delta) => act({ type: 'step', ...idOf(line), delta })}
                 // Typing a quantity keeps focus in the box; Enter hands it back to search
-                onQty={(qty) => dispatch({ type: 'setQty', itemId: line.itemId, qty })}
+                onQty={(qty) => dispatch({ type: 'setQty', ...idOf(line), qty })}
                 onQtyDone={() => onLineAction?.()}
-                onRemove={() => act({ type: 'remove', itemId: line.itemId })}
-                onPrice={() => onPrice?.(line.itemId)}
+                onRemove={() => act({ type: 'remove', ...idOf(line) })}
+                onPrice={() => onPrice?.(keyOf(line))}
                 onWeight={() => onWeight?.(line.itemId)}
+                onPack={!line.pack && !isWeighed(line.unit) && packOf(itemOf(line.itemId)) ? () => onPack?.(line.itemId) : undefined}
                 lowTone={staff ? (online ? 'danger' : 'warning') : null}
               />
             ))}

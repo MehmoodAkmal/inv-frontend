@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Button, DialogFooter, MoneyInput } from '../../../design-system';
 import { useCurrency } from '../../../utils/currency';
 import { useScanGuard } from '../../../utils/useScanGuard';
+import { keyOf, lineName } from '../cartLines';
 import { round2, toAmount } from '../cartMath';
 import LineDialog from './LineDialog';
 
@@ -46,7 +47,7 @@ function PriceForm({ line, staff, online, onSet, onClose, inputRef }) {
       )}
       <MoneyInput
         ref={inputRef}
-        label={t('counter.price.title', { name: line.name })}
+        label={t('counter.price.title', { name: lineName(line, t) })}
         labelHidden
         value={draft}
         onFocus={(e) => e.target.select()}
@@ -87,19 +88,20 @@ function PriceForm({ line, staff, online, onSet, onClose, inputRef }) {
 export default function PriceDialog({ line, staff, online, onSet, onClose, searchRef }) {
   const { t } = useTranslation();
   const inputRef = useRef(null);
-  const unit = line?.unit ? t(`setup.units.${line.unit}`, { defaultValue: line.unit }).toLowerCase() : '';
+  let unit = line?.unit ? t(`setup.units.${line.unit}`, { defaultValue: line.unit }).toLowerCase() : '';
+  if (line?.pack) unit = t(`packs.${line.pack.name}`);
   return (
     <LineDialog
       open={Boolean(line)}
       onClose={onClose}
-      title={line ? t('counter.price.title', { name: line.name }) : ''}
+      title={line ? t('counter.price.title', { name: lineName(line, t) }) : ''}
       description={unit ? t('counter.price.per', { unit }) : undefined}
       inputRef={inputRef}
       searchRef={searchRef}
     >
       {line && (
         <PriceForm
-          key={line.itemId}
+          key={keyOf(line)}
           line={line}
           staff={staff}
           online={online}

@@ -16,6 +16,13 @@ import ProductFormDialog from '../pages/stock/products/ProductFormDialog';
 import StockInPage from '../pages/stock/stockin/StockInPage';
 import NewTransferDrawer from '../pages/stock/transfers/NewTransferDrawer';
 import ReceiveDialog from '../pages/stock/transfers/ReceiveDialog';
+import SaleDetailDialog from '../pages/counter/parts/SaleDetailDialog';
+import { receiptFromSale } from '../pages/counter/receipt';
+import { SaleDetail } from '../pages/Sales';
+import ReturnDialog from '../pages/sales/ReturnDialog';
+import ReviewCard from '../pages/sales/review/ReviewCard';
+import { createSaleReturn } from '../services/saleService';
+import { receiveTransfer } from '../services/transferService';
 import { getItems, updateItem } from '../services/itemService';
 import { createPurchase } from '../services/purchaseService';
 import { addStock } from '../services/stockService';
@@ -31,6 +38,8 @@ const ok = (data, extra) => Promise.resolve({ data: { success: true, data, ...ex
 vi.mock('../services/ledgerService', async (o) => ({ ...(await o()), getLedgerStatus: vi.fn(() => ok({ started: false })) }));
 vi.mock('../services/moneyAccountService', async (o) => ({ ...(await o()), getPickerAccounts: vi.fn(() => ok([])) }));
 vi.mock('../services/accountService', async (o) => ({ ...(await o()), getAccountProfile: vi.fn(() => ok({ organization: { name: 'Shop' } })) }));
+vi.mock('../services/transferService', async (o) => ({ ...(await o()), receiveTransfer: vi.fn(() => ok({})) }));
+vi.mock('../services/saleService', async (o) => ({ ...(await o()), createSaleReturn: vi.fn(() => ok({})) }));
 vi.mock('../services/supplierService', () => ({ getSuppliers: vi.fn(() => ok([])) }));
 vi.mock('../services/categoryService', () => ({ getCategories: vi.fn(() => ok([{ _id: 'c1', name: 'Grocery' }])) }));
 vi.mock('../services/purchaseService', () => ({ createPurchase: vi.fn(), getPurchase: vi.fn(() => ok(mockBill)) }));
@@ -328,8 +337,91 @@ describe('product form', () => {
     expect(screen.queryByTestId('unit-warning')).toBeNull();
   });
 
-  it('has no field for the price of a whole bag yet', () => {
-    open(SUGAR);
-    expect(screen.queryByLabelText(/whole/i)).toBeNull();
+  it('price of a whole bag: sent with the pack, warns when dearer than loose, not for daily or open', async () => {
+    open({ ...SUGAR, pack: { name: 'bag', size: 48, price: 7500 } });
+    const price = screen.getByLabelText(/Price of a whole bag/);
+    expect(price).toHaveValue('7500');
+    change(price, '6999');
+    press('Save changes');
+    expect(updateItem).not.toHaveBeenCalled();
+    expect(price).toHaveAttribute('aria-invalid', 'true');
+    change(price, '7700');
+    expect(screen.getByTestId('pack-dearer')).toHaveTextContent('This is more than the same goods sold loose (Rs. 7,680).');
+    change(price, '7600');
+    expect(screen.queryByTestId('pack-dearer')).toBeNull();
+    fireEvent.click(screen.getByRole('radio', { name: /Rate changes daily/ }));
+    expect(screen.queryByLabelText(/Price of a whole bag/)).toBeNull();
+    fireEvent.click(screen.getByRole('radio', { name: /Fixed price/ }));
+    expect((await save()).pack).toEqual({ name: 'bag', size: 48, price: 7600 });
+  });
+});
+
+describe('receiving a transfer in parts of a kg', () => {
+  const transfer = { _id: 't1', transferNumber: 'TRF-1', items: [{ itemId: 'i1', itemName: 'Sugar', quantity: 30 }, { itemId: 'i2', itemName: 'Tea', quantity: 30 }] };
+  it('2.5 kg stays 2.5 (it became 25), also before the units are known', async () => {
+    let answer;
+    getItems.mockImplementation(() => new Promise((resolve) => { answer = resolve; }));
+    show(<ReceiveDialog transfer={transfer} open onOpenChange={() => {}} />);
+    const [sugar] = screen.getAllByRole('textbox');
+    change(sugar, '2.5');
+    expect(sugar).toHaveValue('2.5');
+    await act(async () => answer({ data: { data: [SUGAR, TEA] } }));
+    change(sugar, '2.25');
+    expect(sugar).toHaveValue('2.25');
+    press('Receive stock');
+    await waitFor(() => expect(receiveTransfer).toHaveBeenCalled());
+    expect(receiveTransfer.mock.calls[0][1].items).toEqual([{ itemId: 'i1', receivedQuantity: 2.25 }, { itemId: 'i2', receivedQuantity: 30 }]);
+  });
+});
+
+describe('a sale by amount and in bags, afterwards', () => {
+  const SALE = {
+    _id: 'sale12345678', createdAt: '2026-12-30T10:00:00.000Z', paymentType: 'cash', subtotal: 7790, discount: 0, totalAmount: 7790, amountPaid: 7790, branchId: { _id: 'b1', name: 'Lahore' },
+    items: [
+      { _id: 'x1', itemId: 'i1', itemName: 'Sugar', quantity: 50, sellingPrice: 154, lineTotal: 7700, packs: 1, packName: 'bag', packSize: 50, packPrice: 7700 },
+      { _id: 'x2', itemId: 'i1', itemName: 'Sugar', quantity: 0.312, sellingPrice: 160, lineTotal: 50, amount: 50 },
+      { _id: 'x3', itemId: 'i2', itemName: 'Tea', quantity: 2, sellingPrice: 20, lineTotal: 40 },
+    ],
+  };
+
+  it('Sales page detail', () => {
+    show(<SaleDetail sale={SALE} onClose={() => {}} onReturn={() => {}} />);
+    expect(screen.getAllByTestId('sold-as').map((e) => e.textContent)).toEqual(['1 bag', 'by amount']);
+    expect(screen.getByText('Rs. 7,700.00 per bag')).toBeInTheDocument();
+  });
+
+  it("detail in Today's sales", () => {
+    show(<SaleDetailDialog row={{ kind: 'server', time: SALE.createdAt, paymentType: 'cash', sale: SALE, receipt: receiptFromSale(SALE) }} onOpenChange={() => {}} onPrint={() => {}} online={false} />);
+    const text = screen.getByRole('dialog').textContent;
+    expect(text).toContain('Sugar × 1 bagRs. 7,700.00');
+    expect(text).toContain('Sugar × 0.312Rs. 50.00');
+    expect(text).toContain('Tea × 2Rs. 40.00');
+  });
+
+  it('a return names the line and shows what was paid for it', async () => {
+    show(<ReturnDialog sale={SALE} open onOpenChange={() => {}} />);
+    const boxes = screen.getAllByLabelText(/Quantity to return/);
+    expect(boxes).toHaveLength(3);
+    expect(screen.getByText('1 bag = 50. Write the loose quantity, not the packs.')).toBeInTheDocument();
+    change(boxes[0], '10');
+    expect(screen.getByText('Rs. 1,540.00')).toBeInTheDocument();
+    change(boxes[1], '0.312');
+    change(boxes[2], '1');
+    expect(screen.getByText('Rs. 1,610.00')).toBeInTheDocument();
+    press('Return items');
+    await waitFor(() => expect(createSaleReturn).toHaveBeenCalled());
+    expect(createSaleReturn.mock.calls[0][1].items).toEqual([
+      { itemId: 'i1', quantity: 10, saleLineId: 'x1' },
+      { itemId: 'i1', quantity: 0.312, saleLineId: 'x2' },
+      { itemId: 'i2', quantity: 1 },
+    ]);
+  });
+
+  it('review card: what was charged for the bag and for the amount', () => {
+    const sale = { ...SALE, reviewStatus: 'pending', reviewReasons: ['price_changed'], items: SALE.items.map((l) => ({ ...l, listPrice: 170 })) };
+    show(<ReviewCard sale={sale} onDecide={() => {}} />);
+    expect(screen.getByText(/1 bag at Rs. 7,700.00 each. The price of one loose is Rs. 170.00/)).toBeInTheDocument();
+    expect(screen.getByText(/Rs. 50.00 taken for 0.312. The price of one is Rs. 170.00/)).toBeInTheDocument();
+    expect(screen.getByText(/Charged Rs. 20.00 but the price is Rs. 170.00/)).toBeInTheDocument();
   });
 });

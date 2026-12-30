@@ -1,5 +1,6 @@
 import { isBelowCost } from '../../../forms/rules';
 import { noPrice } from '../../../utils/openPrice';
+import { lineAmount } from '../../../utils/saleLine';
 import { packCostText, packOf, unitCost } from '../../../utils/packs';
 import { qtyProblem } from '../../../utils/quantity';
 
@@ -8,7 +9,7 @@ import { qtyProblem } from '../../../utils/quantity';
  *
  * form: { name, categoryId, sku, barcode, unit, costPrice, sellingPrice,
  *         reorderLevel, dailyRate, openPrice, minPrice,
- *         packOn, packName, packSize, packCost,
+ *         packOn, packName, packSize, packCost, packPrice,
  *         stockRows: [{ key, branchId, quantity }] }
  * Numbers are kept as the strings typed; '' = not filled in.
  * openPrice: sellingPrice is the usual price and may be empty (saved as 0).
@@ -29,7 +30,7 @@ const str = (v) => (v === undefined || v === null ? '' : String(v));
 
 function packFields(item) {
   const pack = packOf(item);
-  return { packOn: Boolean(pack), packName: pack?.name ?? '', packSize: str(pack?.size), packCost: null };
+  return { packOn: Boolean(pack), packName: pack?.name ?? '', packSize: str(pack?.size), packCost: null, packPrice: str(pack?.price) };
 }
 
 const USUAL_PACK = { kg: 'bag', litre: 'can' };
@@ -61,6 +62,23 @@ export const withPackSize = (form, packSize) =>
 /** What the "cost of one bag" box shows. */
 export const shownPackCost = (form) => form.packCost ?? packCostText(form.costPrice, form.packSize);
 
+/** A whole pack has its own price only when the product's price is fixed. */
+export const canPricePack = (form) => Boolean(form.packOn) && !form.dailyRate && !form.openPrice;
+
+/** The price of a whole pack, or null: empty means it costs the same as loose. */
+const packPriceOf = (form) => (form && canPricePack(form) ? toAmount(form.packPrice) : null);
+
+/** What the goods of one pack cost loose, when the whole pack costs more than that; else null. */
+export function dearerThanLoose(form) {
+  const price = packPriceOf(form);
+  const loose = lineAmount(toAmount(form.packSize) ?? 0, toAmount(form.sellingPrice) ?? 0);
+  return price !== null && loose > 0 && price > loose ? loose : null;
+}
+
+/** The whole pack would sell at a loss. */
+const packBelowCost = (form) =>
+  packPriceOf(form) !== null && toAmount(form.costPrice) !== null && isBelowCost(Number(form.costPrice) * Number(form.packSize), packPriceOf(form));
+
 /**
  * What to send as `pack`: undefined (nothing changed), null (take it away) or
  * the whole pack. A new unit always sends it: the server drops a pack that does
@@ -68,8 +86,11 @@ export const shownPackCost = (form) => form.packCost ?? packCostText(form.costPr
  */
 function packToSend(form, initial) {
   if (!form.packOn) return initial?.packOn ? null : undefined;
-  const same = initial?.packOn && initial.packName === form.packName && Number(initial.packSize) === Number(form.packSize) && initial.unit === form.unit;
-  return same ? undefined : { name: form.packName, size: Number(form.packSize) };
+  const price = packPriceOf(form);
+  const same =
+    initial?.packOn && initial.packName === form.packName && Number(initial.packSize) === Number(form.packSize) &&
+    initial.unit === form.unit && packPriceOf(initial) === price;
+  return same ? undefined : { name: form.packName, size: Number(form.packSize), ...(price === null ? {} : { price }) };
 }
 
 /** Starting values: an existing product (edit) or a blank one (add). */
@@ -174,6 +195,13 @@ export function validateProduct(form, { withStock = false, initial = null, costH
     /* no cost rules */
   } else if (form.costPrice === '') errors.costPrice = 'costRequired';
   else if (toAmount(form.costPrice) === null) errors.costPrice = 'amount';
+  if (canPricePack(form) && form.packPrice !== '') {
+    const changed =
+      !sameType(form, initial) || !samePrice(form.costPrice, initial?.costPrice) ||
+      !samePrice(form.packPrice, initial?.packPrice) || !samePrice(form.packSize, initial?.packSize);
+    if (!(toAmount(form.packPrice) > 0)) errors.packPrice = 'packPrice';
+    else if (!costHidden && !errors.packSize && !errors.costPrice && changed && packBelowCost(form)) errors.packPrice = 'validation.priceBelowCost';
+  }
   // 0 was "no usual price" while the price was open: any other type needs a real one
   const needsPrice = Boolean(initial?.openPrice) && toAmount(form.sellingPrice) === 0;
   if (!form.openPrice && (form.sellingPrice === '' || needsPrice)) errors.sellingPrice = 'priceRequired';
