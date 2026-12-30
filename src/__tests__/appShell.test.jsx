@@ -59,18 +59,17 @@ describe('AppShell (new design)', () => {
 
     expect(screen.getByText('Page content')).toBeInTheDocument();
     const nav = mainNav();
-    // Rail: one entry per section; Home (a single page) is a direct link
+    // One entry per section; Home (a single page) is a direct link
     expect(within(nav).getByRole('link', { name: 'Home' })).toBeInTheDocument();
     for (const section of ['Stock', 'Money', 'Reports', 'Settings']) {
       expect(within(nav).getByRole('button', { name: section })).toHaveAttribute('aria-expanded', 'false');
     }
-    // Panel follows the current page (/sales -> Sell)
+    // The section of the current page is open (/sales -> Sell)
     expect(within(nav).getByRole('button', { name: 'Sell' })).toHaveAttribute('aria-expanded', 'true');
-    expect(within(nav).getByRole('heading', { name: 'Sell' })).toBeInTheDocument();
     for (const label of ['Customers', 'Receive payment', 'Money to receive']) {
       expect(within(nav).getByRole('link', { name: label })).toBeInTheDocument();
     }
-    // The Counter opens from the top-bar "New sale", not the rail
+    // The Counter opens from the top-bar "New sale", not the menu
     expect(within(nav).queryByRole('link', { name: 'Counter (POS)' })).not.toBeInTheDocument();
     expect(screen.getByTestId('topbar-new-sale')).toHaveAttribute('href', '/pos');
     expect(within(nav).getByRole('link', { name: 'Sales' })).toHaveAttribute('aria-current', 'page');
@@ -104,8 +103,8 @@ describe('AppShell (new design)', () => {
     const nav = mainNav();
     const names = within(nav)
       .getAllByRole('link')
-      .map((a) => a.getAttribute('aria-label') || a.textContent);
-    // Sell and Stock each have one allowed page, so the rail links straight to them
+      .map((a) => a.textContent);
+    // Sell and Stock each have one allowed page, so the menu links straight to them
     expect(names).toEqual(['Sales', 'Stock levels']);
     expect(screen.getByTestId('topbar-new-sale')).toHaveAttribute('href', '/pos');
     expect(within(nav).queryByRole('button', { name: 'Settings' })).not.toBeInTheDocument();

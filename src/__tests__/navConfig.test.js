@@ -104,8 +104,8 @@ describe("Today's rates in the menu", () => {
   });
 });
 
-describe('Counter link (top-bar "New sale", not in the rail)', () => {
-  it('never lists the Counter in the rail', () => {
+describe('Counter link (top-bar "New sale", not in the menu)', () => {
+  it('never lists the Counter in the menu', () => {
     expect(paths(NAV_SECTIONS)).not.toContain('/pos');
   });
 
@@ -147,6 +147,8 @@ describe('navConfig setup link and branch pages', () => {
     const settings = nav.find((s) => s.id === 'settings');
     expect(settings.items.map((i) => i.to)).toContain('/branches');
     expect(sectionForPath(nav, '/branches/abc123').id).toBe('settings');
+    // A page the menu does not have belongs to no section
+    expect(sectionForPath(nav, '/somewhere-else')).toBeNull();
   });
 
   it('lists the new report screens under Reports, each by its own permission', () => {

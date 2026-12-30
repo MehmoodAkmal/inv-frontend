@@ -3,6 +3,7 @@ import { QueryClientContext } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../context/AuthContext';
 import { Drawer, DrawerContent } from '../design-system';
+import Logo from '../design-system/Logo';
 import '../i18n';
 import DirectionProvider from '../i18n/DirectionProvider';
 import BranchSelectionProvider from './BranchSelectionProvider';
@@ -11,7 +12,7 @@ import { useLedgerStatus } from '../pages/accounts/ledgerQueries';
 import { useRates } from '../pages/rates/rateQueries';
 import { filterNav, navSectionsFor } from './navConfig';
 import ShellTopBar from './ShellTopBar';
-import RailNav from './RailNav';
+import SidebarNav from './SidebarNav';
 import { hasFeature } from '../utils/features';
 import SubscriptionBanner from './SubscriptionBanner';
 import UpdateBanner from '../pwa/UpdateBanner';
@@ -81,17 +82,21 @@ function ShellLayout({ children, ledgerStarted, hasDailyRates = false }) {
       </a>
 
       <aside className="hidden shrink-0 border-e border-sidebar-border bg-sidebar lg:flex">
-        <RailNav sections={sections} />
+        <SidebarNav sections={sections} />
       </aside>
 
       <Drawer open={menuOpen} onOpenChange={setMenuOpen}>
         <DrawerContent
           side="start"
-          title={t('nav.main')}
-          hideTitle
-          className="border-sidebar-border bg-sidebar text-sidebar-fg [&_button]:text-sidebar-fg"
+          title={
+            <>
+              <span className="sr-only">{t('nav.main')}</span>
+              <Logo size="sm" />
+            </>
+          }
+          className="border-sidebar-border bg-sidebar text-sidebar-fg"
         >
-          <RailNav inDrawer sections={sections} onNavigate={() => setMenuOpen(false)} />
+          <SidebarNav inDrawer sections={sections} onNavigate={() => setMenuOpen(false)} />
         </DrawerContent>
       </Drawer>
 
