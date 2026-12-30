@@ -1,17 +1,20 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
-import { Button, Dialog, DialogContent, FormError, NumberInput, Skeleton, Textarea } from '../../design-system';
+import { Button, Dialog, DialogContent, FormError, Skeleton, Textarea } from '../../design-system';
 import { ALREADY_SAVED, messageText, useForm, useSaveOnce } from '../../forms';
 import { checkStockInReverse, reverseStockIn } from '../../services/stockService';
 import { useMoney } from '../dayclose/useMoney';
 import { noticeIfSavedLate } from '../dayclose/afterCloseNotice';
 import { isolate } from '../dayclose/closeShare';
 import { formatQty, unwrap } from '../stock/stockShared';
-import { qtyDecimals } from '../../utils/quantity';
+import QtyInput from '../stock/parts/QtyInput';
 import { balanceKind } from '../suppliers/supplierUtils';
 import { refreshAfterStockUndo } from './undoQueries';
 import { REASON_MAX, blockedMessage, quantityRule, reasonRule, undoErrorKey } from './undoRules';
+
+/** The unit, for the whole-number rule: not when a part of a piece is left, or that could never be taken back. */
+const wholeUnit = (check) => (Number.isInteger(Number(check.left)) ? check.unit : undefined);
 
 /** What came in, what is left and what it cost. */
 function Facts({ check }) {
@@ -49,7 +52,7 @@ function Outcome({ check, quantity }) {
   const { t } = useTranslation();
   const money = useMoney();
   const n = Number(quantity);
-  if (quantityRule(check.left)(quantity)) return null;
+  if (quantityRule(check.left, wholeUnit(check))(quantity)) return null;
   const all = n === Number(check.left) && check.value != null;
   const value = all ? Number(check.value) : Math.round(n * (Number(check.costPrice) || 0) * 100) / 100;
   const after = Math.round(((Number(check.supplierBalance) || 0) - value) * 100) / 100;
@@ -74,7 +77,7 @@ function UndoStockInForm({ batchId, check, onClose, onOutOfDate }) {
   const once = useSaveOnce({ refresh: reload });
   const { field, handleSubmit, values, formError, formErrorRef, submitting } = useForm({
     initialValues: { quantity: String(check.left), reason: '' },
-    validate: { quantity: quantityRule(check.left), reason: reasonRule },
+    validate: { quantity: quantityRule(check.left, wholeUnit(check)), reason: reasonRule },
     onSubmit: async ({ quantity, reason }, { setFormError }) => {
       let res;
       try {
@@ -100,11 +103,11 @@ function UndoStockInForm({ batchId, check, onClose, onOutOfDate }) {
 
   return (
     <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
-      <NumberInput
+      <QtyInput
         label={t('undo.stock.quantity')}
         hint={t('undo.stock.quantityHint', { left: formatQty(check.left) })}
         required
-        decimals={Number.isInteger(Number(check.left)) ? qtyDecimals(check.unit) : 3}
+        unit={wholeUnit(check)}
         {...field('quantity')}
       />
       <Outcome check={check} quantity={values.quantity} />

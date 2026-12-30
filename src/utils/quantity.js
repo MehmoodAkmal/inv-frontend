@@ -63,5 +63,9 @@ export function qtyProblem(qty, unit) {
   return null;
 }
 
+/** 2.5 typed for a piece, bag or box. An unknown unit is left to the server. */
+export const badFraction = (value, unit) =>
+  Boolean(unit) && value !== '' && value !== null && value !== undefined && qtyProblem(value, unit) === 'qtyUnit';
+
 /** `decimals` for the design-system NumberInput: 3 for kg and litre, 0 otherwise. */
 export const qtyDecimals = (unit) => (unitAllowsDecimals(unit) ? QTY_DECIMALS : 0);

@@ -7,7 +7,7 @@ import { ALREADY_SAVED, AlreadySaved, messageText, parseServerError, useFocusOnE
 import { useCurrency } from '../../../utils/currency';
 import PackText from '../../../components/PackText';
 import { useCanSeeCost } from '../../../utils/useCanSeeCost';
-import { qtyDecimals, roundQty } from '../../../utils/quantity';
+import { roundQty } from '../../../utils/quantity';
 import { useScanGuard } from '../../../utils/useScanGuard';
 import { findByCode } from '../../counter/scanner';
 import ScanMessage from '../parts/ScanMessage';
@@ -18,7 +18,7 @@ import { formatQty, idOf, toQty, unwrap, useStockAccess } from '../stockShared';
 import { REASONS_FOR, adjustmentValue, needsApproval, validateAdjustment } from './adjustmentUtils';
 import { useApprovalLimit } from './useApprovalLimit';
 import ItemPicker from '../parts/ItemPicker';
-import NumberInput from '../parts/NumberInput';
+import QtyInput from '../parts/QtyInput';
 import QuickFilter from '../parts/QuickFilter';
 import TextArea from '../parts/TextArea';
 
@@ -73,7 +73,7 @@ function AdjustForm({ presetItemId, onDone }) {
   const inStock = branchId && itemId ? (available.get(itemId) ?? 0) : undefined;
   const value = adjustmentValue(quantity, item?.costPrice);
   const approval = needsApproval({ isOwner, value, limit });
-  const errors = validateAdjustment({ branchId, itemId, direction, quantity, available: inStock, reason, note });
+  const errors = validateAdjustment({ branchId, itemId, direction, quantity, available: inStock, reason, note, unit: item?.unit });
   const err = (k) =>
     tried && errors[k]
       ? t(errors[k], { available: formatQty(inStock ?? 0) })
@@ -208,11 +208,11 @@ function AdjustForm({ presetItemId, onDone }) {
       />
 
       <div>
-        <NumberInput
+        <QtyInput
           label={t('adjustments.form.quantity')}
           required
           value={qtyRaw}
-          decimals={qtyDecimals(item?.unit)}
+          unit={item?.unit}
           onChange={edit(setQtyRaw)}
           hint={after !== null ? t('adjustments.form.after', { qty: formatQty(after) }) : undefined}
           error={err('quantity')}

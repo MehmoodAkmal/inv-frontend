@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import Field from './Field';
 import { controlClasses } from './controlClasses';
@@ -13,7 +14,8 @@ function sanitizeDecimal(raw, decimals) {
 
 /**
  * Number box with the phone's number keypad. Numbers read left to right, also in Urdu.
- * `onChange(value)` gets a cleaned string: digits only for decimals={0} (default),
+ * `onChange(value)` gets a cleaned string: a whole number for decimals={0} (default; a fraction
+ * typed there stays in the box until it is left, and is ignored: 2.5 never becomes 25),
  * up to n decimals for decimals={n} (2 for money-like numbers, 3 for kg / litres). `min`/`max` are shown as a hint when
  * `rangeHint` is set and there is no other hint (the form's rules do the checking).
  */
@@ -32,11 +34,19 @@ export default function NumberInput({
   min,
   max,
   rangeHint = false,
+  onBlur,
   ...props
 }) {
   const { t } = useTranslation();
-  const clean = (raw) =>
-    decimals > 0 ? sanitizeDecimal(raw, decimals) : String(raw ?? '').replace(/[^\d]/g, '');
+  const [draft, setDraft] = useState(null); // a whole number with a dot in it, as typed
+  const change = (raw) => {
+    const text = sanitizeDecimal(raw, decimals || 3);
+    const [whole, fraction] = text.split('.');
+    const dotted = decimals === 0 && fraction !== undefined;
+    setDraft(dotted ? text : null);
+    if (!dotted) onChange?.(text);
+    else if (Number(fraction) === 0) onChange?.(whole);
+  };
 
   let shownHint = hint;
   if (!shownHint && rangeHint) {
@@ -63,8 +73,12 @@ export default function NumberInput({
           autoComplete="off"
           dir="ltr"
           className={cn(controlClasses, 'money text-end', inputClassName)}
-          value={value ?? ''}
-          onChange={(e) => onChange?.(clean(e.target.value))}
+          value={draft ?? value ?? ''}
+          onChange={(e) => change(e.target.value)}
+          onBlur={(e) => {
+            setDraft(null);
+            onBlur?.(e);
+          }}
           {...fieldProps}
           {...props}
         />

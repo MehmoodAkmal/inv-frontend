@@ -3,7 +3,7 @@ import { isBelowCost } from '../../../forms/rules';
 import { karachiDay } from '../../../utils/dates';
 import { isOpenPrice, noPrice } from '../../../utils/openPrice';
 import { packCostText, packOf, packsToQty, unitCost } from '../../../utils/packs';
-import { roundQty } from '../../../utils/quantity';
+import { badFraction, roundQty } from '../../../utils/quantity';
 
 const cents = (v) => Math.round((Number(v) || 0) * 100);
 
@@ -93,9 +93,9 @@ export const addedToBalance = (lines, paid) => Math.max(0, cents(stockInTotal(li
 
 /**
  * Check the form. Returns { branch, billDate, lines: { [key]: { quantity?, costPrice?, sellingPrice? } }, items, paid }
- * with i18n keys; hasErrors() tells if anything is wrong.
+ * with i18n keys. unitOf(line): the product's unit. hasErrors() tells if anything is wrong.
  */
-export function validateStockIn({ branchId, lines = [], paid = '', withSupplier = false, canSetPrice = true, billDate = '' }) {
+export function validateStockIn({ branchId, lines = [], paid = '', withSupplier = false, canSetPrice = true, billDate = '', unitOf = () => undefined }) {
   const errors = { lines: {} };
   if (billDate && billDate > karachiDay()) errors.billDate = 'stockIn.errors.billDateFuture';
   if (!branchId) errors.branch = 'stockIn.errors.branch';
@@ -105,6 +105,7 @@ export function validateStockIn({ branchId, lines = [], paid = '', withSupplier 
     const typed = l.inPacks ? l.packs : l.quantity;
     const q = Number(typed);
     if (typed === '' || !Number.isFinite(q) || q <= 0) e.quantity = 'stockIn.errors.quantity';
+    else if (!l.inPacks && badFraction(typed, unitOf(l))) e.quantity = 'validation.qtyUnit';
     else if (l.inPacks && !wholePacks(l)) e.quantity = 'stockIn.errors.packsWhole';
     const cost = l.inPacks ? l.packCost : l.costPrice;
     const c = Number(cost);

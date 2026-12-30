@@ -5,7 +5,7 @@ import toast from 'react-hot-toast';
 import { Button, FormError, SearchInput, cn } from '../../../design-system';
 import PackText from '../../../components/PackText';
 import { messageText, parseServerError } from '../../../forms';
-import { qtyInputMode, roundQty, sanitizeQty, unitAllowsDecimals } from '../../../utils/quantity';
+import { badFraction, qtyInputMode, roundQty, sanitizeQty, unitAllowsDecimals } from '../../../utils/quantity';
 import { useScanGuard } from '../../../utils/useScanGuard';
 import { getItems } from '../../../services/itemService';
 import { findByCode } from '../../counter/scanner';
@@ -114,6 +114,9 @@ export default function CountSheet({ count }) {
   // Barcode scanning: each scan counts one more (kg / litre: the quantity is typed)
   const items = useQuery({ queryKey: ['items', 'active'], queryFn: () => getItems().then(unwrap) });
   const itemById = new Map((items.data ?? []).map((it) => [idOf(it), it]));
+  const unitOf = (l) => l.unit ?? l.itemId?.unit ?? itemById.get(idOf(l.itemId))?.unit;
+  // Only what is typed now: an old count may hold a fraction, and it can still be submitted
+  const badLine = lines.some((l) => idOf(l.itemId) in edits && badFraction(valueOf(l), unitOf(l)));
   const [lastScan, setLastScan] = useState(null); // { id } of the row a scan found
   const [scanProblem, setScanProblem] = useState(null);
   const rootRef = useRef(null);
@@ -242,7 +245,7 @@ export default function CountSheet({ count }) {
             const id = idOf(l.itemId);
             const v = valueOf(l);
             const inputId = `count-${id}`;
-            const error = lineError(id);
+            const error = badFraction(v, unitOf(l)) ? t('validation.qtyUnit') : lineError(id);
             return (
               <li
                 key={id}
@@ -254,7 +257,7 @@ export default function CountSheet({ count }) {
                 <input
                   id={inputId}
                   type="text"
-                  inputMode={qtyInputMode(l.unit ?? l.itemId?.unit ?? 'kg')}
+                  inputMode={qtyInputMode(unitOf(l) ?? 'kg')}
                   autoComplete="off"
                   dir="ltr"
                   placeholder="—"
@@ -262,7 +265,7 @@ export default function CountSheet({ count }) {
                   onChange={(e) =>
                     editCount(
                       id,
-                      sanitizeQty(e.target.value, l.unit ?? l.itemId?.unit ?? 'kg'),
+                      sanitizeQty(e.target.value, 'kg'), // the dot stays: 2.5 pieces is refused, and never becomes 25
                       isWholeNewNumber(v, e.target.value, e.nativeEvent)
                     )
                   }
@@ -294,10 +297,10 @@ export default function CountSheet({ count }) {
           message={say(saveError?.formError) ?? (saveError && hasLineErrors ? t('validation.fixErrors') : undefined)}
         />
         <div className="flex gap-2">
-          <Button variant="secondary" className="flex-1" loading={save.isPending} disabled={!pending.length || submit.isPending} onClick={onSave}>
+          <Button variant="secondary" className="flex-1" loading={save.isPending} disabled={!pending.length || submit.isPending || badLine} onClick={onSave}>
             {t('counts.sheet.save')}
           </Button>
-          <Button className="flex-1" disabled={countedNow === 0 || save.isPending} onClick={() => setConfirmOpen(true)}>
+          <Button className="flex-1" disabled={countedNow === 0 || save.isPending || badLine} onClick={() => setConfirmOpen(true)}>
             {t('counts.sheet.submit')}
           </Button>
         </div>

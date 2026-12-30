@@ -1157,7 +1157,11 @@
       "cameBack": "Came back (transfer cancelled)",
       "adjusted": "Adjusted ({{reason}})",
       "other": "Stock changed",
-      "stockInUndone": "Stock in undone"
+      "stockInUndone": "Stock in undone",
+      "repackOut": "Moved to {{name}} (sold loose)",
+      "repackIn": "Moved from {{name}}",
+      "repackOutOther": "Moved to a loose product",
+      "repackInOther": "Moved from a bag product"
     },
     "status": {
       "transfer": {
@@ -2094,7 +2098,9 @@
         "transferCancelledBack": "Transfers cancelled (came back)",
         "adjustedAdded": "Corrections: added",
         "adjustedRemoved": "Corrections: removed",
-        "purchaseUndone": "Stock in undone"
+        "purchaseUndone": "Stock in undone",
+        "repackedOut": "Moved to loose products (bags, boxes, pieces)",
+        "repackedIn": "Moved in, now sold loose"
       },
       "stockByBranch": "Stock by branch",
       "inTransitCount_one": "{{count}} transfer",
@@ -4498,7 +4504,8 @@
       "archive": "Archive product",
       "dailyOn": "Rate changes daily",
       "dailyOff": "Make the price fixed",
-      "openOn": "Agree the price at the Counter"
+      "openOn": "Agree the price at the Counter",
+      "repack": "Sell this loose"
     },
     "expense": {
       "edit": "Edit expense",
@@ -6038,5 +6045,75 @@
       "packet_one": "{{n}} whole packet",
       "packet_other": "{{n}} whole packets"
     }
+  },
+  "repack": {
+    "title": "Sell {{name}} loose",
+    "intro": "All stock of {{name}} moves to a product counted loose, at the same value. Then {{name}} is switched off.",
+    "where": "Where does the stock go?",
+    "modeNew": "A new product",
+    "modeNewHint": "The app makes it for you.",
+    "modeExisting": "A loose product I already have",
+    "newName": "{{name}} loose",
+    "name": "Name of the new product",
+    "size": "{{from}} = how many {{unit}}?",
+    "costEach": "Cost: {{cost}}",
+    "price": "Loose price per {{unit}}",
+    "pick": "Find the loose product",
+    "pickOther": "Choose another one",
+    "errors": {
+      "pick": "Choose the loose product."
+    },
+    "next": "Show what will happen",
+    "rule": "{{from}} becomes {{to}} of {{name}}.",
+    "becomes": "becomes",
+    "valueStays": "Value stays {{value}}",
+    "closedBranch": "Closed",
+    "noStock": "There is no stock to move. The old product is only switched off.",
+    "will": {
+      "make": "{{name}} is made as a new product.",
+      "off": "{{name}} is switched off. It is no longer at the Counter.",
+      "old": "Old sales, bills and reports stay under the old name. A bill of moved stock can no longer be undone.",
+      "noUndo": "This cannot be undone.",
+      "sync": "First let every Counter send its waiting sales."
+    },
+    "synced": "Every Counter is online and has no waiting sales",
+    "barcode": "Move the barcode {{barcode}} too",
+    "barcodeHint": "Only when the code should now mean the loose product. Else leave it.",
+    "barcodeTaken": "{{name}} already has its own barcode.",
+    "confirm": "Move the stock",
+    "goOn": "Go on",
+    "later": "Later",
+    "startAgain": "Change the details",
+    "notFinished": "This move is not finished.",
+    "lost": "No answer came, so it may be done or not. Press Go on: nothing is made or moved twice.",
+    "notAvailable": "This is not available yet. The app is being updated. Try again in a few minutes.",
+    "progress": {
+      "productMade": "{{name}} is made.",
+      "productChosen": "The stock goes to {{name}}.",
+      "productNotMade": "{{name}} is not made yet.",
+      "productUnsure": "We do not know yet if {{name}} was made.",
+      "stockNotMoved": "The stock of {{name}} is not moved yet.",
+      "stockUnsure": "We do not know yet if the stock of {{name}} was moved."
+    },
+    "why": {
+      "TRANSFER_ON_WAY": "This product is in a transfer that is still on the way. Receive or cancel it first.",
+      "COUNT_OPEN": "One of the two products is in a stock count that is not finished. Finish it first: approve or reject it.",
+      "LOTS_MISSING": "Part of this stock is very old and has no cost on record, so it cannot be moved. Sell it from the old product first.",
+      "NOTHING_TO_MOVE": "This product is already switched off and has no stock left to move."
+    },
+    "go": {
+      "TRANSFER_ON_WAY": "Open transfers",
+      "COUNT_OPEN": "Open stock counts",
+      "LOTS_MISSING": "Open the Counter",
+      "NOTHING_TO_MOVE": "Open stock levels"
+    },
+    "done": {
+      "moved": "Done: {{from}} moved to {{name}} as {{to}}. The value is still {{value}}.",
+      "earlier": "An earlier try had already moved the stock to {{name}}.",
+      "off": "{{name}} is switched off. If a customer brings some back, it shows on the Stock page and can be moved again.",
+      "counters": "Counters show the new product after they update: a few minutes, while they are online.",
+      "stock": "Open stock levels"
+    },
+    "leftOver": "Switched off, but there is still stock"
   }
 }

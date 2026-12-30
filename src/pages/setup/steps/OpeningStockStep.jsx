@@ -11,7 +11,7 @@ import { getStock } from '../../../services/stockService';
 import { sendStockIn } from '../../stock/stockin/sendStockIn';
 import { idOf, stockSavedText, unwrap } from '../../stock/stockShared';
 import ListSkeleton from '../../stock/parts/ListSkeleton';
-import { copyToAllBranches, countEntered, rowsToSave, setCell } from '../openingStockUtils';
+import { copyToAllBranches, countEntered, hasBadFraction, rowsToSave, setCell } from '../openingStockUtils';
 import StepHeading from '../parts/StepHeading';
 import StepFooter from '../parts/StepFooter';
 import ProgressBar from '../parts/ProgressBar';
@@ -77,6 +77,11 @@ export default function OpeningStockStep({ onContinue, onBack }) {
   /** Saves every row, or only `only` ({ branchId, itemId }). */
   const save = async (only) => {
     if (savingRef.current) return; // a second tap while saving does nothing
+    if (hasBadFraction(grid, branchIds, itemList)) {
+      setSaveError({ key: 'validation.qtyUnit' });
+      focusError();
+      return;
+    }
     const all = rowsToSave(grid, branchIds, itemList);
     const rows = only ? all.filter(sameRow(only)) : all;
     if (rows.length === 0) {
@@ -206,7 +211,7 @@ export default function OpeningStockStep({ onContinue, onBack }) {
               disabled={Boolean(saving)}
               onChange={(itemId, patch) => {
                 setGrid((g) => setCell(g, activeId, itemId, patch));
-                setSaveError((e) => (e?.key === 'setup.stock.nothingToSave' ? null : e));
+                setSaveError((e) => (['setup.stock.nothingToSave', 'validation.qtyUnit'].includes(e?.key) ? null : e));
               }}
             />
 

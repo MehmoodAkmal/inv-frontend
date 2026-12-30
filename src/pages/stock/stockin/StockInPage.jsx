@@ -165,7 +165,7 @@ export default function StockInPage() {
 
   const total = stockInTotal(lines);
   const paidNum = supplier ? Number(paid) || 0 : 0;
-  const errors = validateStockIn({ branchId, lines: withoutLockedPrices(lines), paid, withSupplier: Boolean(supplier), canSetPrice, billDate });
+  const errors = validateStockIn({ branchId, lines: withoutLockedPrices(lines), paid, withSupplier: Boolean(supplier), canSetPrice, billDate, unitOf: (l) => itemById.get(l.itemId)?.unit });
   const asking = Boolean(reusedLine || savedBill || exists); // a question waits for an answer
   const sameBill = `${supplier?._id ?? ''}|${billNumberKey(billNumber)}`;
   const nameOf = (line) => itemById.get(line.itemId)?.name ?? '';

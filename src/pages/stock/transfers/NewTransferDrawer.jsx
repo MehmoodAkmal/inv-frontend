@@ -11,11 +11,11 @@ import { sendTransfer } from '../../../services/transferService';
 import { formatQty, idOf, unwrap, useStockAccess } from '../stockShared';
 import { hasErrors, validateTransfer } from './transferUtils';
 import ItemPicker from '../parts/ItemPicker';
-import { qtyDecimals, roundQty, unitAllowsDecimals } from '../../../utils/quantity';
+import { roundQty, unitAllowsDecimals } from '../../../utils/quantity';
 import { useScanGuard } from '../../../utils/useScanGuard';
 import { findByCode } from '../../counter/scanner';
 import ScanMessage from '../parts/ScanMessage';
-import NumberInput from '../parts/NumberInput';
+import QtyInput from '../parts/QtyInput';
 import TextArea from '../parts/TextArea';
 
 function TransferForm({ presetItemId, onDone, onCancel }) {
@@ -62,7 +62,7 @@ function TransferForm({ presetItemId, onDone, onCancel }) {
   }));
   const nameById = new Map(options.map((o) => [o.id, o.name]));
   const itemById = new Map((items.data ?? []).map((it) => [idOf(it), it]));
-  const fullLines = lines.map((l) => ({ ...l, available: available.get(l.itemId) ?? 0 }));
+  const fullLines = lines.map((l) => ({ ...l, available: available.get(l.itemId) ?? 0, unit: itemById.get(l.itemId)?.unit }));
   const errors = validateTransfer({ fromBranchId, toBranchId, lines: fullLines });
 
   const changed = (fn) => (...args) => {
@@ -253,10 +253,10 @@ function TransferForm({ presetItemId, onDone, onCancel }) {
                     </svg>
                   </button>
                 </div>
-                <NumberInput
+                <QtyInput
                   label={t('transfers.form.quantity')}
                   value={l.quantity}
-                  decimals={qtyDecimals(itemById.get(l.itemId)?.unit)}
+                  unit={l.unit}
                   onChange={changed((v) => setLines((ls) => ls.map((x) => (x.itemId === l.itemId ? { ...x, quantity: v } : x))))}
                   hint={t('transfers.form.available', { qty: formatQty(l.available) })}
                   error={showErrors && err ? t(err.key, err.values) : lineError(l.itemId)}

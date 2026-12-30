@@ -114,6 +114,13 @@ export function describeMovement(m, transfers = new Map()) {
         ? { key: 'stock.moves.receivedFrom', values: { branch: name }, direction: 'in' }
         : { key: 'stock.moves.receivedOther', values: {}, direction: 'in' };
     }
+    case 'repack_out':
+    case 'repack_in': {
+      const out = m.type === 'repack_out';
+      const name = /^Moved (?:to|from) "(.+)": 1 /.exec(m.note ?? '')?.[1];
+      const key = out ? 'repackOut' : 'repackIn';
+      return { key: `stock.moves.${key}${name ? '' : 'Other'}`, values: name ? { name } : {}, direction: out ? 'out' : 'in' };
+    }
     case 'adjustment': {
       const reason = ADJUST_REASON.exec(m.note ?? '')?.[1];
       const up = (Number(m.newQuantity) || 0) >= (Number(m.previousQuantity) || 0);

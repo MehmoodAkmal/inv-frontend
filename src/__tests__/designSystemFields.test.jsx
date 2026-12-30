@@ -106,6 +106,8 @@ describe('design system form fields', () => {
       </>
     );
     changeValue(screen.getByLabelText('Qty'), '12a.5');
+    expect(onNumber).not.toHaveBeenCalled(); // a fraction in a whole-number box is ignored, never 125
+    changeValue(screen.getByLabelText('Qty'), '12a5');
     expect(onNumber).toHaveBeenCalledWith('125');
     changeValue(screen.getByLabelText('Price'), '12.345');
     expect(onMoney).toHaveBeenCalledWith('12.34');

@@ -9,8 +9,7 @@ import { messageText, parseServerError, useFocusOnError } from '../../../forms';
 import { receiveTransfer } from '../../../services/transferService';
 import { formatQty, idOf, unwrap } from '../stockShared';
 import { receiveSummary } from './transferUtils';
-import { qtyDecimals } from '../../../utils/quantity';
-import NumberInput from '../parts/NumberInput';
+import QtyInput from '../parts/QtyInput';
 import TextArea from '../parts/TextArea';
 
 function ReceiveForm({ transfer, onDone, onCancel }) {
@@ -18,7 +17,6 @@ function ReceiveForm({ transfer, onDone, onCancel }) {
   const qc = useQueryClient();
   const [received, setReceived] = useState({});
   const [note, setNote] = useState('');
-  const summary = receiveSummary(transfer.items, received);
   // The failed save: 'items.N.receivedQuantity' goes on line N of what was sent, the rest above the buttons.
   const [serverError, setServerError] = useState(null);
   const [sentIds, setSentIds] = useState([]);
@@ -26,6 +24,7 @@ function ReceiveForm({ transfer, onDone, onCancel }) {
   // For the units, and to show the numbers in bags; without the list they stay plain
   const items = useQuery({ queryKey: ['items', 'active'], queryFn: () => getItems().then(unwrap) });
   const itemById = new Map((items.data ?? []).map((it) => [idOf(it), it]));
+  const summary = receiveSummary(transfer.items, received, (id) => itemById.get(id)?.unit);
   const say = (m) => messageText(t, m);
   const lineError = (itemId) => {
     const i = sentIds.indexOf(itemId);
@@ -72,11 +71,10 @@ function ReceiveForm({ transfer, onDone, onCancel }) {
           <li key={l.itemId} className="rounded-md border border-border p-3">
             <p className="text-body-sm font-semibold text-fg">{l.itemName}</p>
             <div className="mt-2 grid grid-cols-[1fr_auto] items-end gap-3">
-              <NumberInput
+              <QtyInput
                 label={t('transfers.receive.arrived', { sent: formatQty(l.sent) })}
                 value={received[l.itemId] ?? String(l.sent)}
-                // Not known (yet): decimals can be typed, or 2.5 would become 25
-                decimals={qtyDecimals(itemById.get(l.itemId)?.unit ?? 'kg')}
+                unit={itemById.get(l.itemId)?.unit}
                 onChange={edit((v) => setReceived((r) => ({ ...r, [l.itemId]: v })))}
                 error={!l.valid ? t('transfers.receive.tooMany', { sent: formatQty(l.sent) }) : lineError(l.itemId)}
               />

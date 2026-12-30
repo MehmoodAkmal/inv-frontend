@@ -17,6 +17,7 @@ import ProductDrawer from './ProductDrawer';
 import QuickFilter from './parts/QuickFilter';
 import ListSkeleton from './parts/ListSkeleton';
 import { useCanSeeCost } from '../../utils/useCanSeeCost';
+import LeftOverStock from './repack/LeftOverStock';
 import StockIcon from './parts/StockIcon';
 import StockSubnav from './parts/StockSubnav';
 import NewTransferDrawer from './transfers/NewTransferDrawer';
@@ -167,6 +168,7 @@ export default function StockPage() {
         />
       </div>
 
+      {isOwner && <LeftOverStock stock={stock.data} />}
       {body}
 
       <ProductDrawer

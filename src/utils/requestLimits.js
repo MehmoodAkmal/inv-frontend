@@ -13,8 +13,8 @@ export const START_LEDGER_MS = 120_000;
 // Reports, the books, whole statements and lists fetched for print or CSV.
 const LONG_LOADS = [/^\/?reports(\/|$)/, /^\/?ledger(\/|$)/, /^\/?payments\/customer\//, /^\/?write-offs(\/|$)/, /^\/?day-close(\/|$)/];
 const BIG_PAGE = 100; // rows
-// A bill of up to 100 products, and taking one back
-const LONG_SAVES = [/^\/?purchases\/?$/, /^\/?purchases\/[^/]+\/reverse$/];
+// A bill of up to 100 products, taking one back, and moving a product's stock in every branch
+const LONG_SAVES = [/^\/?items\/[^/]+\/repack$/, /^\/?purchases\/?$/, /^\/?purchases\/[^/]+\/reverse$/];
 
 const pathOf = (config) => String(config?.url ?? '').split('?')[0];
 const matches = (list, path) => list.some((re) => re.test(path));

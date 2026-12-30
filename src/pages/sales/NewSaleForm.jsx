@@ -6,13 +6,12 @@ import {
   Input,
   MoneyInput,
   NativeSelect,
-  NumberInput,
   RadioGroup,
 } from '../../design-system';
 import { ALREADY_SAVED, AlreadySaved, parseServerError, useFocusOnError, useForm, useSaveOnce } from '../../forms';
 import { useCurrency } from '../../utils/currency';
 import { noPrice } from '../../utils/openPrice';
-import { qtyDecimals } from '../../utils/quantity';
+import QtyInput from '../stock/parts/QtyInput';
 import { assertOk } from '../customers/customerFormRules';
 import MoneyAccountPicker from '../accounts/MoneyAccountPicker';
 import {
@@ -71,13 +70,13 @@ function LineItemRow({ line, index, items, field, onChange, onRemove, canRemove 
           onChange(index, { itemId: id, sellingPrice: item && !noPrice(item) ? String(item.sellingPrice) : '' });
         }}
       />
-      <NumberInput
+      <QtyInput
         className="col-span-4 sm:col-span-2"
         label={first ? t('saleForm.form.qty') : t('saleForm.form.qtyN', { n })}
         labelHidden={!first}
         required
         placeholder="1"
-        decimals={qtyDecimals(items.find((i) => i._id === line.itemId)?.unit)}
+        unit={items.find((i) => i._id === line.itemId)?.unit}
         {...props('quantity')}
         onChange={(v) => onChange(index, { quantity: v })}
       />

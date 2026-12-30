@@ -2,8 +2,8 @@ import { useTranslation } from 'react-i18next';
 import { Input, MoneyInput, cn, focusRing, keepSaved } from '../../../design-system';
 import { noPrice } from '../../../utils/openPrice';
 import { manyWord, unitCountText } from '../../../utils/packs';
-import { qtyDecimals } from '../../../utils/quantity';
 import NumberInput from '../parts/NumberInput';
+import QtyInput from '../parts/QtyInput';
 import { isolate } from '../../dayclose/closeShare';
 import { useMoney } from '../../dayclose/useMoney';
 import { isolateAuto } from '../../purchases/purchaseRules';
@@ -113,11 +113,11 @@ export default function StockInLine({
           </>
         ) : (
           <>
-            <NumberInput
+            <QtyInput
               label={t('stockIn.line.quantity')}
               required
               value={line.quantity}
-              decimals={qtyDecimals(item?.unit)}
+              unit={item?.unit}
               onChange={set('quantity')}
               error={err('quantity')}
               disabled={disabled}
