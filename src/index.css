@@ -248,7 +248,7 @@ input:-webkit-autofill:active {
   }
 }
 
-/* An open price and a weight are buttons: they need more room before everything fits in one row. */
+/* An open price and a weight are buttons, and a bag has a longer price: they need more room before everything fits in one row. */
 @container (min-width: 520px) {
   .cart-row-open,
   .cart-row-weight {

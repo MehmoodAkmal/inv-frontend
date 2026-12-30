@@ -43,6 +43,13 @@ export const withPackOn = (form, packOn) => ({
   packCost: null,
 });
 
+/** Another unit: until a size is typed, the pack follows the usual one (kg in bags, pieces in cartons). */
+export const withUnit = (form, unit) => ({
+  ...form,
+  unit,
+  packName: form.packSize === '' && form.packName ? (USUAL_PACK[unit] ?? 'carton') : form.packName,
+});
+
 /** The cost of one unit was typed. */
 export const withCost = (form, costPrice) => ({ ...form, costPrice, packCost: null });
 

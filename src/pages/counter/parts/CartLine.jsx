@@ -115,7 +115,7 @@ export default function CartLine({ line, selected, flash = 0, flashQty = 1, stoc
       data-flash={flash ? true : undefined}
       aria-current={selected || undefined}
     >
-      <div className={cn('cart-row', line.open && 'cart-row-open', (weighed || onPack) && 'cart-row-weight')}>
+      <div className={cn('cart-row', (line.open || line.pack) && 'cart-row-open', (weighed || onPack) && 'cart-row-weight')}>
         <div className="min-w-0 [grid-area:name]">
           <p className="ds-name break-words text-body-sm font-semibold leading-tight text-fg">{name}</p>
           {line.open ? (

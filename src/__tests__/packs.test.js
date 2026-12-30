@@ -4,7 +4,7 @@ import en from '../i18n/en.json';
 import ur from '../i18n/ur.json';
 import { PACK_NAMES, packCostText, packOf, packText, packsToQty, splitPacks, unitCost, unitCountText } from '../utils/packs';
 import {
-  buildPayload, initialForm, shownPackCost, validateProduct, withCost, withPackCost, withPackOn, withPackSize,
+  buildPayload, initialForm, shownPackCost, validateProduct, withCost, withPackCost, withPackOn, withPackSize, withUnit,
 } from '../pages/stock/products/productFormUtils';
 import {
   buildPurchase, buildStockInRequests, followPack, lineBoxes, lineCost, lineQty, lineSellsBelowCost, lineValue, stockInTotal, switchLine, validateStockIn,
@@ -194,5 +194,17 @@ describe('cart', () => {
     const cart = add(add(add(emptyCart(), 0.25), 0.125), undefined);
     expect(cart.lines[0].qty).toBe(1.375);
     expect(cart.lines).toHaveLength(1);
+  });
+});
+
+describe('product form: the unit is chosen after the switch', () => {
+  const on = (unit) => withPackOn({ unit, packName: '', packSize: '' }, true);
+  it('kg takes bags, pieces take cartons, until a size is typed', () => {
+    expect(withUnit(on('piece'), 'kg').packName).toBe('bag');
+    expect(withUnit(on('kg'), 'piece').packName).toBe('carton');
+    expect(withUnit({ ...on('piece'), packSize: '24' }, 'kg').packName).toBe('carton');
+  });
+  it('without the switch nothing is chosen', () => {
+    expect(withUnit({ unit: 'piece', packName: '', packSize: '' }, 'kg').packName).toBe('');
   });
 });

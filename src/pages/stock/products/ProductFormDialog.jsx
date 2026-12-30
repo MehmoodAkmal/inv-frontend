@@ -50,6 +50,7 @@ import {
   withCost,
   withPackCost,
   withPackOn,
+  withUnit,
   withPackSize,
 } from './productFormUtils';
 
@@ -432,7 +433,7 @@ function ProductForm({
             label={t('productForm.unit')}
             required
             value={form.unit}
-            onValueChange={set('unit')}
+            onValueChange={set('unit', withUnit)}
             options={UNITS.map((u) => ({ value: u, label: t(`setup.units.${u}`) }))}
             error={err('unit')}
           />
