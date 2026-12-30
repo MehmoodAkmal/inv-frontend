@@ -4,6 +4,7 @@ import toast from 'react-hot-toast';
 import { Badge, Button, Dialog, DialogContent, DialogFooter, FormError } from '../../../design-system';
 import { useAuth } from '../../../context/AuthContext';
 import { useCurrency } from '../../../utils/currency';
+import { howMuch } from '../../../utils/saleLine';
 import { formatDateTime } from '../../stock/stockShared';
 import ConfirmDialog from '../../stock/parts/ConfirmDialog';
 import { canDiscardQueued } from '../cartMath';
@@ -24,7 +25,7 @@ function QueuedRow({ entry, onRetry, onDiscard, canDiscard }) {
             {entry.branchName ? <span className="font-normal text-muted"> · {entry.branchName}</span> : null}
           </p>
           <p className="truncate text-caption text-muted">
-            {(r.lineItems ?? []).map((l) => `${l.itemName} × ${l.quantity}`).join(', ')}
+            {(r.lineItems ?? []).map((l) => `${l.itemName} × ${howMuch(l, t)}`).join(', ')}
           </p>
         </div>
         <div className="flex shrink-0 flex-col items-end gap-1">

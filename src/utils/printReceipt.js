@@ -1,6 +1,7 @@
 import i18n from '../i18n';
 import { formatCurrency } from './currency';
 import { fmtQty } from './quantity';
+import { soldByAmount, soldInPacks, soldPrice, soldText } from './saleLine';
 import { formatDateTime } from './dates';
 import { readReceiptPaper } from './receiptPaper';
 
@@ -115,13 +116,14 @@ export function receiptHtml({ businessName = '', sale, currencySymbol = 'Rs.', c
 
   const items = (sale.lineItems || sale.items || []).map((it) => {
     const qty = it.quantity || 0;
-    const unitPrice = it.sellingPrice ?? it.unitPrice ?? (qty > 0 ? (it.lineTotal || 0) / qty : 0);
+    const special = soldInPacks(it) || soldByAmount(it); // "1 bag (50 kg)", "312 g"
+    const unitPrice = special ? soldPrice(it) : it.sellingPrice ?? it.unitPrice ?? (qty > 0 ? (it.lineTotal || 0) / qty : 0);
     const unit = it.unit ? ` ${i18n.t(`receipt.units.${String(it.unit).toLowerCase()}`, { defaultValue: it.unit })}` : '';
     // The name has its own line, so a long one never squeezes the numbers on 58 mm paper
     return `
       <tr><td class="col-item" colspan="3"><bdi>${escapeHtml(it.itemName || t('item'))}</bdi></td></tr>
       <tr>
-        <td class="col-qty"><bdi>${escapeHtml(`${fmtQty(qty)}${unit}`)}</bdi></td>
+        <td class="col-qty"><bdi>${escapeHtml(special ? soldText(it, i18n.t.bind(i18n)) : `${fmtQty(qty)}${unit}`)}</bdi></td>
         <td class="col-price"><span class="num">${formatCurrency(unitPrice, '')}</span></td>
         <td class="col-total"><span class="num">${formatCurrency(it.lineTotal ?? qty * unitPrice, '')}</span></td>
       </tr>`;

@@ -1,14 +1,20 @@
 import { isBelowCost } from '../../../forms/rules';
 import { noPrice } from '../../../utils/openPrice';
+import { lineAmount } from '../../../utils/saleLine';
+import { packCostText, packOf, unitCost } from '../../../utils/packs';
+import { qtyProblem } from '../../../utils/quantity';
 
 /**
  * Add / edit product form: plain helpers (no React), so they are easy to test.
  *
  * form: { name, categoryId, sku, barcode, unit, costPrice, sellingPrice,
  *         reorderLevel, dailyRate, openPrice, minPrice,
+ *         packOn, packName, packSize, packCost, packPrice,
  *         stockRows: [{ key, branchId, quantity }] }
  * Numbers are kept as the strings typed; '' = not filled in.
  * openPrice: sellingPrice is the usual price and may be empty (saved as 0).
+ * costPrice is always the cost of one unit. packCost is only a way to type it:
+ * null until someone does (then the box shows costPrice × packSize).
  */
 
 export const UNITS = ['piece', 'kg', 'bag', 'litre', 'box'];
@@ -21,6 +27,78 @@ export function newStockRow(branchId = '') {
 }
 
 const str = (v) => (v === undefined || v === null ? '' : String(v));
+
+function packFields(item) {
+  const pack = packOf(item);
+  return { packOn: Boolean(pack), packName: pack?.name ?? '', packSize: str(pack?.size), packCost: null, packPrice: str(pack?.price) };
+}
+
+const USUAL_PACK = { kg: 'bag', litre: 'can' };
+
+/** The switch "I buy this in bags or cartons". Switched on, it starts with the usual pack of the unit. */
+export const withPackOn = (form, packOn) => ({
+  ...form,
+  packOn,
+  packName: form.packName || (USUAL_PACK[form.unit] ?? 'carton'),
+  packCost: null,
+});
+
+/** Another unit: until a size is typed, the pack follows the usual one (kg in bags, pieces in cartons). */
+export const withUnit = (form, unit) => ({
+  ...form,
+  unit,
+  packName: form.packSize === '' && form.packName ? (USUAL_PACK[unit] ?? 'carton') : form.packName,
+});
+
+/** The cost of one unit was typed. */
+export const withCost = (form, costPrice) => ({ ...form, costPrice, packCost: null });
+
+/**
+ * The cost of one pack was typed: it gives the cost of one unit, in full.
+ * saved: the product's cost; it stays exactly as it is while its pack cost is what the box shows.
+ */
+export function withPackCost(form, packCost, saved = '') {
+  const same = packCost !== '' && packCost === packCostText(saved, form.packSize);
+  return { ...form, packCost, costPrice: same ? String(saved) : unitCost(packCost, form.packSize) };
+}
+
+/** The size was typed. A pack cost typed before stays, and the cost of one unit follows it. */
+export const withPackSize = (form, packSize) =>
+  form.packCost === null ? { ...form, packSize } : { ...form, packSize, costPrice: unitCost(form.packCost, packSize) };
+
+/** What the "cost of one bag" box shows. */
+export const shownPackCost = (form) => form.packCost ?? packCostText(form.costPrice, form.packSize);
+
+/** A whole pack has its own price only when the product's price is fixed. */
+export const canPricePack = (form) => Boolean(form.packOn) && !form.dailyRate && !form.openPrice;
+
+/** The price of a whole pack, or null: empty means it costs the same as loose. */
+const packPriceOf = (form) => (form && canPricePack(form) ? toAmount(form.packPrice) : null);
+
+/** What the goods of one pack cost loose, when the whole pack costs more than that; else null. */
+export function dearerThanLoose(form) {
+  const price = packPriceOf(form);
+  const loose = lineAmount(toAmount(form.packSize) ?? 0, toAmount(form.sellingPrice) ?? 0);
+  return price !== null && loose > 0 && price > loose ? loose : null;
+}
+
+/** The whole pack would sell at a loss. */
+const packBelowCost = (form) =>
+  packPriceOf(form) !== null && toAmount(form.costPrice) !== null && isBelowCost(Number(form.costPrice) * Number(form.packSize), packPriceOf(form));
+
+/**
+ * What to send as `pack`: undefined (nothing changed), null (take it away) or
+ * the whole pack. A new unit always sends it: the server drops a pack that does
+ * not come along with a changed unit.
+ */
+function packToSend(form, initial) {
+  if (!form.packOn) return initial?.packOn ? null : undefined;
+  const price = packPriceOf(form);
+  const same =
+    initial?.packOn && initial.packName === form.packName && Number(initial.packSize) === Number(form.packSize) &&
+    initial.unit === form.unit && packPriceOf(initial) === price;
+  return same ? undefined : { name: form.packName, size: Number(form.packSize), ...(price === null ? {} : { price }) };
+}
 
 /** Starting values: an existing product (edit) or a blank one (add). */
 export function initialForm({ item = null, categoryId = '', branchId = '' } = {}) {
@@ -37,6 +115,7 @@ export function initialForm({ item = null, categoryId = '', branchId = '' } = {}
       dailyRate: item.dailyRate === true,
       openPrice: item.openPrice === true,
       minPrice: str(item.minPrice),
+      ...packFields(item),
       stockRows: [],
     };
   }
@@ -52,6 +131,7 @@ export function initialForm({ item = null, categoryId = '', branchId = '' } = {}
     dailyRate: false,
     openPrice: false,
     minPrice: '',
+    ...packFields(null),
     stockRows: [newStockRow(branchId)],
   };
 }
@@ -112,11 +192,23 @@ export function validateProduct(form, { withStock = false, initial = null, costH
   if (form.name.trim().length < 2) errors.name = 'name';
   if (!form.categoryId) errors.categoryId = 'category';
   if (!form.unit) errors.unit = 'unit';
+  if (form.packOn) {
+    if (!form.packName || form.packName === form.unit) errors.packName = 'packName';
+    const problem = form.packSize === '' ? 'qtyMin' : qtyProblem(form.packSize, form.unit);
+    if (problem) errors.packSize = problem === 'qtyUnit' ? 'packWhole' : problem === 'qtyDecimals' ? 'validation.qtyDecimals' : 'packSize';
+  }
   // costHidden: an editor who may not see costs; the saved cost is left alone
   if (costHidden) {
     /* no cost rules */
   } else if (form.costPrice === '') errors.costPrice = 'costRequired';
   else if (toAmount(form.costPrice) === null) errors.costPrice = 'amount';
+  if (canPricePack(form) && form.packPrice !== '') {
+    const changed =
+      !sameType(form, initial) || !samePrice(form.costPrice, initial?.costPrice) ||
+      !samePrice(form.packPrice, initial?.packPrice) || !samePrice(form.packSize, initial?.packSize);
+    if (!(toAmount(form.packPrice) > 0)) errors.packPrice = 'packPrice';
+    else if (!costHidden && !errors.packSize && !errors.costPrice && changed && packBelowCost(form)) errors.packPrice = 'validation.priceBelowCost';
+  }
   // 0 was "no usual price" while the price was open: any other type needs a real one
   const needsPrice = Boolean(initial?.openPrice) && toAmount(form.sellingPrice) === 0;
   if (!form.openPrice && (form.sellingPrice === '' || needsPrice)) errors.sellingPrice = 'priceRequired';
@@ -185,6 +277,8 @@ export function buildPayload(form, { isEdit = false, initial = null, skuEdited =
     else body.dailyRate = false;
   }
   if (form.openPrice && lowestOf(form) !== lowestOf(initial)) body.minPrice = lowestOf(form);
+  const pack = packToSend(form, initial);
+  if (pack !== undefined) body.pack = pack;
   const sku = form.sku.trim();
   // Add: a suggested SKU the owner did not touch is left to the server, which
   // makes the same code (and never one that was taken a moment ago).

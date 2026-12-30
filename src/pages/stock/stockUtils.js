@@ -49,6 +49,7 @@ export function buildStockRows(items = [], stock = [], branchIds = []) {
         name: it.name ?? '',
         sku: it.sku ?? '',
         unit: it.unit ?? '',
+        pack: it.pack ?? null,
         categoryId: idOf(it.categoryId),
         categoryName: it.categoryId?.name ?? '',
         reorderLevel,
@@ -112,6 +113,13 @@ export function describeMovement(m, transfers = new Map()) {
       return name
         ? { key: 'stock.moves.receivedFrom', values: { branch: name }, direction: 'in' }
         : { key: 'stock.moves.receivedOther', values: {}, direction: 'in' };
+    }
+    case 'repack_out':
+    case 'repack_in': {
+      const out = m.type === 'repack_out';
+      const name = /^Moved (?:to|from) "(.+)": 1 /.exec(m.note ?? '')?.[1];
+      const key = out ? 'repackOut' : 'repackIn';
+      return { key: `stock.moves.${key}${name ? '' : 'Other'}`, values: name ? { name } : {}, direction: out ? 'out' : 'in' };
     }
     case 'adjustment': {
       const reason = ADJUST_REASON.exec(m.note ?? '')?.[1];

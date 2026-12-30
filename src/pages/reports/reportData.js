@@ -79,6 +79,8 @@ export function movementLines(m, cm) {
   const hasOpening = Number(m?.openingStock?.units) > 0 || Number(cm?.openingStock?.units) > 0;
   // Stock in the owner undid: only when there is some
   const hasUndone = Number(m?.purchaseUndone?.units) > 0 || Number(cm?.purchaseUndone?.units) > 0;
+  // Products that were moved to loose ones: only when there are some. Out counts bags, in counts kg.
+  const moved = ['repackedOut', 'repackedIn'].filter((key) => Number(m?.[key]?.units) > 0 || Number(cm?.[key]?.units) > 0);
   return [
     { key: 'purchased', get: (x) => x?.purchased?.units, value: (x) => x?.purchased?.value, goodWhenUp: null },
     ...(hasOpening
@@ -92,6 +94,7 @@ export function movementLines(m, cm) {
     { key: 'transferredIn', get: (x) => x?.transferredIn?.units, goodWhenUp: null },
     { key: 'transferredOut', get: (x) => x?.transferredOut?.units, goodWhenUp: null },
     { key: 'transferCancelledBack', get: (x) => x?.transferCancelledBack?.units, goodWhenUp: null },
+    ...moved.map((key) => ({ key, get: (x) => x?.[key]?.units ?? 0, goodWhenUp: null })),
     { key: 'adjustedAdded', get: (x) => x?.adjusted?.added, value: (x) => x?.adjusted?.valueAdded, goodWhenUp: null },
     { key: 'adjustedRemoved', get: (x) => x?.adjusted?.removed, value: (x) => x?.adjusted?.valueRemoved, goodWhenUp: false },
     ...reasons.map((r) => ({

@@ -1,7 +1,9 @@
 import { printThermalReceipt } from '../../utils/printReceipt';
 import { branchContactOf, readBranchContact } from '../../utils/branchContact';
+import { soldByAmount, soldInPacks } from '../../utils/saleLine';
 import { leftOnCredit } from '../sales/saleCredit';
-import { lineTotal, round2 } from './cartMath';
+import { byAmount, lineMoney, unitsOf } from './cartLines';
+import { round2 } from './cartMath';
 
 const idOf = (ref) => String(ref?._id ?? ref ?? '');
 
@@ -39,10 +41,12 @@ export function receiptFromCart({ key, lines, totals, payment, cash, credit, cus
     lineItems: lines.map((l) => ({
       itemId: l.itemId,
       itemName: l.name,
-      unit: l.unit,
-      quantity: Number(l.qty),
-      sellingPrice: l.price,
-      lineTotal: lineTotal(l),
+      unit: l.pack ? l.pack.unit : l.unit,
+      quantity: Number(unitsOf(l)),
+      sellingPrice: l.pack ? l.price / l.pack.size : l.price,
+      lineTotal: lineMoney(l),
+      ...(byAmount(l) ? { amount: l.amount } : {}),
+      ...(l.pack ? { packs: l.qty, packName: l.pack.name, packSize: l.pack.size, packPrice: l.price } : {}),
     })),
     subtotal: totals.subtotal,
     discount: totals.discount,
@@ -56,6 +60,15 @@ export function receiptFromCart({ key, lines, totals, payment, cash, credit, cus
   };
 }
 
+/** How a line of the server was sold, only when it was by amount or in packs. */
+export function soldAsOf(line) {
+  const as = {};
+  if (soldInPacks(line)) for (const key of ['packs', 'packName', 'packSize', 'packPrice']) as[key] = line[key];
+  else if (soldByAmount(line)) as.amount = line.amount;
+  if (Object.keys(as).length && line.itemId?.unit) as.unit = line.itemId.unit;
+  return as;
+}
+
 /** A sale from GET /sales or GET /sales/:id in the same shape (only the second has the total credit). */
 export function receiptFromSale(sale, branchName = '') {
   // The list only has the branch's id: the rest is on the device after the Counter was opened
@@ -67,6 +80,7 @@ export function receiptFromSale(sale, branchName = '') {
     quantity: i.quantity,
     sellingPrice: i.sellingPrice,
     lineTotal: i.lineTotal ?? round2(i.quantity * i.sellingPrice),
+    ...soldAsOf(i),
   }));
   return {
     _id: sale._id,

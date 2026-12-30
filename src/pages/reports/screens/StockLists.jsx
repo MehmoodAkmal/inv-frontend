@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BranchDot, Card, CardHeader, Tabs, TabsContent, TabsList, TabsTrigger, branchColorClass, cn } from '../../../design-system';
+import PackText from '../../../components/PackText';
 import { useCurrency } from '../../../utils/currency';
 import DataTable from '../parts/DataTable';
 import { formatDate } from '../../stock/stockShared';
@@ -49,6 +50,7 @@ export default function StockLists({ onHand, showBranch, branches, slowDays }) {
       render: (r) => (
         <span className={cn('money font-semibold', r.quantity <= 0 ? 'text-danger' : list === 'lowStock' ? 'text-warning' : 'text-fg')}>
           {formatNumber(r.quantity)} {r.unit ?? ''}
+          <PackText qty={r.quantity} item={r} />
         </span>
       ),
     },

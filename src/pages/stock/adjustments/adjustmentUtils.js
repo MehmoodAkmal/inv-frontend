@@ -1,3 +1,5 @@
+import { badFraction } from '../../../utils/quantity';
+
 /** Reasons that make sense for adding or for removing stock. */
 export const REASONS_FOR = {
   remove: ['damaged', 'expired', 'theft', 'lost', 'count_correction', 'other'],
@@ -20,13 +22,15 @@ export function needsApproval({ isOwner, value, limit = DEFAULT_APPROVAL_LIMIT }
 
 /**
  * Error i18n keys for the adjust form (empty object = OK).
+ * unit: the product's, for a fraction of a piece, bag or box
  * direction: 'add' | 'remove'; quantity: number (3 decimals at most) or null
  */
-export function validateAdjustment({ branchId, itemId, direction, quantity, available, reason, note }) {
+export function validateAdjustment({ branchId, itemId, direction, quantity, available, reason, note, unit }) {
   const e = {};
   if (!branchId) e.branch = 'adjustments.errors.branch';
   if (!itemId) e.item = 'adjustments.errors.item';
   if (!quantity || quantity < 0.001) e.quantity = 'adjustments.errors.quantity';
+  else if (badFraction(quantity, unit)) e.quantity = 'validation.qtyUnit';
   else if (direction === 'remove' && typeof available === 'number' && quantity > available) {
     e.quantity = 'adjustments.errors.tooMany';
   }

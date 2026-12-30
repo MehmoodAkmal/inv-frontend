@@ -17,7 +17,7 @@ export { default as Checkbox } from './Checkbox';
 export { default as Switch } from './Switch';
 export { default as RadioGroup } from './RadioGroup';
 export { default as FormError } from './FormError';
-export { sanitizeMoney } from './money';
+export { keepSaved, sanitizeMoney, shownMoney } from './money';
 export { default as SearchInput } from './SearchInput';
 export { default as Select } from './Select';
 export { default as Card, CardHeader, CardBody, CardFooter } from './Card';

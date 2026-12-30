@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import PackText from '../../../components/PackText';
 import { FormError, Spinner } from '../../../design-system';
 import { getStock } from '../../../services/stockService';
 import { fmtQty } from '../../../utils/quantity';
@@ -42,9 +43,12 @@ export default function OtherBranchesStock({ item, branchId, branches }) {
         .map((b) => (
           <li key={b._id} className="flex items-center justify-between gap-3 text-body-sm">
             <span className="min-w-0 truncate text-fg">{b.name}</span>
-            <bdi dir="ltr" className="money shrink-0 font-semibold text-fg">
-              {fmtQty(stockIn[b._id] ?? 0)}
-            </bdi>
+            <span className="shrink-0 text-end font-semibold text-fg">
+              <bdi dir="ltr" className="money">
+                {fmtQty(stockIn[b._id] ?? 0)}
+              </bdi>
+              <PackText qty={stockIn[b._id] ?? 0} item={item} />
+            </span>
           </li>
         ))}
     </ul>

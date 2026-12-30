@@ -5,6 +5,8 @@ import toast from 'react-hot-toast';
 import { Button, Checkbox, Dialog, DialogContent, DialogFooter, FormError, Select, Textarea, cn } from '../../design-system';
 import { ALREADY_SAVED, AlreadySaved, parseServerError, useSaveOnce } from '../../forms';
 import { useCurrency } from '../../utils/currency';
+import { packCountText, unitCountText } from '../../utils/packs';
+import { soldInPacks, soldText } from '../../utils/saleLine';
 import { qtyDecimals } from '../../utils/quantity';
 import { createSaleReturn } from '../../services/saleService';
 import { toQty, unwrap } from '../stock/stockShared';
@@ -25,6 +27,13 @@ const SERVER_FIELDS = ['items', 'reason', 'note', 'refundAccountId'];
 // Goods returned for these reasons are not fit to sell again: the box starts unticked
 const LOSS_REASONS = ['damaged', 'expired'];
 const NO_SERVER_ERROR = { fieldErrors: {}, formError: null };
+
+/** A bag comes back in kg: "1 bag = 50. Write the loose quantity." */
+const packHint = (line, t) =>
+  t('returns.packHint', {
+    pack: packCountText(1, line.packName ?? 'bag', t),
+    size: unitCountText(line.packSize ?? line.quantity / line.packs, line.itemId?.unit, t),
+  });
 
 function ReturnForm({ sale, onDone, onRefresh, onCancel }) {
   const { t } = useTranslation();
@@ -56,8 +65,8 @@ function ReturnForm({ sale, onDone, onRefresh, onCancel }) {
 
   const items = returnableItems(sale);
   const parsed = Object.fromEntries(Object.entries(qty).map(([k, v]) => [k, toQty(v) ?? 0]));
-  const overMax = items.filter((i) => (parsed[i.itemId] ?? 0) > i.max);
-  const chosen = items.filter((i) => (parsed[i.itemId] ?? 0) > 0);
+  const overMax = items.filter((i) => (parsed[i.key] ?? 0) > i.max);
+  const chosen = items.filter((i) => (parsed[i.key] ?? 0) > 0);
   const money = refundFor(sale, parsed);
   const settle = settlementFor(sale, money.refund);
   const customerName = sale.customerId?.name ?? t('returns.theCustomer');
@@ -94,7 +103,7 @@ function ReturnForm({ sale, onDone, onRefresh, onCancel }) {
     if (!chosen.length || overMax.length) return;
     sending.current = true;
     mutation.mutate({
-      items: chosen.map((i) => ({ itemId: i.itemId, quantity: parsed[i.itemId] })),
+      items: chosen.map((i) => ({ itemId: i.itemId, quantity: parsed[i.key], ...(i.saleLineId ? { saleLineId: i.saleLineId } : {}) })),
       ...(reason ? { reason: REASONS[reason], reasonCode: reason } : {}),
       restock,
       ...(note.trim() ? { note: note.trim() } : {}),
@@ -107,12 +116,15 @@ function ReturnForm({ sale, onDone, onRefresh, onCancel }) {
       <p className="text-body-sm text-muted">{t('returns.help')}</p>
       <ul className="flex flex-col gap-2">
         {items.map((i) => {
-          const over = (parsed[i.itemId] ?? 0) > i.max;
+          const over = (parsed[i.key] ?? 0) > i.max;
           return (
-            <li key={i.itemId} className="rounded-md border border-border p-3">
+            <li key={i.key} className="rounded-md border border-border p-3">
               <div className="flex items-start justify-between gap-2">
-                <p className="text-body-sm font-semibold text-fg">{i.itemName}</p>
-                <p className="money shrink-0 text-caption text-muted">{fmtCurr(i.price, 0)}</p>
+                <p className="text-body-sm font-semibold text-fg">
+                  {i.itemName}
+                  {i.line && <bdi className="block text-caption font-normal text-muted">{soldText(i.line, t)}</bdi>}
+                </p>
+                <p className="money shrink-0 text-caption text-muted">{i.line ? fmtCurr(i.line.lineTotal) : fmtCurr(i.price, 0)}</p>
               </div>
               <p className="text-caption text-muted">
                 {t('returns.soldReturned', { sold: i.sold, returned: i.returned })}
@@ -121,10 +133,11 @@ function ReturnForm({ sale, onDone, onRefresh, onCancel }) {
                 <NumberInput
                   className="mt-2"
                   label={t('returns.quantity', { max: i.max })}
-                  value={qty[i.itemId] ?? ''}
+                  value={qty[i.key] ?? ''}
                   decimals={qtyDecimals(i.unit ?? 'kg')}
-                  onChange={edit((v) => setQty((q) => ({ ...q, [i.itemId]: v })))}
+                  onChange={edit((v) => setQty((q) => ({ ...q, [i.key]: v })))}
                   max={i.max}
+                  hint={i.line && soldInPacks(i.line) ? packHint(i.line, t) : undefined}
                   error={over ? t('returns.tooMany', { max: i.max }) : undefined}
                 />
               ) : (

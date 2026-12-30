@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Badge, BranchDot, Button, Drawer, DrawerContent, Skeleton, cn } from '../../design-system';
+import PackText from '../../components/PackText';
 import { useCurrency } from '../../utils/currency';
 import { getMovements, getStockBatches } from '../../services/stockService';
 import { getTransferById } from '../../services/transferService';
@@ -124,7 +125,10 @@ export default function ProductDrawer({ row, columns, branchId, canSeeCost, canV
                       <BranchDot colorClass={c.colorClass} />
                       {c.name}
                     </dt>
-                    <dd className="money text-title-sm font-bold text-fg">{formatQty(row.byBranch[c.id])}</dd>
+                    <dd className="money text-title-sm font-bold text-fg">
+                      {formatQty(row.byBranch[c.id])}
+                      <PackText qty={row.byBranch[c.id]} item={row} />
+                    </dd>
                   </div>
                 ))}
               </dl>
@@ -152,7 +156,7 @@ export default function ProductDrawer({ row, columns, branchId, canSeeCost, canV
                         <p className="text-caption text-muted">
                           {formatDate(b.createdAt, i18n.language)}
                           {columns.length > 1 && b.branchId?.name ? ` · ${b.branchId.name}` : ''}
-                          {canSeeCost ? ` · ${t('stock.drawer.costEach', { cost: fmtCurr(b.costPrice, 0) })}` : ''}
+                          {canSeeCost ? ` · ${t('stock.drawer.costEach', { cost: fmtCurr(b.costPrice) })}` : ''}
                         </p>
                         {canUndo && (
                           <UndoButton label={`${b.batchNumber ?? ''} ${formatDate(b.createdAt, i18n.language)}`.trim()} onClick={() => setUndoing(idOf(b))} />

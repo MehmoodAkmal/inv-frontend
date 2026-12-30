@@ -1,5 +1,8 @@
 import { karachiDay } from '../../utils/dates';
-import { receiptFromSale } from './receipt';
+import { soldByAmount, soldInPacks } from '../../utils/saleLine';
+import { receiptFromSale, soldAsOf } from './receipt';
+
+const shortLine = (l) => ({ itemName: l.itemName, quantity: l.quantity, ...soldAsOf(l), ...(l.unit && (soldInPacks(l) || soldByAmount(l)) ? { unit: l.unit } : {}) });
 
 const sameDay = (iso, day) => Boolean(iso) && karachiDay(iso) === karachiDay(day);
 
@@ -27,7 +30,7 @@ export function todayRows(serverSales, queue, branchId, day = new Date()) {
     total: Number(s.totalAmount ?? 0),
     paymentType: s.paymentType,
     customerName: s.customerId?.name ?? '',
-    lines: (s.items ?? []).map((i) => ({ itemName: i.itemName, quantity: i.quantity })),
+    lines: (s.items ?? []).map(shortLine),
     status: null,
     offline: Boolean(s.offline),
     sale: s,
@@ -42,7 +45,7 @@ export function todayRows(serverSales, queue, branchId, day = new Date()) {
       total: Number(e.receipt?.totalAmount ?? 0),
       paymentType: e.payload?.paymentType,
       customerName: e.receipt?.customerName ?? '',
-      lines: (e.receipt?.lineItems ?? []).map((l) => ({ itemName: l.itemName, quantity: l.quantity })),
+      lines: (e.receipt?.lineItems ?? []).map(shortLine),
       status: e.status === 'attention' ? 'attention' : 'waiting',
       lastError: e.lastError,
       offline: true,
@@ -66,8 +69,9 @@ export function todaySummary(rows) {
   );
 }
 
-/** "Urea 50kg × 2, Seeds × 1 +2 more" */
-export function linesSummary(lines, more) {
-  const head = lines.slice(0, 2).map((l) => `${l.itemName} × ${l.quantity}`).join(', ');
+/** "Urea 50kg × 2, Seeds × 1 +2 more"; howMuch(line) for lines sold by amount or in packs: "Sugar × 1 bag". */
+export function linesSummary(lines, more, howMuch = (l) => l.quantity) {
+  const text = (l) => `${l.itemName} × ${soldInPacks(l) || soldByAmount(l) ? howMuch(l) : l.quantity}`;
+  const head = lines.slice(0, 2).map(text).join(', ');
   return lines.length > 2 ? `${head} ${more(lines.length - 2)}` : head;
 }

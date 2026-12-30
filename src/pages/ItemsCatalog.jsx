@@ -22,6 +22,8 @@ import {
 } from '../components/ui';
 import { Badge, Button, FormError, RowActions, SearchInput } from '../design-system';
 import ProductFormDialog from './stock/products/ProductFormDialog';
+import RepackDialog from './stock/repack/RepackDialog';
+import { canRepack } from './stock/repack/repackRules';
 import { catalogTotals } from './stock/products/catalogTotals';
 import { useServerList } from '../utils/useServerList';
 import { messageText, parseServerError, useFocusOnError } from '../forms';
@@ -43,7 +45,7 @@ const fmtInt = (n) => Math.round(Number(n) || 0).toLocaleString();
 const calcMargin = (item) => {
   if (noPrice(item)) return { value: '—', raw: 0 };
   const { costPrice: cost, sellingPrice: sell } = item;
-  const c = Number(cost) || 0;
+  const c = Math.round((Number(cost) || 0) * 100) / 100; // as shown and as the below-cost rule counts
   const s = Number(sell) || 0;
   if (s > 0) {
     const m = ((s - c) / s) * 100;
@@ -84,6 +86,9 @@ export default function ItemsCatalog() {
 
   // Add / edit product dialog (item = null: add)
   const [productDialog, setProductDialog] = useState({ open: false, item: null });
+
+  // "Sell this loose": the product being moved
+  const [repacking, setRepacking] = useState(null);
 
   // Add Category Modal
   const [catModalOpen, setCatModalOpen] = useState(false);
@@ -189,6 +194,13 @@ export default function ItemsCatalog() {
       icon: item.openPrice ? 'lock' : 'reactivate',
       hidden: !isOwner,
       onSelect: () => togglePriceType(item, 'openPrice'),
+    },
+    {
+      id: 'repack',
+      label: t('rowActions.product.repack'),
+      icon: 'open',
+      hidden: !isOwner || !canRepack(item),
+      onSelect: () => setRepacking(item),
     },
     {
       id: 'archive',
@@ -790,6 +802,8 @@ export default function ItemsCatalog() {
           defaultCategoryId={selectedCategory}
           onSaved={() => fetchItemsData()}
         />
+
+        <RepackDialog item={repacking} onClose={() => setRepacking(null)} onChanged={fetchItemsData} />
 
         {/* ── Add Category Modal (Admin Only) ─────────────────────────── */}
         <Modal

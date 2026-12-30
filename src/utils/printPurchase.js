@@ -2,7 +2,7 @@ import i18n from '../i18n';
 import { formatDate, formatDateTime } from './dates';
 import { ledgerPrintHtml } from './printLedger';
 import { openPrintWindow } from './printReceipt';
-import { billStatus, isolateAuto, qtyText } from '../pages/purchases/purchaseRules';
+import { billStatus, isolateAuto, packsText, qtyText } from '../pages/purchases/purchaseRules';
 
 /**
  * A purchase bill on A4, in the language in use: to compare with the supplier's paper.
@@ -15,6 +15,12 @@ export function purchaseHtml({ bill, money, business = '', showSupplier = false,
   const status = billStatus(bill);
   const back = status && bill.lines.some((l) => l.back > 0);
   const foot = (label, value) => [label, '', '', '', ...(back ? [''] : []), value];
+  // Bought in bags: as the supplier's paper has it, "5 bags (250 kg)" at the price of one bag
+  const quantity = (l) => {
+    const loose = isolateAuto(qtyText(l.quantity, l.unit, t));
+    return l.packs ? `${isolateAuto(packsText(l, t))} (${loose})` : loose;
+  };
+  const cost = (l) => (l.packs ? isolateAuto(t(`packs.perPack.${l.packName}`, { price: money(l.packCost) })) : money(l.costPrice));
   return ledgerPrintHtml({
     lang,
     business,
@@ -42,9 +48,9 @@ export function purchaseHtml({ bill, money, business = '', showSupplier = false,
     rows: bill.lines.map((l, i) => [
       i + 1,
       l.name,
-      isolateAuto(qtyText(l.quantity, l.unit, t)),
+      quantity(l),
       ...(back ? [l.back > 0 ? isolateAuto(qtyText(l.back, l.unit, t)) : ''] : []),
-      money(l.costPrice),
+      cost(l),
       money(l.amount),
     ]),
     footRows: [

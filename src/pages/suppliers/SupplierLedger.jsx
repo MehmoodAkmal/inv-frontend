@@ -9,7 +9,7 @@ import ListSkeleton from '../stock/parts/ListSkeleton';
 import Pager from '../stock/parts/Pager';
 import { formatDateTime, idOf, nameOf } from '../stock/stockShared';
 import { useMoney } from '../dayclose/useMoney';
-import { entrySign } from './supplierUtils';
+import { entrySign, noteText } from './supplierUtils';
 import UndoStockInDialog from '../undo/UndoStockInDialog';
 import { takenBack } from '../undo/undoRules';
 
@@ -71,7 +71,7 @@ export default function SupplierLedger({ supplierId, branches, canStockIn, canUn
                       <span className="text-caption text-muted">{formatDateTime(e.createdAt, i18n.language)}</span>
                     </span>
                     <span className="mt-1 block text-caption text-muted">
-                      {[branch, e.note].filter(Boolean).join(' · ')}
+                      {[branch, noteText(e.note)].filter(Boolean).join(' · ')}
                     </span>
                     {canUndo && lot && back !== 'all' && (
                       <Button

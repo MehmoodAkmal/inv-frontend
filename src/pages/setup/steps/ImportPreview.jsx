@@ -1,12 +1,12 @@
 import { useTranslation } from 'react-i18next';
 import { Badge, cn } from '../../../design-system';
-import { useCurrency } from '../../../utils/currency';
+import { useMoney } from '../../dayclose/useMoney';
 
 /** The checked rows: each one either ready or with its problems in plain words. */
 export default function ImportPreview({ rows }) {
   const { t } = useTranslation();
-  const { fmtCurr } = useCurrency();
-  const money = (n) => (Number.isFinite(n) ? fmtCurr(n, 0) : '—');
+  const fmtMoney = useMoney();
+  const money = (n) => (Number.isFinite(n) ? fmtMoney(n) : '—');
 
   return (
     <div className="overflow-x-auto rounded-md border border-border">

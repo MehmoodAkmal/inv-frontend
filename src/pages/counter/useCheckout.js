@@ -3,6 +3,7 @@ import { QueryClientContext } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { createSale } from '../../services/saleService';
 import { buildSalePayload, cashChange, creditSplit } from './cartMath';
+import { lineName, withSoldAs } from './cartLines';
 import { counterProblem } from './checkoutRules';
 import { isNoResponse, isOnline, markReachable } from './offline/connectivity';
 import { newSaleKey } from './offline/saleQueue';
@@ -105,7 +106,10 @@ export function useCheckout({
     const { key } = attemptRef.current;
     const { lines, payment } = cart;
     const soldAt = new Date().toISOString();
-    const payload = withMoneyAccount(buildSalePayload({ branchId, lines, totals, payment, note: cart.note }), payment);
+    const payload = withMoneyAccount(
+      withSoldAs(buildSalePayload({ branchId, lines, totals, payment, note: cart.note }), lines),
+      payment
+    );
     const cash = cashChange(totals.total, payment.given);
     const credit = creditSplit(totals.total, payment.paidNow);
     const customer = customers.find((c) => c.id === payment.customerId) ?? null;
@@ -127,7 +131,7 @@ export function useCheckout({
         } catch (err) {
           const unreachable = isNoResponse(err) || GATEWAY.includes(err?.response?.status);
           if (!unreachable) {
-            setFailure({ cart, message: refusalMessage(err, { lines, user }) });
+            setFailure({ cart, message: refusalMessage(err, { lines, user, t }) });
             refresh?.();
             return { ok: false, failed: true };
           }
@@ -194,12 +198,18 @@ export function useCheckout({
  * the clearest, also when they are tagged to a field (errors.discount,
  * errors.amountPaid); without any, a general "could not complete" line.
  */
-function refusalMessage(err, { lines, user }) {
+function refusalMessage(err, { lines, user, t }) {
   const data = err?.response?.data ?? {};
   // Over the person's discount limit, or below cost: told in plain words (en/ur), not the server's English.
   if (data.code === 'DISCOUNT_LIMIT') {
     const limit = Number(data.limit);
     return Number.isFinite(limit) ? { key: 'counter.errors.overLimit', params: { limit } } : { key: 'counter.errors.overLimitServer' };
+  }
+  // The product was changed since this line was made. The catalog is read again, and the cart follows it.
+  if (data.code === 'AMOUNT_MISMATCH' || data.code === 'PACK_CHANGED') {
+    const at = Object.keys(data.errors ?? {}).map((path) => /^items\.(\d+)\./.exec(path)?.[1]).find(Boolean);
+    const params = { name: lines[at] ? lineName(lines[at], t) : '' };
+    return { key: `counter.errors.${data.code === 'PACK_CHANGED' ? 'packChanged' : 'amountMismatch'}`, params };
   }
   if (data.code === 'CUSTOMERS_NOT_SHARED') return { key: 'counter.errors.notShared' };
   if (data.code === 'PRICE_REQUIRED') return { key: 'counter.errors.needPrice' };

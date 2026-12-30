@@ -1,10 +1,18 @@
 import { useTranslation } from 'react-i18next';
 import { Badge, Button, Card } from '../../../design-system';
 import { useCurrency } from '../../../utils/currency';
+import { soldByAmount, soldInPacks, soldText } from '../../../utils/saleLine';
 import { formatDateTime, formatQty } from '../../stock/stockShared';
 import { formatDay } from '../../dayclose/dayCloseUtils';
 import { OtherBranchNote } from '../../customers/ShortPhone';
 import { countedLines, lowPriceLines, personName, priceLines, reasonLines, resolutionKey, reviewChoices, saleDay, shortLines, soldAfterDayClose, soldTime } from './reviewUtils';
+
+/** What was charged against the price now; the price of the product is always for one unit, not for a pack. */
+function priceText(l, { t, fmtCurr }) {
+  if (soldInPacks(l)) return t('salesReview.packLine', { packs: soldText(l, t), charged: fmtCurr(l.packPrice), price: fmtCurr(l.listPrice) });
+  if (soldByAmount(l)) return t('salesReview.amountLine', { amount: fmtCurr(l.amount), qty: formatQty(l.quantity), price: fmtCurr(l.listPrice) });
+  return t('salesReview.priceLine', { charged: fmtCurr(l.sellingPrice), price: fmtCurr(l.listPrice) });
+}
 
 /**
  * One flagged sale: where, when, who, what was wrong (short stock, a price
@@ -76,7 +84,7 @@ export default function ReviewCard({ sale, onDecide, blockedBy = null }) {
           <li key={`price-${l.itemName}-${i}`} className="text-body-sm text-fg">
             <span className="font-semibold">{l.itemName}</span>
             {': '}
-            {t('salesReview.priceLine', { charged: fmtCurr(l.sellingPrice), price: fmtCurr(l.listPrice) })}
+            {priceText(l, { t, fmtCurr })}
           </li>
         ))}
         {lowPrices.map((l, i) => (

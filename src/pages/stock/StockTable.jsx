@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Badge, BranchDot, cn, focusRing } from '../../design-system';
 import { stockLevel } from './stockUtils';
 import { formatQty } from './stockShared';
+import PackText from '../../components/PackText';
 
 const QTY_TONE = { out: 'text-danger font-semibold', low: 'text-warning font-semibold', ok: 'text-fg' };
 
@@ -17,10 +18,15 @@ function RowBadge({ row }) {
  * tinted as a warning (it is not "out" of the product). Otherwise the red / amber
  * follows that branch's own level.
  */
-function Qty({ qty, reorderLevel, totalLevel, className }) {
-  const own = stockLevel(qty, reorderLevel);
-  const level = totalLevel === 'ok' && own !== 'ok' ? 'low' : own;
-  return <span className={cn('money', QTY_TONE[level], className)}>{formatQty(qty)}</span>;
+function Qty({ qty, row, className }) {
+  const own = stockLevel(qty, row.reorderLevel);
+  const level = row.totalLevel === 'ok' && own !== 'ok' ? 'low' : own;
+  return (
+    <span className={cn('money', QTY_TONE[level], className)}>
+      {formatQty(qty)}
+      <PackText qty={qty} item={row} />
+    </span>
+  );
 }
 
 /**
@@ -72,12 +78,15 @@ export default function StockTable({ rows, columns, onOpen }) {
                 </td>
                 {columns.map((c) => (
                   <td key={c.id} className="px-4 py-2 text-end">
-                    <Qty qty={r.byBranch[c.id]} reorderLevel={r.reorderLevel} totalLevel={r.totalLevel} />
+                    <Qty qty={r.byBranch[c.id]} row={r} />
                   </td>
                 ))}
                 {showTotal && (
                   <td className="px-4 py-2 text-end">
-                    <span className="money font-bold text-fg">{formatQty(r.total)}</span>
+                    <span className="money font-bold text-fg">
+                      {formatQty(r.total)}
+                      <PackText qty={r.total} item={r} />
+                    </span>
                   </td>
                 )}
                 <td className="px-4 py-2">
@@ -115,13 +124,16 @@ export default function StockTable({ rows, columns, onOpen }) {
                   <span key={c.id} className="inline-flex items-center gap-1.5">
                     <BranchDot colorClass={c.colorClass} />
                     <span className="text-muted">{c.name}</span>
-                    <Qty qty={r.byBranch[c.id]} reorderLevel={r.reorderLevel} totalLevel={r.totalLevel} />
+                    <Qty qty={r.byBranch[c.id]} row={r} />
                   </span>
                 ))}
                 {showTotal && (
                   <span className="inline-flex items-center gap-1.5">
                     <span className="text-muted">{t('stock.table.total')}</span>
-                    <span className="money font-bold text-fg">{formatQty(r.total)}</span>
+                    <span className="money font-bold text-fg">
+                      {formatQty(r.total)}
+                      <PackText qty={r.total} item={r} />
+                    </span>
                   </span>
                 )}
               </span>

@@ -2,12 +2,60 @@
 import { isBelowCost } from '../../../forms/rules';
 import { karachiDay } from '../../../utils/dates';
 import { isOpenPrice, noPrice } from '../../../utils/openPrice';
-import { roundQty } from '../../../utils/quantity';
+import { packCostText, packOf, packsToQty, unitCost } from '../../../utils/packs';
+import { badFraction, roundQty } from '../../../utils/quantity';
 
 const cents = (v) => Math.round((Number(v) || 0) * 100);
 
+/**
+ * A line bought in packs has inPacks, pack { name, size }, packs and packCost
+ * (typed) instead of quantity and costPrice. pack is a copy: when the product's
+ * own pack changes meanwhile, the numbers typed do not change with it.
+ */
+const wholePacks = (line) => Number.isInteger(Number(line.packs)) && Number(line.packs) > 0;
+
+/** What comes into stock, in the product's unit (0 while it cannot be worked out). */
+export const lineQty = (line) =>
+  line.inPacks ? (wholePacks(line) ? packsToQty(line.packs, line.pack.size) : 0) : Number(line.quantity) || 0;
+
+/** Cost of one unit as text, in full: 7,000 a bag of 48 → "145.83333333333334". */
+export const lineCost = (line) => (line.inPacks ? unitCost(line.packCost, line.pack.size) : line.costPrice);
+
+/** The boxes of a new line: in packs when the product has one. The cost is what was paid last. */
+export function lineBoxes(item) {
+  const pack = packOf(item);
+  const cost = item?.costPrice ?? '';
+  const loose = { quantity: '', costPrice: String(cost), savedCost: cost }; // may have more decimals than its box shows
+  if (!pack) return loose;
+  return { ...loose, inPacks: true, pack: { name: pack.name, size: pack.size }, packs: '', packCost: packCostText(cost, pack.size) };
+}
+
+/** Type the line in kg instead of bags, or back. What was typed is turned into the other form. */
+export function switchLine(line, inPacks) {
+  if (inPacks === Boolean(line.inPacks)) return line;
+  if (!inPacks) {
+    const cost = lineCost(line);
+    return { ...line, inPacks, quantity: lineQty(line) ? String(lineQty(line)) : '', costPrice: cost, savedCost: cost };
+  }
+  const packs = Number(line.quantity) / line.pack.size;
+  return { ...line, inPacks, packs: Number.isInteger(packs) && packs > 0 ? String(packs) : '', packCost: packCostText(line.costPrice, line.pack.size) };
+}
+
+/**
+ * The product's pack is not the one of this line any more (PACK_CHANGED): the
+ * new size, with the bags and the price typed. Without a pack now, the same
+ * goods in kg. The same line when nothing is different.
+ */
+export function followPack(line, item) {
+  const pack = packOf(item);
+  if (!line.inPacks || (pack && pack.name === line.pack.name && Number(pack.size) === Number(line.pack.size))) return line;
+  if (!pack) return { ...switchLine(line, false), pack: null };
+  return { ...line, pack: { name: pack.name, size: pack.size } };
+}
+
 /** quantity × cost price of one line, in cents (bad input counts as 0). Rounded as the server does (lineAmount): 2.5 × 19.99 is 49.98. */
 const lineCents = (line) => {
+  if (line.inPacks) return wholePacks(line) && Number(line.packCost) >= 0 ? Number(line.packs) * cents(line.packCost) : 0;
   const q = Number(line.quantity);
   const c = Number(line.costPrice);
   if (!Number.isFinite(q) || q <= 0 || !Number.isFinite(c) || c < 0) return 0;
@@ -45,19 +93,23 @@ export const addedToBalance = (lines, paid) => Math.max(0, cents(stockInTotal(li
 
 /**
  * Check the form. Returns { branch, billDate, lines: { [key]: { quantity?, costPrice?, sellingPrice? } }, items, paid }
- * with i18n keys; hasErrors() tells if anything is wrong.
+ * with i18n keys. unitOf(line): the product's unit. hasErrors() tells if anything is wrong.
  */
-export function validateStockIn({ branchId, lines = [], paid = '', withSupplier = false, canSetPrice = true, billDate = '' }) {
+export function validateStockIn({ branchId, lines = [], paid = '', withSupplier = false, canSetPrice = true, billDate = '', unitOf = () => undefined }) {
   const errors = { lines: {} };
   if (billDate && billDate > karachiDay()) errors.billDate = 'stockIn.errors.billDateFuture';
   if (!branchId) errors.branch = 'stockIn.errors.branch';
   if (lines.length === 0) errors.items = 'stockIn.errors.noItems';
   for (const l of lines) {
     const e = {};
-    const q = Number(l.quantity);
-    if (l.quantity === '' || !Number.isFinite(q) || q <= 0) e.quantity = 'stockIn.errors.quantity';
-    const c = Number(l.costPrice);
-    if (l.costPrice === '' || !Number.isFinite(c) || c < 0) e.costPrice = 'stockIn.errors.costPrice';
+    const typed = l.inPacks ? l.packs : l.quantity;
+    const q = Number(typed);
+    if (typed === '' || !Number.isFinite(q) || q <= 0) e.quantity = 'stockIn.errors.quantity';
+    else if (!l.inPacks && badFraction(typed, unitOf(l))) e.quantity = 'validation.qtyUnit';
+    else if (l.inPacks && !wholePacks(l)) e.quantity = 'stockIn.errors.packsWhole';
+    const cost = l.inPacks ? l.packCost : l.costPrice;
+    const c = Number(cost);
+    if (cost === '' || !Number.isFinite(c) || c < 0) e.costPrice = 'stockIn.errors.costPrice';
     if (canSetPrice && l.sellingPrice !== '' && l.sellingPrice !== undefined && !(Number(l.sellingPrice) >= 0)) {
       e.sellingPrice = 'stockIn.errors.sellingPrice';
     }
@@ -81,7 +133,7 @@ export function lineSellsBelowCost(line, item) {
   const typed = isOpenPrice(item) && !(Number(line?.sellingPrice) > 0) ? '' : line?.sellingPrice;
   if (typed === '' && noPrice(item)) return false;
   const effectiveSell = typed !== '' && typed !== undefined && typed !== null ? typed : item?.sellingPrice;
-  const effectiveCost = line?.costPrice;
+  const effectiveCost = line && lineCost(line);
   return isBelowCost(effectiveCost, effectiveSell);
 }
 
@@ -121,8 +173,9 @@ export function buildPurchase({
     ...(confirmDuplicate ? { confirmDuplicate: true } : {}),
     lines: lines.map((l) => ({
       itemId: l.itemId,
-      quantity: Number(l.quantity),
-      costPrice: Number(l.costPrice),
+      ...(l.inPacks
+        ? { packs: Number(l.packs), packSize: Number(l.pack.size), packCost: Number(l.packCost) }
+        : { quantity: Number(l.quantity), costPrice: Number(l.costPrice) }),
       ...(canSetPrice && l.sellingPrice !== '' && l.sellingPrice !== undefined ? { sellingPrice: Number(l.sellingPrice) } : {}),
       ...(l.lotCode && l.lotCode.trim() ? { batchNumber: l.lotCode.trim() } : {}),
     })),
@@ -153,8 +206,9 @@ export function buildStockInRequests({ branchId, supplierId, lines = [], paid = 
   return lines.map((l, i) => ({
     itemId: l.itemId,
     branchId,
-    quantity: Number(l.quantity),
-    costPrice: Number(l.costPrice),
+    // This way knows no packs: the same goods in the product's unit
+    quantity: lineQty(l),
+    costPrice: Number(lineCost(l)),
     ...(canSetPrice && l.sellingPrice !== '' && l.sellingPrice !== undefined ? { sellingPrice: Number(l.sellingPrice) } : {}),
     ...(l.lotCode && l.lotCode.trim() ? { batchNumber: l.lotCode.trim() } : {}),
     ...(supplierId ? { supplierId, paidAmount: parts[i] } : {}),

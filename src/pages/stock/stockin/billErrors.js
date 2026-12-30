@@ -1,7 +1,9 @@
 import { parseServerError } from '../../../forms';
 
 /** Body keys of one line (POST /purchases, POST /stock/add) → the box on the line. */
-export const LINE_FIELDS = { quantity: 'quantity', costPrice: 'costPrice', sellingPrice: 'sellingPrice', batchNumber: 'lotCode' };
+export const LINE_FIELDS = {
+  packs: 'quantity', packSize: 'quantity', packCost: 'costPrice', quantity: 'quantity', costPrice: 'costPrice', sellingPrice: 'sellingPrice', batchNumber: 'lotCode',
+};
 /** Body keys of the whole bill → the box on the page. */
 export const PAGE_FIELDS = {
   paidAmount: 'paid', branchId: 'branch', note: 'note', paidFromAccountId: 'paidFrom', billNumber: 'billNumber', billDate: 'billDate',
@@ -48,3 +50,6 @@ export function existingBill(err) {
   const data = err?.response?.data;
   return data?.code === 'BILL_ALREADY_ENTERED' ? (data.data?.existing ?? {}) : null;
 }
+
+/** 400 PACK_CHANGED: the product's pack is not the one this bill was typed with. */
+export const packChanged = (err) => err?.response?.data?.code === 'PACK_CHANGED';

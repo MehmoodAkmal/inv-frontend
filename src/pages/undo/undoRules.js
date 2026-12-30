@@ -1,5 +1,6 @@
 import { personName } from '../counter/receipt';
 import { formatDateTime } from '../../utils/dates';
+import { badFraction } from '../../utils/quantity';
 
 /**
  * Pure rules for undoing a wrong customer payment or stock in. Owner only.
@@ -16,9 +17,10 @@ export const reasonRule = (value) => {
 };
 
 /** Quantity to take back: more than 0 and never more than what is left. */
-export const quantityRule = (left) => (value) => {
+export const quantityRule = (left, unit) => (value) => {
   const n = Number(value);
   if (!String(value ?? '').trim() || !(n > 0)) return 'undo.errors.quantity';
+  if (badFraction(value, unit)) return 'validation.qtyUnit';
   return n > Number(left) ? { key: 'undo.errors.tooMany', values: { left } } : undefined;
 };
 

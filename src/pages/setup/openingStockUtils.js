@@ -1,3 +1,5 @@
+import { badFraction } from '../../utils/quantity';
+
 /**
  * Opening-stock grid: { [branchId]: { [itemId]: { qty: '12', cost: '450' } } }.
  * qty is a whole-number string ('' = nothing to add), cost a money string.
@@ -50,6 +52,10 @@ export function rowsToSave(grid, branchIds, items) {
   }
   return rows;
 }
+
+/** A row with a fraction of a piece, bag or box: nothing is saved until it is fixed. */
+export const hasBadFraction = (grid, branchIds, items) =>
+  branchIds.some((branchId) => (items ?? []).some((item) => badFraction(cellFor(grid, branchId, item).qty, item.unit)));
 
 /** Number of products with a quantity entered, per branch. */
 export function countEntered(grid, branchId, items) {

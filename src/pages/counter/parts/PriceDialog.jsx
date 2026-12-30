@@ -1,9 +1,11 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, Dialog, DialogContent, DialogFooter, MoneyInput } from '../../../design-system';
+import { Button, DialogFooter, MoneyInput } from '../../../design-system';
 import { useCurrency } from '../../../utils/currency';
 import { useScanGuard } from '../../../utils/useScanGuard';
+import { keyOf, lineName } from '../cartLines';
 import { round2, toAmount } from '../cartMath';
+import LineDialog from './LineDialog';
 
 function PriceForm({ line, staff, online, onSet, onClose, inputRef }) {
   const { t } = useTranslation();
@@ -45,7 +47,7 @@ function PriceForm({ line, staff, online, onSet, onClose, inputRef }) {
       )}
       <MoneyInput
         ref={inputRef}
-        label={t('counter.price.title', { name: line.name })}
+        label={t('counter.price.title', { name: lineName(line, t) })}
         labelHidden
         value={draft}
         onFocus={(e) => e.target.select()}
@@ -81,44 +83,33 @@ function PriceForm({ line, staff, online, onSet, onClose, inputRef }) {
 /**
  * The price of one cart line agreed with the customer (open products only).
  * line = null: closed. Staff can't go below the lowest price while online;
- * offline it is only a warning. searchRef: where the focus goes after, or null
- * for the button that opened the box.
+ * offline it is only a warning. searchRef: see LineDialog.
  */
 export default function PriceDialog({ line, staff, online, onSet, onClose, searchRef }) {
   const { t } = useTranslation();
   const inputRef = useRef(null);
-  const opener = useRef(null);
-  const unit = line?.unit ? t(`setup.units.${line.unit}`, { defaultValue: line.unit }).toLowerCase() : '';
+  let unit = line?.unit ? t(`setup.units.${line.unit}`, { defaultValue: line.unit }).toLowerCase() : '';
+  if (line?.pack) unit = t(`packs.${line.pack.name}`);
   return (
-    <Dialog open={Boolean(line)} onOpenChange={(open) => !open && onClose()}>
+    <LineDialog
+      open={Boolean(line)}
+      onClose={onClose}
+      title={line ? t('counter.price.title', { name: lineName(line, t) }) : ''}
+      description={unit ? t('counter.price.per', { unit }) : undefined}
+      inputRef={inputRef}
+      searchRef={searchRef}
+    >
       {line && (
-        <DialogContent
-          title={t('counter.price.title', { name: line.name })}
-          description={unit ? t('counter.price.per', { unit }) : undefined}
-          // Near the top on phones, so the keypad does not cover it
-          className="max-w-sm max-sm:top-4 max-sm:max-h-[calc(100dvh-2rem)] max-sm:translate-y-0 max-sm:data-[state=open]:animate-none"
-          onOpenAutoFocus={(e) => {
-            e.preventDefault();
-            opener.current = document.activeElement;
-            inputRef.current?.focus();
-          }}
-          onCloseAutoFocus={(e) => {
-            e.preventDefault();
-            if (searchRef) searchRef.current?.focus();
-            else if (opener.current?.tagName === 'BUTTON' && opener.current.isConnected) opener.current.focus();
-          }}
-        >
-          <PriceForm
-            key={line.itemId}
-            line={line}
-            staff={staff}
-            online={online}
-            onSet={onSet}
-            onClose={onClose}
-            inputRef={inputRef}
-          />
-        </DialogContent>
+        <PriceForm
+          key={keyOf(line)}
+          line={line}
+          staff={staff}
+          online={online}
+          onSet={onSet}
+          onClose={onClose}
+          inputRef={inputRef}
+        />
       )}
-    </Dialog>
+    </LineDialog>
   );
 }

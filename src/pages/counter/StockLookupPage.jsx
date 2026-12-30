@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Badge, Button, EmptyState, FormError, NativeSelect, SearchInput, Skeleton, cn, focusRing } from '../../design-system';
+import PackText from '../../components/PackText';
 import { useAuth } from '../../context/AuthContext';
 import { useCurrency } from '../../utils/currency';
 import { formatDateTime } from '../../utils/dates';
@@ -84,6 +85,7 @@ function StockRow({ item, others }) {
               {item.unit ? t(`setup.units.${item.unit}`, { defaultValue: item.unit }) : ''}
             </span>
           </p>
+          <PackText qty={item.stock} item={item} />
           <Badge variant={TONE[status]}>{t(`stockLookup.status.${status}`)}</Badge>
         </div>
       </div>

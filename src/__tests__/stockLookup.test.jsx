@@ -156,6 +156,19 @@ describe('Check stock (/pos/stock)', () => {
     expect(await screen.findByRole('link', { name: 'Open Stock levels' })).toHaveAttribute('href', '/stock');
   });
 
+  it('shows the stock in bags too, here and in the other branches (the saved copy keeps the pack)', async () => {
+    auth.user = OWNER;
+    localStorage.setItem('selectedBranchId', 'b1');
+    getPosCatalog.mockImplementation(() => answer([{ ...ITEMS[2], stock: 170, pack: { name: 'bag', size: 50 } }, ITEMS[0]]));
+    getStock.mockResolvedValue({ data: { data: [{ itemId: { _id: 'i3' }, branchId: { _id: 'b2' }, quantity: 100 }] } });
+    open();
+    const sugar = (await screen.findByText('چینی')).closest('li');
+    expect(sugar).toHaveTextContent('170 Kilogram (kg)3 bags + 20 kg');
+    fireEvent.click(within(sugar).getByRole('button', { name: 'Other branches' }));
+    expect(await within(sugar).findByRole('list')).toHaveTextContent('Multan1002 bags');
+    expect(within(rows().find((r) => within(r).queryByText('Urea 50kg'))).queryByTestId('pack-text')).not.toBeInTheDocument();
+  });
+
   it('the owner can ask for one product in the other branches, online only', async () => {
     auth.user = OWNER;
     localStorage.setItem('selectedBranchId', 'b1');

@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Card, Skeleton, cn, focusRing } from '../../design-system';
 import { useCurrency } from '../../utils/currency';
+import { packText } from '../../utils/packs';
 import { formatQty } from '../stock/stockShared';
 import { stockValue } from './branchUtils';
 
@@ -47,7 +48,7 @@ export default function BranchStockCard({ stock, lowStock, showValue, showLow })
                 <li key={String(r.itemId)} className="flex items-center justify-between gap-3 py-2 text-body-sm">
                   <span className="min-w-0 truncate text-fg">{r.itemName}</span>
                   <span className={cn('money shrink-0 font-semibold', (r.currentQuantity ?? 0) === 0 ? 'text-danger' : 'text-warning')}>
-                    {t('branchPage.stock.left', { qty: formatQty(r.currentQuantity), reorder: formatQty(r.reorderLevel) })}
+                    {t('branchPage.stock.left', { qty: packText(r.currentQuantity, r, t) ?? formatQty(r.currentQuantity), reorder: formatQty(r.reorderLevel) })}
                   </span>
                 </li>
               ))}

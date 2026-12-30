@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Card, NUDGE_HOUR, Skeleton, cn, buttonVariants, karachiHour } from '../../design-system';
 import { useCurrency } from '../../utils/currency';
+import { packText } from '../../utils/packs';
 import { monthLabel } from '../reports/reportUtils';
 import { bigDifferenceCloses, differenceOf, formatDay, showTodayNudge, todayNotClosed } from '../dayclose/dayCloseUtils';
 import { useMoney } from '../dayclose/useMoney';
@@ -254,7 +255,7 @@ export default function AttentionList({
       detail: worst
         ? t('home.attention.lowStockDetail', {
             name: worst.itemName,
-            qty: worst.currentQuantity,
+            qty: packText(worst.currentQuantity, worst, t) ?? worst.currentQuantity,
             branch: worst.branchName ?? '',
           })
         : null,
