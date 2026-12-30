@@ -40,7 +40,8 @@ function Row({ label, value, strong }) {
  * on phones. checkoutError (the server refused the sale, or it could not be
  * saved here) shows just above the button; the cart stays as it was.
  * While an open product has no price there is no total, and "Take payment" stays
- * pressable: it asks for that price. onPrice(itemId) opens the price box.
+ * pressable: it asks for that price. onPrice(itemId) opens the price box,
+ * onWeight(itemId) the weight box of a kg or litre line.
  */
 export default function CartPanel({
   cart,
@@ -63,6 +64,7 @@ export default function CartPanel({
   showCredit = true,
   showDiscount = true,
   onPrice,
+  onWeight,
 }) {
   const { t } = useTranslation();
   const { fmtCurr } = useCurrency();
@@ -131,6 +133,7 @@ export default function CartPanel({
                 onQtyDone={() => onLineAction?.()}
                 onRemove={() => act({ type: 'remove', itemId: line.itemId })}
                 onPrice={() => onPrice?.(line.itemId)}
+                onWeight={() => onWeight?.(line.itemId)}
                 lowTone={staff ? (online ? 'danger' : 'warning') : null}
               />
             ))}

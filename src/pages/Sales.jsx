@@ -159,9 +159,9 @@ export function SaleDetail({ sale, onClose, onReturn, businessName = '', branchN
                           <span
                             key={bi}
                             className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] money bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800"
-                            title={t('salesPage.detail.batchTitle', { number: b.batchNumber, qty: b.quantity, cost: `${currencySymbol} ${b.costPrice}` })}
+                            title={t('salesPage.detail.batchTitle', { number: b.batchNumber, qty: b.quantity, cost: fmtCurr(b.costPrice) })}
                           >
-                            {b.batchNumber || t('salesPage.detail.batch')}: <bdi dir="ltr">{b.quantity} × {currencySymbol} {b.costPrice}</bdi>
+                            {b.batchNumber || t('salesPage.detail.batch')}: <bdi dir="ltr">{b.quantity} × {fmtCurr(b.costPrice)}</bdi>
                           </span>
                         ))}
                       </div>

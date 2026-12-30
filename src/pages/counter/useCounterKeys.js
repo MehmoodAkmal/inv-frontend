@@ -5,11 +5,11 @@ const isEditable = (el) =>
 
 /**
  * Counter keyboard:
- *  F2 search · F4 take payment · F8 price of the selected line · + / − change the selected line (when the
+ *  F2 search · F4 take payment · F8 price and F9 weight of the selected line · + / − change the selected line (when the
  *  search box is empty) · ↑ / ↓ choose the line · Delete removes it · Esc search · any character typed while no box has focus goes to
  *  the search box (so a scanner works even after tapping a button).
- * handlers: { searchRef, onTakePayment, onStep, onSelectStep, onRemove, onPrice, onTypeChar, enabled }
- * onSelectStep, onRemove and onPrice return true when they did something.
+ * handlers: { searchRef, onTakePayment, onStep, onSelectStep, onRemove, onPrice, onWeight, onTypeChar, enabled }
+ * onSelectStep, onRemove, onPrice and onWeight return true when they did something.
  */
 export function useCounterKeys(handlers) {
   const ref = useRef(handlers);
@@ -34,10 +34,10 @@ export function useCounterKeys(handlers) {
         h.onTakePayment();
         return;
       }
-      if (e.key === 'F8') {
+      if (e.key === 'F8' || e.key === 'F9') {
         // Not over a question or another form; the phone's cart sheet is fine from one of its lines
         if (target?.closest?.('[role="dialog"], [role="alertdialog"]') && !target.closest('[data-testid="cart-line"]')) return;
-        if (h.onPrice?.()) e.preventDefault();
+        if (e.key === 'F8' ? h.onPrice?.() : h.onWeight?.()) e.preventDefault();
         return;
       }
       if ((e.key === '+' || e.key === '-') && !e.ctrlKey && !e.metaKey && !e.altKey) {

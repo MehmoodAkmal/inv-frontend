@@ -9,6 +9,7 @@ import { useBusinessName } from '../../utils/useBusinessName';
 import { useCurrency } from '../../utils/currency';
 import { floorQty, fmtQty, minQty, qtyStep, roundQty, unitAllowsDecimals } from '../../utils/quantity';
 import { noPrice } from '../../utils/openPrice';
+import { isWeighed } from '../../utils/weight';
 import { cartTotals } from './cartMath';
 import { lacksPrice } from './checkoutRules';
 import { useOnline } from './offline/connectivity';
@@ -21,6 +22,7 @@ import PriceDialog from './parts/PriceDialog';
 import ProductGrid from './parts/ProductGrid';
 import SearchBar from './parts/SearchBar';
 import SuccessPanel from './parts/SuccessPanel';
+import WeightDialog from './parts/WeightDialog';
 import { printCounterReceipt } from './receipt';
 import { filterItems } from './scanner';
 import { emptyCart, followCatalog, repricedLines, useCart } from './useCart';
@@ -61,6 +63,7 @@ export default function CounterScreen({ branchId, branchName }) {
   const [cameraOpen, setCameraOpen] = useState(false);
   const [cameraRead, setCameraRead] = useState(null); // what the last camera scan did: { itemId, message, at }
   const [priceFor, setPriceFor] = useState(null); // the line whose price box is open (or waits for the camera to close)
+  const [weightFor, setWeightFor] = useState(null); // the kg or litre line whose weight box is open
   const searchRef = useRef(null);
   const sideCart = useMediaQuery(SIDE_CART_QUERY);
   const finePointer = useMediaQuery('(pointer: fine)');
@@ -72,6 +75,8 @@ export default function CounterScreen({ branchId, branchName }) {
   // Gone with its line, or when the owner makes the price fixed meanwhile
   const priceLine = cart.lines.find((l) => l.itemId === priceFor && l.open) ?? null;
   if (priceFor && !priceLine) setPriceFor(null);
+  const weightLine = cart.lines.find((l) => l.itemId === weightFor && isWeighed(l.unit)) ?? null;
+  if (weightFor && !weightLine) setWeightFor(null);
   const itemsById = catalog.catalog?.items ?? {};
   const stockOf = (id) => (itemsById[id] ? Number(itemsById[id].stock ?? 0) : null);
   const cartQty = Object.fromEntries(cart.lines.map((l) => [l.itemId, l.qty]));
@@ -210,7 +215,7 @@ export default function CounterScreen({ branchId, branchName }) {
   };
 
   useCounterKeys({
-    enabled: !checkout.done && !cameraOpen && !priceLine,
+    enabled: !checkout.done && !cameraOpen && !priceLine && !weightLine,
     searchRef,
     onTakePayment: takePayment,
     onStep: (delta) => cart.selectedId && cartDispatch({ type: 'step', itemId: cart.selectedId, delta }),
@@ -231,6 +236,11 @@ export default function CounterScreen({ branchId, branchName }) {
     onPrice: () => {
       const line = cart.lines.find((l) => l.itemId === cart.selectedId && l.open);
       if (line) setPriceFor(line.itemId);
+      return Boolean(line);
+    },
+    onWeight: () => {
+      const line = cart.lines.find((l) => l.itemId === cart.selectedId && isWeighed(l.unit));
+      if (line) setWeightFor(line.itemId);
       return Boolean(line);
     },
     onTypeChar: search.typeChar,
@@ -276,6 +286,7 @@ export default function CounterScreen({ branchId, branchName }) {
       showCredit={udhaar}
       showDiscount={discounts}
       onPrice={setPriceFor}
+      onWeight={setWeightFor}
     />
   );
 
@@ -375,6 +386,16 @@ export default function CounterScreen({ branchId, branchName }) {
         }}
         onClose={() => setPriceFor(null)}
         // Back to search, but not from the phone's cart, and never opening a touch keyboard
+        searchRef={finePointer && !sheetOpen ? searchRef : null}
+      />
+      <WeightDialog
+        line={weightLine}
+        left={online && weightLine ? stockOf(weightLine.itemId) : null}
+        onSet={(qty) => {
+          cartDispatch({ type: 'setQty', itemId: weightFor, qty });
+          setWeightFor(null);
+        }}
+        onClose={() => setWeightFor(null)}
         searchRef={finePointer && !sheetOpen ? searchRef : null}
       />
       <SuccessPanel done={checkout.done} onPrint={print} onNewSale={newSale} />

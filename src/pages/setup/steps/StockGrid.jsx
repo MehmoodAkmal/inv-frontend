@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { MoneyInput } from '../../../design-system';
+import { MoneyInput, keepSaved } from '../../../design-system';
 import { qtyDecimals } from '../../../utils/quantity';
 import NumberInput from '../../stock/parts/NumberInput';
 import { formatQty } from '../../stock/stockShared';
@@ -52,7 +52,7 @@ export default function StockGrid({ items, grid, branchId, inStock, onChange, di
                 <MoneyInput
                   aria-label={t('setup.stock.costFor', { name: item.name })}
                   value={cell.cost}
-                  onChange={(v) => onChange(id, { cost: v })}
+                  onChange={(v) => onChange(id, { cost: keepSaved(v, item.costPrice) })}
                   disabled={disabled}
                 />
               </div>

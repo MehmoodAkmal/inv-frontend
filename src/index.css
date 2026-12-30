@@ -242,16 +242,21 @@ input:-webkit-autofill:active {
 }
 
 @container (min-width: 398px) {
-  .cart-row:not(.cart-row-open) {
+  .cart-row:not(.cart-row-open, .cart-row-weight) {
     grid-template-columns: minmax(0, 1fr) 8.5rem 5.75rem 2.75rem;
     grid-template-areas: 'name stepper total remove';
   }
 }
 
-/* An open price is a button: it needs more room before everything fits in one row. */
+/* An open price and a weight are buttons: they need more room before everything fits in one row. */
 @container (min-width: 520px) {
-  .cart-row-open {
+  .cart-row-open,
+  .cart-row-weight {
     grid-template-columns: minmax(0, 1fr) 8.5rem 5.75rem 2.75rem;
     grid-template-areas: 'name stepper total remove';
+  }
+
+  .cart-row-weight {
+    grid-template-columns: minmax(0, 1fr) 13.75rem 5.75rem 2.75rem;
   }
 }

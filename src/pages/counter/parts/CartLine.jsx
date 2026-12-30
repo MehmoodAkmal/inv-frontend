@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { cn, focusRing } from '../../../design-system';
 import { useCurrency } from '../../../utils/currency';
 import { fmtQty, qtyInputMode, qtyStep, sanitizeQty } from '../../../utils/quantity';
+import { isWeighed } from '../../../utils/weight';
 import { lineTotal } from '../cartMath';
 import { belowLowest, lacksPrice } from '../checkoutRules';
 import CounterIcon from './CounterIcon';
@@ -54,15 +55,17 @@ function OpenPrice({ line, missing, low, added, onPrice }) {
  * and remove. Only the x removes a line; "−" stops at one step. `flash` is a
  * counter that changes each time this item is added. `stockLeft` shows a
  * warning when selling more than the branch has (only possible offline).
+ * A kg or litre line has a button for its weight in grams or ml (onWeight).
  * On an open product the price is a button (onPrice). `lowTone` colours a price
  * below the lowest one: 'danger' (blocked), 'warning' (offline) or null (the owner).
  */
-export default function CartLine({ line, selected, flash = 0, stockLeft, onSelect, onStep, onQty, onQtyDone, onRemove, onPrice, lowTone = null }) {
+export default function CartLine({ line, selected, flash = 0, stockLeft, onSelect, onStep, onQty, onQtyDone, onRemove, onPrice, onWeight, lowTone = null }) {
   const { t } = useTranslation();
   const { fmtCurr } = useCurrency();
   const rowRef = useRef(null);
   const [draft, setDraft] = useState(null);
   const [attempt, setAttempt] = useState(null); // the number last typed and sent to the cart
+  const weighed = isWeighed(line.unit);
   const last = line.qty <= qtyStep(line.unit);
   const missing = lacksPrice(line);
   const low = lowTone && belowLowest(line) ? (lowTone === 'warning' ? 'text-warning' : 'text-danger') : null;
@@ -101,7 +104,7 @@ export default function CartLine({ line, selected, flash = 0, stockLeft, onSelec
       data-flash={flash ? true : undefined}
       aria-current={selected || undefined}
     >
-      <div className={cn('cart-row', line.open && 'cart-row-open')}>
+      <div className={cn('cart-row', line.open && 'cart-row-open', weighed && 'cart-row-weight')}>
         <div className="min-w-0 [grid-area:name]">
           <p className="ds-name break-words text-body-sm font-semibold leading-tight text-fg">{line.name}</p>
           {line.open ? (
@@ -115,45 +118,58 @@ export default function CartLine({ line, selected, flash = 0, stockLeft, onSelec
             </p>
           )}
         </div>
-        <div className="flex items-center gap-1 [grid-area:stepper]" dir="ltr">
-          <button
-            type="button"
-            className={stepClass}
-            onClick={() => onStep(-1)}
-            disabled={last}
-            aria-label={t('counter.cart.less', { name: line.name })}
-            data-testid="line-less"
-          >
-            <CounterIcon name="minus" />
-          </button>
-          <input
-            type="text"
-            inputMode={qtyInputMode(line.unit)}
-            aria-label={t('counter.cart.qtyFor', { name: line.name })}
-            className="money h-9 w-14 rounded-md border border-border bg-surface-raised text-center text-body-sm font-semibold text-fg focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/40"
-            value={draft ?? fmtQty(line.qty)}
-            onFocus={(e) => e.target.select()}
-            onChange={(e) => {
-              const v = sanitizeQty(e.target.value, line.unit);
-              setDraft(v);
-              const n = Number(v);
-              if (v !== '' && n > 0) {
-                setAttempt(n);
-                onQty(n);
-              }
-            }}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault();
-                e.currentTarget.blur();
-                onQtyDone?.();
-              }
-            }}
-            onBlur={() => setDraft(null)}
-          />
-          <button type="button" className={stepClass} onClick={() => onStep(1)} aria-label={t('counter.cart.more', { name: line.name })}>
-            <CounterIcon name="plus" />
-          </button>
+        <div className="flex items-center gap-2 [grid-area:stepper]">
+          <div className="flex items-center gap-1" dir="ltr">
+            <button
+              type="button"
+              className={stepClass}
+              onClick={() => onStep(-1)}
+              disabled={last}
+              aria-label={t('counter.cart.less', { name: line.name })}
+              data-testid="line-less"
+            >
+              <CounterIcon name="minus" />
+            </button>
+            <input
+              type="text"
+              inputMode={qtyInputMode(line.unit)}
+              aria-label={t('counter.cart.qtyFor', { name: line.name })}
+              className="money h-9 w-14 rounded-md border border-border bg-surface-raised text-center text-body-sm font-semibold text-fg focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/40"
+              value={draft ?? fmtQty(line.qty)}
+              onFocus={(e) => e.target.select()}
+              onChange={(e) => {
+                const v = sanitizeQty(e.target.value, line.unit);
+                setDraft(v);
+                const n = Number(v);
+                if (v !== '' && n > 0) {
+                  setAttempt(n);
+                  onQty(n);
+                }
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  e.currentTarget.blur();
+                  onQtyDone?.();
+                }
+              }}
+              onBlur={() => setDraft(null)}
+            />
+            <button type="button" className={stepClass} onClick={() => onStep(1)} aria-label={t('counter.cart.more', { name: line.name })}>
+              <CounterIcon name="plus" />
+            </button>
+          </div>
+          {weighed && (
+            <button
+              type="button"
+              onClick={onWeight}
+              aria-label={t(`counter.weight.open.${line.unit.toLowerCase()}`, { name: line.name })}
+              data-testid="line-weight"
+              className={cn(stepClass, 'w-auto min-w-11 px-2 text-body-sm font-semibold')}
+            >
+              {t(`counter.weight.button.${line.unit.toLowerCase()}`)}
+            </button>
+          )}
         </div>
         <span className="money min-w-0 text-end text-body-sm font-bold text-fg [grid-area:total]">{missing ? '—' : fmtCurr(lineTotal(line))}</span>
         <button

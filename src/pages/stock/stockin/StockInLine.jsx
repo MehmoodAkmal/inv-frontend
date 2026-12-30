@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Input, MoneyInput, cn, focusRing } from '../../../design-system';
+import { Input, MoneyInput, cn, focusRing, keepSaved } from '../../../design-system';
 import { noPrice } from '../../../utils/openPrice';
 import { qtyDecimals } from '../../../utils/quantity';
 import NumberInput from '../parts/NumberInput';
@@ -75,7 +75,7 @@ export default function StockInLine({
           label={t('stockIn.line.costPrice')}
           required
           value={line.costPrice}
-          onChange={set('costPrice')}
+          onChange={(v) => set('costPrice')(keepSaved(v, line.savedCost))}
           error={err('costPrice')}
           disabled={disabled}
         />

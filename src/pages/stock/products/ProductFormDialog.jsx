@@ -21,6 +21,7 @@ import {
   branchColorClass,
   cn,
   controlClasses,
+  keepSaved,
 } from '../../../design-system';
 import { messageText, parseServerError, useFocusOnError } from '../../../forms';
 import { useCurrency } from '../../../utils/currency';
@@ -404,7 +405,7 @@ function ProductForm({
               hint={t('productForm.costHint')}
               required
               value={form.costPrice}
-              onChange={set('costPrice')}
+              onChange={(v) => set('costPrice')(keepSaved(v, initial?.costPrice))}
               error={err('costPrice')}
             />
           )}

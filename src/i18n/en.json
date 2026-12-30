@@ -2411,6 +2411,42 @@
       "aboveZero": "Write a price above 0.",
       "scanFirst": "Write the price first, then scan.",
       "offlineLow": "Below the lowest price. The sale will be saved and the owner will review it."
+    },
+    "weight": {
+      "title": "How much {{name}}?",
+      "button": {
+        "kg": "Weight",
+        "litre": "Measure"
+      },
+      "open": {
+        "kg": "Weight of {{name}}",
+        "litre": "Measure of {{name}}"
+      },
+      "unit": "Type it in",
+      "units": {
+        "g": "Gram",
+        "kg": "Kg",
+        "ml": "ml",
+        "litre": "Litre"
+      },
+      "amount": {
+        "g": "{{n}} g",
+        "kg": "{{n}} kg",
+        "ml": "{{n}} ml",
+        "litre": "{{n}} L"
+      },
+      "adhaPao": "Adha pao",
+      "pao": "Pao",
+      "adhaKilo": "Half kilo",
+      "set": "Done",
+      "aboveZero": "Write how much, above 0.",
+      "whole": {
+        "g": "Grams are whole numbers. For 1.5 kilos choose Kg.",
+        "ml": "ml are whole numbers. For 1.5 litres choose Litre."
+      },
+      "onlyLeft": "Only {{weight}} left.",
+      "scanFirst": "Write the weight first, then scan.",
+      "scanFirstLitre": "Write how much first, then scan."
     }
   },
   "salesReview": {

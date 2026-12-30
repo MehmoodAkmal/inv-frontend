@@ -71,6 +71,7 @@ const newLine = (item) => ({
   itemId: idOf(item),
   quantity: '',
   costPrice: item.costPrice !== undefined && item.costPrice !== null ? String(item.costPrice) : '',
+  savedCost: item.costPrice, // may have more decimals than the box shows
   sellingPrice: '',
   lotCode: '',
 });

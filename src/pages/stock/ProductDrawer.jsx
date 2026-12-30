@@ -152,7 +152,7 @@ export default function ProductDrawer({ row, columns, branchId, canSeeCost, canV
                         <p className="text-caption text-muted">
                           {formatDate(b.createdAt, i18n.language)}
                           {columns.length > 1 && b.branchId?.name ? ` · ${b.branchId.name}` : ''}
-                          {canSeeCost ? ` · ${t('stock.drawer.costEach', { cost: fmtCurr(b.costPrice, 0) })}` : ''}
+                          {canSeeCost ? ` · ${t('stock.drawer.costEach', { cost: fmtCurr(b.costPrice) })}` : ''}
                         </p>
                         {canUndo && (
                           <UndoButton label={`${b.batchNumber ?? ''} ${formatDate(b.createdAt, i18n.language)}`.trim()} onClick={() => setUndoing(idOf(b))} />

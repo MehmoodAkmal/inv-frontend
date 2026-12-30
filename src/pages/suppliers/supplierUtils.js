@@ -1,4 +1,5 @@
 /** Pure helpers for the supplier screens. */
+import { shownMoney } from '../../design-system/money';
 
 const cents = (v) => Math.round((Number(v) || 0) * 100);
 
@@ -73,3 +74,6 @@ export function validateSupplier({ name, openingBalance }) {
 
 /** Ledger entry direction: purchases and opening balance raise what we owe, payments and undone stock in lower it. */
 export const entrySign = (type) => (type === 'payment' || type === 'purchase_reversal' ? -1 : 1);
+
+/** The server writes the full cost in a stock in note ("5 × Sugar @ 145.83333333333334"): show 2 decimals. */
+export const noteText = (note) => String(note ?? '').replace(/@ (\d+\.\d{3,})/g, (_all, cost) => `@ ${shownMoney(cost)}`);
