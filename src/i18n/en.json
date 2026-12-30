@@ -71,8 +71,8 @@
       "purchaseBills": "Purchase bills",
       "rates": "Today's rates"
     },
-    "collapsePanel": "Hide menu panel",
-    "expandPanel": "Show menu panel"
+    "hideMenu": "Hide menu",
+    "showMenu": "Show menu"
   },
   "shell": {
     "openMenu": "Open menu",

@@ -13,7 +13,7 @@ export const DashboardLayoutContext =
 const NESTED = { isNested: true };
 
 /**
- * The app shell (rail + panel, top bar) around every signed-in page except the
+ * The app shell (side menu, top bar) around every signed-in page except the
  * Counter and setup. Older pages still wrap themselves in <DashboardLayout>;
  * inside the route-level one that is just a pass-through.
  */
