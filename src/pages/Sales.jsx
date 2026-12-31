@@ -4,7 +4,8 @@ import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { OtherBranchNote } from './customers/ShortPhone';
 import { useAuth } from '../context/AuthContext';
-import { soldByAmount, soldInPacks, soldText } from '../utils/saleLine';
+import { qtyText, soldByAmount, soldInPacks, soldText } from '../utils/saleLine';
+import { useSaleUnits } from '../utils/useSaleUnits';
 import { useCanSeeCost } from '../utils/useCanSeeCost';
 import { useCurrency } from '../utils/currency';
 import { createSale, getSales, getSaleById } from '../services/saleService';
@@ -160,16 +161,16 @@ export function SaleDetail({ sale, onClose, onReturn, businessName = '', branchN
                           <span
                             key={bi}
                             className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] money bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800"
-                            title={t('salesPage.detail.batchTitle', { number: b.batchNumber, qty: b.quantity, cost: fmtCurr(b.costPrice) })}
+                            title={t('salesPage.detail.batchTitle', { number: b.batchNumber, qty: qtyText(b.quantity, line.unit, t), cost: fmtCurr(b.costPrice) })}
                           >
-                            {b.batchNumber || t('salesPage.detail.batch')}: <bdi dir="ltr">{b.quantity} × {fmtCurr(b.costPrice)}</bdi>
+                            {b.batchNumber || t('salesPage.detail.batch')}: <bdi dir="ltr"><bdi>{qtyText(b.quantity, line.unit, t)}</bdi> × {fmtCurr(b.costPrice)}</bdi>
                           </span>
                         ))}
                       </div>
                     )}
                   </td>
                   <td className="px-3 py-2 text-muted dark:text-muted">
-                    {line.quantity}
+                    {qtyText(line.quantity, line.unit, t)}
                     {(soldInPacks(line) || soldByAmount(line)) && (
                       <span className="block text-xs" data-testid="sold-as">
                         {soldInPacks(line) ? soldText(line, t) : t('salesPage.detail.byAmount')}
@@ -294,7 +295,9 @@ export default function Sales() {
   const [itemsLoading, setItemsLoading] = useState(false);
 
   // Detail modal
-  const [detailSale, setDetailSale] = useState(null);
+  const [openedSale, setDetailSale] = useState(null);
+  const units = useSaleUnits([openedSale]);
+  const detailSale = units(openedSale);
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailOpen, setDetailOpen] = useState(false);
   const [detailFailedId, setDetailFailedId] = useState(null);

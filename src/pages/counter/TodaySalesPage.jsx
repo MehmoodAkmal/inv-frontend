@@ -14,7 +14,8 @@ import { useOnline } from './offline/connectivity';
 import { useSaleSync } from './offline/saleSyncContext';
 import BranchGate from './parts/BranchGate';
 import SaleDetailDialog from './parts/SaleDetailDialog';
-import { soldText } from '../../utils/saleLine';
+import { howMuch } from '../../utils/saleLine';
+import { useSaleUnits } from '../../utils/useSaleUnits';
 import { printCounterReceipt, receiptFromSale } from './receipt';
 import { linesSummary, shopDayRange, todayRows, todaySummary } from './todaySales';
 import { useCounterBranch } from './useCounterBranch';
@@ -47,7 +48,8 @@ function TodaySales({ branchId, branchName }) {
     retry: false,
   });
 
-  const rows = todayRows(q.data, queue, branchId);
+  const units = useSaleUnits(q.data);
+  const rows = todayRows(q.data?.map(units), queue, branchId);
   const sum = todaySummary(rows);
   const openRow = rows.find((r) => r.id === openId) ?? null;
 
@@ -61,7 +63,7 @@ function TodaySales({ branchId, branchName }) {
   });
 
   const print = (row) =>
-    printCounterReceipt(online && detail.data ? receiptFromSale(detail.data, branchName) : { ...row.receipt, branchName: row.receipt.branchName || branchName }, {
+    printCounterReceipt(online && detail.data ? receiptFromSale(units(detail.data), branchName) : { ...row.receipt, branchName: row.receipt.branchName || branchName }, {
       copy: true,
       businessName,
       currencySymbol: symbol,
@@ -110,7 +112,7 @@ function TodaySales({ branchId, branchName }) {
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-body-sm text-fg">
-                      {linesSummary(row.lines, (n) => t('counter.today.more', { count: n }), (l) => soldText(l, t))}
+                      {linesSummary(row.lines, (n) => t('counter.today.more', { count: n }), (l) => howMuch(l, t))}
                     </span>
                     <span className="mt-0.5 flex flex-wrap items-center gap-1.5">
                       <Badge variant={row.paymentType === 'credit' ? 'info' : 'success'}>

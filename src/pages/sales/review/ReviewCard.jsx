@@ -1,16 +1,16 @@
 import { useTranslation } from 'react-i18next';
 import { Badge, Button, Card } from '../../../design-system';
 import { useCurrency } from '../../../utils/currency';
-import { soldByAmount, soldInPacks, soldText } from '../../../utils/saleLine';
-import { formatDateTime, formatQty } from '../../stock/stockShared';
+import { qtyText, soldByAmount, soldInPacks, soldText } from '../../../utils/saleLine';
+import { formatDateTime } from '../../stock/stockShared';
 import { formatDay } from '../../dayclose/dayCloseUtils';
 import { OtherBranchNote } from '../../customers/ShortPhone';
-import { countedLines, lowPriceLines, personName, priceLines, reasonLines, resolutionKey, reviewChoices, saleDay, shortLines, soldAfterDayClose, soldTime } from './reviewUtils';
+import { countedLines, lowPriceLines, personName, priceLines, reasonLines, resolutionKey, reviewChoices, saleDay, shortLines, shownQty, soldAfterDayClose, soldTime } from './reviewUtils';
 
 /** What was charged against the price now; the price of the product is always for one unit, not for a pack. */
 function priceText(l, { t, fmtCurr }) {
   if (soldInPacks(l)) return t('salesReview.packLine', { packs: soldText(l, t), charged: fmtCurr(l.packPrice), price: fmtCurr(l.listPrice) });
-  if (soldByAmount(l)) return t('salesReview.amountLine', { amount: fmtCurr(l.amount), qty: formatQty(l.quantity), price: fmtCurr(l.listPrice) });
+  if (soldByAmount(l)) return t('salesReview.amountLine', { amount: fmtCurr(l.amount), qty: shownQty(l, t), price: fmtCurr(l.listPrice) });
   return t('salesReview.priceLine', { charged: fmtCurr(l.sellingPrice), price: fmtCurr(l.listPrice) });
 }
 
@@ -69,15 +69,15 @@ export default function ReviewCard({ sale, onDecide, blockedBy = null }) {
             <bdi className="font-semibold">{l.itemName}</bdi>
             {': '}
             {l.countedAt
-              ? t('salesReview.countedLine', { qty: formatQty(l.quantity), time: formatDateTime(l.countedAt, i18n.language) })
-              : t('salesReview.countedLineNoTime', { qty: formatQty(l.quantity) })}
+              ? t('salesReview.countedLine', { qty: shownQty(l, t), time: formatDateTime(l.countedAt, i18n.language) })
+              : t('salesReview.countedLineNoTime', { qty: shownQty(l, t) })}
           </li>
         ))}
         {shorts.map((l, i) => (
           <li key={`${l.itemName}-${i}`} className="text-body-sm text-fg">
             <span className="font-semibold">{l.itemName}</span>
             {': '}
-            {t('salesReview.shortLine', { sold: l.quantity, had: l.had, short: l.shortQuantity })}
+            {t('salesReview.shortLine', { sold: qtyText(l.quantity, l.unit, t), had: qtyText(l.had, l.unit, t), short: qtyText(l.shortQuantity, l.unit, t) })}
           </li>
         ))}
         {prices.map((l, i) => (

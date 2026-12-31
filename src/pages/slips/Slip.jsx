@@ -8,6 +8,7 @@ import { getSaleReturns } from '../../services/saleService';
 import { branchContactOf, readBranchContact } from '../../utils/branchContact';
 import { useCurrency } from '../../utils/currency';
 import { printSlip } from '../../utils/printReceipt';
+import { useSaleUnits } from '../../utils/useSaleUnits';
 import { useBusinessName } from '../../utils/useBusinessName';
 import { closeSummaryText } from '../dayclose/closeShare';
 import { unwrap } from '../stock/stockShared';
@@ -36,10 +37,12 @@ export function SlipPanel({ slip, onDone, inDialog = false }) {
     enabled: Boolean(slip.saleId && slip.returnId),
     retry: false,
   });
+  const returned = returns.data?.map((r) => ({ branchId: slip.branchId, ...r }));
+  const units = useSaleUnits(returned);
 
   if (branch.isLoading || returns.isLoading) return <Skeleton className="h-48" />;
 
-  const rows = slipRows(withReturn(slip, returns.data), {
+  const rows = slipRows(withReturn(slip, returned?.map(units)), {
     t,
     fmtCurr,
     lang,

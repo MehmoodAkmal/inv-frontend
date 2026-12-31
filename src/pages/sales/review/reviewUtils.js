@@ -1,6 +1,8 @@
 /** Sales-to-review helpers (offline sales that sold more than the branch had). */
 
-import { soldByAmount, soldInPacks } from '../../../utils/saleLine';
+import { qtyText, soldByAmount, soldInPacks, unitIn } from '../../../utils/saleLine';
+import { isWeighed } from '../../../utils/weight';
+import { formatQty } from '../../stock/stockShared';
 
 export const RESOLUTIONS = ['stock_corrected', 'accepted', 'stock_put_back'];
 
@@ -12,6 +14,7 @@ export function shortLines(sale) {
   const lines = sale?.shortLines ?? (sale?.items ?? []).filter((l) => l.shortQuantity > 0);
   return lines.map((l) => ({
     itemName: l.itemName,
+    ...(unitIn(sale, l) ? { unit: unitIn(sale, l) } : {}),
     quantity: Number(l.quantity ?? 0),
     shortQuantity: Number(l.shortQuantity ?? 0),
     had: Math.max(0, Number(l.quantity ?? 0) - Number(l.shortQuantity ?? 0)),
@@ -19,8 +22,9 @@ export function shortLines(sale) {
 }
 
 function soldAs(l) {
-  if (soldInPacks(l)) return { packs: l.packs, packName: l.packName, packPrice: l.packPrice, quantity: l.quantity };
-  return soldByAmount(l) ? { amount: l.amount, quantity: l.quantity } : {};
+  const unit = l.unit ? { unit: l.unit } : {};
+  if (soldInPacks(l)) return { packs: l.packs, packName: l.packName, packPrice: l.packPrice, quantity: l.quantity, ...unit };
+  return soldByAmount(l) ? { amount: l.amount, quantity: l.quantity, ...unit } : {};
 }
 
 export const personName = (p) => [p?.firstName, p?.lastName].filter(Boolean).join(' ');
@@ -90,10 +94,13 @@ export const canCorrectStock = (sale) =>
 /** Made before a stock count that was already approved when the sale arrived, so its goods were taken off twice. */
 export const soldBeforeCount = (sale) => reviewReasons(sale).includes('sold_before_count');
 
+/** "1.5 kg", or "1,200" for pieces and where the unit is not known. */
+export const shownQty = (l, t) => (isWeighed(l.unit) ? qtyText(l.quantity, l.unit, t) : formatQty(l.quantity));
+
 /** The goods such a sale took from stock after the count: [{ itemId, itemName, quantity, countedAt }] */
 export const countedLines = (sale) =>
   (Array.isArray(sale?.countedItems) ? sale.countedItems : [])
-    .map((l) => ({ ...l, quantity: Number(l.quantity) || 0 }))
+    .map((l) => ({ ...l, ...(unitIn(sale, l) ? { unit: unitIn(sale, l) } : {}), quantity: Number(l.quantity) || 0 }))
     .filter((l) => l.quantity > 0);
 
 /**

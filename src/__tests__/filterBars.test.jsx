@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, act, fireEvent, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { setLanguage } from '../i18n';
@@ -63,7 +64,7 @@ vi.mock('../services/expenseService', () => ({
 
 const list = (data = []) => Promise.resolve({ data: { success: true, data, pagination: null } });
 const lastParams = (fn) => fn.mock.calls.at(-1)?.[0] ?? {};
-const renderPage = (ui) => render(<MemoryRouter>{ui}</MemoryRouter>);
+const renderPage = (ui) => render(<QueryClientProvider client={new QueryClient()}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>);
 const RANGE_MESSAGE = 'The end date cannot be before the start date';
 
 beforeEach(async () => {

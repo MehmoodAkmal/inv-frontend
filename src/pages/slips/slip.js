@@ -1,5 +1,6 @@
 import { formatDateTime } from '../../utils/dates';
 import { fmtQty } from '../../utils/quantity';
+import { howMuch, unitIn } from '../../utils/saleLine';
 import { isolate } from '../dayclose/closeShare';
 import { personName } from '../counter/receipt';
 
@@ -41,11 +42,11 @@ export function undoSlip(data, who) {
   return slip && { ...slip, kind: 'payment_reversal' };
 }
 
-const returnParts = (ret) => ({
+const returnParts = (ret, sale) => ({
   amount: ret.totalRefund,
   creditApplied: ret.creditApplied ?? 0,
   cashRefund: ret.cashRefund ?? 0,
-  lines: (ret.items ?? []).map((i) => ({ name: i.itemName, quantity: i.quantity, amount: i.refundAmount })),
+  lines: (ret.items ?? []).map((i) => ({ name: i.itemName, quantity: i.quantity, unit: i.unit ?? unitIn(sale, i), amount: i.refundAmount })),
 });
 
 /** From the answer of POST /sales/:id/returns. Null when it does not say what was saved. */
@@ -59,7 +60,7 @@ export function returnSlip(ret, { sale, user }) {
     customerName: sale?.customerId?.name ?? '',
     phone: sale?.customerId?.phone ?? '',
     person: personName(user),
-    ...returnParts(ret),
+    ...returnParts(ret, sale),
     ...known(ret.customerBalanceNow, ret.customerBalanceAt),
   };
 }
@@ -111,7 +112,7 @@ export function slipRows(slip, { t, fmtCurr, lang, business = '', branch = {} })
   add('line', t('receipt.customer'), slip.customerName);
   add('line', t(`slips.${slip.kind}.person`), slip.person);
   rows.push({ kind: 'divider' });
-  for (const l of slip.lines ?? []) amount('line', `${l.name} × ${fmtQty(l.quantity)}`, l.amount);
+  for (const l of slip.lines ?? []) amount('line', `${l.name} × ${l.unit ? howMuch(l, t) : fmtQty(l.quantity)}`, l.amount);
   amount('total', t(`slips.${slip.kind}.amount`), slip.amount);
   // A cash return is all cash: no need to say it twice
   if (slip.creditApplied > 0) {

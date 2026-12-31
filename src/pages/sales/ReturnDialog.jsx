@@ -8,6 +8,7 @@ import { useCurrency } from '../../utils/currency';
 import { packCountText, unitCountText } from '../../utils/packs';
 import { soldInPacks, soldText } from '../../utils/saleLine';
 import { qtyDecimals } from '../../utils/quantity';
+import { isWeighed } from '../../utils/weight';
 import { createSaleReturn } from '../../services/saleService';
 import { toQty, unwrap } from '../stock/stockShared';
 import NumberInput from '../stock/parts/NumberInput';
@@ -27,6 +28,9 @@ const SERVER_FIELDS = ['items', 'reason', 'note', 'refundAccountId'];
 // Goods returned for these reasons are not fit to sell again: the box starts unticked
 const LOSS_REASONS = ['damaged', 'expired'];
 const NO_SERVER_ERROR = { fieldErrors: {}, formError: null };
+
+/** "0.25 kg", never "250 g": the box below is typed in kg. Pieces, and an unknown unit, stay the plain number. */
+const inUnit = (n, unit, t) => (isWeighed(unit) ? unitCountText(n, unit, t) : n);
 
 /** A bag comes back in kg: "1 bag = 50. Write the loose quantity." */
 const packHint = (line, t) =>
@@ -127,18 +131,18 @@ function ReturnForm({ sale, onDone, onRefresh, onCancel }) {
                 <p className="money shrink-0 text-caption text-muted">{i.line ? fmtCurr(i.line.lineTotal) : fmtCurr(i.price, 0)}</p>
               </div>
               <p className="text-caption text-muted">
-                {t('returns.soldReturned', { sold: i.sold, returned: i.returned })}
+                {t('returns.soldReturned', { sold: inUnit(i.sold, i.unit, t), returned: inUnit(i.returned, i.unit, t) })}
               </p>
               {i.max > 0 ? (
                 <NumberInput
                   className="mt-2"
-                  label={t('returns.quantity', { max: i.max })}
+                  label={t('returns.quantity', { max: inUnit(i.max, i.unit, t) })}
                   value={qty[i.key] ?? ''}
                   decimals={qtyDecimals(i.unit ?? 'kg')}
                   onChange={edit((v) => setQty((q) => ({ ...q, [i.key]: v })))}
                   max={i.max}
                   hint={i.line && soldInPacks(i.line) ? packHint(i.line, t) : undefined}
-                  error={over ? t('returns.tooMany', { max: i.max }) : undefined}
+                  error={over ? t('returns.tooMany', { max: inUnit(i.max, i.unit, t) }) : undefined}
                 />
               ) : (
                 <p className="mt-1 text-caption font-medium text-muted">{t('returns.allBack')}</p>

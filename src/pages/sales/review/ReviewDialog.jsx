@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, Dialog, DialogContent, DialogFooter, FormError, Textarea } from '../../../design-system';
-import { formatQty } from '../../stock/stockShared';
-import { countedLines, soldBeforeCount } from './reviewUtils';
+import { countedLines, shownQty, soldBeforeCount } from './reviewUtils';
 
 /**
  * Confirm a decision on a flagged sale with an optional note.
@@ -39,7 +38,7 @@ export default function ReviewDialog({ sale, choice, onOpenChange, onConfirm, lo
                 <li key={`${l.itemId ?? l.itemName}-${i}`}>
                   <bdi className="font-semibold">{l.itemName}</bdi>
                   {': '}
-                  {t('salesReview.putBackLine', { qty: formatQty(l.quantity) })}
+                  {t('salesReview.putBackLine', { qty: shownQty(l, t) })}
                 </li>
               ))}
             </ul>

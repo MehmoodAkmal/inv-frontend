@@ -12,6 +12,7 @@ import { branchParam, errorMessage, useStockAccess } from '../../stock/stockShar
 import ReviewCard from './ReviewCard';
 import ReviewDialog from './ReviewDialog';
 import { reviewBlockedBy, reviewBody } from './reviewUtils';
+import { useSaleUnits } from '../../../utils/useSaleUnits';
 import { refreshAfterSale } from '../../../utils/salesChanged';
 
 /**
@@ -40,7 +41,8 @@ export default function SalesReviewPage() {
     queryFn: () =>
       getSalesForReview({ status, limit: 100, ...(page > 1 ? { page } : {}), ...branchParam(branchId) }).then((res) => res?.data),
   });
-  const list = q.data?.data ?? [];
+  const units = useSaleUnits(q.data?.data);
+  const list = (q.data?.data ?? []).map(units);
   // The last sale of the last page was decided: go to the page that is last now
   const lastPage = Math.max(1, q.data?.pagination?.totalPages ?? 1);
   if (q.isSuccess && page > lastPage) setPage(lastPage);

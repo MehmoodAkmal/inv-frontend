@@ -5,6 +5,7 @@ import { useAuth } from '../../context/AuthContext';
 import { can, hasFeature } from '../../utils/features';
 import { useCurrency } from '../../utils/currency';
 import { getSaleReturns } from '../../services/saleService';
+import { howMuch, unitIn } from '../../utils/saleLine';
 import { formatDateTime, unwrap } from '../stock/stockShared';
 import { fullyReturned, returnStatusOf } from './returnUtils';
 
@@ -62,7 +63,7 @@ export default function SaleReturns({ sale, onReturn }) {
                 <li key={r._id} className="py-2 text-body-sm">
                   <div className="flex items-start justify-between gap-2">
                     <span className="min-w-0">
-                      {(r.items ?? []).map((i) => `${i.itemName} × ${i.quantity}`).join(', ')}
+                      {(r.items ?? []).map((i) => `${i.itemName} × ${howMuch({ ...i, unit: unitIn(sale, i) }, t)}`).join(', ')}
                       {r.restocked === false && (
                         <Badge variant="warning" className="ms-2 align-middle" data-testid="written-off-badge">
                           {t('returns.writtenOff')}

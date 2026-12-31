@@ -60,12 +60,13 @@ export function receiptFromCart({ key, lines, totals, payment, cash, credit, cus
   };
 }
 
-/** How a line of the server was sold, only when it was by amount or in packs. */
+/** How a line of the server was sold, when it was by amount or in packs, and its unit when that is known. */
 export function soldAsOf(line) {
   const as = {};
   if (soldInPacks(line)) for (const key of ['packs', 'packName', 'packSize', 'packPrice']) as[key] = line[key];
   else if (soldByAmount(line)) as.amount = line.amount;
-  if (Object.keys(as).length && line.itemId?.unit) as.unit = line.itemId.unit;
+  const unit = line.unit ?? (Object.keys(as).length ? line.itemId?.unit : null); // line.unit: see useSaleUnits
+  if (unit) as.unit = unit;
   return as;
 }
 
