@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { BranchDot, Button, Drawer, DrawerContent, FormError, Select, branchColorClass } from '../../../design-system';
-import { ALREADY_SAVED, AlreadySaved, messageText, parseServerError, useFocusOnError, useSaveOnce } from '../../../forms';
+import { ALREADY_SAVED, AlreadySaved, StillNeeded, messageText, parseServerError, useFocusOnError, useSaveOnce, missingLabels } from '../../../forms';
 import { useCurrency } from '../../../utils/currency';
 import PackText from '../../../components/PackText';
 import { useCanSeeCost } from '../../../utils/useCanSeeCost';
@@ -142,6 +142,18 @@ function AdjustForm({ presetItemId, onDone }) {
   const reasonOptions = REASONS_FOR[direction].map((r) => ({ value: r, label: t(`adjustments.reasons.${r}`) }));
   const after = typeof inStock === 'number' && quantity ? roundQty(inStock + (direction === 'add' ? quantity : -quantity)) : null;
 
+  const missing = missingLabels(
+    {
+      ...(isOwner ? { branch: t('adjustments.form.branch') } : {}),
+      item: t('adjustments.form.product'),
+      quantity: t('adjustments.form.quantity'),
+      reason: t('adjustments.form.reason'),
+      note: t('adjustments.form.note'),
+    },
+    { branch: branchId, item: itemId, quantity: qtyRaw, reason, note },
+    errors
+  );
+
   return (
     <form ref={formRef} onSubmit={submit} noValidate className="flex flex-col gap-4 px-4 pb-4">
       {isOwner ? (
@@ -263,8 +275,9 @@ function AdjustForm({ presetItemId, onDone }) {
         onAnother={submit}
       />
       <FormError ref={formErrorRef} message={messageText(t, serverError?.formError)} />
-      <div className="sticky bottom-0 -mx-4 border-t border-border bg-surface-raised px-4 py-3">
-        <Button type="submit" loading={mutation.isPending} disabled={Boolean(once.saved)} className="w-full">
+      <div className="sticky bottom-0 -mx-4 flex flex-wrap gap-2 border-t border-border bg-surface-raised px-4 py-3">
+        <StillNeeded names={missing} />
+        <Button type="submit" loading={mutation.isPending} disabled={missing.length > 0 || Boolean(once.saved)} className="w-full">
           {approval ? t('adjustments.form.sendForApproval') : t('adjustments.form.save')}
         </Button>
       </div>

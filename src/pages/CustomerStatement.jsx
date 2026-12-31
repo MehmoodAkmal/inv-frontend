@@ -45,7 +45,7 @@ import {
   NativeSelect,
   RadioGroup,
 } from '../design-system';
-import { ALREADY_SAVED, AlreadySaved, useForm, useSaveOnce } from '../forms';
+import { ALREADY_SAVED, AlreadySaved, StillNeeded, useForm, useSaveOnce } from '../forms';
 import {
   assertOk,
   noteRule,
@@ -142,7 +142,7 @@ function StatementPaymentForm({
   const { formatCurrency: fmtCurr } = useCurrency();
   const { t } = useTranslation();
   const once = useSaveOnce({ refresh: onRefresh }); // one key as long as the form is open
-  const { field, handleSubmit, formError, formErrorRef, submitting } = useForm({
+  const { field, handleSubmit, formError, formErrorRef, missingOf, submitting } = useForm({
     initialValues: { amount: '', referenceSaleId: '', note: '', moneyAccountId: '' },
     validate: { amount: paymentAmountRule(balance, fmtCurr), note: noteRule },
     onSubmit: async (values, { setFieldError, setFormError }) => {
@@ -174,6 +174,7 @@ function StatementPaymentForm({
     },
   });
 
+  const missing = missingOf({ amount: t('statementPage.form.amount', { symbol: currencySymbol }) });
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-4">
       {/* Balance Overview in Modal */}
@@ -238,10 +239,11 @@ function StatementPaymentForm({
       <AlreadySaved once={once} onFinish={onCancel} onAnother={handleSubmit} />
       <FormError ref={formErrorRef} message={formError} />
       <DialogFooter>
+        <StillNeeded names={missing} />
         <Button variant="secondary" onClick={onCancel} disabled={submitting}>
           {t('statementPage.form.cancel')}
         </Button>
-        <Button type="submit" loading={submitting} disabled={Boolean(once.saved)}>
+        <Button type="submit" loading={submitting} disabled={missing.length > 0 || Boolean(once.saved)}>
           {t('statementPage.form.record')}
         </Button>
       </DialogFooter>

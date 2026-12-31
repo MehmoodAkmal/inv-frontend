@@ -11,7 +11,7 @@ import {
   NativeSelect,
   Textarea,
 } from '../../design-system';
-import { ALREADY_SAVED, AlreadySaved, dayClosedInfo, useForm, useSaveOnce } from '../../forms';
+import { ALREADY_SAVED, AlreadySaved, StillNeeded, dayClosedInfo, useForm, useSaveOnce } from '../../forms';
 import MoneyAccountPicker from '../accounts/MoneyAccountPicker';
 import { assertOk } from '../customers/customerFormRules';
 import {
@@ -92,14 +92,15 @@ function LockedBranch({ name }) {
   return <Input label={t('expenseForms.branch')} value={name} disabled readOnly />;
 }
 
-function Actions({ submitting, onCancel, label, blocked = false }) {
+function Actions({ missing, submitting, onCancel, label, blocked = false }) {
   const { t } = useTranslation();
   return (
     <DialogFooter>
+      <StillNeeded names={missing} />
       <Button variant="secondary" onClick={onCancel} disabled={submitting}>
         {t('common.cancel')}
       </Button>
-      <Button type="submit" loading={submitting} disabled={blocked}>
+      <Button type="submit" loading={submitting} disabled={missing.length > 0 || blocked}>
         {label}
       </Button>
     </DialogFooter>
@@ -145,7 +146,7 @@ export function ExpenseCreateForm({
   const max = todayLocal();
   const { canOverride, guard } = useClosedDay();
   const once = useSaveOnce({ refresh: onRefresh });
-  const { values: current, field, setValue, handleSubmit, formError, formErrorRef, submitting } = useForm({
+  const { values: current, field, setValue, handleSubmit, formError, formErrorRef, missingOf, submitting } = useForm({
     initialValues: {
       branchId: isAdmin ? '' : (userBranchId ?? ''),
       moneyAccountId: '',
@@ -174,6 +175,13 @@ export function ExpenseCreateForm({
 
   const branchField = field('branchId');
 
+  const missing = missingOf({
+    branchId: t('expenseForms.branch'),
+    category: t('expenseForms.category'),
+    amount: t('expenseForms.amount'),
+    date: t('expenseForms.date'),
+    closedDayReason: t('dayLock.reasonLabel'),
+  });
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-4">
       {isAdmin ? (
@@ -199,7 +207,7 @@ export function ExpenseCreateForm({
       {canOverride && <ClosedDayOverride field={field} values={current} />}
       <AlreadySaved once={once} onFinish={onCancel} onAnother={handleSubmit} />
       <FormError ref={formErrorRef} message={formError} />
-      <Actions submitting={submitting} onCancel={onCancel} blocked={Boolean(once.saved)} label={t('expenseForms.record')} />
+      <Actions missing={missing} submitting={submitting} onCancel={onCancel} blocked={Boolean(once.saved)} label={t('expenseForms.record')} />
     </form>
   );
 }
@@ -208,7 +216,7 @@ export function ExpenseEditForm({ expense, categories, onSave, onSaved, onCancel
   const { t } = useTranslation();
   const max = todayLocal();
   const { canOverride, guard } = useClosedDay();
-  const { values: current, field, handleSubmit, formError, formErrorRef, submitting } = useForm({
+  const { values: current, field, handleSubmit, formError, formErrorRef, missingOf, submitting } = useForm({
     initialValues: {
       category: expense?.category || 'misc',
       amount: expense?.amount ? String(expense.amount) : '',
@@ -229,13 +237,19 @@ export function ExpenseEditForm({ expense, categories, onSave, onSaved, onCancel
     },
   });
 
+  const missing = missingOf({
+    category: t('expenseForms.category'),
+    amount: t('expenseForms.amount'),
+    date: t('expenseForms.date'),
+    closedDayReason: t('dayLock.reasonLabel'),
+  });
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-4">
       <CommonFields field={field} categories={categories} max={max} />
       <PaidFrom branchId={expenseBranchId(expense)} field={field} />
       {canOverride && <ClosedDayOverride field={field} values={current} />}
       <FormError ref={formErrorRef} message={formError} />
-      <Actions submitting={submitting} onCancel={onCancel} label={t('expenseForms.save')} />
+      <Actions missing={missing} submitting={submitting} onCancel={onCancel} label={t('expenseForms.save')} />
     </form>
   );
 }

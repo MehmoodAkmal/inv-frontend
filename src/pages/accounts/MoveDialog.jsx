@@ -14,7 +14,7 @@ import {
   RadioGroup,
   todayKarachi,
 } from '../../design-system';
-import { ALREADY_SAVED, AlreadySaved, useForm, useSaveOnce } from '../../forms';
+import { ALREADY_SAVED, AlreadySaved, StillNeeded, useForm, useSaveOnce } from '../../forms';
 import { refreshAfterMove, useCreateMove, useMoneyBalance } from './ledgerQueries';
 import { formatDay } from './ledgerRules';
 import { PRESETS, MAX_NOTE, accountLabel, accountsFor, buildBody, emptyValues, moveErrorInfo, moveErrors, overdraw, parseAmount, presetOf } from './moveRules';
@@ -33,7 +33,7 @@ function MoveForm({ accounts, startDate, onSaved, onCancel }) {
   const once = useSaveOnce({ refresh: () => refreshAfterMove(qc) });
   const today = todayKarachi();
 
-  const { values, field, setValues, handleSubmit, formError, formErrorRef, submitting } = useForm({
+  const { values, field, setValues, handleSubmit, formError, formErrorRef, missingOf, submitting } = useForm({
     initialValues: emptyValues(today),
     validate: (v) => moveErrors(v, { startDate, today }),
     onSubmit: async (v, { setFieldError, setFormError }) => {
@@ -75,6 +75,12 @@ function MoveForm({ accounts, startDate, onSaved, onCancel }) {
     short: ltr(fmtCurr(check.short, 2)),
   };
 
+  const missing = missingOf({
+    fromAccountId: t(`ledger.moves.form.from.${preset.id}`),
+    toAccountId: t(`ledger.moves.form.to.${preset.id}`),
+    amount: t('ledger.moves.form.amount'),
+    day: t('ledger.moves.form.day'),
+  });
   return (
     <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
       <RadioGroup
@@ -130,10 +136,11 @@ function MoveForm({ accounts, startDate, onSaved, onCancel }) {
       <AlreadySaved once={once} onFinish={onCancel} onAnother={handleSubmit} />
       <FormError ref={formErrorRef} message={formError} />
       <DialogFooter>
+        <StillNeeded names={missing} />
         <Button variant="secondary" onClick={onCancel} disabled={submitting}>
           {t('ledger.moves.form.cancel')}
         </Button>
-        <Button type="submit" loading={submitting} disabled={Boolean(once.saved)}>
+        <Button type="submit" loading={submitting} disabled={missing.length > 0 || Boolean(once.saved)}>
           {t('ledger.moves.form.save')}
         </Button>
       </DialogFooter>

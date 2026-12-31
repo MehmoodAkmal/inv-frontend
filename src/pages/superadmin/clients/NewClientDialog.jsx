@@ -14,7 +14,7 @@ import {
   RadioGroup,
   todayKarachi,
 } from '../../../design-system';
-import { compose, email, maxLen, minLen, pkPhone, required, useForm, validateWith, wholeNumber } from '../../../forms';
+import { StillNeeded, compose, email, maxLen, minLen, pkPhone, required, useForm, validateWith, wholeNumber } from '../../../forms';
 import { SUPPORTED_CURRENCIES } from '../../../utils/currency';
 import { createClient } from '../../../services/organizationService';
 import {
@@ -114,7 +114,7 @@ function NewClientForm({ onCancel, onCreated }) {
   const { t } = useTranslation();
   // A trial's end date follows the start date until the person picks one themselves.
   const [endEdited, setEndEdited] = useState(false);
-  const { field, values, setValue, handleSubmit, formError, formErrorRef, submitting } = useForm({
+  const { field, values, setValue, handleSubmit, formError, formErrorRef, missingOf, submitting } = useForm({
     initialValues: initialValues(),
     validate,
     fieldMap: FIELD_MAP,
@@ -154,6 +154,14 @@ function NewClientForm({ onCancel, onCreated }) {
     endField.onChange(next);
   };
 
+  const missing = missingOf({
+    businessName: t('clients.fields.businessName'),
+    ownerFirstName: t('clients.fields.ownerFirstName'),
+    ownerLastName: t('clients.fields.ownerLastName'),
+    ownerEmail: t('clients.fields.ownerEmail'),
+    maxBranches: t('clients.fields.maxBranches'),
+    paidUntil: t(type === 'trial' ? 'clients.fields.trialEndsOn' : 'clients.fields.paidUntil'),
+  });
   return (
     <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
       <Input
@@ -267,10 +275,11 @@ function NewClientForm({ onCancel, onCreated }) {
       />
       <FormError ref={formErrorRef} message={formError} />
       <DialogFooter>
+        <StillNeeded names={missing} />
         <Button variant="secondary" onClick={onCancel}>
           {t('clients.cancel')}
         </Button>
-        <Button type="submit" loading={submitting}>
+        <Button type="submit" loading={submitting} disabled={missing.length > 0}>
           {submitting ? t('clients.new.submitting') : t('clients.new.submit')}
         </Button>
       </DialogFooter>

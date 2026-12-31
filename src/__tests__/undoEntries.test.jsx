@@ -24,6 +24,7 @@ import { getCustomerLedger, reversePayment } from '../services/paymentService';
 import { getCustomers } from '../services/customerService';
 import { checkStockInReverse, getMovements, getStockBatches, reverseStockIn } from '../services/stockService';
 import { getSupplierLedger } from '../services/supplierService';
+import { statuses } from '../test/forms';
 
 vi.mock('react-hot-toast', () => ({ default: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }) }));
 vi.mock('../services/paymentService', () => ({ recordPayment: vi.fn(), getCustomerLedger: vi.fn(), getOutstandingBalance: vi.fn(), reversePayment: vi.fn() }));
@@ -291,7 +292,7 @@ describe('Undo a stock in', () => {
     giveReason();
     checkAnswer({ canReverse: false, left: 0, why: 'NOTHING_LEFT' });
     confirm();
-    expect(await screen.findByRole('status')).toHaveTextContent('Nothing of this stock in is left');
+    await waitFor(() => expect(statuses()[0]).toHaveTextContent('Nothing of this stock in is left'));
   });
 
   it('an older server: not available yet', async () => {

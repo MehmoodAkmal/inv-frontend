@@ -18,6 +18,7 @@ import {
   recordPayment,
 } from '../services/paymentService';
 import { changeValue, findOption } from '../test/select';
+import { submitWhileOff } from '../test/forms';
 
 let authUser = { id: 'u1', role: 'admin', branchId: null };
 let authPerms = null;
@@ -136,7 +137,7 @@ describe('Add customer form', () => {
   it('asks for a name under the field, focuses it and sends nothing', async () => {
     const d = await openAddCustomer();
     changeValue(d.getByLabelText(/^Branch/), 'b'.repeat(24));
-    fireEvent.click(d.getByRole('button', { name: 'Add customer' }));
+    submitWhileOff(d.getByRole('button', { name: 'Add customer' }), 'Name');
 
     const name = d.getByLabelText(/^Name/);
     expect(await d.findByText('This is required')).toBeInTheDocument();
@@ -288,7 +289,7 @@ describe('Record payment on the Payments page', () => {
 
   it('asks for an amount above 0, under the amount', async () => {
     const d = await openPay();
-    fireEvent.click(d.getByRole('button', { name: 'Record payment' }));
+    submitWhileOff(d.getByRole('button', { name: 'Record payment' }), 'Amount');
     expect(await d.findByText('This is required')).toBeInTheDocument();
     expect(d.getByLabelText(/^Amount/)).toHaveFocus();
 
@@ -446,7 +447,7 @@ describe('Customer statement', () => {
     const d = dialog();
     const amount = d.getByLabelText(/^Payment Amount/);
 
-    fireEvent.click(d.getByRole('button', { name: 'Record Payment' }));
+    submitWhileOff(d.getByRole('button', { name: 'Record Payment' }), 'Payment Amount (Rs.)');
     expect(await d.findByText('This is required')).toBeInTheDocument();
     expect(recordPayment).not.toHaveBeenCalled();
 

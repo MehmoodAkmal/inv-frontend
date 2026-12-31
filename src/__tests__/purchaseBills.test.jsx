@@ -25,6 +25,7 @@ import { addStock } from '../services/stockService';
 import { getItems } from '../services/itemService';
 import { scan } from './scanHelper';
 import { chooseOption } from '../test/select';
+import { submitWhileOff } from '../test/forms';
 
 vi.setConfig({ testTimeout: 20_000 });
 
@@ -438,7 +439,7 @@ describe('Undo a whole bill', () => {
     expect(dialog.getByText(/No money moves\. The .* stays with them as an advance/)).toBeInTheDocument();
     expect(dialog.getByText(/prices do not go back/)).toBeInTheDocument();
     const confirm = dialog.getByRole('button', { name: 'Undo the whole bill' });
-    fireEvent.click(confirm);
+    submitWhileOff(confirm, 'Why are you undoing it?');
     expect(await dialog.findByText('Write why, at least 3 letters.')).toBeInTheDocument();
     expect(purchases.reversePurchase).not.toHaveBeenCalled();
     type(dialog.getByRole('textbox'), ' entered twice ');

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, Dialog, DialogContent, DialogFooter, FormError } from '../../../design-system';
+import { StillNeeded } from '../../../forms';
 import TextArea from './TextArea';
 
 /**
@@ -63,10 +64,11 @@ export default function ConfirmDialog({
           )}
           <FormError message={error} className={reasonLabel ? 'mt-3' : undefined} />
           <DialogFooter>
+            {reasonRequired && <StillNeeded names={missing ? [reasonLabel] : []} />}
             <Button variant="secondary" onClick={() => onOpenChange(false)}>
               {t('stock.actions.goBack')}
             </Button>
-            <Button type="submit" variant={variant} loading={loading}>
+            <Button type="submit" variant={variant} loading={loading} disabled={missing}>
               {confirmLabel}
             </Button>
           </DialogFooter>

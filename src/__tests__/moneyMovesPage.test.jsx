@@ -14,6 +14,7 @@ import moveDialog from '../pages/accounts/MoveDialog.jsx?raw';
 import reverseDialog from '../pages/accounts/ReverseMoveDialog.jsx?raw';
 import rules from '../pages/accounts/moveRules.js?raw';
 import { changeValue, optionNames } from '../test/select';
+import { submitWhileOff } from '../test/forms';
 
 vi.mock('../context/AuthContext', () => ({
   useAuth: () => ({ user: { role: 'admin', currency: { code: 'PKR', symbol: 'Rs.' } }, permissions: {} }),
@@ -147,7 +148,7 @@ describe('reverse flow', () => {
     await openReverse();
     expect(dialog().getByTestId('reverse-summary')).toHaveTextContent('Rs. 5,000.00');
     expect(dialog().getByLabelText(/Why are you reversing it/)).toHaveAttribute('maxLength', '300');
-    fireEvent.click(dialog().getByRole('button', { name: 'Reverse move' }));
+    submitWhileOff(dialog().getByRole('button', { name: 'Reverse move' }), 'Why are you reversing it?');
     expect(await dialog().findByText('Write a reason (at least 3 characters).')).toBeInTheDocument();
     expect(reverseMove).not.toHaveBeenCalled();
   });
@@ -259,7 +260,7 @@ describe('add dialog', () => {
 
   it('checks the form first: amount and accounts are required, future days refused', async () => {
     await openAdd();
-    save();
+    submitWhileOff(dialog().getByRole('button', { name: 'Save money move' }), 'Money put into, Amount');
     expect(await dialog().findByText('Enter the amount.')).toBeInTheDocument();
     expect(dialog().getByText('Choose the account the money goes to.')).toBeInTheDocument();
     pick('Money put into', DRAWER._id);

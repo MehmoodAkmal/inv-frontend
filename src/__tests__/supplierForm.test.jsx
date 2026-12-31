@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import '../i18n';
 import SupplierForm from '../pages/suppliers/SupplierForm';
 import * as svc from '../services/supplierService';
+import { submitWhileOff } from '../test/forms';
 
 vi.mock('../services/supplierService', () => ({
   createSupplier: vi.fn(),
@@ -31,7 +32,7 @@ beforeEach(() => vi.clearAllMocks());
 describe('Supplier form', () => {
   it('asks for a name before saving, under the field', () => {
     renderForm();
-    fireEvent.click(screen.getByRole('button', { name: 'Add supplier' }));
+    submitWhileOff(screen.getByRole('button', { name: 'Add supplier' }), 'Name');
     expect(field('Name')).toHaveAttribute('aria-invalid', 'true');
     expect(field('Name')).toHaveFocus();
     expect(svc.createSupplier).not.toHaveBeenCalled();

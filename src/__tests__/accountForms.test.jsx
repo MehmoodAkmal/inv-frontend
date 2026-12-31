@@ -23,6 +23,7 @@ import {
   profileSchema,
 } from '../pages/account/accountFormRules';
 import { validateWith } from '../forms';
+import { submitWhileOff } from '../test/forms';
 
 let authUser;
 const updateUser = vi.fn();
@@ -708,7 +709,7 @@ describe('Branch form drawer', () => {
     const d = within(await screen.findByRole('dialog'));
     const name = d.getByLabelText(/^Branch name/);
     fireEvent.change(name, { target: { value: ' ' } });
-    fireEvent.click(d.getByRole('button', { name: 'Save changes' }));
+    submitWhileOff(d.getByRole('button', { name: 'Save changes' }), 'Branch name');
     expect(await d.findByText('Enter a branch name (at least 2 letters).')).toBeInTheDocument();
     expect(name).toHaveFocus();
     expect(updateBranch).not.toHaveBeenCalled();

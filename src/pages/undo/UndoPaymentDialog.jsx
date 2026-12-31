@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { Button, Dialog, DialogContent, DialogFooter, FormError, Textarea } from '../../design-system';
-import { ALREADY_SAVED, useForm, useSaveOnce } from '../../forms';
+import { ALREADY_SAVED, StillNeeded, useForm, useSaveOnce } from '../../forms';
 import { reversePayment } from '../../services/paymentService';
 import { useCurrency } from '../../utils/currency';
 import { formatDateTime } from '../../utils/dates';
@@ -32,7 +32,7 @@ export function UndoPaymentForm({ payment, customerName, onDone, onCancel, onRef
     onDone(data);
     reload();
   };
-  const { field, handleSubmit, formError, formErrorRef, submitting } = useForm({
+  const { field, handleSubmit, formError, formErrorRef, missingOf, submitting } = useForm({
     initialValues: { reason: '' },
     validate: { reason: reasonRule },
     onSubmit: async ({ reason }, { setFormError }) => {
@@ -54,6 +54,7 @@ export function UndoPaymentForm({ payment, customerName, onDone, onCancel, onRef
     },
   });
 
+  const missing = missingOf({ reason: t('undo.reason') });
   const Row = inDialog ? DialogFooter : 'div';
   const rowClass = inDialog ? undefined : 'flex flex-wrap justify-end gap-2';
 
@@ -74,6 +75,7 @@ export function UndoPaymentForm({ payment, customerName, onDone, onCancel, onRef
         {summary}
         <p className="text-body-sm text-fg">{t('undo.errors.PAID_AT_SALE')}</p>
         <Row className={rowClass}>
+          <StillNeeded names={missing} />
           <Button variant="secondary" onClick={onCancel}>
             {t('undo.back')}
           </Button>
@@ -102,7 +104,7 @@ export function UndoPaymentForm({ payment, customerName, onDone, onCancel, onRef
         <Button variant="secondary" onClick={onCancel} disabled={submitting}>
           {t('undo.back')}
         </Button>
-        <Button type="submit" variant="danger" loading={submitting}>
+        <Button type="submit" variant="danger" loading={submitting} disabled={missing.length > 0}>
           {t('undo.payment.confirm')}
         </Button>
       </Row>

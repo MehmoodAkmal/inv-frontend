@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { BranchDot, Button, Drawer, DrawerContent, FormError, Select, branchColorClass, cn, focusRing } from '../../../design-system';
-import { ALREADY_SAVED, AlreadySaved, messageText, parseServerError, useFocusOnError, useSaveOnce } from '../../../forms';
+import { ALREADY_SAVED, AlreadySaved, StillNeeded, messageText, parseServerError, useFocusOnError, useSaveOnce, isEmpty, missingLabels } from '../../../forms';
 import PackText from '../../../components/PackText';
 import { getStock } from '../../../services/stockService';
 import { getItems } from '../../../services/itemService';
@@ -176,6 +176,19 @@ function TransferForm({ presetItemId, onDone, onCancel }) {
       }));
   const toOptions = branchOptions(fromBranchId);
 
+  const noOtherBranch = toOptions.length === 0 && !isOwner;
+  const missing = missingLabels(
+    {
+      ...(isOwner ? { from: t('transfers.form.from') } : {}),
+      ...(noOtherBranch ? {} : { to: t('transfers.form.to') }),
+      // Products can only be picked once the branch they leave is known
+      ...(fromBranchId ? { items: t('transfers.form.items') } : {}),
+    },
+    { from: fromBranchId, to: toBranchId, items: lines },
+    errors
+  );
+  if (lines.some((l) => isEmpty(l.quantity))) missing.push(t('transfers.form.quantity'));
+
   return (
     <form ref={formRef} onSubmit={submit} noValidate className="flex flex-col gap-4 px-4 pb-4">
       {isOwner ? (
@@ -198,7 +211,7 @@ function TransferForm({ presetItemId, onDone, onCancel }) {
         </div>
       )}
 
-      {toOptions.length === 0 && !isOwner ? (
+      {noOtherBranch ? (
         <p className="rounded-md bg-warning/10 p-3 text-body-sm text-warning">{t('transfers.form.noBranches')}</p>
       ) : (
         <Select
@@ -282,8 +295,9 @@ function TransferForm({ presetItemId, onDone, onCancel }) {
 
       <AlreadySaved once={once} titleFor={() => t('alreadySaved.transfer')} onFinish={onCancel} onAnother={submit} />
       <FormError ref={formErrorRef} message={say(serverError?.formError)} />
-      <div className="sticky bottom-0 -mx-4 flex gap-2 border-t border-border bg-surface-raised px-4 py-3">
-        <Button type="submit" loading={mutation.isPending} disabled={Boolean(once.saved)} className="flex-1">
+      <div className="sticky bottom-0 -mx-4 flex flex-wrap gap-2 border-t border-border bg-surface-raised px-4 py-3">
+        <StillNeeded names={missing} />
+        <Button type="submit" loading={mutation.isPending} disabled={missing.length > 0 || Boolean(once.saved)} className="flex-1">
           {t('transfers.form.send')}
         </Button>
       </div>

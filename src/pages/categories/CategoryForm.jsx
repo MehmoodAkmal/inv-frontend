@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, DialogFooter, FormError, Input } from '../../design-system';
-import { useForm } from '../../forms';
+import { StillNeeded, useForm } from '../../forms';
 import { formatCategoryName } from '../../utils/formatters';
 import {
   CATEGORY_MANY_FIELD_MAP,
@@ -51,7 +51,7 @@ export default function CategoryForm({
 }) {
   const { t } = useTranslation();
   const [skipped, setSkipped] = useState([]);
-  const { values, field, handleSubmit, formError, formErrorRef, submitting } = useForm({
+  const { values, field, handleSubmit, formError, formErrorRef, missingOf, submitting } = useForm({
     initialValues: { name: initialName },
     validate: allowMany ? categoryManySchema : categorySchema,
     fieldMap: allowMany ? CATEGORY_MANY_FIELD_MAP : undefined,
@@ -80,6 +80,7 @@ export default function CategoryForm({
   const nameField = field('name');
   const names = allowMany ? splitCategoryNames(values.name) : [];
 
+  const missing = missingOf({ name: t('categoryForm.name') });
   return (
     <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
       <Input
@@ -104,10 +105,11 @@ export default function CategoryForm({
       <SkippedCategories skipped={skipped} />
       <FormError ref={formErrorRef} message={formError} />
       <DialogFooter>
+        <StillNeeded names={missing} />
         <Button variant="secondary" onClick={onCancel} disabled={submitting}>
           {skipped.length ? t('categoryForm.close') : t('categoryForm.cancel')}
         </Button>
-        <Button type="submit" loading={submitting}>
+        <Button type="submit" loading={submitting} disabled={missing.length > 0}>
           {isEdit ? t('categoryForm.save') : t('categoryForm.create')}
         </Button>
       </DialogFooter>

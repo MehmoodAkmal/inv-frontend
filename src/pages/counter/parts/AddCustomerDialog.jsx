@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { Button, Dialog, DialogContent, DialogFooter, FormError, Input, PhoneInput } from '../../../design-system';
-import { DuplicateNotice, duplicateKey, maxLen, minLen, pkPhone, required, useDuplicateFlow, useForm, validateWith } from '../../../forms';
+import { DuplicateNotice, StillNeeded, duplicateKey, maxLen, minLen, pkPhone, required, useDuplicateFlow, useForm, validateWith } from '../../../forms';
 import { createCustomer, reactivateCustomer } from '../../../services/customerService';
 
 // Same limits as the server (backend validation/customer.js).
@@ -24,7 +24,7 @@ export default function AddCustomerDialog({ open, onOpenChange, branchId, initia
   // The same name is already in the list: offer "Save anyway" or turn the old one back on
   const flow = useDuplicateFlow({ reactivateFn: (id) => reactivateCustomer(id), onReactivated: (c) => c && pick(c) });
 
-  const { values, field, handleSubmit, formError, formErrorRef, submitting, setServerError } = useForm({
+  const { values, field, handleSubmit, formError, formErrorRef, missingOf, submitting, setServerError } = useForm({
     initialValues: { name: initialName, phone: '' },
     validate,
     onSubmit: async (vals, { setFieldError }) => {
@@ -49,6 +49,7 @@ export default function AddCustomerDialog({ open, onOpenChange, branchId, initia
   });
   const dup = flow.dupBox.forKey(duplicateKey(values));
 
+  const missing = missingOf({ name: t('counter.customer.name') });
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent title={t('counter.customer.addTitle')}>
@@ -77,10 +78,11 @@ export default function AddCustomerDialog({ open, onOpenChange, branchId, initia
           />
           <FormError ref={formErrorRef} message={formError} />
           <DialogFooter>
+            <StillNeeded names={missing} />
             <Button variant="secondary" size="lg" onClick={() => onOpenChange(false)}>
               {t('stock.actions.goBack')}
             </Button>
-            <Button type="submit" size="lg" loading={submitting}>
+            <Button type="submit" size="lg" loading={submitting} disabled={missing.length > 0}>
               {t('counter.customer.save')}
             </Button>
           </DialogFooter>

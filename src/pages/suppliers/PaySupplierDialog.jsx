@@ -14,7 +14,7 @@ import {
   Textarea,
   branchColorClass,
 } from '../../design-system';
-import { ALREADY_SAVED, AlreadySaved, maxLen, useForm, useSaveOnce } from '../../forms';
+import { ALREADY_SAVED, AlreadySaved, StillNeeded, maxLen, useForm, useSaveOnce } from '../../forms';
 import { paySupplier } from '../../services/supplierService';
 import { accountField } from '../../services/moneyAccountService';
 import MoneyAccountPicker from '../accounts/MoneyAccountPicker';
@@ -61,7 +61,7 @@ function PayForm({ supplier, onDone, onCancel }) {
     return errors;
   };
 
-  const { values, field, setValue, handleSubmit, formError, formErrorRef, submitting, isValid } = useForm({
+  const { values, field, setValue, handleSubmit, formError, formErrorRef, missingOf, submitting, isValid } = useForm({
     initialValues: {
       amount: owed > 0 ? String(owed) : '',
       advance: owed <= 0,
@@ -116,6 +116,7 @@ function PayForm({ supplier, onDone, onCancel }) {
   const payBranchId = access.isOwner ? values.branchId : access.ownBranch?.id;
   const after = balanceAfterPayment(owed, Number(values.amount) || 0);
 
+  const missing = missingOf({ amount: t('suppliers.pay.amount'), branchId: t('suppliers.pay.branch') });
   return (
     <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
       <p className="text-body-sm text-muted">
@@ -179,10 +180,11 @@ function PayForm({ supplier, onDone, onCancel }) {
       <AlreadySaved once={once} onFinish={onCancel} onAnother={handleSubmit} />
       <FormError ref={formErrorRef} message={formError} />
       <DialogFooter>
+        <StillNeeded names={missing} />
         <Button variant="secondary" onClick={onCancel}>
           {t('stock.actions.goBack')}
         </Button>
-        <Button type="submit" loading={submitting} disabled={Boolean(once.saved)}>
+        <Button type="submit" loading={submitting} disabled={missing.length > 0 || Boolean(once.saved)}>
           {t('suppliers.pay.confirm')}
         </Button>
       </DialogFooter>

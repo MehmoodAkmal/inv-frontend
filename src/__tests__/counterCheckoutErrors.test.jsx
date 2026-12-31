@@ -11,6 +11,7 @@ import AddCustomerDialog from '../pages/counter/parts/AddCustomerDialog';
 import WaitingDialog from '../pages/counter/parts/WaitingDialog';
 import { createSale } from '../services/saleService';
 import { createCustomer } from '../services/customerService';
+import { submitWhileOff } from '../test/forms';
 
 // Checkout problems show next to "Take payment", never in a toast. The offline
 // rule stays the same: no answer (or 502/503/504) queues the sale with its key.
@@ -288,7 +289,7 @@ describe('Add customer at the counter', () => {
 
   it('asks for a name under the field before saving', async () => {
     renderAdd();
-    fireEvent.click(screen.getByRole('button', { name: 'Save customer' }));
+    submitWhileOff(screen.getByRole('button', { name: 'Save customer' }), 'Name');
     expect(await screen.findByText("Write the customer's name.")).toBeInTheDocument();
     expect(createCustomer).not.toHaveBeenCalled();
   });

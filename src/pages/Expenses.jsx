@@ -903,6 +903,7 @@ export default function Expenses() {
           onClose={() => !deleting && setConfirmOpen(false)}
           onConfirm={handleDeleteSubmit}
           loading={deleting}
+          missing={deleteLock?.canOverride && !deleteReason.trim() ? [t('dayLock.reasonLabel')] : []}
           title={t('expensesPage.delete.title')}
           message={t('expensesPage.delete.message', {
             category: deleteTarget?.category ? categoryLabel(t, deleteTarget.category).toLowerCase() : '',

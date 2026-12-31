@@ -14,6 +14,7 @@ import {
 } from '../pages/categories/categoryFormRules';
 import { validateWith } from '../forms';
 import { formatCategoryName } from '../utils/formatters';
+import { statuses } from '../test/forms';
 
 vi.mock('../context/AuthContext', () => ({
   useAuth: () => ({ user: { id: 'u1', role: 'admin' }, permissions: null }),
@@ -100,7 +101,8 @@ describe('Category form', () => {
     fireEvent.change(screen.getByLabelText(/Category name/), { target: { value: 'Tools, seeds, Sprays' } });
     fireEvent.click(screen.getByRole('button', { name: 'Create category' }));
 
-    const box = await screen.findByRole('status');
+    await waitFor(() => expect(statuses()).toHaveLength(1));
+    const [box] = statuses();
     expect(box).toHaveTextContent('These were not added:');
     expect(box).toHaveTextContent('seeds: already there as "Seeds"');
     expect(box).toHaveTextContent('Sprays: already there as "Sprays", but turned off. Tick "Show inactive" to find it.');
@@ -110,7 +112,7 @@ describe('Category form', () => {
     // Still open, the box is cleared for the next names, and Cancel now reads Close
     expect(screen.getByLabelText(/Category name/)).toHaveValue('');
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
-    await waitFor(() => expect(screen.queryByRole('status')).not.toBeInTheDocument());
+    await waitFor(() => expect(statuses()).toEqual([]));
   });
 
   it('all skipped: nothing added, no toast at all, the typed names stay', async () => {
@@ -121,12 +123,13 @@ describe('Category form', () => {
     fireEvent.click(await screen.findByRole('button', { name: /Add category/ }));
     fireEvent.change(screen.getByLabelText(/Category name/), { target: { value: 'seeds' } });
     fireEvent.click(screen.getByRole('button', { name: 'Create category' }));
-    expect(await screen.findByRole('status')).toHaveTextContent('seeds: already there as "Seeds"');
+    await waitFor(() => expect(statuses()).toHaveLength(1));
+    expect(statuses()[0]).toHaveTextContent('seeds: already there as "Seeds"');
     expect(screen.getByLabelText(/Category name/)).toHaveValue('seeds');
     expect(toast.success).not.toHaveBeenCalled();
     // Typing again clears the old list
     fireEvent.change(screen.getByLabelText(/Category name/), { target: { value: 'seedsx' } });
-    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(statuses()).toEqual([]);
     expect(toast.error).not.toHaveBeenCalled();
   });
 

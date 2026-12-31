@@ -10,7 +10,7 @@ import {
   PhoneInput,
   Textarea,
 } from '../../design-system';
-import { ALREADY_SAVED, AlreadySaved, useForm, useSaveOnce } from '../../forms';
+import { ALREADY_SAVED, AlreadySaved, StillNeeded, useForm, useSaveOnce } from '../../forms';
 import { useCurrency } from '../../utils/currency';
 import { assertOk } from '../customers/customerFormRules';
 import { useTranslation } from 'react-i18next';
@@ -35,14 +35,15 @@ import { latestSalaryPayout, noticeIfSavedLate } from '../dayclose/afterCloseNot
  * onSave(body) does the request and returns the axios response.
  */
 
-function Actions({ submitting, onCancel, label, blocked = false }) {
+function Actions({ missing, submitting, onCancel, label, blocked = false }) {
   const { t } = useTranslation();
   return (
     <DialogFooter>
+      <StillNeeded names={missing} />
       <Button variant="secondary" onClick={onCancel} disabled={submitting}>
         {t('common.cancel')}
       </Button>
-      <Button type="submit" loading={submitting} disabled={blocked}>
+      <Button type="submit" loading={submitting} disabled={missing.length > 0 || blocked}>
         {label}
       </Button>
     </DialogFooter>
@@ -66,7 +67,7 @@ export function SalaryPaymentForm({ employees, initialValues, paidSoFar, onSave,
     const emp = employees.find((x) => x._id === vals.employeeId);
     return { salary: emp?.monthlySalary ?? 0, paid: emp ? (paidSoFar?.(emp._id, vals.month) ?? null) : null };
   };
-  const { values, field, setValue, handleSubmit, formError, formErrorRef, submitting } = useForm({
+  const { values, field, setValue, handleSubmit, formError, formErrorRef, missingOf, submitting } = useForm({
     initialValues: { moneyAccountId: '', isBonus: false, ...initialValues },
     validate: salaryPaymentValidate(lookup, (n) => fmtCurr(n)),
     onSubmit: async (values, { setFormError }) => {
@@ -88,6 +89,12 @@ export function SalaryPaymentForm({ employees, initialValues, paidSoFar, onSave,
   const employeeField = field('employeeId');
   const { salary, paid } = lookup(values);
   const sum = salarySummary({ salary, paid, amount: values.amount });
+  const missing = missingOf({
+    employeeId: t('salaryForms.employee'),
+    month: t('salaryForms.month'),
+    amount: t('salaryForms.amount'),
+    note: t('salaryForms.bonusNote'),
+  });
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-4">
       <NativeSelect
@@ -161,7 +168,7 @@ export function SalaryPaymentForm({ employees, initialValues, paidSoFar, onSave,
       />
       <AlreadySaved once={once} onFinish={onCancel} onAnother={handleSubmit} />
       <FormError ref={formErrorRef} message={formError} />
-      <Actions submitting={submitting} onCancel={onCancel} blocked={Boolean(once.saved)} label={t('salaryForms.record')} />
+      <Actions missing={missing} submitting={submitting} onCancel={onCancel} blocked={Boolean(once.saved)} label={t('salaryForms.record')} />
     </form>
   );
 }
@@ -174,7 +181,7 @@ export function SalaryPaymentForm({ employees, initialValues, paidSoFar, onSave,
 export function SalaryReverseForm({ payout, onSave, onSaved, onCancel }) {
   const { t } = useTranslation();
   const { fmtCurr } = useCurrency();
-  const { field, handleSubmit, formError, formErrorRef, submitting } = useForm({
+  const { field, handleSubmit, formError, formErrorRef, missingOf, submitting } = useForm({
     initialValues: { reason: '' },
     validate: salaryReverseSchema,
     onSubmit: async (values, { setFormError }) => {
@@ -189,6 +196,7 @@ export function SalaryReverseForm({ payout, onSave, onSaved, onCancel }) {
       await onSaved?.(res);
     },
   });
+  const missing = missingOf({ reason: t('salaryForms.reverse.reason') });
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-4">
       <p className="text-body-sm text-fg">{t('salaryForms.reverse.intro', { amount: fmtCurr(payout?.amount ?? 0) })}</p>
@@ -202,10 +210,11 @@ export function SalaryReverseForm({ payout, onSave, onSaved, onCancel }) {
       />
       <FormError ref={formErrorRef} message={formError} />
       <DialogFooter>
+        <StillNeeded names={missing} />
         <Button variant="secondary" onClick={onCancel} disabled={submitting}>
           {t('salaryForms.reverse.back')}
         </Button>
-        <Button type="submit" variant="danger" loading={submitting}>
+        <Button type="submit" variant="danger" loading={submitting} disabled={missing.length > 0}>
           {t('salaryForms.reverse.confirm')}
         </Button>
       </DialogFooter>
@@ -234,7 +243,7 @@ export function EmployeeForm({
 }) {
   const { t } = useTranslation();
   const withActive = mode === 'edit' && Boolean(activeLabel);
-  const { field, handleSubmit, formError, formErrorRef, submitting } = useForm({
+  const { field, handleSubmit, formError, formErrorRef, missingOf, submitting } = useForm({
     initialValues:
       mode === 'create'
         ? { branchId: branches.filter((b) => b.isActive)[0]?._id || '', name: '', phone: '', designation: '', monthlySalary: '' }
@@ -254,6 +263,7 @@ export function EmployeeForm({
   });
   const { value: isActive, ...activeField } = field('isActive');
 
+  const missing = missingOf({ name: t('staffPage.form.fullName'), branchId: t('staffPage.form.employeeBranch') });
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-4">
       {intro && <p className="text-xs text-neutral-500 dark:text-neutral-400">{intro}</p>}
@@ -298,6 +308,7 @@ export function EmployeeForm({
       {withActive && <Checkbox label={activeLabel} {...activeField} checked={isActive} />}
       <FormError ref={formErrorRef} message={formError} />
       <Actions
+        missing={missing}
         submitting={submitting}
         onCancel={onCancel}
         label={submitLabel ?? (mode === 'create' ? t('staffPage.form.createEmployee') : t('staffPage.form.save'))}

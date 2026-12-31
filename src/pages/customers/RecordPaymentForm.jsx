@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, DialogFooter, FormError, Input, MoneyInput, NativeSelect } from '../../design-system';
-import { ALREADY_SAVED, AlreadySaved, required, useForm, useSaveOnce, validateWith } from '../../forms';
+import { ALREADY_SAVED, AlreadySaved, StillNeeded, required, useForm, useSaveOnce, validateWith } from '../../forms';
 import { accountField } from '../../services/moneyAccountService';
 import { recordPayment } from '../../services/paymentService';
 import { useCurrency } from '../../utils/currency';
@@ -32,7 +32,7 @@ export default function RecordPaymentForm({ customer, knownRows, branches, isAdm
   const active = branches.filter((b) => b.isActive);
   const branchOf = (row) => (active.some((b) => b._id === row?.branch?._id) ? row.branch._id : '');
 
-  const { values, field, setValue, setValues, handleSubmit, formError, formErrorRef, submitting } = useForm({
+  const { values, field, setValue, setValues, handleSubmit, formError, formErrorRef, missingOf, submitting } = useForm({
     initialValues: {
       branchId: isAdmin ? branchOf(picked) : (allowedBranchId ?? ''),
       customerId: picked?._id ?? '',
@@ -87,6 +87,12 @@ export default function RecordPaymentForm({ customer, knownRows, branches, isAdm
   const customerField = field('customerId');
   const canPay = balance > 0;
 
+  const missing = missingOf({
+    customerId: t('paymentsPage.form.customer'),
+    branchId: t('paymentsPage.form.branch'),
+    // Off until a customer who owes something is chosen
+    ...(canPay ? { amount: t('paymentsPage.form.amount') } : {}),
+  });
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-4">
       <CollectCustomerPicker
@@ -142,10 +148,11 @@ export default function RecordPaymentForm({ customer, knownRows, branches, isAdm
       <AlreadySaved once={once} onFinish={onCancel} onAnother={handleSubmit} />
       <FormError ref={formErrorRef} message={formError} />
       <DialogFooter>
+        <StillNeeded names={missing} />
         <Button variant="secondary" onClick={onCancel} disabled={submitting}>
           {t('paymentsPage.form.cancel')}
         </Button>
-        <Button type="submit" loading={submitting} disabled={Boolean(once.saved) || (Boolean(picked) && !canPay)}>
+        <Button type="submit" loading={submitting} disabled={missing.length > 0 || Boolean(once.saved) || (Boolean(picked) && !canPay)}>
           {t('paymentsPage.form.record')}
         </Button>
       </DialogFooter>

@@ -8,7 +8,7 @@ import {
   NativeSelect,
   PasswordInput,
 } from '../../design-system';
-import { useForm } from '../../forms';
+import { StillNeeded, useForm } from '../../forms';
 import { assertOk } from '../customers/customerFormRules';
 import {
   branchIdOf,
@@ -39,14 +39,15 @@ const roleOptions = (t) => [
 const branchOptions = (branches) =>
   branches.filter((b) => b.isActive !== false).map((b) => ({ value: b._id, label: b.name }));
 
-function Actions({ submitting, onCancel, label }) {
+function Actions({ missing, submitting, onCancel, label }) {
   const { t } = useTranslation();
   return (
     <DialogFooter>
+      <StillNeeded names={missing} />
       <Button variant="secondary" onClick={onCancel} disabled={submitting}>
         {t('common.cancel')}
       </Button>
-      <Button type="submit" loading={submitting}>
+      <Button type="submit" loading={submitting} disabled={missing.length > 0}>
         {label}
       </Button>
     </DialogFooter>
@@ -72,7 +73,7 @@ function asDuplicateEmail(err) {
 /** Add a manager or cashier login. */
 export function StaffCreateForm({ branches, intro, submitLabel, onSave, onSaved, onCancel }) {
   const { t } = useTranslation();
-  const { field, handleSubmit, formError, formErrorRef, submitting } = useForm({
+  const { field, handleSubmit, formError, formErrorRef, missingOf, submitting } = useForm({
     initialValues: {
       firstName: '',
       lastName: '',
@@ -94,6 +95,14 @@ export function StaffCreateForm({ branches, intro, submitLabel, onSave, onSaved,
     },
   });
 
+  const missing = missingOf({
+    firstName: t('staffPage.form.firstName'),
+    lastName: t('staffPage.form.lastName'),
+    email: t('staffPage.form.email'),
+    password: t('staffPage.form.password'),
+    role: t('staffPage.form.role'),
+    branchId: t('staffPage.form.branch'),
+  });
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-4">
       {intro && <p className="text-xs text-neutral-500 dark:text-neutral-400">{intro}</p>}
@@ -143,7 +152,7 @@ export function StaffCreateForm({ branches, intro, submitLabel, onSave, onSaved,
         />
       </div>
       <FormError ref={formErrorRef} message={formError} />
-      <Actions submitting={submitting} onCancel={onCancel} label={submitLabel ?? t('staffPage.form.createAccount')} />
+      <Actions missing={missing} submitting={submitting} onCancel={onCancel} label={submitLabel ?? t('staffPage.form.createAccount')} />
     </form>
   );
 }
@@ -158,7 +167,7 @@ export function StaffEditForm({
   onCancel,
 }) {
   const { t } = useTranslation();
-  const { field, handleSubmit, formError, formErrorRef, submitting } = useForm({
+  const { field, handleSubmit, formError, formErrorRef, missingOf, submitting } = useForm({
     initialValues: {
       firstName: staff?.firstName || '',
       lastName: staff?.lastName || '',
@@ -180,6 +189,7 @@ export function StaffEditForm({
   let signOutKey = null;
   if (wasActive && !isActive) signOutKey = 'staffForms.signOut.off';
   else if (wasActive && branchId && branchId !== branchIdOf(staff?.branchId)) signOutKey = 'staffForms.signOut.moved';
+  const missing = missingOf({ firstName: t('staffPage.form.firstName'), lastName: t('staffPage.form.lastName'), branchId: t('staffPage.form.branch') });
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-4">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -202,7 +212,7 @@ export function StaffEditForm({
         )}
       </div>
       <FormError ref={formErrorRef} message={formError} />
-      <Actions submitting={submitting} onCancel={onCancel} label={t('staffPage.form.save')} />
+      <Actions missing={missing} submitting={submitting} onCancel={onCancel} label={t('staffPage.form.save')} />
     </form>
   );
 }

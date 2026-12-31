@@ -10,7 +10,7 @@ import {
   NativeSelect,
   RadioGroup,
 } from '../../design-system';
-import { useForm } from '../../forms';
+import { StillNeeded, useForm } from '../../forms';
 import { MONEY_KINDS } from '../../services/moneyAccountService';
 import { HEAD_OFFICE, createBody, defaultPlace, moneyAccountErrors, updateBody } from './moneyAccountRules';
 
@@ -27,7 +27,7 @@ function AccountForm({ account, branches, defaultBranchId, onSave, onSaved, onCa
   // The owner picked the place: changing the kind no longer moves it.
   const [placePicked, setPlacePicked] = useState(mode !== 'create');
 
-  const { values, field, setValues, handleSubmit, formError, formErrorRef, submitting } = useForm({
+  const { values, field, setValues, handleSubmit, formError, formErrorRef, missingOf, submitting } = useForm({
     initialValues: account
       ? {
           name: account.name ?? '',
@@ -54,6 +54,7 @@ function AccountForm({ account, branches, defaultBranchId, onSave, onSaved, onCa
   const cash = values.moneyKind === 'cash';
   const kinds = MONEY_KINDS.map((k) => ({ value: k, label: t(`moneyAccounts.kinds.${k}`) }));
 
+  const missing = missingOf({ name: t('moneyAccounts.form.name'), branchId: t('moneyAccounts.form.branch') });
   return (
     <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
       {mode === 'drawer' && (
@@ -128,10 +129,11 @@ function AccountForm({ account, branches, defaultBranchId, onSave, onSaved, onCa
 
       <FormError ref={formErrorRef} message={formError} />
       <DialogFooter>
+        <StillNeeded names={missing} />
         <Button variant="secondary" onClick={onCancel} disabled={submitting}>
           {t('moneyAccounts.form.cancel')}
         </Button>
-        <Button type="submit" loading={submitting}>
+        <Button type="submit" loading={submitting} disabled={missing.length > 0}>
           {account ? t('moneyAccounts.form.save') : t('moneyAccounts.form.create')}
         </Button>
       </DialogFooter>

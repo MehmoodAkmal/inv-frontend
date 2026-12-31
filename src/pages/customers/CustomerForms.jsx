@@ -8,7 +8,7 @@ import {
   NativeSelect,
   PhoneInput,
 } from '../../design-system';
-import { DuplicateNotice, duplicateKey, useDuplicateFlow, useForm } from '../../forms';
+import { DuplicateNotice, StillNeeded, duplicateKey, useDuplicateFlow, useForm } from '../../forms';
 import { reactivateCustomer } from '../../services/customerService';
 import { assertOk, customerCreateSchema, customerEditSchema } from './customerFormRules';
 
@@ -21,7 +21,7 @@ import { assertOk, customerCreateSchema, customerEditSchema } from './customerFo
 export function CustomerCreateForm({ branches, isAdmin, allowedBranchId, onSave, onSaved, onReactivated, onCancel }) {
   const { t } = useTranslation();
   const flow = useDuplicateFlow({ editing: false, reactivateFn: (id) => reactivateCustomer(id), onReactivated: onReactivated ?? onSaved });
-  const { values, field, handleSubmit, formError, formErrorRef, submitting, setServerError } = useForm({
+  const { values, field, handleSubmit, formError, formErrorRef, missingOf, submitting, setServerError } = useForm({
     initialValues: { branchId: '', name: '', phone: '', address: '', openingBalance: '0' },
     validate: customerCreateSchema(isAdmin),
     onSubmit: async (vals, { setFieldError }) => {
@@ -31,6 +31,7 @@ export function CustomerCreateForm({ branches, isAdmin, allowedBranchId, onSave,
   });
   const dup = flow.dupBox.forKey(duplicateKey(values));
 
+  const missing = missingOf({ branchId: t('customerForms.form.branch'), name: t('customerForms.form.name') });
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-4">
       {isAdmin ? (
@@ -79,10 +80,11 @@ export function CustomerCreateForm({ branches, isAdmin, allowedBranchId, onSave,
       />
       <FormError ref={formErrorRef} message={formError} />
       <DialogFooter>
+        <StillNeeded names={missing} />
         <Button variant="secondary" onClick={onCancel} disabled={submitting}>
           {t('customerForms.form.cancel')}
         </Button>
-        <Button type="submit" loading={submitting}>
+        <Button type="submit" loading={submitting} disabled={missing.length > 0}>
           {t('customerForms.form.add')}
         </Button>
       </DialogFooter>
@@ -94,7 +96,7 @@ export function CustomerCreateForm({ branches, isAdmin, allowedBranchId, onSave,
 export function CustomerEditForm({ customer, onSave, onSaved, onCancel }) {
   const { t } = useTranslation();
   const flow = useDuplicateFlow({ editing: true, reactivateFn: (id) => reactivateCustomer(id) });
-  const { values, field, handleSubmit, formError, formErrorRef, submitting } = useForm({
+  const { values, field, handleSubmit, formError, formErrorRef, missingOf, submitting } = useForm({
     initialValues: {
       name: customer?.name ?? '',
       phone: customer?.phone ?? '',
@@ -107,6 +109,8 @@ export function CustomerEditForm({ customer, onSave, onSaved, onCancel }) {
     },
   });
   const dup = flow.dupBox.forKey(duplicateKey(values));
+
+  const missing = missingOf({ name: t('customerForms.form.name') });
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-4">
@@ -129,10 +133,11 @@ export function CustomerEditForm({ customer, onSave, onSaved, onCancel }) {
       />
       <FormError ref={formErrorRef} message={formError} />
       <DialogFooter>
+        <StillNeeded names={missing} />
         <Button variant="secondary" onClick={onCancel} disabled={submitting}>
           {t('customerForms.form.cancel')}
         </Button>
-        <Button type="submit" loading={submitting}>
+        <Button type="submit" loading={submitting} disabled={missing.length > 0}>
           {t('customerForms.form.save')}
         </Button>
       </DialogFooter>

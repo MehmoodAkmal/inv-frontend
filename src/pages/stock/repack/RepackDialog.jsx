@@ -6,7 +6,7 @@ import {
   Badge, Button, Checkbox, Dialog, DialogContent, DialogFooter, FormError, Input, MoneyInput, NumberInput, RadioGroup, Select, Skeleton, cn,
 } from '../../../design-system';
 import { useAuth } from '../../../context/AuthContext';
-import { messageText, parseServerError, useFocusOnError } from '../../../forms';
+import { StillNeeded, messageText, parseServerError, useFocusOnError, missingLabels } from '../../../forms';
 import { createItem, getItems, getRepackCheck, repackItem } from '../../../services/itemService';
 import { getMovements } from '../../../services/stockService';
 import { alreadySavedInfo, newIdempotencyKey } from '../../../utils/idempotency';
@@ -289,6 +289,21 @@ function RepackForm({ item, onClose, onChanged, busyRef }) {
   const cost = mode === 'new' && sizeOk && !record ? unitCost(String(item.costPrice ?? ''), size) : '';
 
   if (step === 'choose') {
+    const sizeLabel = t('productForm.needs.packSize', { pack: t(`receipt.units.${item.unit}`) });
+    const empty =
+      mode === 'new'
+        ? missingLabels(
+            {
+              name: t('repack.name'),
+              unit: t('productForm.unit'),
+              packName: t('productForm.pack.name'),
+              size: sizeLabel,
+              price: t('repack.price', { unit: t(`receipt.units.${fields.unit}`) }),
+            },
+            fields,
+            errors
+          )
+        : missingLabels({ target: t('repack.pick'), size: sizeLabel }, { target: choice?.target, size: choice?.size }, errors);
     return (
       <form ref={formRef} noValidate onSubmit={next} className="flex flex-col gap-4">
         <p className="text-body-sm text-fg">{t('repack.intro', { name: item.name })}</p>
@@ -395,10 +410,11 @@ function RepackForm({ item, onClose, onChanged, busyRef }) {
         )}
         <FormError ref={formErrorRef} message={say(serverError.formError)} />
         <DialogFooter>
+          <StillNeeded names={empty} />
           <Button variant="secondary" onClick={onClose}>
             {t('common.cancel')}
           </Button>
-          <Button type="submit" disabled={blockers.length > 0 || !check.data}>
+          <Button type="submit" disabled={empty.length > 0 || blockers.length > 0 || !check.data}>
             {t('repack.next')}
           </Button>
         </DialogFooter>

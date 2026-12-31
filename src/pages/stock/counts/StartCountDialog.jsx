@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { BranchDot, Button, Dialog, DialogContent, DialogFooter, FormError, Select, branchColorClass } from '../../../design-system';
-import { messageText, parseServerError } from '../../../forms';
+import { StillNeeded, messageText, parseServerError } from '../../../forms';
 import { getCategories } from '../../../services/categoryService';
 import { createStockCount } from '../../../services/stockCountService';
 import { unwrap, useStockAccess } from '../stockShared';
@@ -35,6 +35,9 @@ function StartForm({ onClose }) {
     start.reset();
     fn(v);
   };
+
+  // Staff count their own branch; only the owner chooses one
+  const missing = isOwner && !branchId ? [t('adjustments.form.branch')] : [];
 
   return (
     <form
@@ -84,10 +87,11 @@ function StartForm({ onClose }) {
       <p className="ds-name text-body-sm text-muted">{t('counts.tip')}</p>
       <FormError message={say(serverError?.formError)} />
       <DialogFooter>
+        <StillNeeded names={missing} />
         <Button variant="secondary" onClick={onClose}>
           {t('stock.actions.goBack')}
         </Button>
-        <Button type="submit" loading={start.isPending}>
+        <Button type="submit" loading={start.isPending} disabled={missing.length > 0}>
           {t('counts.start.confirm')}
         </Button>
       </DialogFooter>

@@ -10,6 +10,7 @@ import { createEmployee, deactivateEmployee, getEmployees, updateEmployee } from
 import { employeeSchema, salaryPaymentSchema } from '../pages/salary/salaryFormRules';
 import { validateWith } from '../forms';
 import { changeValue, openSelect } from '../test/select';
+import { submitWhileOff } from '../test/forms';
 
 let authUser = { id: 'u1', role: 'admin', branchId: null };
 vi.mock('../context/AuthContext', () => ({
@@ -85,7 +86,7 @@ async function openRecord() {
 describe('Record salary payment form', () => {
   it('asks for the employee and amount under the fields, focuses the first, sends nothing', async () => {
     const d = await openRecord();
-    fireEvent.click(d.getByRole('button', { name: 'Record Payment' }));
+    submitWhileOff(d.getByRole('button', { name: 'Record Payment' }), 'Employee, Amount Paid');
 
     const employee = d.getByLabelText(/^Employee/);
     expect(await d.findAllByText('This is required')).toHaveLength(2);
@@ -188,7 +189,7 @@ describe('Employee forms', () => {
     await openEmployees();
     fireEvent.click(screen.getByRole('button', { name: /Add Employee/ }));
     const d = dialog();
-    fireEvent.click(d.getByRole('button', { name: 'Create Employee' }));
+    submitWhileOff(d.getByRole('button', { name: 'Create Employee' }), 'Full Name');
     const name = d.getByLabelText(/^Full Name/);
     expect(await d.findByText('This is required')).toBeInTheDocument();
     expect(name).toHaveFocus();
@@ -407,7 +408,7 @@ describe('Salary: status and overpay', () => {
     changeValue(d.getByLabelText(/^Employee/), bilal._id);
     changeValue(d.getByLabelText(/^Amount Paid/), '25000');
     fireEvent.click(d.getByRole('checkbox', { name: /bonus or extra pay/ }));
-    fireEvent.click(d.getByRole('button', { name: 'Record Payment' }));
+    submitWhileOff(d.getByRole('button', { name: 'Record Payment' }), 'Why is this extra pay?');
     expect(await d.findByText('Write a short note for the bonus.')).toBeInTheDocument();
     expect(recordSalaryPayment).not.toHaveBeenCalled();
     changeValue(d.getByLabelText(/^Why is this extra pay/), 'Eid bonus');
@@ -461,7 +462,7 @@ describe('Correct payment', () => {
     expect(list).toHaveTextContent('Rs. 10,000.00');
     fireEvent.click(d.getByRole('button', { name: /Cancel the payment of Rs. 10,000.00/ }));
     // a reason is needed first
-    fireEvent.click(d.getByRole('button', { name: 'Cancel this payment' }));
+    submitWhileOff(d.getByRole('button', { name: 'Cancel this payment' }), 'Why are you cancelling it?');
     expect(await d.findByText('This is required')).toBeInTheDocument();
     expect(reverseSalaryPayment).not.toHaveBeenCalled();
     changeValue(d.getByLabelText(/^Why are you cancelling it/), 'Typed 10000, was 1000');

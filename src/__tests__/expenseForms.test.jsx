@@ -14,6 +14,7 @@ import {
   updateExpense,
 } from '../services/expenseService';
 import { changeValue, findOption } from '../test/select';
+import { submitWhileOff } from '../test/forms';
 
 let authUser = { id: 'u1', role: 'admin', branchId: null };
 vi.mock('../context/AuthContext', () => ({
@@ -83,7 +84,7 @@ async function openAdd() {
 describe('Record expense form', () => {
   it('asks for the branch and amount under the fields, focuses the first, sends nothing', async () => {
     const d = await openAdd();
-    fireEvent.click(d.getByRole('button', { name: 'Record Expense' }));
+    submitWhileOff(d.getByRole('button', { name: 'Record Expense' }), 'Branch, Amount');
 
     const branch = d.getByLabelText(/^Branch/);
     const amount = d.getByLabelText(/^Amount/);

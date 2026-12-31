@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { Button, DialogFooter, FormError, Input, MoneyInput, PhoneInput, Textarea } from '../../design-system';
-import { DuplicateNotice, duplicateInfo, duplicateKey, maxLen, money, pkPhone, required, useDuplicate, useForm, validateWith } from '../../forms';
+import { DuplicateNotice, StillNeeded, duplicateInfo, duplicateKey, maxLen, money, pkPhone, required, useDuplicate, useForm, validateWith } from '../../forms';
 import { createSupplier, reactivateSupplier, updateSupplier } from '../../services/supplierService';
 import { unwrap } from '../stock/stockShared';
 import { refreshSuppliers } from './supplierQueries';
@@ -31,7 +31,7 @@ export default function SupplierForm({ supplier, initialName = '', compact = fal
   const forceRef = useRef(false);
   const [reactivating, setReactivating] = useState(false);
 
-  const { values, field, handleSubmit, formError, formErrorRef, submitting, setServerError } = useForm({
+  const { values, field, handleSubmit, formError, formErrorRef, missingOf, submitting, setServerError } = useForm({
     initialValues: {
       name: supplier?.name ?? initialName,
       phone: supplier?.phone ?? '',
@@ -88,6 +88,7 @@ export default function SupplierForm({ supplier, initialName = '', compact = fal
     }
   };
 
+  const missing = missingOf({ name: t('suppliers.form.name') });
   return (
     <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
       <Input label={t('suppliers.form.name')} required maxLength={120} autoFocus {...field('name')} />
@@ -114,7 +115,8 @@ export default function SupplierForm({ supplier, initialName = '', compact = fal
       />
       <FormError ref={formErrorRef} message={formError} />
       <DialogFooter>
-        <Button type="submit" loading={submitting} className="w-full">
+        <StillNeeded names={missing} />
+        <Button type="submit" loading={submitting} className="w-full" disabled={missing.length > 0}>
           {editing ? t('suppliers.form.saveChanges') : t('suppliers.form.add')}
         </Button>
       </DialogFooter>

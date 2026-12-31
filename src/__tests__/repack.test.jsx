@@ -16,6 +16,7 @@ import { createItem, getItems, getRepackCheck, repackItem } from '../services/it
 import { getMovements } from '../services/stockService';
 import { rowActionNames } from '../test/rowActions';
 import { isSafeToRepeat, timeoutFor } from '../utils/requestLimits';
+import { submitWhileOff } from '../test/forms';
 
 // "Sell this loose" (plans/loose-sale.md, release 5). The server is mocked to
 // the contract in backend/src/routes/itemRoutes.js.
@@ -59,9 +60,10 @@ const KEY = 'repack:o1:i1';
 const saved = () => JSON.parse(localStorage.getItem(KEY));
 
 async function toConfirm() {
-  await waitFor(() => expect(screen.getByRole('button', { name: 'Show what will happen' })).toBeEnabled());
+  await waitFor(() => expect(getRepackCheck).toHaveBeenCalled());
   change(/1 bag = how many kg\?/, '50');
   change(/Loose price per kg/, '160');
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Show what will happen' })).toBeEnabled());
   press('Show what will happen');
   await screen.findByTestId('repack-preview');
 }
@@ -208,8 +210,7 @@ describe('moving to a new product', () => {
 
   it('missing details and a refusal of the product show under the boxes; nothing is remembered', async () => {
     open();
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Show what will happen' })).toBeEnabled());
-    press('Show what will happen');
+    submitWhileOff(screen.getByRole('button', { name: 'Show what will happen' }), 'How much is in one bag, Loose price per kg');
     expect(screen.getByText('Write how many, above 0.')).toBeInTheDocument();
     expect(screen.getByText('Write the selling price.')).toBeInTheDocument();
     await toConfirm();

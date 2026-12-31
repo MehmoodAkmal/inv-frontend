@@ -232,7 +232,10 @@ describe('Closed day: delete expense', () => {
     expect(d.getByText(OWNER_TEXT)).toBeInTheDocument();
     expect(toast.error).not.toHaveBeenCalled();
 
-    // No reason: not sent
+    // No reason: the button is off and the line says so; one letter is not a reason
+    expect(d.getByRole('button', { name: 'Confirm' })).toBeDisabled();
+    expect(d.getByTestId('still-needed')).toHaveTextContent('Still needed: Why are you changing it?');
+    changeValue(d.getByLabelText(/Why are you changing it/), 'x');
     fireEvent.click(d.getByRole('button', { name: 'Confirm' }));
     expect(await d.findByText('Write why (at least 3 letters)')).toBeInTheDocument();
     expect(deleteExpense).toHaveBeenCalledTimes(1);

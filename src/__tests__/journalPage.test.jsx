@@ -13,6 +13,7 @@ import dialogSrc from '../pages/accounts/JournalDialog.jsx?raw';
 import reverseSrc from '../pages/accounts/ReverseJournalDialog.jsx?raw';
 import rulesSrc from '../pages/accounts/journalRules.js?raw';
 import { changeValue, openSelect, optionNames } from '../test/select';
+import { stillNeeded, submitWhileOff } from '../test/forms';
 
 vi.mock('../context/AuthContext', () => ({
   useAuth: () => ({ user: { role: 'admin', currency: { code: 'PKR', symbol: 'Rs.' } }, permissions: {} }),
@@ -181,7 +182,7 @@ describe('reverse flow', () => {
   it('asks for a reason first', async () => {
     await openReverse();
     expect(dialog().getByTestId('reverse-summary')).toHaveTextContent('Rs. 150.00');
-    fireEvent.click(dialog().getByRole('button', { name: 'Reverse entry' }));
+    submitWhileOff(dialog().getByRole('button', { name: 'Reverse entry' }), 'Why are you reversing it?');
     expect(await dialog().findByText('Write a reason (at least 3 characters).')).toBeInTheDocument();
     expect(reverseJournal).not.toHaveBeenCalled();
   });
@@ -268,6 +269,9 @@ describe('add dialog', () => {
     expect(dialog().getByTestId('journal-totals')).toHaveAttribute('data-balanced', 'true');
     expect(dialog().getByTestId('journal-totals')).toHaveClass('text-success');
     expect(dialog().getByTestId('journal-difference')).toHaveTextContent('Balanced');
+    expect(stillNeeded()).toBe('Still needed: Reason');
+    expect(saveBtn()).toBeDisabled();
+    reason();
     expect(saveBtn()).toBeEnabled();
   });
 
@@ -339,7 +343,7 @@ describe('add dialog', () => {
     debit(0, '5');
     acct(1, 'bank');
     credit(1, '5');
-    save();
+    submitWhileOff(saveBtn(), 'Reason');
     expect(await dialog().findByText('Write a reason (at least 3 characters).')).toBeInTheDocument();
     reason();
     changeValue(dialog().getByLabelText(/Day/), '2999-01-01');

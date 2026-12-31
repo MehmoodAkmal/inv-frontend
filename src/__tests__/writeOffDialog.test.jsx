@@ -7,6 +7,7 @@ import { createWriteOff } from '../services/writeOffService';
 import dialogSrc from '../pages/customers/WriteOffDialog.jsx?raw';
 import reverseSrc from '../pages/customers/ReverseWriteOffDialog.jsx?raw';
 import pageSrc from '../pages/customers/WriteOffsPage.jsx?raw';
+import { submitWhileOff } from '../test/forms';
 
 vi.mock('../context/AuthContext', () => ({
   useAuth: () => ({ user: { role: 'admin', currency: { code: 'PKR', symbol: 'Rs.' } }, permissions: {} }),
@@ -88,7 +89,7 @@ describe('Write off dialog', () => {
 
   it('refuses a missing reason and an amount over the balance without calling the server', async () => {
     renderDialog();
-    fireEvent.click(confirm());
+    submitWhileOff(confirm(), 'Reason');
     expect(await dialog().findByText('Write a reason (at least 3 characters).')).toBeInTheDocument();
     fireEvent.change(amountBox(), { target: { value: '2000' } });
     fireEvent.change(reasonBox(), { target: { value: 'gone' } });

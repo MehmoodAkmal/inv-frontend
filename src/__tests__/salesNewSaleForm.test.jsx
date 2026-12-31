@@ -10,6 +10,7 @@ import { getItems } from '../services/itemService';
 import api from '../services/api';
 import { newSaleBody, newSaleErrors } from '../pages/sales/newSaleRules';
 import { changeValue, findOption } from '../test/select';
+import { submitWhileOff } from '../test/forms';
 
 let authUser = { id: 'u1', role: 'admin', branchId: null };
 vi.mock('../context/AuthContext', () => ({
@@ -113,7 +114,7 @@ async function fillCashSale() {
 describe('Record new sale form', () => {
   it('asks for the branch and item under the fields, focuses the first, sends nothing', async () => {
     const d = await openNewSale();
-    fireEvent.click(d.getByRole('button', { name: 'Record sale' }));
+    submitWhileOff(d.getByRole('button', { name: 'Record sale' }), 'Branch, Items');
 
     const branch = d.getByLabelText(/^Branch/);
     expect(branch).toHaveAttribute('aria-invalid', 'true');
@@ -126,7 +127,7 @@ describe('Record new sale form', () => {
   it('asks for a customer on a credit sale', async () => {
     const d = await fillCashSale();
     fireEvent.click(d.getByLabelText('Credit'));
-    fireEvent.click(d.getByRole('button', { name: 'Record sale' }));
+    submitWhileOff(d.getByRole('button', { name: 'Record sale' }), 'Customer');
     expect(await d.findByText('Choose a customer for a credit sale.')).toBeInTheDocument();
     expect(d.getByLabelText(/^Customer/)).toHaveFocus();
     expect(createSale).not.toHaveBeenCalled();

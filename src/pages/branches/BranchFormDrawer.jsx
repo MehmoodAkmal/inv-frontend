@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { Button, Drawer, DrawerContent, FormError, Input, PhoneInput } from '../../design-system';
-import { duplicateInfo, useForm } from '../../forms';
+import { StillNeeded, duplicateInfo, useForm } from '../../forms';
 import { createBranch, updateBranch } from '../../services/branchService';
 import { assertOk } from '../customers/customerFormRules';
 import { unwrap } from '../stock/stockShared';
@@ -15,7 +15,7 @@ import { branchPhoneRule, branchSchema } from './branchUtils';
 function BranchForm({ branch, onSaved }) {
   const { t } = useTranslation();
   const editing = Boolean(branch?._id);
-  const { field, handleSubmit, formError, formErrorRef, submitting } = useForm({
+  const { field, handleSubmit, formError, formErrorRef, missingOf, submitting } = useForm({
     initialValues: { name: branch?.name ?? '', address: branch?.address ?? '', phone: branch?.phone ?? '' },
     validate: { ...branchSchema, phone: branchPhoneRule(branch?.phone) },
     onSubmit: async (values, { setFieldError }) => {
@@ -44,6 +44,7 @@ function BranchForm({ branch, onSaved }) {
     },
   });
 
+  const missing = missingOf({ name: t('branches.form.name') });
   return (
     <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-4 px-4 pb-4">
       <Input
@@ -68,8 +69,9 @@ function BranchForm({ branch, onSaved }) {
         {...field('phone')}
       />
       <FormError ref={formErrorRef} message={formError} />
-      <div className="sticky bottom-0 -mx-4 flex gap-2 border-t border-border bg-surface-raised px-4 py-3">
-        <Button type="submit" loading={submitting} className="flex-1">
+      <div className="sticky bottom-0 -mx-4 flex flex-wrap gap-2 border-t border-border bg-surface-raised px-4 py-3">
+        <StillNeeded names={missing} />
+        <Button type="submit" loading={submitting} className="flex-1" disabled={missing.length > 0}>
           {editing ? t('branches.form.save') : t('branches.form.add')}
         </Button>
       </div>

@@ -16,7 +16,7 @@ import {
   cn,
   todayKarachi,
 } from '../../design-system';
-import { ALREADY_SAVED, AlreadySaved, useForm, useSaveOnce } from '../../forms';
+import { ALREADY_SAVED, AlreadySaved, StillNeeded, useForm, useSaveOnce } from '../../forms';
 import { messageText } from '../../forms/serverErrors';
 import { Amount } from './LedgerFrame';
 import { refreshAfterMove, useCreateJournal } from './ledgerQueries';
@@ -68,7 +68,7 @@ function JournalForm({ accounts, startDate, prefill, onSaved, onCancel }) {
   // Problems under one row: { [rowKey]: { accountId?, branchId?, debit?, credit? } }
   const [rowErrors, setRowErrors] = useState({});
 
-  const { values, field, setValue, setValues, handleSubmit, formError, formErrorRef, submitting, setFormError, setFieldError } = useForm({
+  const { values, field, setValue, setValues, handleSubmit, formError, formErrorRef, missingOf, submitting, setFormError, setFieldError } = useForm({
     initialValues: initialValues({ today, prefill }),
     validate: (v) => journalErrors(v, { startDate, today }),
     onSubmit: async (v) => {
@@ -175,6 +175,9 @@ function JournalForm({ accounts, startDate, prefill, onSaved, onCancel }) {
     : filledCount === 0
       ? 'bg-fg/5 text-muted'
       : 'bg-warning/10 text-warning';
+
+  // The lines have their own live totals below them
+  const missing = missingOf({ day: t('ledger.journal.form.day'), reason: t('ledger.journal.form.reason') });
 
   return (
     <form ref={formEl} onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
@@ -336,10 +339,11 @@ function JournalForm({ accounts, startDate, prefill, onSaved, onCancel }) {
       <AlreadySaved once={once} onFinish={onCancel} onAnother={handleSubmit} />
       <FormError ref={formErrorRef} message={formError} />
       <DialogFooter>
+        <StillNeeded names={missing} />
         <Button variant="secondary" onClick={onCancel} disabled={submitting}>
           {t('ledger.journal.form.cancel')}
         </Button>
-        <Button type="submit" loading={submitting} disabled={!allowed || Boolean(once.saved)}>
+        <Button type="submit" loading={submitting} disabled={missing.length > 0 || !allowed || Boolean(once.saved)}>
           {t('ledger.journal.form.save')}
         </Button>
       </DialogFooter>

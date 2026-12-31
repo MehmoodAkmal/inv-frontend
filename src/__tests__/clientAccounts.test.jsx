@@ -14,6 +14,7 @@ import SubscriptionBadge from '../pages/superadmin/clients/SubscriptionBadge';
 import TypeBadge from '../pages/superadmin/clients/TypeBadge';
 import RenewDialog from '../pages/superadmin/clients/RenewDialog';
 import { changeValue, optionNames } from '../test/select';
+import { submitWhileOff } from '../test/forms';
 
 const svc = vi.hoisted(() => ({
   changePassword: vi.fn(),
@@ -225,7 +226,7 @@ describe('New client form', () => {
 
   it('checks the required fields and the email', () => {
     renderForm();
-    fireEvent.click(screen.getByRole('button', { name: 'Create client' }));
+    submitWhileOff(screen.getByRole('button', { name: 'Create client' }), "Business name, Owner's first name, Owner's last name, Owner's email");
     expect(screen.getByText('Enter the business name (2 to 100 letters)')).toBeInTheDocument();
     expect(screen.getByText("Enter the owner's first name (2 to 50 letters)")).toBeInTheDocument();
     expect(screen.getByText("Enter the owner's last name (2 to 50 letters)")).toBeInTheDocument();
@@ -233,7 +234,7 @@ describe('New client form', () => {
 
     type("Owner's email", 'ali.shop.pk');
     type(/Branches allowed/, '0');
-    fireEvent.click(screen.getByRole('button', { name: 'Create client' }));
+    submitWhileOff(screen.getByRole('button', { name: 'Create client' }), "Business name, Owner's first name, Owner's last name");
     expect(screen.getByText(/Enter a valid email address/)).toBeInTheDocument();
     expect(screen.getByText('Enter a whole number, 1 or more')).toBeInTheDocument();
     expect(svc.createClient).not.toHaveBeenCalled();
@@ -265,7 +266,7 @@ describe('New client form', () => {
     fireEvent.click(screen.getByRole('radio', { name: /^Paid/ }));
     expect(field('Paid until')).toHaveValue('');
     expect(screen.queryByLabelText(/Trial ends on/)).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Create client' }));
+    submitWhileOff(screen.getByRole('button', { name: 'Create client' }), "Business name, Owner's first name, Owner's last name, Owner's email, Paid until");
     expect(screen.getByText('Choose the last day they have paid for.')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('radio', { name: /^Unlimited/ }));

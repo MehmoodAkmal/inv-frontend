@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Button, Dialog, DialogContent, DialogFooter, FormError, Textarea } from '../../design-system';
-import { useForm } from '../../forms';
+import { StillNeeded, useForm } from '../../forms';
 import { useCurrency } from '../../utils/currency';
 import { Amount } from './LedgerFrame';
 import { useReverseMove } from './ledgerQueries';
@@ -11,7 +11,7 @@ function ReverseForm({ move, onDone, onCancel }) {
   const { t, i18n } = useTranslation();
   const { fmtCurr } = useCurrency();
   const reverse = useReverseMove();
-  const { field, handleSubmit, formError, formErrorRef, submitting } = useForm({
+  const { field, handleSubmit, formError, formErrorRef, missingOf, submitting } = useForm({
     initialValues: { reason: '' },
     validate: (v) => {
       const e = reasonError(v.reason);
@@ -37,6 +37,7 @@ function ReverseForm({ move, onDone, onCancel }) {
     },
   });
 
+  const missing = missingOf({ reason: t('ledger.moves.reverse.reason') });
   return (
     <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
       <div className="rounded-md bg-fg/5 p-3 text-body-sm" data-testid="reverse-summary">
@@ -56,10 +57,11 @@ function ReverseForm({ move, onDone, onCancel }) {
       />
       <FormError ref={formErrorRef} message={formError} />
       <DialogFooter>
+        <StillNeeded names={missing} />
         <Button variant="secondary" onClick={onCancel} disabled={submitting}>
           {t('ledger.moves.reverse.cancel')}
         </Button>
-        <Button type="submit" variant="danger" loading={submitting}>
+        <Button type="submit" variant="danger" loading={submitting} disabled={missing.length > 0}>
           {t('ledger.moves.reverse.confirm')}
         </Button>
       </DialogFooter>

@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Button, Dialog, DialogContent, DialogFooter, FormError, MoneyInput, Textarea } from '../../design-system';
-import { ALREADY_SAVED, AlreadySaved, useForm, useSaveOnce } from '../../forms';
+import { ALREADY_SAVED, AlreadySaved, StillNeeded, useForm, useSaveOnce } from '../../forms';
 import { useCurrency } from '../../utils/currency';
 import { Amount } from '../accounts/LedgerFrame';
 import { refreshAfterWriteOff, useCreateWriteOff } from './writeOffQueries';
@@ -28,7 +28,7 @@ function WriteOffForm({ customer, onDone, onRefresh, onCancel }) {
   });
   const balance = Number(customer.currentBalance) || 0;
 
-  const { values, field, setValue, handleSubmit, formError, formErrorRef, submitting } = useForm({
+  const { values, field, setValue, handleSubmit, formError, formErrorRef, missingOf, submitting } = useForm({
     initialValues: { amount: fullBalanceText(balance), reason: '' },
     validate: (v) => writeOffErrors(v, { balance }),
     onSubmit: async (v, { setFieldError, setFormError }) => {
@@ -54,6 +54,7 @@ function WriteOffForm({ customer, onDone, onRefresh, onCancel }) {
       ? t('customers.writeOff.confirmAmount', { amount: ltr(fmtCurr(amount, 2)) })
       : t('customers.writeOff.confirm');
 
+  const missing = missingOf({ amount: t('customers.writeOff.amount'), reason: t('customers.writeOff.reason') });
   return (
     <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
       <div className="rounded-md bg-fg/5 p-3 text-body-sm" data-testid="writeoff-summary">
@@ -93,10 +94,11 @@ function WriteOffForm({ customer, onDone, onRefresh, onCancel }) {
       <AlreadySaved once={once} onFinish={onCancel} onAnother={handleSubmit} />
       <FormError ref={formErrorRef} message={formError} />
       <DialogFooter>
+        <StillNeeded names={missing} />
         <Button variant="secondary" onClick={onCancel} disabled={submitting}>
           {t('customers.writeOff.cancel')}
         </Button>
-        <Button type="submit" variant="danger" loading={submitting} disabled={Boolean(once.saved)}>
+        <Button type="submit" variant="danger" loading={submitting} disabled={missing.length > 0 || Boolean(once.saved)}>
           {confirmLabel}
         </Button>
       </DialogFooter>

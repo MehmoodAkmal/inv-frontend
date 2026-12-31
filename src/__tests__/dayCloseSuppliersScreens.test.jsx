@@ -16,6 +16,7 @@ import * as dayCloseService from '../services/dayCloseService';
 import * as supplierService from '../services/supplierService';
 import toast from 'react-hot-toast';
 import { karachiDay } from '../utils/dates';
+import { submitWhileOff } from '../test/forms';
 
 let mockUser;
 let mockPermissions;
@@ -490,7 +491,7 @@ describe('Pay supplier', () => {
     mockPermissions = null;
     renderWith(<PaySupplierDialog supplier={supplier} open onOpenChange={() => {}} />);
     fireEvent.change(screen.getByRole('textbox', { name: /Amount/ }), { target: { value: '1000' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Save payment' }));
+    submitWhileOff(screen.getByRole('button', { name: 'Save payment' }), 'Paid from branch');
     expect(await screen.findByText('Choose the branch that paid.')).toBeInTheDocument();
     expect(supplierService.paySupplier).not.toHaveBeenCalled();
   });

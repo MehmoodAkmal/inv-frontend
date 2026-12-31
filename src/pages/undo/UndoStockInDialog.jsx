@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { Button, Dialog, DialogContent, DialogFooter, FormError, Skeleton, Textarea } from '../../design-system';
-import { ALREADY_SAVED, messageText, useForm, useSaveOnce } from '../../forms';
+import { ALREADY_SAVED, StillNeeded, messageText, useForm, useSaveOnce } from '../../forms';
 import { checkStockInReverse, reverseStockIn } from '../../services/stockService';
 import { useMoney } from '../dayclose/useMoney';
 import { noticeIfSavedLate } from '../dayclose/afterCloseNotice';
@@ -75,7 +75,7 @@ function UndoStockInForm({ batchId, check, onClose, onOutOfDate }) {
   const qc = useQueryClient();
   const reload = () => refreshAfterStockUndo(qc);
   const once = useSaveOnce({ refresh: reload });
-  const { field, handleSubmit, values, formError, formErrorRef, submitting } = useForm({
+  const { field, handleSubmit, values, formError, formErrorRef, missingOf, submitting } = useForm({
     initialValues: { quantity: String(check.left), reason: '' },
     validate: { quantity: quantityRule(check.left, wholeUnit(check)), reason: reasonRule },
     onSubmit: async ({ quantity, reason }, { setFormError }) => {
@@ -101,6 +101,7 @@ function UndoStockInForm({ batchId, check, onClose, onOutOfDate }) {
     },
   });
 
+  const missing = missingOf({ quantity: t('undo.stock.quantity'), reason: t('undo.reason') });
   return (
     <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
       <Facts check={check} />
@@ -127,10 +128,11 @@ function UndoStockInForm({ batchId, check, onClose, onOutOfDate }) {
       )}
       <FormError ref={formErrorRef} message={formError} />
       <DialogFooter>
+        <StillNeeded names={missing} />
         <Button variant="secondary" onClick={onClose} disabled={submitting}>
           {t('undo.back')}
         </Button>
-        <Button type="submit" variant="danger" loading={submitting}>
+        <Button type="submit" variant="danger" loading={submitting} disabled={missing.length > 0}>
           {t('undo.stock.confirm')}
         </Button>
       </DialogFooter>

@@ -13,6 +13,7 @@ import { getBranches } from '../services/branchService';
 import { staffCreateSchema, staffEditSchema } from '../pages/staff/staffFormRules';
 import { validateWith } from '../forms';
 import { changeValue } from '../test/select';
+import { statuses, submitWhileOff } from '../test/forms';
 
 vi.mock('../context/AuthContext', () => ({
   useAuth: () => ({ user: { id: 'u1', role: 'admin', branchId: null }, permissions: null }),
@@ -159,7 +160,7 @@ describe('Add staff user form', () => {
     const d = await openAddStaff();
     changeValue(d.getByLabelText(/^Email Address/), 'not-an-email');
     changeValue(d.getByLabelText(/^Initial Password/), '123');
-    fireEvent.click(d.getByRole('button', { name: 'Create Account' }));
+    submitWhileOff(d.getByRole('button', { name: 'Create Account' }), 'First Name, Last Name');
 
     const first = d.getByLabelText(/^First Name/);
     expect(await d.findAllByText('This is required')).toHaveLength(2);
@@ -287,7 +288,7 @@ describe('Edit staff user form', () => {
     expect(first).toHaveValue('Ali');
 
     changeValue(first, ' ');
-    fireEvent.click(d.getByRole('button', { name: 'Save Changes' }));
+    submitWhileOff(d.getByRole('button', { name: 'Save Changes' }), 'First Name');
     expect(await d.findByText('This is required')).toBeInTheDocument();
     expect(updateStaff).not.toHaveBeenCalled();
 
@@ -374,7 +375,7 @@ describe('Employee forms on the staff pages', () => {
     fireEvent.click(screen.getByRole('button', { name: /Add Employee/ }));
     const d = dialog();
     await waitFor(() => expect(d.getByLabelText(/^Branch/)).toHaveValue(BRANCH));
-    fireEvent.click(d.getByRole('button', { name: 'Register Employee' }));
+    submitWhileOff(d.getByRole('button', { name: 'Register Employee' }), 'Full Name');
     expect(await d.findByText('This is required')).toBeInTheDocument();
     expect(d.getByLabelText(/^Full Name/)).toHaveFocus();
     expect(createEmployee).not.toHaveBeenCalled();
@@ -501,7 +502,7 @@ describe('Changes that sign the person out say so first', () => {
 
   it.each([['/staff', AppUsersStaff], ['/app-users', AppUsers]])('edit form on %s: branch and switch off', async (_, Page) => {
     const d = await openEdit(Page);
-    const note = () => d.getByRole('status');
+    const note = () => statuses(screen.getByRole('dialog'))[0];
     changeValue(d.getByLabelText(/^First Name/), 'Aly');
     expect(note()).toBeEmptyDOMElement();
     changeValue(d.getByLabelText(/^Assigned Branch/), OTHER);

@@ -13,6 +13,7 @@ import { closeStatus, historyDays, monthTotals, pendingList, unclosedList } from
 import { DECISION_CHANGED_KEYS, refreshAfterDecision } from '../pages/dayclose/dayCloseQueries';
 import * as dayCloseService from '../services/dayCloseService';
 import toast from 'react-hot-toast';
+import { submitWhileOff } from '../test/forms';
 
 let mockUser;
 let mockPermissions;
@@ -143,7 +144,7 @@ describe('Day close approval: the owner on a pending close', () => {
     const dialog = await screen.findByRole('dialog');
     expect(dialog).toHaveTextContent('The day opens again');
 
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Send back' }));
+    submitWhileOff(within(dialog).getByRole('button', { name: 'Send back' }), 'What should be checked?');
     expect(await within(dialog).findByText('Please write a reason.')).toBeInTheDocument();
     expect(dayCloseService.rejectClose).not.toHaveBeenCalled();
 

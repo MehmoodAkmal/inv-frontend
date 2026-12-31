@@ -11,6 +11,7 @@ import { getCustomers } from '../services/customerService';
 import { downloadReportCsv } from '../pages/reports/reportExport';
 import { filterNav } from '../navigation/navConfig';
 import { changeValue, findOption } from '../test/select';
+import { submitWhileOff } from '../test/forms';
 
 let authUser = { id: 'o', role: 'admin', currency: { code: 'PKR', symbol: 'Rs.' } };
 vi.mock('../context/AuthContext', () => ({
@@ -182,7 +183,7 @@ describe('reverse', () => {
     await open();
     expect(dialog().getByTestId('reverse-writeoff-summary')).toHaveTextContent('Ali Khan');
     expect(dialog().getByText(/record the payment as usual/)).toBeInTheDocument();
-    fireEvent.click(dialog().getByRole('button', { name: 'Reverse write-off' }));
+    submitWhileOff(dialog().getByRole('button', { name: 'Reverse write-off' }), 'Why are you reversing it?');
     expect(await dialog().findByText('Write a reason (at least 3 characters).')).toBeInTheDocument();
     expect(reverseWriteOff).not.toHaveBeenCalled();
     changeValue(dialog().getByLabelText(/^Why are you reversing it/), ' he paid cash ');

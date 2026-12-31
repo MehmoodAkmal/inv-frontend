@@ -9,7 +9,7 @@ import {
   NativeSelect,
   RadioGroup,
 } from '../../design-system';
-import { ALREADY_SAVED, AlreadySaved, parseServerError, useFocusOnError, useForm, useSaveOnce } from '../../forms';
+import { ALREADY_SAVED, AlreadySaved, StillNeeded, parseServerError, useFocusOnError, useForm, useSaveOnce, isEmpty } from '../../forms';
 import { useCurrency } from '../../utils/currency';
 import { noPrice } from '../../utils/openPrice';
 import QtyInput from '../stock/parts/QtyInput';
@@ -151,6 +151,7 @@ export default function NewSaleForm({
     handleSubmit,
     formError,
     formErrorRef,
+    missingOf,
     submitting,
   } = useForm({
     initialValues: {
@@ -210,6 +211,13 @@ export default function NewSaleForm({
   const amountPaidField = field('amountPaid');
   const branchField = field('branchId');
   const saleBranchId = isAdmin ? values.branchId : allowedBranchId;
+
+  const missing = missingOf({
+    branchId: t('saleForm.form.branch'),
+    customerId: t('saleForm.form.customer'),
+    amountPaid: t('saleForm.form.amountPaid'),
+  });
+  if (lines.some((line) => LINE_FIELDS.some((name) => isEmpty(line[name])))) missing.push(t('saleForm.form.items'));
 
   return (
     <form ref={formRef} onSubmit={handleSubmit} noValidate className="space-y-4">
@@ -354,10 +362,11 @@ export default function NewSaleForm({
       <AlreadySaved once={once} onFinish={onCancel} onAnother={handleSubmit} />
       <FormError ref={formErrorRef} message={formError} />
       <DialogFooter>
+        <StillNeeded names={missing} />
         <Button variant="secondary" onClick={onCancel} disabled={submitting}>
           {t('saleForm.form.cancel')}
         </Button>
-        <Button type="submit" loading={submitting} disabled={Boolean(once.saved)}>
+        <Button type="submit" loading={submitting} disabled={missing.length > 0 || Boolean(once.saved)}>
           {t('saleForm.form.record')}
         </Button>
       </DialogFooter>

@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { Button, Dialog, DialogContent, DialogFooter, FormError, Skeleton, Textarea } from '../../design-system';
-import { ALREADY_SAVED, messageText, useForm, useSaveOnce } from '../../forms';
+import { ALREADY_SAVED, StillNeeded, messageText, useForm, useSaveOnce } from '../../forms';
 import { reversePurchase } from '../../services/purchaseService';
 import { useMoney } from '../dayclose/useMoney';
 import { isolate } from '../dayclose/closeShare';
@@ -54,7 +54,7 @@ function UndoForm({ bill, check, onClose }) {
   const supplier = bill.supplier;
   const paid = Number(check.paidAmount ?? bill.paid) || 0;
   const sold = (check.lines ?? []).filter((l) => Number(l.sold) > 0).length;
-  const { field, handleSubmit, formError, formErrorRef, submitting } = useForm({
+  const { field, handleSubmit, formError, formErrorRef, missingOf, submitting } = useForm({
     initialValues: { reason: '' },
     validate: { reason: reasonRule },
     onSubmit: async ({ reason }, { setFormError }) => {
@@ -81,6 +81,7 @@ function UndoForm({ bill, check, onClose }) {
     cash = paid > 0 ? t('bills.undo.noCashSupplier', { name: isolateAuto(supplier.name), amount: isolate(money(paid)) }) : t('bills.undo.noCashUnpaid');
   }
 
+  const missing = missingOf({ reason: t('bills.undo.reason') });
   return (
     <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
       <Outcome check={check} supplier={supplier} />
@@ -99,10 +100,11 @@ function UndoForm({ bill, check, onClose }) {
       <Textarea label={t('bills.undo.reason')} hint={t('bills.undo.reasonHint')} required maxLength={UNDO_REASON_MAX} {...field('reason')} />
       <FormError ref={formErrorRef} message={formError} />
       <DialogFooter>
+        <StillNeeded names={missing} />
         <Button variant="secondary" onClick={onClose} disabled={submitting}>
           {t('bills.undo.back')}
         </Button>
-        <Button type="submit" variant="danger" loading={submitting}>
+        <Button type="submit" variant="danger" loading={submitting} disabled={missing.length > 0}>
           {t('bills.undo.confirm')}
         </Button>
       </DialogFooter>
