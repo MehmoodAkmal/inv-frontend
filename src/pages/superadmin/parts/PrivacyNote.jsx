@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { cn } from '../../../design-system';
 
-/** Reminder that client sales amounts are never shown to the Dukaan Plus team. */
+/** Reminder that client sales amounts are never shown to the Smart Counter POS team. */
 export default function PrivacyNote({ className }) {
   const { t } = useTranslation();
   return (

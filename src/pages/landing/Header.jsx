@@ -20,7 +20,7 @@ export default function Header() {
           className={cn('flex min-h-touch shrink-0 items-center gap-2 rounded-md', focusRing)}
         >
           <LogoMark className="h-8 w-8" />
-          <BrandName className="text-body text-fg sm:text-title-sm" />
+          <BrandName className="text-body text-fg sm:text-title-sm" tagClassName="hidden sm:inline-flex" />
         </Link>
 
         <nav aria-label={t('landing.nav.label')} className="hidden lg:block">

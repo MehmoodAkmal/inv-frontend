@@ -178,7 +178,7 @@ const TOTAL_KEYS = ['missing', 'drift', 'orphans', 'ruleErrors', 'checked', 'cap
  * the raw `problems` and `items` (with posting keys and messages).
  */
 export function buildReport({ shop, now = new Date(), sections, scope = null }) {
-  const lines = ['Dukaan Plus - ledger checks report'];
+  const lines = ['Smart Counter POS - ledger checks report'];
   if (shop) lines.push(`Shop: ${shop}`);
   lines.push(`Created: ${now.toISOString()}`);
   if (scope && Object.keys(scope).length) lines.push(`Scope: ${Object.entries(scope).map(([k, v]) => `${k}=${v}`).join(' ')}`);

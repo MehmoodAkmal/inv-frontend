@@ -59,12 +59,13 @@ export default function ShellTopBar({ onMenuClick }) {
           <NavIcon name="menu" />
         </Button>
         {user?.role === 'superAdmin' ? (
-          // The Dukaan Plus team works across all clients: no branch to pick
+          // The Smart Counter POS team works across all clients: no branch to pick
           <span
             data-testid="platform-label"
-            className="flex min-h-touch min-w-0 items-center truncate text-body-sm font-semibold text-fg"
+            className="flex min-h-touch min-w-0 items-center text-body-sm font-semibold text-fg"
           >
-            {t('shell.platformLabel')}
+            {/* The text needs its own box: "…" does not work on a flex box */}
+            <span className="ds-name min-w-0 truncate" title={t('shell.platformLabel')}>{t('shell.platformLabel')}</span>
           </span>
         ) : user?.role === 'admin' && !OWNER_BRANCH_PICKER_ENABLED ? (
           <span

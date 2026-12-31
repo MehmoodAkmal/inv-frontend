@@ -169,7 +169,7 @@ export default function SidebarNav({ sections, onNavigate, inDrawer = false }) {
         >
           <span className="flex min-w-0 items-center gap-2.5">
             <LogoMark className="h-8 w-8" title={strip ? t('app.name') : undefined} />
-            {!strip && <BrandName className="ds-name min-w-0 text-body text-sidebar-strong" />}
+            {!strip && <BrandName className="ds-name min-w-0 text-[15px] text-sidebar-strong" />}
           </span>
           <button
             type="button"

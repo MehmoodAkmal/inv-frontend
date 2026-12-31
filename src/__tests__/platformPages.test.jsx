@@ -229,7 +229,7 @@ describe('Super Admin shell', () => {
   it('has no branch picker, shows the team label and loads no branches', () => {
     renderShell();
     expect(screen.queryByRole('combobox', { name: 'Choose branch' })).not.toBeInTheDocument();
-    expect(screen.getByTestId('platform-label')).toHaveTextContent('Dukaan Plus team');
+    expect(screen.getByTestId('platform-label')).toHaveTextContent('Smart Counter team');
     expect(getBranches).not.toHaveBeenCalled();
     expect(getBranchDirectory).not.toHaveBeenCalled();
   });
@@ -251,7 +251,7 @@ describe('Super Admin shell', () => {
     expect(within(nav).getByRole('link', { name: 'نئے کلائنٹس' })).toBeInTheDocument();
     expect(within(nav).getByRole('link', { name: 'سب سے مصروف کلائنٹس' })).toBeInTheDocument();
     expect(within(nav).getByRole('link', { name: 'میرا اکاؤنٹ' })).toBeInTheDocument();
-    expect(screen.getByTestId('platform-label')).toHaveTextContent('دکان پلس ٹیم');
+    expect(screen.getByTestId('platform-label')).toHaveTextContent('سمارٹ کاؤنٹر ٹیم');
   });
 });
 

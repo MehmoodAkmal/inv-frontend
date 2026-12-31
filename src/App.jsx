@@ -157,7 +157,7 @@ export function AppContent() {
         <Routes>
           <Route path="/login" element={<Login />} />
           <Route path="/app" element={<AppStart />} />
-          {/* Accounts are created by the Dukaan Plus team; there is no public sign up */}
+          {/* Accounts are created by the Smart Counter POS team; there is no public sign up */}
           <Route path="/signup" element={<Navigate to="/login" replace />} />
           {ComponentGallery && <Route path="/dev/components" element={<ComponentGallery />} />}
 

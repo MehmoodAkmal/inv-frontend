@@ -28,7 +28,7 @@ const SCHEMA = {
   plan: ['all', ...PLANS],
 };
 
-/** Super Admin → Clients: every shop using Dukaan Plus, with filters kept in the URL. */
+/** Super Admin → Clients: every shop using Smart Counter POS, with filters kept in the URL. */
 export default function ClientsPage() {
   const { t, i18n } = useTranslation();
   const f = useClientFilters(SCHEMA);

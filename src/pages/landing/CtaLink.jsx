@@ -5,7 +5,7 @@ import { useDashboardLink } from './useDashboardLink';
 
 /**
  * The main call to action: "Sign in" for visitors (accounts are set up by the
- * Dukaan Plus team, so there is no public sign up), "Go to dashboard" for
+ * Smart Counter POS team, so there is no public sign up), "Go to dashboard" for
  * people who are signed in.
  */
 export default function CtaLink({ size = 'lg', variant = 'primary', className, label, onClick }) {

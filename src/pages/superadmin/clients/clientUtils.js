@@ -131,16 +131,16 @@ export function isEmail(value) {
 
 const MESSAGE = {
   en: {
-    created: 'Dukaan Plus — your account is ready',
-    reset: 'Dukaan Plus — your new sign in details',
+    created: 'Smart Counter POS — your account is ready',
+    reset: 'Smart Counter POS — your new sign in details',
     signIn: 'Sign in',
     email: 'Email',
     password: 'Password',
     note: "You'll be asked to choose your own password the first time you sign in.",
   },
   ur: {
-    created: 'دکان پلس — آپ کا اکاؤنٹ تیار ہے',
-    reset: 'دکان پلس — آپ کی نئی سائن اِن تفصیلات',
+    created: 'سمارٹ کاؤنٹر — آپ کا اکاؤنٹ تیار ہے',
+    reset: 'سمارٹ کاؤنٹر — آپ کی نئی سائن اِن تفصیلات',
     signIn: 'سائن اِن',
     email: 'ای میل',
     password: 'پاس ورڈ',

@@ -489,11 +489,11 @@ describe('Transfers for a shop with one open branch', () => {
     expect(getTransfers).toHaveBeenCalledWith({ limit: 1 });
   });
 
-  it('owner whose plan is full: tells them to contact the Dukaan Plus team', async () => {
+  it('owner whose plan is full: tells them to contact the Smart Counter POS team', async () => {
     getAccountProfile.mockResolvedValueOnce({ data: { data: { organization: { maxBranches: 1 } } } });
     renderWith(<TransfersPage />, { branches: ONE_BRANCH });
 
-    expect(await screen.findByText(/Your plan allows 1 branch\. To add another, contact the Dukaan Plus team\./)).toBeInTheDocument();
+    expect(await screen.findByText(/Your plan allows 1 branch\. To add another, contact the Smart Counter POS team\./)).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Add branch' })).not.toBeInTheDocument();
   });
 

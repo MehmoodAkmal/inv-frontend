@@ -212,7 +212,7 @@ describe('Checks rules', () => {
     expect(SECTIONS).toEqual(['books', 'drawer', 'period', 'sources']);
   });
   it('buildReport leaves idle sections out', () => {
-    expect(buildReport({ shop: '', now: new Date('2026-12-21T00:00:00Z'), sections: emptySections() })).toBe('Dukaan Plus - ledger checks report\nCreated: 2026-12-21T00:00:00.000Z');
+    expect(buildReport({ shop: '', now: new Date('2026-12-21T00:00:00Z'), sections: emptySections() })).toBe('Smart Counter POS - ledger checks report\nCreated: 2026-12-21T00:00:00.000Z');
   });
 });
 

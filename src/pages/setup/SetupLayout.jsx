@@ -21,9 +21,7 @@ export default function SetupLayout({ children }) {
         </a>
         <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-2 border-b border-border bg-surface-raised px-3 sm:px-4 lg:px-6">
           <div className="flex min-w-0 items-center gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary" aria-hidden="true">
-              <LogoMark tone="white" className="h-7 w-7" />
-            </span>
+            <LogoMark className="h-10 w-10" />
             <p className="hidden truncate text-body font-bold text-fg sm:block">{t('setup.title')}</p>
           </div>
           <div className="flex shrink-0 items-center gap-1">

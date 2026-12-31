@@ -25,7 +25,7 @@ describe('receipt branding', () => {
   it('has the shop name on top, the branch under it and the footer last', () => {
     const doc = printed({ businessName: 'Ali Traders', sale: SALE });
     expect(header(doc).slice(0, 2)).toEqual(['Ali Traders', 'Saddar']);
-    expect(doc.querySelector('.footer').lastElementChild.textContent).toBe('Developed by Dukaan Plus');
+    expect(doc.querySelector('.footer').lastElementChild.textContent).toBe('Developed by Smart Counter POS');
   });
 
   it('does not repeat a branch named like the shop', () => {
@@ -37,7 +37,7 @@ describe('receipt branding', () => {
     expect(printed({ sale: SALE }).querySelector('h1').textContent).toBe('Saddar');
     const bare = printed({ sale: { ...SALE, branchName: '' } });
     expect(bare.querySelector('h1')).toBeNull();
-    expect(bare.querySelector('.receipt-header').textContent).not.toMatch(/dukaan plus/i);
+    expect(bare.querySelector('.receipt-header').textContent).not.toMatch(/smart counter/i);
   });
 });
 
@@ -55,7 +55,7 @@ describe('other printed papers', () => {
     const rows = Array.from({ length: 90 }, (_, i) => [String(i)]);
     const doc = buildReportPdf({ sections: [{ columns: [{ label: 'n' }], rows }] }, { businessName: 'علی', title: 'Sales' });
     const out = doc.output();
-    expect(out.split('(Developed by Dukaan Plus)')).toHaveLength(doc.getNumberOfPages() + 1);
+    expect(out.split('(Developed by Smart Counter POS)')).toHaveLength(doc.getNumberOfPages() + 1);
     expect(out).not.toContain('(Business)');
   });
 });

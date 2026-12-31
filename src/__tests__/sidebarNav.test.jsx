@@ -44,7 +44,7 @@ afterEach(() => vi.restoreAllMocks());
 describe('side menu list', () => {
   it('lists the sections in order, Settings last, with the current one open', () => {
     show();
-    expect(screen.getByText('Plus')).toBeInTheDocument();
+    expect(screen.getByText('Counter')).toBeInTheDocument();
     const top = [...screen.getByTestId('nav-scroll').querySelectorAll(':scope > ul > li')];
     expect(top.map((li) => li.firstChild.textContent)).toEqual([
       'Home', 'Sell', 'Stock', 'Money', 'Reports', 'Accounts', 'Settings',

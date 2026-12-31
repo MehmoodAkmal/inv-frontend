@@ -1,7 +1,7 @@
 /**
- * The Dukaan Plus support WhatsApp number from VITE_SUPPORT_WHATSAPP (set at
+ * The Smart Counter POS support WhatsApp number from VITE_SUPPORT_WHATSAPP (set at
  * build time), as { number, href } with a wa.me link; null when it is not set
- * or cannot be a full number (the page then says "contact the Dukaan Plus
+ * or cannot be a full number (the page then says "contact the Smart Counter POS
  * team" in plain text).
  *
  * wa.me needs the country code: "00…" loses the 00 and a local Pakistani

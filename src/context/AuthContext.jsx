@@ -274,7 +274,7 @@ export function AuthProvider({ children }) {
   const clearAuthNotice = useCallback(() => setAuthNotice(null), []);
 
   // The API client fires 'auth:logout' when the server ends the session
-  // (password reset by the Dukaan Plus team, account switched off, token expired).
+  // (password reset by the Smart Counter POS team, account switched off, token expired).
   useEffect(() => {
     const onSessionEnded = (event) => {
       logout();

@@ -364,7 +364,7 @@ describe('Counter: plan ended guard', () => {
     });
     expect(res).toEqual({ ok: false, failed: true });
     expect(result.current.checkoutError).toBe(
-      "Your Dukaan Plus plan has ended, so this sale can't be saved. Ask the shop owner to renew."
+      "Your Smart Counter POS plan has ended, so this sale can't be saved. Ask the shop owner to renew."
     );
     expect(createSale).not.toHaveBeenCalled();
     expect(deps.enqueue).not.toHaveBeenCalled();

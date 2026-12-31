@@ -1,5 +1,5 @@
 /**
- * Features the Dukaan Plus team can switch off for one client. The server is the
+ * Features the Smart Counter POS team can switch off for one client. The server is the
  * guard; these only keep hidden things out of sight and stop requests it would
  * refuse. `user.disabledFeatures` lists what is off; no list means everything is on.
  */

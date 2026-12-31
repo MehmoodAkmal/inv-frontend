@@ -329,7 +329,7 @@ export const NAV_SECTIONS = [
 ];
 
 /**
- * Super Admin (the Dukaan Plus team) menu: clients and growth, never a shop's
+ * Super Admin (the Smart Counter POS team) menu: clients and growth, never a shop's
  * business pages. Same URLs as before; only the menu and pages are new.
  */
 const SUPER_ADMIN = ['superAdmin'];

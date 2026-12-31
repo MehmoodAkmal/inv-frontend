@@ -1,10 +1,10 @@
 {
   "app": {
-    "name": "Dukaan Plus",
+    "name": "Smart Counter POS",
     "skipToContent": "Skip to main content",
     "loading": "Loading…",
-    "nameMain": "Dukaan",
-    "nameAccent": "Plus",
+    "nameMain": "Smart",
+    "nameAccent": "Counter",
     "tagline": "Every branch, one place"
   },
   "nav": {
@@ -92,7 +92,7 @@
     "signOut": "Sign out",
     "signedOut": "Signed out",
     "finishSetup": "Finish setting up",
-    "platformLabel": "Dukaan Plus team"
+    "platformLabel": "Smart Counter team"
   },
   "roles": {
     "admin": "Owner",
@@ -1972,8 +1972,8 @@
     "transfersTitle": "Transfers need at least 2 branches",
     "branchResultsTitle": "Branch results need at least 2 branches",
     "body": "Once you open a second shop or godown, you can move stock and compare branches here.",
-    "planFull_one": "Your plan allows {{max}} branch. To add another, contact the Dukaan Plus team.",
-    "planFull_other": "Your plan allows {{max}} branches. To add another, contact the Dukaan Plus team.",
+    "planFull_one": "Your plan allows {{max}} branch. To add another, contact the Smart Counter POS team.",
+    "planFull_other": "Your plan allows {{max}} branches. To add another, contact the Smart Counter POS team.",
     "askOwner": "Ask the shop owner to add another branch."
   },
   "reports": {
@@ -3241,7 +3241,7 @@
   "landing": {
     "nav": {
       "label": "Website",
-      "home": "Dukaan Plus home",
+      "home": "Smart Counter POS home",
       "features": "Features",
       "how": "How it works",
       "forWhom": "Who it's for",
@@ -3260,13 +3260,13 @@
       "note": "In English and Urdu, on a computer, tablet or phone.",
       "frameLabel": "Owner Home",
       "alt": "Owner Home screen showing today's till, a Needs your attention list and today's sales for three branches",
-      "setupNote": "Accounts are set up by the Dukaan Plus team."
+      "setupNote": "Accounts are set up by the Smart Counter POS team."
     },
     "carousel": {
       "eyebrow": "A look inside",
       "title": "See the app at work",
       "sub": "Real screens from a demo shop with three branches.",
-      "label": "Dukaan Plus features",
+      "label": "Smart Counter POS features",
       "pick": "Choose a feature",
       "prev": "Previous feature",
       "next": "Next feature",
@@ -3428,7 +3428,7 @@
       "items": {
         "hardware": {
           "q": "Do I need special hardware?",
-          "a": "No. Dukaan Plus runs in a web browser on a computer, laptop, tablet or phone. Barcode scanners that type like a keyboard work at the counter, and receipts print on thermal receipt printers."
+          "a": "No. Smart Counter POS runs in a web browser on a computer, laptop, tablet or phone. Barcode scanners that type like a keyboard work at the counter, and receipts print on thermal receipt printers."
         },
         "offline": {
           "q": "What happens when the internet goes down?",
@@ -3448,24 +3448,24 @@
         },
         "price": {
           "q": "What will it cost?",
-          "a": "It depends on the size of your business. The Dukaan Plus team sets up every account and agrees the plan and price with you."
+          "a": "It depends on the size of your business. The Smart Counter POS team sets up every account and agrees the plan and price with you."
         }
       }
     },
     "cta": {
       "title": "Keep your shop's records in one place",
-      "sub": "The Dukaan Plus team sets up your account for you."
+      "sub": "The Smart Counter POS team sets up your account for you."
     },
     "footer": {
       "product": "Product",
       "account": "Account",
       "madeFor": "Made for shop owners in Pakistan.",
-      "rights": "© {{year}} Dukaan Plus"
+      "rights": "© {{year}} Smart Counter POS"
     },
     "contact": {
       "demo": "Ask for a demo",
       "whatsapp": "Contact us on WhatsApp",
-      "message": "Assalam o alaikum, I would like a demo of Dukaan Plus.",
+      "message": "Assalam o alaikum, I would like a demo of Smart Counter POS.",
       "haveAccount": "Already have an account?"
     }
   },
@@ -3497,7 +3497,7 @@
       "submitting": "Signing in…",
       "welcome": "Welcome back, {{name}}!",
       "failed": "Sign in failed. Please try again.",
-      "byTeam": "Accounts are set up by the Dukaan Plus team.",
+      "byTeam": "Accounts are set up by the Smart Counter POS team.",
       "sessionEnded": "Your session has ended. Please sign in again.",
       "sessionEndedWhy": "This happens when your password or branch was changed, your account was switched off, or you were signed in for a long time.",
       "sessionEndedSales": "Sales not sent yet stay saved on this device.",
@@ -3513,8 +3513,8 @@
         "staffHelp": "Forgot your password? If you work in the shop, ask the owner for a new one."
       },
       "suspended": "Your organization has been suspended. Please contact support.",
-      "subscriptionExpired": "Your Dukaan Plus plan has ended. Ask the shop owner to renew it, then sign in again.",
-      "trialExpired": "Your free trial of Dukaan Plus has ended. Ask the shop owner to renew it, then sign in again."
+      "subscriptionExpired": "Your Smart Counter POS plan has ended. Ask the shop owner to renew it, then sign in again.",
+      "trialExpired": "Your free trial of Smart Counter POS has ended. Ask the shop owner to renew it, then sign in again."
     },
     "strength": {
       "label": "Password strength",
@@ -3526,7 +3526,7 @@
       "title": "Set your new password",
       "sub": "Welcome, {{name}}. You signed in with a temporary password. Choose your own password to keep your account safe.",
       "current": "Temporary password",
-      "currentHint": "The password the Dukaan Plus team sent you.",
+      "currentHint": "The password the Smart Counter POS team sent you.",
       "currentHintStaff": "The password the shop owner gave you.",
       "new": "New password",
       "newPlaceholder": "At least 8 characters",
@@ -3913,7 +3913,7 @@
     },
     "clients": {
       "title": "Clients",
-      "description": "Every shop using Dukaan Plus: plan, subscription and status.",
+      "description": "Every shop using Smart Counter POS: plan, subscription and status.",
       "searchLabel": "Search clients by name",
       "statusLabel": "Status",
       "planLabel": "Plan",
@@ -4616,13 +4616,13 @@
   "subscription": {
     "blocked": {
       "trialTitle": "Your free trial has ended",
-      "paidTitle": "Your Dukaan Plus plan has ended",
+      "paidTitle": "Your Smart Counter POS plan has ended",
       "endedOn": "It ended on {{date}}.",
-      "ownerBody": "Renew your plan to keep using Dukaan Plus. Your data is safe and waiting for you.",
+      "ownerBody": "Renew your plan to keep using Smart Counter POS. Your data is safe and waiting for you.",
       "staffBody": "Ask the shop owner to renew the plan. Your data is safe.",
       "suspendedTitle": "Your account is paused",
       "suspendedBody": "Your organization has been suspended. Please contact support.",
-      "suspendedStaff": "Ask the shop owner to contact Dukaan Plus.",
+      "suspendedStaff": "Ask the shop owner to contact Smart Counter POS.",
       "waiting_one": "{{count}} sale is still sending. Keep this page open until it is sent.",
       "waiting_other": "{{count}} sales are still sending. Keep this page open until they are sent.",
       "checkAgain": "Check again",
@@ -4636,25 +4636,25 @@
       "confirmSignOut": "Sign out anyway"
     },
     "support": {
-      "title": "Contact Dukaan Plus",
+      "title": "Contact Smart Counter POS",
       "whatsapp": "WhatsApp",
-      "none": "Contact the Dukaan Plus team to renew."
+      "none": "Contact the Smart Counter POS team to renew."
     },
     "banner": {
       "graceTrial_one": "Your free trial ended on {{date}}. The app stops working after {{end}} ({{count}} day left).",
       "graceTrial_other": "Your free trial ended on {{date}}. The app stops working after {{end}} ({{count}} days left).",
-      "gracePaid_one": "Your Dukaan Plus plan ended on {{date}}. The app stops working after {{end}} ({{count}} day left).",
-      "gracePaid_other": "Your Dukaan Plus plan ended on {{date}}. The app stops working after {{end}} ({{count}} days left).",
+      "gracePaid_one": "Your Smart Counter POS plan ended on {{date}}. The app stops working after {{end}} ({{count}} day left).",
+      "gracePaid_other": "Your Smart Counter POS plan ended on {{date}}. The app stops working after {{end}} ({{count}} days left).",
       "dueSoonTrialToday": "Your free trial ends today.",
       "dueSoonTrial_one": "Your free trial ends in {{count}} day, on {{date}}.",
       "dueSoonTrial_other": "Your free trial ends in {{count}} days, on {{date}}.",
-      "dueSoonPaidToday": "Your Dukaan Plus plan ends today.",
-      "dueSoonPaid_one": "Your Dukaan Plus plan ends in {{count}} day, on {{date}}.",
-      "dueSoonPaid_other": "Your Dukaan Plus plan ends in {{count}} days, on {{date}}.",
-      "ownerAction": "Contact Dukaan Plus to renew.",
+      "dueSoonPaidToday": "Your Smart Counter POS plan ends today.",
+      "dueSoonPaid_one": "Your Smart Counter POS plan ends in {{count}} day, on {{date}}.",
+      "dueSoonPaid_other": "Your Smart Counter POS plan ends in {{count}} days, on {{date}}.",
+      "ownerAction": "Contact Smart Counter POS to renew.",
       "staffAction": "Ask the shop owner to renew."
     },
-    "counterEnded": "Your Dukaan Plus plan has ended, so this sale can't be saved. Ask the shop owner to renew."
+    "counterEnded": "Your Smart Counter POS plan has ended, so this sale can't be saved. Ask the shop owner to renew."
   },
   "accounts": {
     "section": "Accounts",
@@ -5322,7 +5322,7 @@
     "back": "Back to Customer Ledgers",
     "print": "Print Statement",
     "printTitle": "Print Customer Statement",
-    "mismatch": "The entries add up to {{entries}}, but the customer's balance is {{balance}}. You cannot print this statement. Press Try again. If you still see this, contact the Dukaan Plus team.",
+    "mismatch": "The entries add up to {{entries}}, but the customer's balance is {{balance}}. You cannot print this statement. Press Try again. If you still see this, contact the Smart Counter POS team.",
     "exportCsv": "Export CSV",
     "exportTitle": "Export Statement as CSV",
     "refresh": "Refresh",
@@ -5745,7 +5745,7 @@
     }
   },
   "print": {
-    "developedBy": "Developed by Dukaan Plus"
+    "developedBy": "Developed by Smart Counter POS"
   },
   "scan": {
     "added": "{{name}}: quantity {{qty}}",
@@ -5794,7 +5794,7 @@
   },
   "installApp": {
     "button": "Install app",
-    "title": "Install Dukaan Plus",
+    "title": "Install Smart Counter POS",
     "why": "Open it from its own icon, like any other app.",
     "waiting_one": "{{count}} sale is still waiting to be sent.",
     "waiting_other": "{{count}} sales are still waiting to be sent.",

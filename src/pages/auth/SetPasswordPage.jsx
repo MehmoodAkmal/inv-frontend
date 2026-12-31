@@ -48,7 +48,7 @@ async function startPathFor(user) {
 
 /**
  * "Set your new password": shown instead of the app while the signed-in person
- * still has a temporary password: an owner from the Dukaan Plus team, a manager
+ * still has a temporary password: an owner from the Smart Counter POS team, a manager
  * or cashier from the shop owner.
  */
 export default function SetPasswordPage() {

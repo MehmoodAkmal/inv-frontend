@@ -94,7 +94,7 @@ describe('LandingPage', () => {
       expect(document.getElementById(a.getAttribute('href').slice(1)), a.getAttribute('href')).not.toBeNull();
     });
     expect(screen.queryByRole('link', { name: /demo|WhatsApp/i })).toBeNull();
-    expect(screen.getByText('Accounts are set up by the Dukaan Plus team.')).toBeInTheDocument();
+    expect(screen.getByText('Accounts are set up by the Smart Counter POS team.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'See the features' }).className).toContain('bg-primary');
     expect(screen.queryByRole('link', { name: /Start free|Sign up|Create an account/i })).toBeNull();
     expect(container.querySelector('a[href="/signup"]')).toBeNull();
@@ -113,7 +113,7 @@ describe('LandingPage', () => {
     expect(links).toHaveLength(7);
     links.forEach((l) => {
       expect(l.getAttribute('href')).toBe(
-        `https://wa.me/923000000000?text=${encodeURIComponent('Assalam o alaikum, I would like a demo of Dukaan Plus.')}`
+        `https://wa.me/923000000000?text=${encodeURIComponent('Assalam o alaikum, I would like a demo of Smart Counter POS.')}`
       );
       expect(l).toHaveAttribute('target', '_blank');
       expect(l).toHaveAttribute('rel', 'noopener noreferrer');
@@ -121,7 +121,7 @@ describe('LandingPage', () => {
     expect(container.querySelector('a[href="#"]')).toBeNull();
     // hero and closing band
     expect(screen.getAllByText(/Already have an account/)).toHaveLength(2);
-    expect(screen.queryByText('Accounts are set up by the Dukaan Plus team.')).toBeNull();
+    expect(screen.queryByText('Accounts are set up by the Smart Counter POS team.')).toBeNull();
   });
 
   it('adds WhatsApp to the mobile menu when there is a number', () => {
@@ -138,7 +138,7 @@ describe('LandingPage', () => {
     renderPage();
     await act(() => setLanguage('ur'));
     const href = waLinks()[0].getAttribute('href');
-    expect(decodeURIComponent(href.split('?text=')[1])).toBe('السلام علیکم، مجھے دکان پلس کا ڈیمو چاہیے۔');
+    expect(decodeURIComponent(href.split('?text=')[1])).toBe('السلام علیکم، مجھے سمارٹ کاؤنٹر کا ڈیمو چاہیے۔');
   });
 
   it('shows no WhatsApp buttons to signed-in people', () => {

@@ -108,8 +108,8 @@ describe('Login', () => {
     const { container } = renderAt('/login');
     expect(screen.queryByRole('link', { name: /create/i })).toBeNull();
     expect(container.querySelector('a[href="/signup"]')).toBeNull();
-    expect(screen.queryByText(/New to Dukaan Plus/)).toBeNull();
-    expect(screen.getByText('Accounts are set up by the Dukaan Plus team.')).toBeInTheDocument();
+    expect(screen.queryByText(/New to Smart Counter POS/)).toBeNull();
+    expect(screen.getByText('Accounts are set up by the Smart Counter POS team.')).toBeInTheDocument();
   });
 
   it('explains when the session was ended by the server', () => {
@@ -145,7 +145,7 @@ describe('Login: organization blocked', () => {
   const expired = (type) =>
     refuse({
       code: 'SUBSCRIPTION_EXPIRED',
-      message: 'Your Dukaan Plus plan has ended. Please renew to continue.',
+      message: 'Your Smart Counter POS plan has ended. Please renew to continue.',
       type,
       paidUntil: '2026-12-01',
       graceEndsOn: '2026-12-04',
@@ -179,13 +179,13 @@ describe('Login: organization blocked', () => {
     mockLogin.mockRejectedValueOnce(expired('paid'));
     signIn();
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Your Dukaan Plus plan has ended. Ask the shop owner to renew it, then sign in again.'
+      'Your Smart Counter POS plan has ended. Ask the shop owner to renew it, then sign in again.'
     );
     mockLogin.mockRejectedValueOnce(expired('trial'));
     fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
     await waitFor(() =>
       expect(screen.getByRole('alert')).toHaveTextContent(
-        'Your free trial of Dukaan Plus has ended. Ask the shop owner to renew it, then sign in again.'
+        'Your free trial of Smart Counter POS has ended. Ask the shop owner to renew it, then sign in again.'
       )
     );
     expect(toast.error).not.toHaveBeenCalled();
@@ -195,13 +195,13 @@ describe('Login: organization blocked', () => {
     await act(() => setLanguage('ur'));
     mockLogin.mockRejectedValueOnce(expired('trial'));
     signIn();
-    expect(await screen.findByRole('alert')).toHaveTextContent('دکان پلس کی آپ کی مفت آزمائش ختم ہو گئی ہے۔');
+    expect(await screen.findByRole('alert')).toHaveTextContent('سمارٹ کاؤنٹر کی آپ کی مفت آزمائش ختم ہو گئی ہے۔');
     mockLogin.mockRejectedValueOnce(suspended);
     fireEvent.click(document.querySelector('form button[type="submit"]'));
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('آپ کی تنظیم معطل کر دی گئی ہے۔'));
     mockLogin.mockRejectedValueOnce(expired('paid'));
     fireEvent.click(document.querySelector('form button[type="submit"]'));
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('آپ کا دکان پلس پلان ختم ہو گیا ہے۔'));
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('آپ کا سمارٹ کاؤنٹر پلان ختم ہو گیا ہے۔'));
   });
 
   it('lets a blocked owner in (to the plan ended page) without a welcome toast', async () => {

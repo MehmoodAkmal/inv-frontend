@@ -47,7 +47,7 @@ export default function AuthLayout({ children }) {
           <UpdateBanner />
           <header className="flex h-16 items-center justify-between gap-2 px-4 sm:px-6">
             <Link to="/" aria-label={t('landing.nav.home')} className={cn('rounded-md lg:hidden', focusRing)}>
-              <Logo size="sm" />
+              <Logo size="sm" tagClassName="hidden sm:inline-flex" />
             </Link>
             <Link
               to="/"

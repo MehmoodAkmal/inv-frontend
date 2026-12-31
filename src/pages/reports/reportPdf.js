@@ -97,7 +97,7 @@ export function buildReportPdf(spec, meta) {
     doc.setPage(i);
     doc.setFontSize(7.5);
     doc.setTextColor(148, 163, 184);
-    doc.text('Developed by Dukaan Plus', margin, doc.internal.pageSize.getHeight() - 8);
+    doc.text('Developed by Smart Counter POS', margin, doc.internal.pageSize.getHeight() - 8);
     doc.text(`${i} / ${pages}`, pageWidth - margin, doc.internal.pageSize.getHeight() - 8, { align: 'right' });
   }
   return doc;

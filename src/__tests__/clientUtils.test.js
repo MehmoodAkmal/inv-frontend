@@ -123,7 +123,7 @@ describe('loginMessage', () => {
   it('builds the WhatsApp message in English', () => {
     expect(loginMessage({ ...details, kind: 'created', lang: 'en' })).toBe(
       [
-        'Dukaan Plus — your account is ready',
+        'Smart Counter POS — your account is ready',
         'Sign in: https://app.example.com/login',
         'Email: ali@shop.pk',
         'Password: Tmp-4821',
@@ -134,7 +134,7 @@ describe('loginMessage', () => {
 
   it('uses a different first line after a password reset', () => {
     expect(loginMessage({ ...details, kind: 'reset' }).split('\n')[0]).toBe(
-      'Dukaan Plus — your new sign in details'
+      'Smart Counter POS — your new sign in details'
     );
   });
 
@@ -142,7 +142,7 @@ describe('loginMessage', () => {
     const text = loginMessage({ ...details, lang: 'ur' });
     const [english, urdu] = text.split('\n\n');
     expect(english).toBe(loginMessage({ ...details, lang: 'en' }));
-    expect(urdu).toContain('دکان پلس — آپ کا اکاؤنٹ تیار ہے');
+    expect(urdu).toContain('سمارٹ کاؤنٹر — آپ کا اکاؤنٹ تیار ہے');
     expect(urdu).toContain('https://app.example.com/login');
     expect(urdu).toContain('ali@shop.pk');
     expect(urdu).toContain('Tmp-4821');

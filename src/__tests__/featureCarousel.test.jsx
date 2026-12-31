@@ -35,7 +35,7 @@ describe('FeatureCarousel', () => {
 
   it('is labelled as a carousel with one visible slide', () => {
     render(<FeatureCarousel />);
-    expect(region()).toHaveAttribute('aria-label', 'Dukaan Plus features');
+    expect(region()).toHaveAttribute('aria-label', 'Smart Counter POS features');
     const slides = document.querySelectorAll('[aria-roledescription="slide"]');
     expect(SLIDES.map((s) => s.id)).toEqual(['counter', 'offline', 'stock', 'dues', 'dayClose']);
     expect(slides).toHaveLength(5);

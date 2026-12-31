@@ -192,7 +192,7 @@ vi.mock('../services/api', () => ({
 }));
 
 // Words that may stay Latin in Urdu mode: the brand, the currency, units and file formats.
-const ALLOWED = new Set(['rs', 'dukaan', 'plus', 'csv', 'kg', 'sku', 'inv', 'pkr', 'pdf', 'whatsapp', 'ok', 'usd', 'eur', 'gbp', 'sar', 'aed', 'inr', 'cad', 'aud']);
+const ALLOWED = new Set(['rs', 'pos', 'csv', 'kg', 'sku', 'inv', 'pkr', 'pdf', 'whatsapp', 'ok', 'usd', 'eur', 'gbp', 'sar', 'aed', 'inr', 'cad', 'aud']);
 
 /** Latin words of 2+ letters in a text, without the allowed ones. */
 const englishWords = (text) =>

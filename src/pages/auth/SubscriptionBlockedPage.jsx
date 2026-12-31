@@ -11,7 +11,7 @@ import { formatDay } from '../superadmin/clients/clientUtils';
 import AuthLayout from './AuthLayout';
 import { supportWhatsApp } from './supportContact';
 
-/** How to reach Dukaan Plus: a WhatsApp link when the number is set, else plain text. */
+/** How to reach Smart Counter POS: a WhatsApp link when the number is set, else plain text. */
 function SupportContact() {
   const { t } = useTranslation();
   const support = supportWhatsApp();
@@ -39,7 +39,7 @@ function SupportContact() {
 
 /**
  * Shown instead of the app while the organization can't use it:
- *  - plan (or free trial) ended: the owner sees when, how to reach Dukaan Plus
+ *  - plan (or free trial) ended: the owner sees when, how to reach Smart Counter POS
  *    and "Check again"; staff are asked to get the owner to renew. Sales made
  *    before the end keep sending from this page (the session stays), so staff
  *    see how many are left and are asked before signing out.

@@ -52,7 +52,7 @@ function fail(status, data, url = '/branches') {
 const EXPIRED = (type = 'paid') => ({
   success: false,
   code: 'SUBSCRIPTION_EXPIRED',
-  message: 'Your Dukaan Plus plan has ended. Please renew to continue.',
+  message: 'Your Smart Counter POS plan has ended. Please renew to continue.',
   type,
   paidUntil: '2026-12-01',
   graceEndsOn: '2026-12-04',
@@ -161,10 +161,10 @@ describe('Plan ended page', () => {
     renderApp();
     expect(screen.getByTestId('dashboard')).toBeInTheDocument();
     await act(() => fail(403, EXPIRED('paid')));
-    expect(await screen.findByRole('heading', { level: 1, name: 'Your Dukaan Plus plan has ended' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Your Smart Counter POS plan has ended' })).toBeInTheDocument();
     expect(screen.queryByTestId('dashboard')).toBeNull();
     expect(screen.getByText('It ended on 1 Dec 2026.')).toBeInTheDocument();
-    expect(screen.getByText(/Renew your plan to keep using Dukaan Plus/)).toBeInTheDocument();
+    expect(screen.getByText(/Renew your plan to keep using Smart Counter POS/)).toBeInTheDocument();
     expect(screen.getByTestId('support-contact')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Check again' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Sign out' })).toBeInTheDocument();
@@ -326,7 +326,7 @@ describe('Support contact', () => {
     signIn(OWNER);
     renderApp();
     await act(() => fail(403, EXPIRED()));
-    expect(await screen.findByText('Contact the Dukaan Plus team to renew.')).toBeInTheDocument();
+    expect(await screen.findByText('Contact the Smart Counter POS team to renew.')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /WhatsApp/ })).toBeNull();
   });
 });
@@ -375,7 +375,7 @@ describe('Subscription banner', () => {
     const banner = screen.getByTestId('subscription-banner');
     expect(banner).toHaveAttribute('data-tone', 'danger');
     expect(banner).toHaveTextContent(
-      'Your Dukaan Plus plan ended on 14 Dec 2026. The app stops working after 17 Dec 2026 (2 days left).'
+      'Your Smart Counter POS plan ended on 14 Dec 2026. The app stops working after 17 Dec 2026 (2 days left).'
     );
     expect(banner).toHaveTextContent('Ask the shop owner to renew.');
     expect(svc.getSubscription).not.toHaveBeenCalled(); // fresh copy from sign in
@@ -384,7 +384,7 @@ describe('Subscription banner', () => {
   it('shows the trial wording to the owner', () => {
     renderBanner(OWNER, grace('trial'));
     expect(screen.getByTestId('subscription-banner')).toHaveTextContent('Your free trial ended on 14 Dec 2026.');
-    expect(screen.getByTestId('subscription-banner')).toHaveTextContent('Contact Dukaan Plus to renew.');
+    expect(screen.getByTestId('subscription-banner')).toHaveTextContent('Contact Smart Counter POS to renew.');
   });
 
   it('shows "ends soon" to the owner only', () => {
@@ -424,7 +424,7 @@ describe('Subscription banner', () => {
       </QueryClientProvider>
     );
     expect(await screen.findByTestId('subscription-banner')).toHaveTextContent(
-      'Your Dukaan Plus plan ends in 1 day, on 19 Dec 2026.'
+      'Your Smart Counter POS plan ends in 1 day, on 19 Dec 2026.'
     );
   });
 
