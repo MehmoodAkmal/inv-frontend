@@ -367,6 +367,9 @@ describe('Counter', () => {
     [400, { code: 'PRICE_REQUIRED', itemId: 'i2', itemName: 'DAP' }, 'Write the price of every product.'],
     [403, { code: 'PRICE_TOO_LOW', itemId: 'i2', itemName: 'DAP', lowestPrice: 1250 }, "DAP can't be sold below Rs. 1,250.00."],
     [403, { code: 'PRICE_TOO_LOW', itemId: 'i2', itemName: 'DAP' }, 'The price of DAP is too low. Ask for more, or ask the owner.'],
+    [403, { code: 'PRICE_TOO_LOW', itemId: 'i2', itemName: 'DAP', belowCost: true, lowestPrice: 1015 }, "DAP can't be sold below its cost. Write Rs. 1,015.00 or more."],
+    [403, { code: 'PRICE_TOO_LOW', belowCost: true, maxDiscount: 100, errors: { discount: 'x' } }, 'This discount takes the sale below cost. The most you can give is Rs. 100.00.'],
+    [403, { code: 'PRICE_TOO_LOW', belowCost: true, maxDiscount: 0, errors: { discount: 'x' } }, 'The most you can give is Rs. 0.00.'],
     [403, { code: 'PRICE_TOO_LOW', errors: { discount: 'x' } }, 'This discount is too big for these products. Reduce it, or ask the owner.'],
   ])('refused by the server (%s %j): plain words, the cart stays, fresh prices are asked', async (status, data, text) => {
     createSale.mockRejectedValue(refuse(status, { message: 'server words', ...data }));
@@ -376,6 +379,18 @@ describe('Counter', () => {
     expect(await screen.findByTestId('checkout-error')).toHaveTextContent(text);
     expect(screen.getByTestId('cart-line')).toBeInTheDocument();
     expect(mockRefresh).toHaveBeenCalled();
+  });
+
+  it.each([
+    [{ itemId: 'i2', itemName: 'DAP', belowCost: true, lowestPrice: 1015 }, 'DAP قیمتِ خرید سے کم پر نہیں بک سکتا۔ Rs. 1,015.00 یا اس سے زیادہ لکھیں۔'],
+    [{ belowCost: true, maxDiscount: 100, errors: { discount: 'x' } }, 'اس رعایت سے سیل قیمتِ خرید سے کم ہو جاتی ہے۔ زیادہ سے زیادہ Rs. 100.00 رعایت دے سکتے ہیں۔'],
+  ])('below cost, told to the owner in Urdu: %j', async (data, text) => {
+    await act(() => setLanguage('ur'));
+    createSale.mockRejectedValue(refuse(403, { code: 'PRICE_TOO_LOW', message: 'server words', ...data }));
+    show();
+    fireEvent.click(screen.getByRole('button', { name: /^DAP/ }));
+    fireEvent.click(pay());
+    expect(await screen.findByTestId('checkout-error')).toHaveTextContent(text);
   });
 
   it('is in Urdu too', async () => {

@@ -193,6 +193,9 @@ export function useCheckout({
   return { busy, done, problem, checkoutError, takePayment, closeDone: () => setDone(null) };
 }
 
+/** The product a refusal is about. */
+const nameOf = (data, lines) => data.itemName ?? lines.find((l) => l.itemId === String(data.itemId))?.name ?? '';
+
 /**
  * The server said no (stock ran out, discount too big…). Its own words are
  * the clearest, also when they are tagged to a field (errors.discount,
@@ -214,9 +217,19 @@ function refusalMessage(err, { lines, user, t }) {
   if (data.code === 'CUSTOMERS_NOT_SHARED') return { key: 'counter.errors.notShared' };
   if (data.code === 'PRICE_REQUIRED') return { key: 'counter.errors.needPrice' };
   if (data.code === 'PRICE_TOO_LOW') {
+    // Told to the owner only (belowCost): what the price or the discount may be
+    if (data.belowCost) {
+      const money = (amount) => formatCurrency(amount, getCurrencySymbol(user));
+      if (data.itemId && Number(data.lowestPrice) > 0) {
+        return { key: 'counter.errors.priceBelowCost', params: { name: nameOf(data, lines), price: money(data.lowestPrice) } };
+      }
+      if (!data.itemId && Number.isFinite(data.maxDiscount)) {
+        return { key: 'counter.errors.discountBelowCost', params: { max: money(data.maxDiscount) } };
+      }
+    }
     // No product named: it is the discount. No lowest price told: it is the cost, which is never said.
     if (!data.itemId) return { key: 'counter.errors.discountTooLow' };
-    const name = data.itemName ?? lines.find((l) => l.itemId === String(data.itemId))?.name ?? '';
+    const name = nameOf(data, lines);
     return Number(data.lowestPrice) > 0
       ? { key: 'counter.errors.priceBelowLowest', params: { name, price: formatCurrency(data.lowestPrice, getCurrencySymbol(user)) } }
       : { key: 'counter.errors.priceTooLow', params: { name } };

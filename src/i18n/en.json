@@ -2333,7 +2333,9 @@
       "priceTooLow": "The price of {{name}} is too low. Ask for more, or ask the owner.",
       "discountTooLow": "This discount is too big for these products. Reduce it, or ask the owner.",
       "amountMismatch": "{{name}}: the amount no longer matches the weight. Open its weight box, write the amount again, then take the payment.",
-      "packChanged": "{{name}}: the pack was changed on the product. Remove this line and add it again."
+      "packChanged": "{{name}}: the pack was changed on the product. Remove this line and add it again.",
+      "priceBelowCost": "{{name}} can't be sold below its cost. Write {{price}} or more.",
+      "discountBelowCost": "This discount takes the sale below cost. The most you can give is {{max}}."
     },
     "msg": {
       "added": "Added {{name}}",
@@ -3788,7 +3790,7 @@
     "typeOpenHint": "The seller types the price at the Counter.",
     "usualPrice": "Usual price (optional)",
     "lowestPrice": "Lowest price for staff (optional)",
-    "lowestPriceHint": "Staff can never sell below cost. Set this above cost to keep some profit.",
+    "lowestPriceHint": "No one can sell this below cost. Set this above cost so staff always keep some profit.",
     "pack": {
       "on": "I buy this in bags or cartons",
       "name": "It comes in",
