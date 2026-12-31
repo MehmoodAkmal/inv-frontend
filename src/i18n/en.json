@@ -213,7 +213,11 @@
       "drawerOpenDays_other": "Includes {{count}} days not closed",
       "cashToday": "Cash in and out today",
       "salesCount_one": "{{count}} sale",
-      "salesCount_other": "{{count}} sales"
+      "salesCount_other": "{{count}} sales",
+      "profitToday": "Profit on today's sales",
+      "lossToday": "Loss on today's sales",
+      "profitNote": "Before expenses and salaries",
+      "profitYesterday": "Yesterday, whole day: {{amount}}"
     },
     "attention": {
       "title": "Needs your attention",
@@ -338,7 +342,14 @@
       "progress": "{{done}} of {{total}} setup steps done",
       "continue": "Continue setup"
     },
-    "loadFailed": "Could not load. Check the internet."
+    "loadFailed": "Could not load. Check the internet.",
+    "balances": {
+      "title": "To receive and to pay",
+      "toReceive": "To receive from customers",
+      "toPay": "To pay suppliers",
+      "stockValue": "Stock value at cost",
+      "allBranches": "All branches"
+    }
   },
   "ledger": {
     "debit": "Debit",

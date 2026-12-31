@@ -85,6 +85,7 @@ function HomeParts({ d, on }) {
             showCredit={udhaar}
             showAccounts={on('moneyAccounts')}
             canCloseDay={d.can('dayClose', 'close')}
+            showProfit={d.can('reports', 'profitLoss')}
             onRetry={retryOf(d.summary)}
           />
         )}

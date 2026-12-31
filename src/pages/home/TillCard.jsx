@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Skeleton, cn } from '../../design-system';
 import { useCurrency } from '../../utils/currency';
+import { isolate } from '../dayclose/closeShare';
 import PartFailed from './PartFailed';
 import { drawerView, percentChange, salesSplit } from './homeUtils';
 
@@ -33,8 +34,8 @@ function TillTitle() {
   );
 }
 
-/** One small number of the till. notes: plain lines under it. */
-function Figure({ label, value, notes = [], testId, className }) {
+/** One small number of the till. notes: plain lines under it; wideNote: one more, not on a phone. */
+function Figure({ label, value, notes = [], wideNote, testId, className }) {
   return (
     <div className={cn('min-w-0', className)}>
       <dt className="ds-name text-hero-muted">{label}</dt>
@@ -46,6 +47,7 @@ function Figure({ label, value, notes = [], testId, className }) {
           {note}
         </dd>
       ))}
+      {wideNote && <dd className="ds-name mt-0.5 hidden text-caption text-hero-muted sm:block">{wideNote}</dd>}
     </div>
   );
 }
@@ -71,9 +73,10 @@ function drawerNotes(drawer, canCloseDay, t) {
  * known, or the server is older, the card shows today's cash in and out under
  * its own name, never as the drawer. The bar only shows how today's sales were
  * paid. On a phone the card keeps to what the owner looks at first.
+ * showProfit: the person may see profit; the server also leaves it out for others.
  * onRetry: given when the numbers could not be loaded; the card then says so.
  */
-export default function TillCard({ summary, loading, showCredit = true, showAccounts = true, canCloseDay = false, onRetry }) {
+export default function TillCard({ summary, loading, showCredit = true, showAccounts = true, canCloseDay = false, showProfit = false, onRetry }) {
   const { t, i18n } = useTranslation();
   const { fmtCurr } = useCurrency();
   const today = summary?.today ?? {};
@@ -88,6 +91,8 @@ export default function TillCard({ summary, loading, showCredit = true, showAcco
   const hasSplit = drawerShare + otherShare + creditShare > 0;
   const change = percentChange(sales, summary?.yesterday?.totalAmount);
   const saleCount = today.saleCount ?? 0;
+  const profit = showProfit && typeof today.grossProfit === 'number' ? today.grossProfit : null;
+  const profitYesterday = summary?.yesterday?.grossProfit;
   const amount = (v) => <bdi dir="ltr">{fmtCurr(v, 0)}</bdi>;
 
   if (onRetry) {
@@ -139,6 +144,18 @@ export default function TillCard({ summary, loading, showCredit = true, showAcco
             value={drawer.known ? amount(drawer.amount) : t('home.till.drawerUnknown')}
             notes={drawerNotes(drawer, canCloseDay, t)}
             testId="till-drawer"
+          />
+        )}
+        {!loading && profit !== null && (
+          <Figure
+            label={t(profit < 0 ? 'home.till.lossToday' : 'home.till.profitToday')}
+            value={amount(Math.abs(profit))}
+            notes={[t('home.till.profitNote')]}
+            // No percentage: half a day against a whole day would mislead
+            wideNote={
+              typeof profitYesterday === 'number' ? t('home.till.profitYesterday', { amount: isolate(fmtCurr(profitYesterday, 0)) }) : null
+            }
+            testId="till-profit"
           />
         )}
         {!loading && till && !drawer?.known && (

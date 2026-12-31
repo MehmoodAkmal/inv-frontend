@@ -91,6 +91,7 @@ function BranchView({ id }) {
             showCredit={on('udhaar')}
             showAccounts={on('moneyAccounts')}
             canCloseDay={can('dayClose', 'close')}
+            showProfit={showPnl}
             onRetry={retryOf(d.summary)}
           />}
         {on('profitReports') && (showPnl || showMoney) && (

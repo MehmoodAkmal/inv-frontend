@@ -111,3 +111,56 @@ describe('On a phone the till stays short', () => {
     expect(phoneHidden(screen.getByTestId('till-other'))).toBe(false);
   });
 });
+
+describe("Profit on today's sales", () => {
+  const card = (grossProfit, { yesterday, ...props } = {}) =>
+    render(
+      <TillCard
+        loading={false}
+        showProfit
+        summary={{ today: { totalAmount: 12000, saleCount: 4, till, drawerNow: known(), ...(grossProfit === undefined ? {} : { grossProfit }) }, yesterday: { totalAmount: 1, ...(yesterday === undefined ? {} : { grossProfit: yesterday }) } }}
+        {...props}
+      />
+    );
+  const plain = (s) => s.replace(/[\u2066\u2069]/g, '');
+
+  it('sits beside the drawer, says what it leaves out, and names yesterday without a percentage', () => {
+    card(2400, { yesterday: 3100 });
+    const tile = screen.getByTestId('till-profit').parentElement;
+    expect(plain(tile.textContent)).toBe("Profit on today's salesRs. 2,400Before expenses and salariesYesterday, whole day: Rs. 3,100");
+    expect(screen.getByTestId('till-drawer').parentElement.nextElementSibling).toBe(tile);
+    // Yesterday is for wider screens
+    expect(screen.getByText(/Yesterday, whole day/)).toHaveClass('hidden', 'sm:block');
+  });
+
+  it('a loss is named a loss, without a minus; 0 is still a profit line', () => {
+    const { unmount } = card(-350);
+    expect(screen.getByText("Loss on today's sales")).toBeInTheDocument();
+    expect(screen.getByTestId('till-profit').textContent).toBe('Rs. 350');
+    unmount();
+    card(0);
+    expect(screen.getByText("Profit on today's sales")).toBeInTheDocument();
+    expect(screen.getByTestId('till-profit').textContent).toBe('Rs. 0');
+  });
+
+  it.each([
+    ['the server left it out (no right, or older)', undefined, {}],
+    ['the right was taken away meanwhile', 2400, { showProfit: false }],
+  ])('not shown: %s', (_name, value, props) => {
+    card(value, props);
+    expect(screen.queryByTestId('till-profit')).not.toBeInTheDocument();
+    expect(screen.queryByText(/today's sales$/)).not.toBeInTheDocument();
+  });
+
+  it('reads in Urdu', async () => {
+    await act(() => setLanguage('ur'));
+    const { unmount } = card(2400, { yesterday: 3100 });
+    expect(screen.getByText('آج کی سیل پر منافع')).toBeInTheDocument();
+    expect(screen.getByText('اخراجات اور تنخواہوں سے پہلے')).toBeInTheDocument();
+    expect(plain(screen.getByText(/کل پورے دن/).textContent)).toBe('کل پورے دن: Rs. 3,100');
+    unmount();
+    card(-1);
+    expect(screen.getByText('آج کی سیل پر نقصان')).toBeInTheDocument();
+    await act(() => setLanguage('en'));
+  });
+});

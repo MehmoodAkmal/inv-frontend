@@ -213,7 +213,11 @@
       "drawerOpenDays_other": "اس میں {{count}} دن شامل ہیں جو بند نہیں ہوئے",
       "cashToday": "آج نقد آیا اور گیا",
       "salesCount_one": "{{count}} سیل",
-      "salesCount_other": "{{count}} سیلز"
+      "salesCount_other": "{{count}} سیلز",
+      "profitToday": "آج کی سیل پر منافع",
+      "lossToday": "آج کی سیل پر نقصان",
+      "profitNote": "اخراجات اور تنخواہوں سے پہلے",
+      "profitYesterday": "کل پورے دن: {{amount}}"
     },
     "attention": {
       "title": "آپ کی توجہ چاہیے",
@@ -338,7 +342,14 @@
       "progress": "سیٹ اپ کے {{total}} میں سے {{done}} مرحلے مکمل",
       "continue": "سیٹ اپ جاری رکھیں"
     },
-    "loadFailed": "لوڈ نہیں ہوا۔ انٹرنیٹ چیک کریں۔"
+    "loadFailed": "لوڈ نہیں ہوا۔ انٹرنیٹ چیک کریں۔",
+    "balances": {
+      "title": "لینے اور دینے والے پیسے",
+      "toReceive": "گاہکوں سے لینے ہیں",
+      "toPay": "سپلائرز کو دینے ہیں",
+      "stockValue": "اسٹاک کی مالیت، قیمتِ خرید پر",
+      "allBranches": "تمام برانچیں"
+    }
   },
   "ledger": {
     "debit": "ڈیبٹ",

@@ -58,7 +58,7 @@ describe('English and Urdu translations', () => {
   });
 
   it('have the day close approval texts in both languages, translated, with the same {{placeholders}}', () => {
-    const prefixes = ['dayClose.status.', 'dayClose.approval.', 'dayClose.late.', 'dayClose.attempts.', 'dayClose.sentBack.', 'home.attention.why.', 'home.till.drawer', 'home.loadFailed', 'home.attention.someFailed'];
+    const prefixes = ['dayClose.status.', 'dayClose.approval.', 'dayClose.late.', 'dayClose.attempts.', 'dayClose.sentBack.', 'home.attention.why.', 'home.till.drawer', 'home.till.profit', 'home.till.loss', 'home.balances.', 'home.loadFailed', 'home.attention.someFailed'];
     const extra = [
       'dayClose.unclosed.closeAgain', 'dayClose.unclosed.view', 'dayClose.unclosed.viewDay', 'dayClose.history.sentBack',
       'dayClose.toast.closedPending', 'home.attention.dayClosePending_one', 'home.attention.dayClosePending_other',
