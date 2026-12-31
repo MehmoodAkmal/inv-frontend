@@ -5,6 +5,7 @@ import { useOwnerHomeData } from './useOwnerHomeData';
 import { couldNotLoad, greetingKey, retryOf, wasRefused } from './homeUtils';
 import TillCard from './TillCard';
 import AttentionList from './AttentionList';
+import BalancesCard from './BalancesCard';
 import BranchStrip from './BranchStrip';
 import MonthLedger from './MonthLedger';
 import WeekBars from './WeekBars';
@@ -73,6 +74,7 @@ function HomeParts({ d, on }) {
     ...(on('reports') && d.isMultiBranch && !d.oneBranch ? [d.branchesToday] : []),
   ];
   const todoFailed = todo.filter(couldNotLoad);
+  const balances = d.balances.data;
 
   return (
     <>
@@ -92,6 +94,8 @@ function HomeParts({ d, on }) {
         <AttentionList
           lowStock={d.lowStock.data}
           dues={d.dues.data}
+          // The amount is in the balances card; here only when that could not be loaded (an older server)
+          hideOwed={d.balances.isLoading || typeof balances?.toReceive?.amount === 'number'}
           summary={udhaar || !d.summary.data ? d.summary.data : { ...d.summary.data, outstandingCreditTotal: 0 }}
           compareLink={on('reports')}
           branchesToday={d.oneBranch || !d.isMultiBranch ? null : d.branchesToday.data}
@@ -105,10 +109,18 @@ function HomeParts({ d, on }) {
           pendingDayCloses={d.pendingDayCloses.data}
           ratesNotSet={d.rates.data?.notSet}
           isOwner={d.isOwner}
-          loading={todo.some((q) => q.isLoading)}
+          loading={todo.some((q) => q.isLoading) || d.balances.isLoading}
           onRetry={todoFailed.length ? () => todoFailed.forEach((q) => q.refetch()) : undefined}
         />
       </div>
+
+      <BalancesCard
+        balances={balances}
+        loading={d.balances.isLoading}
+        // The list of dues covers the whole business, so its first name fits only there
+        topCustomer={balances && !balances.branchId ? d.dues.data?.[0] : null}
+        payIsForAll={d.isMultiBranch && Boolean(balances?.branchId) && Boolean(balances.toPay?.allBranches)}
+      />
 
       {/* Every branch side by side; hidden when the owner picked one branch or has only one */}
       {d.isOwner && d.isMultiBranch && !d.oneBranch && (

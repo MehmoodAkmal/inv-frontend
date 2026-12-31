@@ -76,7 +76,7 @@ function Row({ tone, title, detail, wrapDetail = false, actionLabel, to }) {
  * The owner's to-do list for today, most urgent first. Only things that need a
  * decision appear here; when nothing does, it says so plainly. "All clear" needs
  * every answer: loading while some are on their way (and nothing is listed yet),
- * onRetry when some could not be loaded.
+ * onRetry when some could not be loaded. hideOwed: the balances card shows that amount.
  */
 export default function AttentionList({
   lowStock,
@@ -95,6 +95,7 @@ export default function AttentionList({
   isOwner,
   loading,
   compareLink = true,
+  hideOwed = false,
   onRetry,
 }) {
   const { t, i18n } = useTranslation();
@@ -279,7 +280,7 @@ export default function AttentionList({
 
   const owed = Number(summary?.outstandingCreditTotal) || 0;
   const dueList = Array.isArray(dues) ? dues : [];
-  if (owed > 0) {
+  if (owed > 0 && !hideOwed) {
     const top = dueList[0];
     rows.push({
       key: 'dues',

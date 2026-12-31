@@ -24,6 +24,7 @@ vi.mock('../context/AuthContext', () => ({
 const ok = (data) => Promise.resolve({ data: { success: true, data } });
 
 vi.mock('../services/reportService', () => ({
+  getHomeBalances: vi.fn(() => ok({ branchId: null, toReceive: { amount: 45000, customers: 12 }, toPay: { amount: 30000, allBranches: true }, stockValue: { amount: 820000 } })),
   getMonthCloseStatus: vi.fn(() =>
     ok({ lastClosed: null, nextToClose: { year: 2026, month: 11, key: '2026-11', label: 'November 2026', canClose: true } })
   ),
@@ -152,7 +153,9 @@ describe('OwnerHome', () => {
     expect(within(till).getByText('20% vs yesterday')).toBeInTheDocument();
 
     expect(await screen.findByText('3 items are running low')).toBeInTheDocument();
-    expect(screen.getByText(/to receive from customers/)).toBeInTheDocument();
+    // The money to receive has its own card now, and is not repeated in the to-do list
+    expect(await screen.findByRole('link', { name: /^To receive from customers/ })).toHaveTextContent('Rs. 45,000');
+    expect(screen.queryByText(/You have .* to receive from customers/)).not.toBeInTheDocument();
     expect(await screen.findByText('1 branch has no sale yet today')).toBeInTheDocument();
     // A finished month the owner can close
     expect(await screen.findByText('Close November 2026')).toBeInTheDocument();

@@ -6,6 +6,9 @@ export const getLowStock = (params = {}) => api.get('/reports/low-stock', { para
 export const getDashboardSummary = (params = {}) =>
   api.get('/reports/dashboard-summary', { params });
 
+// Balances of now for Home: { branchId, toReceive, toPay, stockValue }, each { amount, … }; a part the person may not see is absent
+export const getHomeBalances = (params = {}) => api.get('/reports/home-balances', { params });
+
 // ── Period reports (Phase 4) ────────────────────────────────────────────────
 // name: business-summary | branch-performance | profit-loss | stock | product-sales | customer-dues
 // params: period, date, startDate, endDate, branchId, compare (see backend reportRoutes.js)

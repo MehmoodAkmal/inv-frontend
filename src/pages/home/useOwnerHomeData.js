@@ -1,7 +1,8 @@
-import { useQueries } from '@tanstack/react-query';
+import { useQueries, useQuery } from '@tanstack/react-query';
 import { useAuth } from '../../context/AuthContext';
 import { can as canDo, hasFeature } from '../../utils/features';
-import { getDashboardSummary, getProfitLoss, getLowStock, getBranchComparison, getMonthCloseStatus } from '../../services/reportService';
+import { canSeeCostFor } from '../../utils/useCanSeeCost';
+import { getDashboardSummary, getHomeBalances, getProfitLoss, getLowStock, getBranchComparison, getMonthCloseStatus } from '../../services/reportService';
 import { getOutstandingBalance } from '../../services/paymentService';
 import { branchesListQuery } from '../../navigation/branchesQuery';
 import { getSales, getSalesForReview } from '../../services/saleService';
@@ -60,6 +61,9 @@ export function monthToDateRanges(moment = new Date()) {
 // a minute of coming back to Home (no polling). Sales on this device refresh
 // them straight away (utils/salesChanged).
 const HOME_FRESH_MS = 60_000;
+
+// The stock value reads the whole stock: asked less often
+const BALANCES_FRESH_MS = 5 * 60_000;
 
 function unwrap(res) {
   return res?.data?.data;
@@ -171,6 +175,27 @@ export function useOwnerHomeData() {
     rates,
   ] = queries;
 
+  // What is owed and what the stock cost: heavier, so only after the till is here
+  const mayAskBalances = can('reports', 'dashboard');
+  const balancesQuery = useQuery({
+    queryKey: ['home', 'balances', branchId],
+    queryFn: () => getHomeBalances(b).then(unwrap),
+    enabled: mayAskBalances && !summary.isLoading,
+    staleTime: BALANCES_FRESH_MS,
+  });
+  const { toReceive, toPay, stockValue } = balancesQuery.data ?? {};
+  const balances = {
+    // A right or a feature that was just taken away hides its part before the server does
+    data: balancesQuery.data && {
+      branchId: balancesQuery.data.branchId ?? null,
+      ...(can('payments', 'viewLedger') ? { toReceive } : {}),
+      ...(can('suppliers', 'view') ? { toPay } : {}),
+      ...(can('reports', 'lowStock') && hasFeature(user, 'reports') && canSeeCostFor(user, permissions) ? { stockValue } : {}),
+    },
+    // Also while it waits for the till
+    isLoading: mayAskBalances && balancesQuery.data === undefined && !balancesQuery.isError && balancesQuery.fetchStatus !== 'paused',
+  };
+
   // A feature that was just switched off must not show what was loaded before
   const only = (on, query) => (on ? query : { ...query, data: undefined, isLoading: false, isError: false, fetchStatus: 'idle' });
   const owner = (feature) => isOwner && hasFeature(user, feature);
@@ -195,6 +220,7 @@ export function useOwnerHomeData() {
     prevMonthPnl: only(can('reports', 'profitLoss'), prevMonthPnl),
     lowStock,
     dues: only(can('payments', 'viewLedger'), dues),
+    balances,
     branches,
     branchesToday,
     branchesMonth,
