@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AxiosError } from 'axios';
@@ -181,5 +181,29 @@ describe('The amount to receive is on Home once', () => {
     expect(await screen.findByText(OLD_ROW)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Collect' })).toHaveAttribute('href', '/customer-ledgers');
     expect(screen.queryByRole('heading', { name: TITLE })).not.toBeInTheDocument();
+  });
+});
+
+describe('The amounts could not be loaded', () => {
+  it.each([['no internet', 'network'], ['server in trouble', 500]])('%s: the card says so, never 0; "Try again" loads it', async (_name, problem) => {
+    answer = problem;
+    show();
+    await waitFor(() => expect(card()).toHaveTextContent('Could not load. Check the internet.'));
+    expect(within(card()).queryByText(/Rs\./)).not.toBeInTheDocument();
+    // What the summary knows stays in the to-do list
+    expect(screen.getByText(OLD_ROW)).toBeInTheDocument();
+
+    answer = FULL;
+    fireEvent.click(within(card()).getByRole('button', { name: 'Try again' }));
+    expect(await row(/To receive from customers/)).toHaveTextContent('Rs. 45,000');
+    expect(screen.queryByText(OLD_ROW)).not.toBeInTheDocument();
+  });
+
+  it('refused (403): no card, and nothing about the internet', async () => {
+    answer = 403;
+    show();
+    await screen.findByText(OLD_ROW);
+    expect(screen.queryByRole('heading', { name: TITLE })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Could not load/)).not.toBeInTheDocument();
   });
 });

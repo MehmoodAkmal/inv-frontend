@@ -117,6 +117,7 @@ function HomeParts({ d, on }) {
       <BalancesCard
         balances={balances}
         loading={d.balances.isLoading}
+        onRetry={d.balances.failed ? () => d.balances.refetch() : undefined}
         // The list of dues covers the whole business, so its first name fits only there
         topCustomer={balances && !balances.branchId ? d.dues.data?.[0] : null}
         payIsForAll={d.isMultiBranch && Boolean(balances?.branchId) && Boolean(balances.toPay?.allBranches)}

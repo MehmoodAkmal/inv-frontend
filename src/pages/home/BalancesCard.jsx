@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Card, Skeleton, cn, focusRing } from '../../design-system';
 import { useCurrency } from '../../utils/currency';
 import { isolate } from '../dayclose/closeShare';
+import PartFailed from './PartFailed';
 
 const PARTS = [
   { key: 'toReceive', to: '/reports/customer-dues' },
@@ -17,12 +18,13 @@ const COLUMNS = { 2: 'sm:grid-cols-2', 3: 'sm:grid-cols-3' };
  * is not for this person, and with no part there is no card.
  * topCustomer: who owes most in the whole business (only for all branches).
  * payIsForAll: one branch is shown, but suppliers belong to the whole business.
+ * onRetry: given when the amounts could not be loaded.
  */
-export default function BalancesCard({ balances, loading, topCustomer, payIsForAll }) {
+export default function BalancesCard({ balances, loading, topCustomer, payIsForAll, onRetry }) {
   const { t } = useTranslation();
   const { fmtCurr } = useCurrency();
   const parts = PARTS.filter(({ key }) => typeof balances?.[key]?.amount === 'number');
-  if (!loading && !parts.length) return null;
+  if (!loading && !onRetry && !parts.length) return null;
   const notes = {
     toReceive:
       topCustomer && balances?.toReceive?.amount > 0
@@ -34,7 +36,9 @@ export default function BalancesCard({ balances, loading, topCustomer, payIsForA
   return (
     <Card>
       <h2 className="border-b border-border px-4 py-3 text-body font-semibold text-fg">{t('home.balances.title')}</h2>
-      {loading ? (
+      {onRetry ? (
+        <PartFailed onRetry={onRetry} />
+      ) : loading ? (
         <div className="space-y-3 p-4">
           <Skeleton className="h-11 w-full" />
         </div>

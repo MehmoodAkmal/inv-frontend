@@ -16,7 +16,7 @@ import { addDaysISO, monthOf, monthsCovering, unclosedList } from '../dayclose/d
 import { pendingQuery } from '../dayclose/dayCloseQueries';
 import { ratesQuery } from '../rates/rateQueries';
 import { loadAllPages } from '../../utils/loadAllPages';
-import { couldNotLoad } from './homeUtils';
+import { couldNotLoad, isUnknownToServer, wasRefused } from './homeUtils';
 import { HOME_REVIEW_SAMPLE, reviewQueueSummary } from '../sales/review/reviewUtils';
 
 /**
@@ -192,6 +192,9 @@ export function useOwnerHomeData() {
       ...(can('suppliers', 'view') ? { toPay } : {}),
       ...(can('reports', 'lowStock') && hasFeature(user, 'reports') && canSeeCostFor(user, permissions) ? { stockValue } : {}),
     },
+    // Not for an older server or a refusal: then there is no card
+    failed: couldNotLoad(balancesQuery) && !isUnknownToServer(balancesQuery) && !wasRefused(balancesQuery),
+    refetch: balancesQuery.refetch,
     // Also while it waits for the till
     isLoading: mayAskBalances && balancesQuery.data === undefined && !balancesQuery.isError && balancesQuery.fetchStatus !== 'paused',
   };
@@ -203,8 +206,9 @@ export function useOwnerHomeData() {
   // The branch list, the rates and the finished month are shared with other
   // screens: they may be here although Home itself could not load anything.
   const shared = [branches, rates, monthClose];
-  const missing = queries.filter(couldNotLoad);
-  const own = queries.filter((q) => !shared.includes(q));
+  const all = [...queries, balancesQuery];
+  const missing = all.filter(couldNotLoad);
+  const own = all.filter((q) => !shared.includes(q));
 
   return {
     /** Nothing of Home loaded, and nothing is on its way */

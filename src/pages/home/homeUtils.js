@@ -76,6 +76,9 @@ export function drawerView(drawerNow, lang = 'en') {
 export const couldNotLoad = (query) =>
   Boolean(query) && query.data === undefined && (Boolean(query.isError) || query.fetchStatus === 'paused');
 
+/** An older server that does not have this part yet: there is nothing to try again. */
+export const isUnknownToServer = (query) => query?.data === undefined && query?.error?.response?.status === 404;
+
 /** onRetry for the part one query fills: only when it could not be loaded. */
 export const retryOf = (query) => (couldNotLoad(query) ? () => query.refetch() : undefined);
 
