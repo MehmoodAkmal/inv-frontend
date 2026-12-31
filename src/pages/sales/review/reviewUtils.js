@@ -132,36 +132,44 @@ export function saleDay(sale) {
 /** How many waiting sales Owner Home asks for, to word its row by reason (the total comes from the count). */
 export const HOME_REVIEW_SAMPLE = 20;
 
+/** The reasons Owner Home counts (home.attention.why.*), in the order it names them. */
+export const HOME_REASONS = ['short_stock', 'day_closed', 'price_changed', 'price_low', 'below_cost', 'discount_high', 'late_sync', 'other_branch', 'other_branch_customer', 'branch_closed', 'sold_before_count', 'unknown'];
+
 /**
  * Owner Home's "sales to review" row, by reason, from the first page of the
  * waiting list and the total count:
- *   { total, exact, stock, late, other, stockAllOffline }
- * - stock: sales that sold more than was in stock or at a price not allowed
- *   (short_stock / price_changed). Older sales without reasons count here.
+ *   { total, exact, stock, late, other, reasons, stockAllOffline }
+ * - stock: sales that sold more than was in stock (short_stock). Older sales
+ *   without reasons were all of that kind.
  * - late:  sales that came in after their day was closed (day_closed).
- * - other: sales with any other reason (big discount, below cost, sent late,
- *   another branch, or one this app does not know); they use the neutral wording.
+ * - other: sales with any other reason (a changed or too low price, big
+ *   discount, below cost, sent late, another branch, or one this app does not know).
+ * - reasons: how many sales have each reason, e.g. { short_stock: 2, price_low: 1 };
+ *   'unknown' stands for any this version of the app can't name.
  * - exact: false when the list is only part of the total, so the counts by
  *   reason are not known and the row should use the neutral wording.
  * - stockAllOffline: every stock sale was made offline (older sales were).
- * A sale with both kinds of reason counts in both.
+ * A sale with more than one reason counts in each.
  */
 export function reviewQueueSummary(list = [], total = list.length) {
   const rows = Array.isArray(list) ? list : [];
   const count = Math.max(Number(total) || 0, rows.length);
+  const reasons = {};
   let stock = 0;
   let late = 0;
   let other = 0;
   let stockAllOffline = true;
   for (const sale of rows) {
     const legacy = !Array.isArray(sale?.reviewReasons);
-    const reasons = legacy ? ['short_stock'] : sale.reviewReasons;
-    if (reasons.includes('short_stock') || reasons.includes('price_changed')) {
+    const why = new Set(legacy ? ['short_stock'] : sale.reviewReasons.map((r) => (KNOWN_REASONS.includes(r) ? r : 'unknown')));
+    if (sale?.afterDayClose === true) why.add('day_closed');
+    for (const reason of why) reasons[reason] = (reasons[reason] ?? 0) + 1;
+    if (why.has('short_stock')) {
       stock += 1;
       if (!legacy && sale.offline !== true) stockAllOffline = false;
     }
-    if (reasons.includes('day_closed') || sale?.afterDayClose === true) late += 1;
-    if (reasonLines({ reviewReasons: reasons }).length) other += 1;
+    if (why.has('day_closed')) late += 1;
+    if ([...why].some((reason) => reason !== 'short_stock' && reason !== 'day_closed')) other += 1;
   }
-  return { total: count, exact: rows.length >= count, stock, late, other, stockAllOffline };
+  return { total: count, exact: rows.length >= count, stock, late, other, reasons, stockAllOffline };
 }

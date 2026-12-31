@@ -411,9 +411,56 @@ describe('OwnerHome: sales to review, worded by reason', () => {
   });
 
   it('says "offline" only when the short-stock sales were offline', async () => {
-    mockReview = { data: [{ ...shortSale, offline: false, reviewReasons: ['price_changed'] }], total: 1 };
+    mockReview = { data: [{ ...shortSale, offline: false }], total: 1 };
     renderHome('all');
     expect(await screen.findByText('1 sale sold more than was in stock')).toBeInTheDocument();
+  });
+
+  // One reason alone: only two have their own title, every other one says what it is
+  it.each([
+    ['short_stock', '1 sale sold more than was in stock', 'Check the shelf, then correct the stock or accept'],
+    ['day_closed', '1 sale came in after the day was closed', "Check them against that day's cash count, then accept"],
+    ['price_changed', '1 sale needs your review', '1 at a changed price'],
+    ['price_low', '1 sale needs your review', '1 below the lowest price'],
+    ['below_cost', '1 sale needs your review', '1 below cost'],
+    ['discount_high', '1 sale needs your review', '1 with too much discount'],
+    ['late_sync', '1 sale needs your review', '1 sent more than 7 days late'],
+    ['other_branch', '1 sale needs your review', '1 sold in another branch'],
+    ['other_branch_customer', '1 sale needs your review', "1 on credit to another branch's customer"],
+    ['branch_closed', '1 sale needs your review', '1 in a closed branch'],
+    ['sold_before_count', '1 sale needs your review', '1 sold before a stock count'],
+    ['brand_new_reason', '1 sale needs your review', '1 for another reason'],
+  ])('%s alone', async (reason, title, detail) => {
+    mockReview = { data: [{ _id: 's9', offline: false, reviewReasons: [reason] }], total: 1 };
+    renderHome('all');
+    const row = (await screen.findByText(title)).closest('li');
+    expect(within(row).getByText(detail)).toBeInTheDocument();
+    if (reason !== 'short_stock') expect(row).not.toHaveTextContent('more than was in stock');
+  });
+
+  it('one sale with two reasons counts in both, and three reasons are named before "+N"', async () => {
+    mockReview = {
+      data: [
+        { _id: 'a', offline: true, reviewReasons: ['short_stock', 'price_changed'] },
+        { _id: 'b', offline: true, reviewReasons: ['below_cost', 'discount_high', 'x1', 'x2'] },
+        { _id: 'c', offline: true, reviewReasons: ['price_changed'] },
+      ],
+      total: 3,
+    };
+    renderHome('all');
+    const row = (await screen.findByText('3 sales need your review')).closest('li');
+    const detail = within(row).getByText(/at a changed price/);
+    expect(detail.textContent.replace(/[\u2066\u2069]/g, '')).toBe('1 more than in stock · 2 at a changed price · 1 below cost · +2');
+    // Long: two lines instead of being cut
+    expect(detail).toHaveClass('line-clamp-2');
+  });
+
+  it('names the reasons in Urdu', async () => {
+    await act(() => setLanguage('ur'));
+    mockReview = { data: [shortSale, { _id: 'p', reviewReasons: ['price_changed'] }], total: 2 };
+    renderHome('all');
+    expect(await screen.findByText('1 اسٹاک سے زیادہ · 1 بدلی ہوئی قیمت پر')).toBeInTheDocument();
+    await act(() => setLanguage('en'));
   });
 
   it('uses the neutral line when only part of the list was loaded', async () => {
@@ -430,9 +477,12 @@ describe('OwnerHome: sales to review, worded by reason', () => {
       stock: 2,
       late: 2,
       other: 0,
+      reasons: { short_stock: 2, day_closed: 2 },
       stockAllOffline: true,
     });
-    expect(reviewQueueSummary([], 0)).toEqual({ total: 0, exact: true, stock: 0, late: 0, other: 0, stockAllOffline: true });
+    // A changed price is not "sold more than in stock"
+    expect(reviewQueueSummary([{ reviewReasons: ['price_changed'] }], 1)).toMatchObject({ stock: 0, other: 1, reasons: { price_changed: 1 } });
+    expect(reviewQueueSummary([], 0)).toEqual({ total: 0, exact: true, stock: 0, late: 0, other: 0, reasons: {}, stockAllOffline: true });
     expect(reviewQueueSummary([shortSale], 5).exact).toBe(false);
   });
 });

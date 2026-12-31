@@ -261,7 +261,6 @@
       "salesReviewAny_one": "{{count}} سیل آپ کی جانچ کی منتظر ہے",
       "salesReviewAny_other": "{{count}} سیلز آپ کی جانچ کی منتظر ہیں",
       "salesReviewAnyDetail": "ہر ایک کو دیکھیں، پھر فیصلہ کریں",
-      "salesReviewMixed": "{{stock}} اسٹاک سے زیادہ · {{late}} دن بند ہونے کے بعد",
       "bigShort": "{{day}} کو {{branch}} میں {{amount}} کم",
       "bigExtra": "{{day}} کو {{branch}} میں {{amount}} زیادہ",
       "bigShortNoBranch": "{{day}} کو {{amount}} کم",
@@ -275,7 +274,21 @@
       "rates": "آج کے ریٹ نہیں لکھے گئے",
       "ratesDetail_one": "{{count}} چیز پر ابھی پچھلا ریٹ ہے",
       "ratesDetail_other": "{{count}} چیزوں پر ابھی پچھلا ریٹ ہے",
-      "setRates": "ریٹ لکھیں"
+      "setRates": "ریٹ لکھیں",
+      "why": {
+        "short_stock": "{{count}} اسٹاک سے زیادہ",
+        "day_closed": "{{count}} دن بند ہونے کے بعد",
+        "price_changed": "{{count}} بدلی ہوئی قیمت پر",
+        "price_low": "{{count}} کم از کم قیمت سے کم پر",
+        "below_cost": "{{count}} لاگت سے کم پر",
+        "discount_high": "{{count}} زیادہ رعایت پر",
+        "late_sync": "{{count}} سات دن سے زیادہ دیر سے بھیجی",
+        "other_branch": "{{count}} دوسری برانچ میں بکی",
+        "other_branch_customer": "{{count}} دوسری برانچ کے گاہک کو ادھار",
+        "branch_closed": "{{count}} بند برانچ میں",
+        "sold_before_count": "{{count}} اسٹاک گنتی سے پہلے بکی",
+        "unknown": "{{count}} کسی اور وجہ سے"
+      }
     },
     "branches": {
       "title": "آج برانچیں",

@@ -125,9 +125,8 @@ export function useOwnerHomeData() {
       },
       // Same key as the Reports home banner, so closing a month there updates Home too
       { queryKey: ['monthClose', 'status'], queryFn: () => getMonthCloseStatus().then(unwrap), enabled: isOwner && hasFeature(user, 'profitReports') },
-      // Sales waiting for review (sold more than in stock, a price not allowed,
-      // or after the day was closed). The first few are enough to word the
-      // row by reason; the count gives the total.
+      // Sales waiting for review, for any reason (reviewUtils). The first few
+      // are enough to word the row by reason; the count gives the total.
       {
         queryKey: ['home', 'salesReview', branchId],
         queryFn: () =>

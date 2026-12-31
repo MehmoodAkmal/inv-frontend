@@ -5,7 +5,9 @@ import { useCurrency } from '../../utils/currency';
 import { packText } from '../../utils/packs';
 import { monthLabel } from '../reports/reportUtils';
 import { bigDifferenceCloses, differenceOf, formatDay, showTodayNudge, todayNotClosed } from '../dayclose/dayCloseUtils';
+import { isolate } from '../dayclose/closeShare';
 import { useMoney } from '../dayclose/useMoney';
+import { HOME_REASONS } from '../sales/review/reviewUtils';
 import { useBranchCount } from '../../navigation/branchSelection';
 
 /** Big-difference closes that get their own row; any more stay in the "waiting" count. */
@@ -17,43 +19,50 @@ const TONES = {
   info: 'bg-info',
 };
 
+/** Reasons named in the "sales to review" row; the rest become "+N". */
+const WHY_MAX = 3;
+
 /**
- * Title and detail of the "sales to review" row. summary: reviewQueueSummary()
- * (a plain number, from older code, reads as short-stock offline sales).
- * - only stock reasons: "N offline sales sold more than was in stock"
+ * Title and detail of the "sales to review" row. summary: reviewQueueSummary().
+ * - all only sold more than in stock: "N offline sales sold more than was in stock"
  *   ("offline" only when every one of them was offline)
- * - only day closed:    "N sales came in after the day was closed"
- * - both, or counts by reason unknown: "N sales need your review"
+ * - all only came after the day was closed: "N sales came in after the day was closed"
+ * - anything else: "N sales need your review", and how many for each reason
+ *   (not when only part of the list was loaded: the counts are not known)
  */
 function reviewRow(summary, t) {
-  const s = typeof summary === 'number' ? { total: summary, exact: true, stock: summary, late: 0, stockAllOffline: true } : summary;
-  const count = Number(s?.total) || 0;
+  const count = Number(summary?.total) || 0;
   if (count <= 0) return null;
-  if (s.exact && !s.other && s.late === 0 && s.stock > 0) {
+  const { exact, stock, late, stockAllOffline, reasons } = summary;
+  const why = HOME_REASONS.filter((reason) => reasons[reason] > 0);
+  if (exact && why.length === 1 && stock === count) {
     return {
-      title: t(s.stockAllOffline ? 'home.attention.salesReview' : 'home.attention.salesReviewStock', { count }),
+      title: t(stockAllOffline ? 'home.attention.salesReview' : 'home.attention.salesReviewStock', { count }),
       detail: t('home.attention.salesReviewDetail'),
     };
   }
-  if (s.exact && !s.other && s.stock === 0 && s.late > 0) {
+  if (exact && why.length === 1 && late === count) {
     return { title: t('home.attention.salesReviewLate', { count }), detail: t('home.attention.salesReviewLateDetail') };
   }
+  const named = why.slice(0, WHY_MAX).map((reason) => t(`home.attention.why.${reason}`, { count: reasons[reason] }));
+  const more = why.length - WHY_MAX;
   return {
     title: t('home.attention.salesReviewAny', { count }),
     detail:
-      s.exact && !s.other && s.stock > 0 && s.late > 0
-        ? t('home.attention.salesReviewMixed', { stock: s.stock, late: s.late })
+      exact && named.length
+        ? [...named, ...(more > 0 ? [isolate(`+${more}`)] : [])].join(' · ')
         : t('home.attention.salesReviewAnyDetail'),
   };
 }
 
-function Row({ tone, title, detail, actionLabel, to }) {
+/** wrapDetail: a long detail may take a second line instead of being cut. */
+function Row({ tone, title, detail, wrapDetail = false, actionLabel, to }) {
   return (
     <li className="flex items-center gap-3 px-4 py-3">
       <span aria-hidden="true" className={cn('h-2.5 w-2.5 shrink-0 rounded-full', TONES[tone])} />
       <div className="min-w-0 flex-1">
         <p className="text-body-sm font-semibold text-fg">{title}</p>
-        {detail && <p className="truncate text-caption text-muted">{detail}</p>}
+        {detail && <p className={cn('text-caption text-muted', wrapDetail ? 'ds-name line-clamp-2' : 'truncate')}>{detail}</p>}
       </div>
       <Link to={to} className={buttonVariants({ variant: 'secondary', size: 'sm' })}>
         {actionLabel}
@@ -155,7 +164,7 @@ export default function AttentionList({
   // Sales waiting for review, worded by why they wait
   const review = reviewRow(salesToReview, t);
   if (review) {
-    rows.push({ key: 'salesReview', tone: 'warning', ...review, actionLabel: t('home.attention.review'), to: '/sales/review' });
+    rows.push({ key: 'salesReview', tone: 'warning', wrapDetail: true, ...review, actionLabel: t('home.attention.review'), to: '/sales/review' });
   }
 
   // Evening reminder (from 9pm Pakistan time, checked when Home draws):

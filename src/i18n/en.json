@@ -261,7 +261,6 @@
       "salesReviewAny_one": "{{count}} sale needs your review",
       "salesReviewAny_other": "{{count}} sales need your review",
       "salesReviewAnyDetail": "Check each one, then decide",
-      "salesReviewMixed": "{{stock}} more than in stock · {{late}} after the day was closed",
       "bigShort": "{{amount}} short at {{branch}} on {{day}}",
       "bigExtra": "{{amount}} extra at {{branch}} on {{day}}",
       "bigShortNoBranch": "{{amount}} short on {{day}}",
@@ -275,7 +274,21 @@
       "rates": "Today's rates are not set",
       "ratesDetail_one": "{{count}} product still has its last rate",
       "ratesDetail_other": "{{count}} products still have their last rate",
-      "setRates": "Set rates"
+      "setRates": "Set rates",
+      "why": {
+        "short_stock": "{{count}} more than in stock",
+        "day_closed": "{{count}} after the day was closed",
+        "price_changed": "{{count}} at a changed price",
+        "price_low": "{{count}} below the lowest price",
+        "below_cost": "{{count}} below cost",
+        "discount_high": "{{count}} with too much discount",
+        "late_sync": "{{count}} sent more than 7 days late",
+        "other_branch": "{{count}} sold in another branch",
+        "other_branch_customer": "{{count}} on credit to another branch's customer",
+        "branch_closed": "{{count}} in a closed branch",
+        "sold_before_count": "{{count}} sold before a stock count",
+        "unknown": "{{count}} for another reason"
+      }
     },
     "branches": {
       "title": "Branches today",
