@@ -115,6 +115,12 @@ describe('AppShell (new design)', () => {
     expect(screen.getByTestId('branch-label')).toHaveTextContent('Multan');
   });
 
+  it('keeps hidden text inside the scrolling part, so the window gets no second scrollbar', async () => {
+    renderAt('/stock');
+    // sr-only text is absolute: it belongs to the nearest positioned parent, which must be the part that scrolls
+    expect(document.getElementById('main-content')).toHaveClass('relative', 'overflow-y-auto');
+  });
+
   it('switches to Urdu and right-to-left', async () => {
     mockUser = { id: 'u1', firstName: 'Akmal', role: 'admin' };
     mockPermissions = null;

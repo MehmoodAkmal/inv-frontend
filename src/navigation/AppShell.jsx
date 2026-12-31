@@ -104,7 +104,8 @@ function ShellLayout({ children, ledgerStarted, hasDailyRates = false }) {
         <ShellTopBar onMenuClick={() => setMenuOpen(true)} />
         <UpdateBanner />
         <SubscriptionBanner />
-        <main id="main-content" tabIndex={-1} className="flex-1 overflow-y-auto focus:outline-none">
+        {/* relative: hidden (sr-only) text scrolls with the page instead of giving the window a second scrollbar */}
+        <main id="main-content" tabIndex={-1} className="relative flex-1 overflow-y-auto focus:outline-none">
           <div className="mx-auto w-full max-w-[1600px] px-4 py-6 lg:px-6">{children}</div>
         </main>
       </div>
