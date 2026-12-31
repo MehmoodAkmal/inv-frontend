@@ -31,7 +31,9 @@ function Line({ label, value, previous, strong, negative, costLine = false, fmt 
 }
 
 /**
- * Month so far as a short receipt: sales, cost, expenses, and what is left.
+ * Month so far as a short receipt: sales, cost, expenses, stock lost and found
+ * (only when there is some), and what is left. The lines add up to the net
+ * profit: gross profit − expenses and salaries − stock lost + stock found.
  * Each line compares with the same days of last month.
  */
 export default function MonthLedger({ pnl, prev, loading, unavailable, alwaysShowCosts = true }) {
@@ -39,6 +41,9 @@ export default function MonthLedger({ pnl, prev, loading, unavailable, alwaysSho
   const { fmtCurr } = useCurrency();
   const fmt = (v) => fmtCurr(v, 0);
   const costs = (p) => (Number(p?.totalExpenses) || 0) + (Number(p?.totalSalaries) || 0);
+
+  const stockLost = Number(pnl?.stockLost) || 0;
+  const stockFound = Number(pnl?.stockFound) || 0;
 
   return (
     <Card>
@@ -63,6 +68,10 @@ export default function MonthLedger({ pnl, prev, loading, unavailable, alwaysSho
             {(alwaysShowCosts || costs(pnl) !== 0) && (
               <Line costLine label={t('home.month.expenses')} value={costs(pnl)} previous={costs(prev)} fmt={fmt} />
             )}
+            {stockLost !== 0 && (
+              <Line costLine label={t('reports.pl.stockLost')} value={stockLost} previous={prev?.stockLost} fmt={fmt} />
+            )}
+            {stockFound !== 0 && <Line label={t('reports.pl.stockFound')} value={stockFound} previous={prev?.stockFound} fmt={fmt} />}
             <Line
               strong
               label={t('home.month.netProfit')}
