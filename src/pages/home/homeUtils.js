@@ -67,3 +67,17 @@ export function drawerView(drawerNow, lang = 'en') {
       : null,
   };
 }
+
+/**
+ * Was this query asked for, with nothing to show: it failed, or it waits for
+ * the internet (offline React Query pauses it: neither loading nor an error)?
+ * Numbers loaded before stay on screen, so they are not "could not load".
+ */
+export const couldNotLoad = (query) =>
+  Boolean(query) && query.data === undefined && (Boolean(query.isError) || query.fetchStatus === 'paused');
+
+/** onRetry for the part one query fills: only when it could not be loaded. */
+export const retryOf = (query) => (couldNotLoad(query) ? () => query.refetch() : undefined);
+
+/** The server said this person may not see it (their rights changed meanwhile): not a loading problem. */
+export const wasRefused = (query) => query?.data === undefined && query?.error?.response?.status === 403;

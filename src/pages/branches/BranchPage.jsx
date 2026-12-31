@@ -8,6 +8,7 @@ import { hasFeature } from '../../utils/features';
 import { useBranchSelection } from '../../navigation/branchSelection';
 import NavIcon from '../../navigation/navIcons';
 import TillCard from '../home/TillCard';
+import { retryOf, wasRefused } from '../home/homeUtils';
 import MonthLedger from '../home/MonthLedger';
 import RecentSales from '../home/RecentSales';
 import BranchHeader from './BranchHeader';
@@ -90,13 +91,15 @@ function BranchView({ id }) {
             showCredit={on('udhaar')}
             showAccounts={on('moneyAccounts')}
             canCloseDay={can('dayClose', 'close')}
+            onRetry={retryOf(d.summary)}
           />}
         {on('profitReports') && (showPnl || showMoney) && (
           <MonthLedger
             pnl={d.monthPnl.data}
             prev={d.prevMonthPnl.data}
             loading={d.monthPnl.isLoading}
-            unavailable={!showPnl || d.monthPnl.isError}
+            unavailable={!showPnl || wasRefused(d.monthPnl)}
+            onRetry={retryOf(d.monthPnl)}
             alwaysShowCosts={on('expenses') || on('salaries')}
           />
         )}
@@ -115,7 +118,7 @@ function BranchView({ id }) {
         {showTransfers && <BranchTransfersCard transfers={d.transfers} />}
       </div>
 
-      {can('sales', 'view') && <RecentSales sales={d.sales.data} loading={d.sales.isLoading} />}
+      {can('sales', 'view') && <RecentSales sales={d.sales.data} loading={d.sales.isLoading} onRetry={retryOf(d.sales)} />}
     </div>
   );
 }

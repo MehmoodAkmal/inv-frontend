@@ -2,13 +2,15 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { BranchDot, Skeleton, branchColorClass, cn, focusRing } from '../../design-system';
 import { useCurrency } from '../../utils/currency';
+import PartFailed from './PartFailed';
 
 /**
  * Owner only: every branch side by side. The bar on top shows each branch's
  * share of today's sales in its own colour, the tiles below give today, the
- * month so far and the month's net profit.
+ * month so far and the month's net profit. A month that is not here (yet) shows
+ * a dash, not 0. onRetry: given when today's numbers could not be loaded.
  */
-export default function BranchStrip({ branches, todayRows, monthRows, loading, showCompare = true, showProfit = true }) {
+export default function BranchStrip({ branches, todayRows, monthRows, loading, showCompare = true, showProfit = true, onRetry }) {
   const { t } = useTranslation();
   const { fmtCurr } = useCurrency();
   const list = (Array.isArray(branches) ? branches : []).filter((b) => b.isActive !== false);
@@ -31,7 +33,9 @@ export default function BranchStrip({ branches, todayRows, monthRows, loading, s
         )}
       </div>
 
-      {loading ? (
+      {onRetry ? (
+        <PartFailed onRetry={onRetry} />
+      ) : loading ? (
         <Skeleton className="h-28 w-full" />
       ) : (
         <>
@@ -68,13 +72,13 @@ export default function BranchStrip({ branches, todayRows, monthRows, loading, s
                   <dl className="mt-3 grid grid-cols-2 gap-2 border-t border-dashed border-border pt-3 text-caption">
                     <div>
                       <dt className="text-muted">{t('home.branches.month')}</dt>
-                      <dd className="money font-semibold text-fg">{fmtCurr(m?.totalRevenue ?? 0, 0)}</dd>
+                      <dd className="money font-semibold text-fg">{monthRows ? fmtCurr(m?.totalRevenue ?? 0, 0) : '—'}</dd>
                     </div>
                     {showProfit && (
                       <div>
                         <dt className="text-muted">{t('home.branches.netProfit')}</dt>
-                        <dd className={cn('money font-semibold', net < 0 ? 'text-danger' : 'text-success')}>
-                          {fmtCurr(net, 0)}
+                        <dd className={cn('money font-semibold', !monthRows ? 'text-muted' : net < 0 ? 'text-danger' : 'text-success')}>
+                          {monthRows ? fmtCurr(net, 0) : '—'}
                         </dd>
                       </div>
                     )}

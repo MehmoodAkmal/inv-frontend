@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Skeleton, cn } from '../../design-system';
 import { useCurrency } from '../../utils/currency';
+import PartFailed from './PartFailed';
 import { drawerView, percentChange, salesSplit } from './homeUtils';
 
 /** Change versus yesterday as a small chip. On a phone it shares the line with the sales, so it may wrap. */
@@ -20,6 +21,15 @@ function ChangeChip({ value }) {
       <span aria-hidden="true">{up ? '▲' : '▼'}</span>
       {t('home.till.vsYesterday', { value: Math.abs(value).toFixed(0) })}
     </span>
+  );
+}
+
+function TillTitle() {
+  const { t } = useTranslation();
+  return (
+    <h2 id="till-title" className="text-caption font-semibold uppercase tracking-[0.18em] text-hero-muted rtl:tracking-normal">
+      {t('home.till.title')}
+    </h2>
   );
 }
 
@@ -61,8 +71,9 @@ function drawerNotes(drawer, canCloseDay, t) {
  * known, or the server is older, the card shows today's cash in and out under
  * its own name, never as the drawer. The bar only shows how today's sales were
  * paid. On a phone the card keeps to what the owner looks at first.
+ * onRetry: given when the numbers could not be loaded; the card then says so.
  */
-export default function TillCard({ summary, loading, showCredit = true, showAccounts = true, canCloseDay = false }) {
+export default function TillCard({ summary, loading, showCredit = true, showAccounts = true, canCloseDay = false, onRetry }) {
   const { t, i18n } = useTranslation();
   const { fmtCurr } = useCurrency();
   const today = summary?.today ?? {};
@@ -79,6 +90,15 @@ export default function TillCard({ summary, loading, showCredit = true, showAcco
   const saleCount = today.saleCount ?? 0;
   const amount = (v) => <bdi dir="ltr">{fmtCurr(v, 0)}</bdi>;
 
+  if (onRetry) {
+    return (
+      <section aria-labelledby="till-title" className="rounded-xl bg-hero px-4 pt-4 text-hero-fg sm:px-7 sm:pt-5">
+        <TillTitle />
+        <PartFailed onRetry={onRetry} className="text-hero-fg" />
+      </section>
+    );
+  }
+
   return (
     <section
       aria-labelledby="till-title"
@@ -91,9 +111,7 @@ export default function TillCard({ summary, loading, showCredit = true, showAcco
       />
       <div className="flex items-end justify-between gap-2 sm:flex-wrap sm:items-start sm:gap-3">
         <div className="shrink-0">
-          <h2 id="till-title" className="text-caption font-semibold uppercase tracking-[0.18em] text-hero-muted rtl:tracking-normal">
-            {t('home.till.title')}
-          </h2>
+          <TillTitle />
           <p className="mt-1 text-body-sm text-hero-muted sm:mt-2">
             {t('home.till.salesToday')}
             {!loading && (

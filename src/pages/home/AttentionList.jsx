@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Card, NUDGE_HOUR, Skeleton, cn, buttonVariants, karachiHour } from '../../design-system';
+import { Button, Card, NUDGE_HOUR, Skeleton, cn, buttonVariants, karachiHour } from '../../design-system';
 import { useCurrency } from '../../utils/currency';
 import { packText } from '../../utils/packs';
 import { monthLabel } from '../reports/reportUtils';
@@ -8,6 +8,7 @@ import { bigDifferenceCloses, differenceOf, formatDay, showTodayNudge, todayNotC
 import { isolate } from '../dayclose/closeShare';
 import { useMoney } from '../dayclose/useMoney';
 import { HOME_REASONS } from '../sales/review/reviewUtils';
+import PartFailed from './PartFailed';
 import { useBranchCount } from '../../navigation/branchSelection';
 
 /** Big-difference closes that get their own row; any more stay in the "waiting" count. */
@@ -73,7 +74,9 @@ function Row({ tone, title, detail, wrapDetail = false, actionLabel, to }) {
 
 /**
  * The owner's to-do list for today, most urgent first. Only things that need a
- * decision appear here; when nothing does, it says so plainly.
+ * decision appear here; when nothing does, it says so plainly. "All clear" needs
+ * every answer: loading while some are on their way (and nothing is listed yet),
+ * onRetry when some could not be loaded.
  */
 export default function AttentionList({
   lowStock,
@@ -92,6 +95,7 @@ export default function AttentionList({
   isOwner,
   loading,
   compareLink = true,
+  onRetry,
 }) {
   const { t, i18n } = useTranslation();
   const { fmtCurr } = useCurrency();
@@ -306,17 +310,19 @@ export default function AttentionList({
     <Card className="flex flex-col">
       <div className="flex items-center justify-between border-b border-border px-4 py-3">
         <h2 className="text-body font-semibold text-fg">{t('home.attention.title')}</h2>
-        {!loading && rows.length > 0 && (
+        {rows.length > 0 && (
           <span className="rounded-full bg-primary px-2 py-0.5 text-caption font-bold text-primary-foreground">
             {rows.length}
           </span>
         )}
       </div>
-      {loading ? (
+      {loading && rows.length === 0 ? (
         <div className="space-y-3 p-4">
           <Skeleton className="h-10 w-full" />
           <Skeleton className="h-10 w-full" />
         </div>
+      ) : rows.length === 0 && onRetry ? (
+        <PartFailed onRetry={onRetry} />
       ) : rows.length === 0 ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-1 p-6 text-center">
           <p className="text-body-sm font-semibold text-fg">{t('home.attention.allClear')}</p>
@@ -327,6 +333,16 @@ export default function AttentionList({
           {rows.map(({ key, ...row }) => (
             <Row key={key} {...row} />
           ))}
+          {onRetry && (
+            <li className="flex items-center gap-3 px-4 py-3">
+              <p role="status" className="flex-1 text-caption text-muted">
+                {t('home.attention.someFailed')}
+              </p>
+              <Button variant="secondary" size="sm" onClick={onRetry}>
+                {t('validation.retry')}
+              </Button>
+            </li>
+          )}
         </ul>
       )}
     </Card>

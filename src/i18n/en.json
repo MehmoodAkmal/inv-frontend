@@ -288,7 +288,8 @@
         "branch_closed": "{{count}} in a closed branch",
         "sold_before_count": "{{count}} sold before a stock count",
         "unknown": "{{count}} for another reason"
-      }
+      },
+      "someFailed": "Part of this list could not load. Check the internet."
     },
     "branches": {
       "title": "Branches today",
@@ -336,7 +337,8 @@
       "next": "Next: {{step}}",
       "progress": "{{done}} of {{total}} setup steps done",
       "continue": "Continue setup"
-    }
+    },
+    "loadFailed": "Could not load. Check the internet."
   },
   "ledger": {
     "debit": "Debit",

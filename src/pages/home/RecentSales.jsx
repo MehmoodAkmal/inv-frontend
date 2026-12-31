@@ -2,10 +2,11 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Badge, Card, Skeleton, cn, focusRing } from '../../design-system';
 import { useCurrency } from '../../utils/currency';
+import PartFailed from './PartFailed';
 import { timeAgo } from './homeUtils';
 
-/** The last few sales, newest first, in plain words. */
-export default function RecentSales({ sales, branches, loading }) {
+/** The last few sales, newest first, in plain words. onRetry: given when they could not be loaded. */
+export default function RecentSales({ sales, branches, loading, onRetry }) {
   const { t } = useTranslation();
   const { fmtCurr } = useCurrency();
   const list = Array.isArray(sales) ? sales : [];
@@ -19,7 +20,9 @@ export default function RecentSales({ sales, branches, loading }) {
           {t('home.recent.all')}
         </Link>
       </div>
-      {loading ? (
+      {onRetry ? (
+        <PartFailed onRetry={onRetry} />
+      ) : loading ? (
         <div className="space-y-3 p-4">
           {[0, 1, 2].map((i) => (
             <Skeleton key={i} className="h-9 w-full" />

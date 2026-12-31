@@ -1,12 +1,14 @@
 import { useTranslation } from 'react-i18next';
 import { Card, Skeleton } from '../../design-system';
 import { useCurrency } from '../../utils/currency';
+import PartFailed from './PartFailed';
 
 /**
  * Last 7 days as simple stacked bars (cash below, credit on top). Today's bar
  * is solid; earlier days are lighter, so the eye lands on today first.
+ * onRetry: given when they could not be loaded.
  */
-export default function WeekBars({ trend, loading, showCredit = true }) {
+export default function WeekBars({ trend, loading, showCredit = true, onRetry }) {
   const { t, i18n } = useTranslation();
   const { fmtCurr } = useCurrency();
   const days = Array.isArray(trend) ? trend : [];
@@ -19,10 +21,12 @@ export default function WeekBars({ trend, loading, showCredit = true }) {
     <Card>
       <div className="flex items-baseline justify-between border-b border-border px-4 py-3">
         <h2 className="text-body font-semibold text-fg">{t('home.week.title')}</h2>
-        {!loading && <span className="money text-body-sm font-semibold text-fg">{fmtCurr(weekTotal, 0)}</span>}
+        {!loading && !onRetry && <span className="money text-body-sm font-semibold text-fg">{fmtCurr(weekTotal, 0)}</span>}
       </div>
       <div className="px-4 pb-4 pt-5">
-        {loading ? (
+        {onRetry ? (
+          <PartFailed onRetry={onRetry} />
+        ) : loading ? (
           <Skeleton className="h-40 w-full" />
         ) : (
           <>

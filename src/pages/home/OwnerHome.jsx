@@ -1,8 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../context/AuthContext';
-import { BUSINESS_TIMEZONE, formatPeriod, getPeriod } from '../../design-system';
+import { BUSINESS_TIMEZONE, FormError, cn, formatPeriod, getPeriod } from '../../design-system';
 import { useOwnerHomeData } from './useOwnerHomeData';
-import { greetingKey } from './homeUtils';
+import { couldNotLoad, greetingKey, retryOf, wasRefused } from './homeUtils';
 import TillCard from './TillCard';
 import AttentionList from './AttentionList';
 import BranchStrip from './BranchStrip';
@@ -23,8 +23,6 @@ export default function OwnerHome() {
   const { user } = useAuth();
   const d = useOwnerHomeData();
   const on = (key) => hasFeature(user, key);
-  const udhaar = on('udhaar');
-  const profit = on('profitReports');
   const now = new Date();
   const dateLabel = new Intl.DateTimeFormat(i18n.language === 'ur' ? 'ur-PK' : 'en-GB', {
     weekday: 'long',
@@ -54,15 +52,42 @@ export default function OwnerHome() {
       {/* Guided setup progress until the owner has finished (or skipped) every step */}
       {d.isOwner && <SetupCard />}
 
+      {d.allFailed ? (
+        // One line for the whole page, not the same line in every card
+        <FormError message={t('home.loadFailed')} onRetry={d.retryAll} />
+      ) : (
+        <HomeParts d={d} on={on} />
+      )}
+    </div>
+  );
+}
+
+function HomeParts({ d, on }) {
+  const udhaar = on('udhaar');
+  const profit = on('profitReports');
+  const showMoney = d.can('reports', 'dashboard');
+  // What the to-do list is made of. Low stock counts come with the summary; the list only adds a name.
+  const todo = [
+    d.summary, d.incoming, d.pendingAdjustments, d.pendingCounts, d.monthClose, d.salesReview, d.recentDayCloses, d.pendingDayCloses, d.rates,
+    ...(d.summary.data ? [] : [d.lowStock]),
+    ...(on('reports') && d.isMultiBranch && !d.oneBranch ? [d.branchesToday] : []),
+  ];
+  const todoFailed = todo.filter(couldNotLoad);
+
+  return (
+    <>
       {/* Today: the till and the to-do list */}
-      <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-        <TillCard
-          summary={d.summary.data}
-          loading={d.summary.isLoading}
-          showCredit={udhaar}
-          showAccounts={on('moneyAccounts')}
-          canCloseDay={d.can('dayClose', 'close')}
-        />
+      <div className={cn('grid grid-cols-1 gap-4 sm:gap-6', showMoney && 'lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]')}>
+        {showMoney && (
+          <TillCard
+            summary={d.summary.data}
+            loading={d.summary.isLoading}
+            showCredit={udhaar}
+            showAccounts={on('moneyAccounts')}
+            canCloseDay={d.can('dayClose', 'close')}
+            onRetry={retryOf(d.summary)}
+          />
+        )}
         <AttentionList
           lowStock={d.lowStock.data}
           dues={d.dues.data}
@@ -73,13 +98,14 @@ export default function OwnerHome() {
           pendingAdjustments={d.pendingAdjustments.data}
           pendingCounts={d.pendingCounts.data}
           monthClose={d.monthClose.data}
-          salesToReview={d.salesReview?.data}
-          unclosedDays={d.recentDayCloses?.data?.unclosed}
-          todayStatus={d.recentDayCloses?.data?.todayStatus}
-          pendingDayCloses={d.pendingDayCloses?.data}
-          ratesNotSet={d.rates?.data?.notSet}
+          salesToReview={d.salesReview.data}
+          unclosedDays={d.recentDayCloses.data?.unclosed}
+          todayStatus={d.recentDayCloses.data?.todayStatus}
+          pendingDayCloses={d.pendingDayCloses.data}
+          ratesNotSet={d.rates.data?.notSet}
           isOwner={d.isOwner}
-          loading={d.summary.isLoading}
+          loading={todo.some((q) => q.isLoading)}
+          onRetry={todoFailed.length ? () => todoFailed.forEach((q) => q.refetch()) : undefined}
         />
       </div>
 
@@ -92,6 +118,7 @@ export default function OwnerHome() {
           loading={d.branches.isLoading || d.branchesToday.isLoading}
           showCompare={on('reports')}
           showProfit={profit}
+          onRetry={retryOf(d.branchesToday)}
         />
       )}
 
@@ -102,14 +129,24 @@ export default function OwnerHome() {
             pnl={d.monthPnl.data}
             prev={d.prevMonthPnl.data}
             loading={d.monthPnl.isLoading}
-            unavailable={!d.can('reports', 'profitLoss') || d.monthPnl.isError}
+            unavailable={!d.can('reports', 'profitLoss') || wasRefused(d.monthPnl)}
             alwaysShowCosts={on('expenses') || on('salaries')}
+            onRetry={retryOf(d.monthPnl)}
           />
         )}
-        <WeekBars trend={d.summary.data?.trend7Days} loading={d.summary.isLoading} showCredit={udhaar} />
+        {showMoney && (
+          <WeekBars trend={d.summary.data?.trend7Days} loading={d.summary.isLoading} showCredit={udhaar} onRetry={retryOf(d.summary)} />
+        )}
       </div>
 
-      <RecentSales sales={d.recentSales.data} branches={d.branches.data} loading={d.recentSales.isLoading} />
-    </div>
+      {d.can('sales', 'view') && (
+        <RecentSales
+          sales={d.recentSales.data}
+          branches={d.branches.data}
+          loading={d.recentSales.isLoading}
+          onRetry={retryOf(d.recentSales)}
+        />
+      )}
+    </>
   );
 }

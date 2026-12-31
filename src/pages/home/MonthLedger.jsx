@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Card, Skeleton, cn } from '../../design-system';
 import { useCurrency } from '../../utils/currency';
+import PartFailed from './PartFailed';
 import { percentChange } from './homeUtils';
 
 /**
@@ -35,8 +36,9 @@ function Line({ label, value, previous, strong, negative, costLine = false, fmt 
  * (only when there is some), and what is left. The lines add up to the net
  * profit: gross profit − expenses and salaries − stock lost + stock found.
  * Each line compares with the same days of last month.
+ * unavailable: no right to see profit. onRetry: given when it could not be loaded.
  */
-export default function MonthLedger({ pnl, prev, loading, unavailable, alwaysShowCosts = true }) {
+export default function MonthLedger({ pnl, prev, loading, unavailable, alwaysShowCosts = true, onRetry }) {
   const { t } = useTranslation();
   const { fmtCurr } = useCurrency();
   const fmt = (v) => fmtCurr(v, 0);
@@ -54,6 +56,8 @@ export default function MonthLedger({ pnl, prev, loading, unavailable, alwaysSho
       <div className="px-4 pb-4 pt-1">
         {unavailable ? (
           <p className="py-6 text-center text-body-sm text-muted">{t('home.month.noAccess')}</p>
+        ) : onRetry ? (
+          <PartFailed onRetry={onRetry} />
         ) : loading ? (
           <div className="space-y-3 py-3">
             {[0, 1, 2, 3].map((i) => (

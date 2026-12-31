@@ -15,6 +15,7 @@ import { addDaysISO, monthOf, monthsCovering, unclosedList } from '../dayclose/d
 import { pendingQuery } from '../dayclose/dayCloseQueries';
 import { ratesQuery } from '../rates/rateQueries';
 import { loadAllPages } from '../../utils/loadAllPages';
+import { couldNotLoad } from './homeUtils';
 import { HOME_REVIEW_SAMPLE, reviewQueueSummary } from '../sales/review/reviewUtils';
 
 /**
@@ -171,10 +172,19 @@ export function useOwnerHomeData() {
   ] = queries;
 
   // A feature that was just switched off must not show what was loaded before
-  const only = (on, query) => (on ? query : { ...query, data: undefined, isLoading: false });
+  const only = (on, query) => (on ? query : { ...query, data: undefined, isLoading: false, isError: false, fetchStatus: 'idle' });
   const owner = (feature) => isOwner && hasFeature(user, feature);
 
+  // The branch list, the rates and the finished month are shared with other
+  // screens: they may be here although Home itself could not load anything.
+  const shared = [branches, rates, monthClose];
+  const missing = queries.filter(couldNotLoad);
+  const own = queries.filter((q) => !shared.includes(q));
+
   return {
+    /** Nothing of Home loaded, and nothing is on its way */
+    allFailed: missing.length > 0 && !own.some((q) => q.data !== undefined || q.isLoading),
+    retryAll: () => missing.forEach((q) => q.refetch()),
     isOwner,
     can,
     branchId,
