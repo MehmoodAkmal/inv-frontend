@@ -395,7 +395,7 @@ describe('Day close approval helpers', () => {
   it('refreshes day close and Home after a decision', () => {
     const qc = { invalidateQueries: vi.fn() };
     refreshAfterDecision(qc);
-    expect(DECISION_CHANGED_KEYS).toEqual([['dayClose'], ['home']]);
+    expect(DECISION_CHANGED_KEYS).toEqual([['dayClose'], ['home'], ['branchPage']]);
     expect(qc.invalidateQueries).toHaveBeenCalledWith({ queryKey: ['dayClose'] });
     expect(qc.invalidateQueries).toHaveBeenCalledWith({ queryKey: ['home'] });
   });

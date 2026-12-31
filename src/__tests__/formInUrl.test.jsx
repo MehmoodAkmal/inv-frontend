@@ -40,6 +40,7 @@ const SUPPLIERS = [
 let suppliers;
 let posts;
 let homeLoads;
+let branchLoads;
 const listFor = (url) => {
   if (/\/collect$/.test(url)) return { ...ali, balanceAt: '2026-12-24T08:00:00.000Z' };
   if (url.startsWith('/branches')) return [main];
@@ -57,6 +58,7 @@ beforeEach(async () => {
   suppliers = SUPPLIERS;
   posts = [];
   homeLoads = 0;
+  branchLoads = 0;
   api.defaults.adapter = async (config) => {
     const answer = (status, data) => ({ status, data, config, headers: {}, statusText: '' });
     if (config.method !== 'get') {
@@ -86,6 +88,8 @@ function Where() {
 }
 function HomeProbe() {
   useQuery({ queryKey: ['home', 'summary', 'all'], queryFn: () => ++homeLoads, staleTime: Infinity });
+  // The branch page has the same till
+  useQuery({ queryKey: ['branchPage', 'summary', 'b1'], queryFn: () => ++branchLoads, staleTime: Infinity });
   return null;
 }
 /** Home, then the page: what a tap on a Home button does. */
@@ -270,12 +274,13 @@ describe('/suppliers?pay=', () => {
   });
 });
 
-describe('Home asks for fresh numbers after', () => {
+describe('Home and the branch page ask for fresh numbers after', () => {
   const saved = async (url, press) => {
     await waitFor(() => expect(homeLoads).toBe(1));
     press();
     await waitFor(() => expect(posts).toContain(url));
     await waitFor(() => expect(homeLoads).toBe(2));
+    await waitFor(() => expect(branchLoads).toBe(2));
   };
 
   it('a payment', async () => {

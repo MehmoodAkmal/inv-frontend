@@ -25,8 +25,8 @@ export const pendingQuery = ({ enabled = true } = {}) => ({
   staleTime: 60_000,
 });
 
-/** After a close is approved or sent back: the day-close screens and Home show it. */
-export const DECISION_CHANGED_KEYS = [['dayClose'], ['home']];
+/** After a close is approved or sent back: the day-close screens, Home and the branch page show it. */
+export const DECISION_CHANGED_KEYS = [['dayClose'], ['home'], ['branchPage']];
 
 export function refreshAfterDecision(qc) {
   DECISION_CHANGED_KEYS.forEach((queryKey) => qc?.invalidateQueries({ queryKey }));

@@ -29,6 +29,7 @@ import {
   parseAmount,
 } from './dayCloseUtils';
 import { makeCloseValidate, openingNeedsNote } from './closeFormRules';
+import { refreshHome } from '../../utils/refreshHome';
 import { useMoney } from './useMoney';
 
 // The server calls the count countedCash.
@@ -184,7 +185,7 @@ function CountForm({ data, branchId, branchName, date, dayLabel, onClosed }) {
           : old
       );
       qc.invalidateQueries({ queryKey: ['dayClose'] });
-      qc.invalidateQueries({ queryKey: ['home'] });
+      refreshHome(qc);
       setConfirming(false);
       onClosed?.(record);
     },
