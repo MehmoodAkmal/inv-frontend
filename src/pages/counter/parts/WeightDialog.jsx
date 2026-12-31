@@ -10,6 +10,7 @@ import { gramsAsText, gramsToQty, qtyToGrams, readWeight, typedUnits, weightChip
 import { byAmount, ownPackPrice, packPriceAt, qtyForAmount } from '../cartLines';
 import { lineTotal, round2, toAmount } from '../cartMath';
 import { lacksPrice } from '../checkoutRules';
+import KeepsHeight from './KeepsHeight';
 import LineDialog from './LineDialog';
 
 const STEPS = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 };
@@ -87,7 +88,8 @@ function WeightForm({ line, left, onSet, onPacks, onClose, inputRef }) {
   const packPrice = pack ? packPriceAt(line, line.price) : null;
   const [packError, setPackError] = useState(null);
   const own = pack && ownPackPrice(line);
-  const cheaper = own && grams >= packGrams && own < lineAmount(pack.size, line.price);
+  const packIsCheaper = own && own < lineAmount(pack.size, line.price);
+  const cheaper = packIsCheaper && grams >= packGrams;
   const takePacks = () => {
     const problemNow = overStock(packs * packGrams);
     if (problemNow) setPackError(problemNow);
@@ -120,119 +122,122 @@ function WeightForm({ line, left, onSet, onPacks, onClose, inputRef }) {
 
   return (
     <form noValidate onSubmit={submit} className="flex flex-col gap-3">
-      <div
-        role="radiogroup"
-        aria-label={t('counter.weight.unit')}
-        className="flex gap-1 rounded-lg border border-border bg-surface p-1"
-        onKeyDown={(e) => {
-          if (!stepOf(e.key)) return;
-          e.preventDefault();
-          e.currentTarget.children[units.indexOf(nextUnit(stepOf(e.key)))].focus();
-        }}
-      >
-        {units.map((unit) => (
-          <button
-            key={unit}
-            type="button"
-            role="radio"
-            aria-checked={entry.unit === unit}
-            aria-label={unit === RS ? t('counter.weight.byAmount') : undefined}
-            tabIndex={entry.unit === unit ? 0 : -1}
-            onMouseDown={keepFocus}
-            onClick={() => changeUnit(unit)}
-            className={cn(
-              'min-h-11 flex-1 rounded-md text-body-sm font-semibold transition-colors',
-              entry.unit === unit ? 'bg-primary text-primary-foreground shadow-sm' : 'text-fg hover:bg-fg/5',
-              focusRing
-            )}
-          >
-            {unit === RS ? <bdi>{symbol}</bdi> : t(`counter.weight.units.${unit}`)}
-          </button>
-        ))}
-      </div>
-      <Input
-        ref={inputRef}
-        label={t('counter.weight.title', { name: line.name })}
-        labelHidden
-        dir="ltr"
-        inputMode={entry.unit === units[0] ? 'numeric' : 'decimal'}
-        autoComplete="off"
-        inputClassName="money h-12 text-center text-title-sm font-semibold"
-        value={entry.text}
-        onFocus={(e) => e.target.select()}
-        onChange={(e) => change({ ...entry, text: entry.unit === RS ? sanitizeMoney(e.target.value) : sanitizeQty(e.target.value, line.unit), byHand: true })}
-        onKeyDown={(e) => {
-          if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
-          e.preventDefault();
-          nextUnit(stepOf(e.key));
-        }}
-        // Without a price an amount cannot be weighed: told at once, not after Enter
-        error={(tried || problem === 'priceFirst') && error ? error : undefined}
-      />
-      <div className="grid grid-cols-2 gap-2">
-        {weightChips(line.unit).map((chip) => (
-          <button
-            key={chip.grams}
-            type="button"
-            onMouseDown={keepFocus}
-            onClick={() => {
-              pick(chip.grams);
-              inputRef.current?.focus();
-            }}
-            className={cn(
-              'flex min-h-12 flex-wrap items-center justify-center gap-x-2 rounded-md border px-2 py-1 text-body-sm font-semibold',
-              grams === chip.grams ? 'border-primary bg-primary/5 text-primary' : 'border-border bg-surface-raised text-fg hover:bg-fg/5',
-              focusRing
-            )}
-          >
-            {chip.label && <span>{t(`counter.weight.${chip.label}`)}</span>}
-            <bdi className={cn(chip.label && 'font-normal')}>{weightText(chip.grams, line.unit, t)}</bdi>
-          </button>
-        ))}
-      </div>
-      <p
-        className="flex min-h-12 flex-wrap items-center justify-center gap-x-2 text-title font-bold text-fg"
-        aria-live="polite"
-        data-testid="weight-result"
-      >
-        {grams > 0 && <bdi>{weightText(grams, line.unit, t)}</bdi>}
-        {/* No price agreed yet: the weight alone, never "Rs 0" */}
-        {grams > 0 && !lacksPrice(line) && (
-          <>
-            <span aria-hidden="true">=</span>
-            <bdi className="money" dir="ltr">
-              {fmtCurr(amount ?? lineTotal({ qty, price: line.price }))}
-            </bdi>
-          </>
-        )}
-      </p>
-      {pack && (
-        <div className="flex flex-col gap-1">
-          {cheaper && (
-            <p className="rounded-md bg-info/10 p-2 text-body-sm text-info" role="status">
-              {t(`packs.wholeCosts.${pack.name}`, { price: fmtCurr(own) })}
-            </p>
-          )}
-          <Button type="button" variant="secondary" size="lg" className="w-full" onClick={takePacks} data-testid="weight-packs">
-            <bdi>{t(`packs.wholeCount.${pack.name}`, { count: packs, n: packs })}</bdi>
-            {packPrice !== null && (
-              <bdi className="money" dir="ltr">
-                {fmtCurr(round2(packs * packPrice))}
-              </bdi>
-            )}
-          </Button>
-          {packError && (
-            <p className="text-caption font-medium text-danger" role="alert">
-              {packError}
-            </p>
-          )}
+      <KeepsHeight className="flex flex-col gap-3">
+        <div
+          role="radiogroup"
+          aria-label={t('counter.weight.unit')}
+          className="flex gap-1 rounded-lg border border-border bg-surface p-1"
+          onKeyDown={(e) => {
+            if (!stepOf(e.key)) return;
+            e.preventDefault();
+            e.currentTarget.children[units.indexOf(nextUnit(stepOf(e.key)))].focus();
+          }}
+        >
+          {units.map((unit) => (
+            <button
+              key={unit}
+              type="button"
+              role="radio"
+              aria-checked={entry.unit === unit}
+              aria-label={unit === RS ? t('counter.weight.byAmount') : undefined}
+              tabIndex={entry.unit === unit ? 0 : -1}
+              onMouseDown={keepFocus}
+              onClick={() => changeUnit(unit)}
+              className={cn(
+                'min-h-11 flex-1 rounded-md text-body-sm font-semibold transition-colors',
+                entry.unit === unit ? 'bg-primary text-primary-foreground shadow-sm' : 'text-fg hover:bg-fg/5',
+                focusRing
+              )}
+            >
+              {unit === RS ? <bdi>{symbol}</bdi> : t(`counter.weight.units.${unit}`)}
+            </button>
+          ))}
         </div>
-      )}
-      {scanned && (
-        <p className="rounded-md bg-warning/10 p-3 text-body-sm font-medium text-warning" role="alert">
-          {t(litre ? 'counter.weight.scanFirstLitre' : 'counter.weight.scanFirst')}
+        <Input
+          ref={inputRef}
+          label={t('counter.weight.title', { name: line.name })}
+          labelHidden
+          dir="ltr"
+          inputMode={entry.unit === units[0] ? 'numeric' : 'decimal'}
+          autoComplete="off"
+          inputClassName="money h-12 text-center text-title-sm font-semibold"
+          value={entry.text}
+          onFocus={(e) => e.target.select()}
+          onChange={(e) => change({ ...entry, text: entry.unit === RS ? sanitizeMoney(e.target.value) : sanitizeQty(e.target.value, line.unit), byHand: true })}
+          onKeyDown={(e) => {
+            if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+            e.preventDefault();
+            nextUnit(stepOf(e.key));
+          }}
+          // Without a price an amount cannot be weighed: told at once, not after Enter
+          error={(tried || problem === 'priceFirst') && error ? error : undefined}
+        />
+        <div className="grid grid-cols-2 gap-2">
+          {weightChips(line.unit).map((chip) => (
+            <button
+              key={chip.grams}
+              type="button"
+              onMouseDown={keepFocus}
+              onClick={() => {
+                pick(chip.grams);
+                inputRef.current?.focus();
+              }}
+              className={cn(
+                'flex min-h-12 flex-wrap items-center justify-center gap-x-2 rounded-md border px-2 py-1 text-body-sm font-semibold',
+                grams === chip.grams ? 'border-primary bg-primary/5 text-primary' : 'border-border bg-surface-raised text-fg hover:bg-fg/5',
+                focusRing
+              )}
+            >
+              {chip.label && <span>{t(`counter.weight.${chip.label}`)}</span>}
+              <bdi className={cn(chip.label && 'font-normal')}>{weightText(chip.grams, line.unit, t)}</bdi>
+            </button>
+          ))}
+        </div>
+        <p
+          className="flex min-h-12 flex-wrap items-center justify-center gap-x-2 text-title font-bold text-fg"
+          aria-live="polite"
+          data-testid="weight-result"
+        >
+          {grams > 0 && <bdi>{weightText(grams, line.unit, t)}</bdi>}
+          {/* No price agreed yet: the weight alone, never "Rs 0" */}
+          {grams > 0 && !lacksPrice(line) && (
+            <>
+              <span aria-hidden="true">=</span>
+              <bdi className="money" dir="ltr">
+                {fmtCurr(amount ?? lineTotal({ qty, price: line.price }))}
+              </bdi>
+            </>
+          )}
         </p>
-      )}
+        {pack && (
+          <div className="flex flex-col gap-1">
+            {/* Comes and goes while typing: its place is kept from the start */}
+            {packIsCheaper && (
+              <p className={cn('rounded-md bg-info/10 p-2 text-body-sm text-info', !cheaper && 'invisible')} role={cheaper ? 'status' : undefined} aria-hidden={!cheaper}>
+                {t(`packs.wholeCosts.${pack.name}`, { price: fmtCurr(own) })}
+              </p>
+            )}
+            <Button type="button" variant="secondary" size="lg" className="w-full" onClick={takePacks} data-testid="weight-packs">
+              <bdi>{t(`packs.wholeCount.${pack.name}`, { count: packs, n: packs })}</bdi>
+              {packPrice !== null && (
+                <bdi className="money" dir="ltr">
+                  {fmtCurr(round2(packs * packPrice))}
+                </bdi>
+              )}
+            </Button>
+            {packError && (
+              <p className="text-caption font-medium text-danger" role="alert">
+                {packError}
+              </p>
+            )}
+          </div>
+        )}
+        {scanned && (
+          <p className="rounded-md bg-warning/10 p-3 text-body-sm font-medium text-warning" role="alert">
+            {t(litre ? 'counter.weight.scanFirstLitre' : 'counter.weight.scanFirst')}
+          </p>
+        )}
+      </KeepsHeight>
       <DialogFooter>
         <Button variant="secondary" size="lg" onClick={onClose}>
           {t('common.cancel')}

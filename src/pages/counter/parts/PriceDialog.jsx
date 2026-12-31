@@ -1,10 +1,11 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, DialogFooter, MoneyInput } from '../../../design-system';
+import { Button, DialogFooter, MoneyInput, cn } from '../../../design-system';
 import { useCurrency } from '../../../utils/currency';
 import { useScanGuard } from '../../../utils/useScanGuard';
 import { keyOf, lineName } from '../cartLines';
 import { round2, toAmount } from '../cartMath';
+import KeepsHeight from './KeepsHeight';
 import LineDialog from './LineDialog';
 
 function PriceForm({ line, staff, online, onSet, onClose, inputRef }) {
@@ -25,7 +26,8 @@ function PriceForm({ line, staff, online, onSet, onClose, inputRef }) {
   });
 
   const price = round2(toAmount(draft) ?? 0);
-  const low = staff && line.minPrice > 0 && price > 0 && price < line.minPrice;
+  const hasLowest = staff && line.minPrice > 0;
+  const low = hasLowest && price > 0 && price < line.minPrice;
   const lowest = line.minPrice > 0 ? fmtCurr(line.minPrice) : '';
   let error = null;
   if (!(price > 0)) error = t('counter.price.aboveZero');
@@ -39,35 +41,38 @@ function PriceForm({ line, staff, online, onSet, onClose, inputRef }) {
 
   return (
     <form noValidate onSubmit={submit} className="flex flex-col gap-3">
-      {(line.listPrice > 0 || lowest) && (
-        <div className="text-body-sm text-fg">
-          {line.listPrice > 0 && <p>{t('counter.price.usual', { price: fmtCurr(line.listPrice) })}</p>}
-          {lowest && <p>{t('counter.price.lowest', { price: lowest })}</p>}
-        </div>
-      )}
-      <MoneyInput
-        ref={inputRef}
-        label={t('counter.price.title', { name: lineName(line, t) })}
-        labelHidden
-        value={draft}
-        onFocus={(e) => e.target.select()}
-        onChange={(v) => {
-          setDraft(v);
-          setTried(false);
-          setScanned(false);
-        }}
-        error={tried && error ? error : undefined}
-      />
-      {scanned && (
-        <p className="rounded-md bg-warning/10 p-3 text-body-sm font-medium text-warning" role="alert">
-          {t('counter.price.scanFirst')}
-        </p>
-      )}
-      {low && !online && (
-        <p className="rounded-md bg-warning/10 p-3 text-body-sm text-warning" role="status">
-          {t('counter.price.offlineLow')}
-        </p>
-      )}
+      <KeepsHeight className="flex flex-col gap-3">
+        {(line.listPrice > 0 || lowest) && (
+          <div className="text-body-sm text-fg">
+            {line.listPrice > 0 && <p>{t('counter.price.usual', { price: fmtCurr(line.listPrice) })}</p>}
+            {lowest && <p>{t('counter.price.lowest', { price: lowest })}</p>}
+          </div>
+        )}
+        <MoneyInput
+          ref={inputRef}
+          label={t('counter.price.title', { name: lineName(line, t) })}
+          labelHidden
+          value={draft}
+          onFocus={(e) => e.target.select()}
+          onChange={(v) => {
+            setDraft(v);
+            setTried(false);
+            setScanned(false);
+          }}
+          error={tried && error ? error : undefined}
+        />
+        {scanned && (
+          <p className="rounded-md bg-warning/10 p-3 text-body-sm font-medium text-warning" role="alert">
+            {t('counter.price.scanFirst')}
+          </p>
+        )}
+        {/* Comes and goes with every digit: its place is kept from the start */}
+        {hasLowest && !online && (
+          <p className={cn('rounded-md bg-warning/10 p-3 text-body-sm text-warning', !low && 'invisible')} role={low ? 'status' : undefined} aria-hidden={!low}>
+            {t('counter.price.offlineLow')}
+          </p>
+        )}
+      </KeepsHeight>
       <DialogFooter>
         <Button variant="secondary" size="lg" onClick={onClose}>
           {t('common.cancel')}
