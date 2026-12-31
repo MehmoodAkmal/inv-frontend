@@ -18,6 +18,16 @@ export const isEmpty = (value) =>
   (typeof value === 'string' && value.trim() === '') ||
   (Array.isArray(value) && value.length === 0);
 
+/**
+ * Labels of the required boxes that are still empty: `labels` is { field: label }.
+ * Only a box that is empty AND refused by the form's own rules counts, so nothing
+ * optional is ever listed and a filled box never is.
+ */
+export const missingLabels = (labels, values, errors) =>
+  Object.keys(labels)
+    .filter((name) => isEmpty(values?.[name]) && errors?.[name])
+    .map((name) => labels[name]);
+
 const text = (value) => String(value ?? '').trim();
 const msg = (custom, key, values) => custom ?? (values ? { key, values } : key);
 

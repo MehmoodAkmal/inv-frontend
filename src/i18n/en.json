@@ -168,7 +168,9 @@
     "noRecordsHint": "Get started by creating your first entry or adjust your filters.",
     "prevPage": "Previous page",
     "nextPage": "Next page",
-    "vsLastPeriod": "vs last period"
+    "vsLastPeriod": "vs last period",
+    "stillNeeded": "Still needed: {{names}}",
+    "listComma": ", "
   },
   "home": {
     "greeting": {
@@ -3718,7 +3720,7 @@
   },
   "productForm": {
     "addTitle": "Add a product",
-    "addHelp": "Fill in the details. If you already have this product in the shop, enter how much below.",
+    "addHelp": "Fill the boxes marked *. The rest can wait.",
     "editTitle": "Edit product",
     "name": "Product name",
     "category": "Category",
@@ -3796,7 +3798,16 @@
       "dearer": "This is more than the same goods sold loose ({{price}})."
     },
     "unitWarning": "The number in stock stays {{qty}}. Only the word changes: {{from}} becomes {{to}}.",
-    "unitWarningNoQty": "The number in stock stays the same. Only the word changes: {{from}} becomes {{to}}."
+    "unitWarningNoQty": "The number in stock stays the same. Only the word changes: {{from}} becomes {{to}}.",
+    "sections": {
+      "product": "The product",
+      "prices": "Prices",
+      "more": "More details (optional)",
+      "moreHint": "Product code and low-stock alert"
+    },
+    "needs": {
+      "packSize": "How much is in one {{pack}}"
+    }
   },
   "platform": {
     "common": {

@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { setLanguage } from '../i18n';
+import { stillNeeded, submitFormOf } from '../test/forms';
 import { BranchSelectionContext } from '../navigation/branchSelection';
 import BranchStockCard from '../pages/branches/BranchStockCard';
 import AttentionList from '../pages/home/AttentionList';
@@ -317,7 +318,10 @@ describe('product form', () => {
     open(SUGAR);
     const size = screen.getByLabelText(/1 bag = how many kg\?/);
     change(size, '');
-    press('Save changes');
+    const button = screen.getByRole('button', { name: 'Save changes' });
+    expect(button).toBeDisabled();
+    expect(stillNeeded()).toBe('Still needed: How much is in one bag');
+    submitFormOf(button);
     expect(screen.getByText('Write how many, above 0.')).toBeInTheDocument();
     expect(updateItem).not.toHaveBeenCalled();
     change(size, '50');

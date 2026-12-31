@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { validateWith } from './rules';
+import { missingLabels, validateWith } from './rules';
 import { parseServerError } from './serverErrors';
 
 /**
@@ -225,6 +225,8 @@ export default function useForm({ initialValues = {}, validate, onSubmit, fieldM
         .map((k) => [k, errorFor(k)])
         .filter(([, v]) => v)
     ),
+    /** Labels ({ field: label }) of the required boxes still empty: for <StillNeeded> and to turn the button off. */
+    missingOf: (labels) => missingLabels(labels, values, clientErrors),
     isValid: Object.keys(clientErrors).length === 0,
   };
 }

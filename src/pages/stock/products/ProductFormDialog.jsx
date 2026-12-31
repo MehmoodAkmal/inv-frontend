@@ -22,9 +22,10 @@ import {
   branchColorClass,
   cn,
   controlClasses,
+  focusRing,
   keepSaved,
 } from '../../../design-system';
-import { messageText, parseServerError, useFocusOnError } from '../../../forms';
+import { StillNeeded, messageText, missingLabels, parseServerError, useFocusOnError } from '../../../forms';
 import { useCurrency } from '../../../utils/currency';
 import { useMoney } from '../../dayclose/useMoney';
 import { useCanSeeCost } from '../../../utils/useCanSeeCost';
@@ -62,13 +63,28 @@ const SERVER_FIELDS = ['name', 'categoryId', 'unit', 'sku', 'barcode', 'costPric
 const FIELD_MAP = { 'pack.name': 'packName', 'pack.size': 'packSize', 'pack.price': 'packPrice', pack: 'packSize' };
 const NO_SERVER_ERROR = { fieldErrors: {}, formError: null, lineErrors: {} };
 
-/** "Stock you have now": branch + quantity rows (add mode only). */
-function StockSection({ rows, setRows, errors, tried, serverRowErrors, costPrice, unit }) {
+const focusOnce = (el) => el?.focus();
+
+/** One part of the form, with its heading. `focused`: the heading takes focus when it appears. */
+function Section({ id, title, hint, focused = false, children }) {
+  return (
+    <section aria-labelledby={id} className="flex flex-col gap-4 border-t border-border pt-4 first:border-t-0 first:pt-0">
+      <div>
+        <h3 id={id} ref={focused ? focusOnce : undefined} tabIndex={focused ? -1 : undefined} className="text-body font-semibold text-fg outline-none">
+          {title}
+        </h3>
+        {hint && <p className="ds-name mt-0.5 text-caption text-muted">{hint}</p>}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+/** "Stock you have now": branch + quantity rows (add mode only). pickBranch: the branch is chosen per row. */
+function StockSection({ rows, setRows, errors, tried, serverRowErrors, costPrice, unit, pickBranch }) {
   const { t } = useTranslation();
   const { fmtCurr } = useCurrency();
-  const { isOwner, branches, activeBranches, ownBranch, branchId: topBarBranch } = useStockAccess();
-  // Owners with several branches (or "All branches" in the top bar) choose per row.
-  const pickBranch = isOwner && (activeBranches.length > 1 || topBarBranch === 'all');
+  const { isOwner, branches, activeBranches, ownBranch } = useStockAccess();
   const fixedBranch = isOwner
     ? activeBranches.find((b) => String(b._id) === rows[0]?.branchId)
     : ownBranch && { _id: ownBranch.id, name: ownBranch.name };
@@ -80,21 +96,19 @@ function StockSection({ rows, setRows, errors, tried, serverRowErrors, costPrice
   const canAddRow = pickBranch && rows.length < activeBranches.length;
 
   return (
-    <section aria-labelledby="product-stock-title" className="flex flex-col gap-3 rounded-lg border border-border p-4">
-      <div>
-        <h3 id="product-stock-title" className="text-body font-semibold text-fg">
-          {t('productForm.stock.title')}
-        </h3>
-        <p className="mt-0.5 text-caption text-muted">{t('productForm.stock.help')}</p>
-      </div>
-
+    <Section id="product-stock-title" title={t('productForm.stock.title')} hint={t('productForm.stock.help')}>
       {rows.map((row, index) => {
         const taken = chosen(row.key);
         const rowError = tried && errors.rows?.[row.key];
         const serverRowError = serverRowErrors?.[row.key];
+        const message = rowError ? t(`productForm.errors.${rowError}`) : serverRowError?.text;
+        const messageId = `stock-row-${row.key}-error`;
+        const aboutBranch = pickBranch && (rowError ? rowError !== 'quantity' : serverRowError?.field === 'branchId');
+        // Marked, so focus can go to the box that is wrong
+        const marks = { 'aria-invalid': true, 'aria-describedby': messageId };
         return (
           <div key={row.key} className="flex flex-col gap-1.5">
-            <div className="grid grid-cols-[minmax(0,1fr)_8rem_auto] items-end gap-2">
+            <div className={cn('grid items-end gap-2', rows.length > 1 ? 'grid-cols-[minmax(0,1fr)_8rem_auto]' : 'grid-cols-[minmax(0,1fr)_8rem]')}>
               {pickBranch ? (
                 <Select
                   label={t('productForm.stock.branch')}
@@ -108,6 +122,7 @@ function StockSection({ rows, setRows, errors, tried, serverRowErrors, costPrice
                     disabled: taken.has(String(b._id)),
                     icon: <BranchDot colorClass={branchColorClass(b, branches)} />,
                   }))}
+                  {...(message && aboutBranch ? marks : {})}
                 />
               ) : (
                 <div className="flex flex-col gap-1.5">
@@ -124,8 +139,9 @@ function StockSection({ rows, setRows, errors, tried, serverRowErrors, costPrice
                 aria-label={t('productForm.stock.quantityRow', { n: index + 1 })}
                 value={row.quantity}
                 onChange={(v) => update(row.key, { quantity: v })}
+                {...(message && !aboutBranch ? marks : {})}
               />
-              {rows.length > 1 ? (
+              {rows.length > 1 && (
                 <Button
                   variant="ghost"
                   size="icon"
@@ -136,13 +152,11 @@ function StockSection({ rows, setRows, errors, tried, serverRowErrors, costPrice
                     <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
                   </svg>
                 </Button>
-              ) : (
-                <span className="w-11" aria-hidden="true" />
               )}
             </div>
-            {(rowError || serverRowError) && (
-              <p className="text-caption font-medium text-danger" role="alert">
-                {rowError ? t(`productForm.errors.${rowError}`) : serverRowError}
+            {message && (
+              <p id={messageId} className="text-caption font-medium text-danger" role="alert">
+                {message}
               </p>
             )}
           </div>
@@ -171,18 +185,16 @@ function StockSection({ rows, setRows, errors, tried, serverRowErrors, costPrice
           </p>
         )}
       </div>
-    </section>
+    </Section>
   );
 }
 
-/** "I buy this in bags or cartons": which pack, how much is in it and what one costs. */
-function PackSection({ form, set, err, costHidden, savedCost }) {
+/** "I buy this in bags or cartons": which pack and how much is in it. Its cost and price are with the prices. */
+function PackFields({ form, set, err }) {
   const { t } = useTranslation();
-  const money = useMoney();
-  const loose = dearerThanLoose(form);
   const pack = form.packName && t(`packs.${form.packName}`);
   return (
-    <section className="flex flex-col gap-3 rounded-lg border border-border p-4" data-testid="pack-section">
+    <div className="flex flex-col gap-3" data-testid="pack-section">
       <Switch label={t('productForm.pack.on')} checked={form.packOn} onChange={set('packOn', withPackOn)} />
       {form.packOn && (
         <div className="grid gap-4 sm:grid-cols-2">
@@ -203,30 +215,9 @@ function PackSection({ form, set, err, costHidden, savedCost }) {
             onChange={set('packSize', withPackSize)}
             error={err('packSize')}
           />
-          {!costHidden && (
-            <MoneyInput
-              label={t(`packs.costOf.${form.packName}`)}
-              value={shownPackCost(form)}
-              onChange={set('costPrice', (f, v) => withPackCost(f, v, savedCost))}
-            />
-          )}
-          {canPricePack(form) && (
-            <MoneyInput
-              label={t(`packs.wholePrice.${form.packName}`)}
-              hint={t('productForm.pack.priceHint')}
-              value={form.packPrice}
-              onChange={set('packPrice')}
-              error={err('packPrice')}
-            />
-          )}
-          {loose !== null && (
-            <p className="rounded-md bg-warning/10 p-3 text-body-sm text-warning sm:col-span-2" role="status" data-testid="pack-dearer">
-              {t('productForm.pack.dearer', { price: money(loose) })}
-            </p>
-          )}
         </div>
       )}
-    </section>
+    </div>
   );
 }
 
@@ -272,6 +263,8 @@ function ProductForm({
   const canSeeCost = useCanSeeCost();
   const costHidden = isEdit && !canSeeCost;
   const withStock = allowStock && !isEdit && can('stock', 'addPurchase');
+  // Owners with several branches (or "All branches" in the top bar) choose a branch per stock row
+  const pickBranch = isOwner && (activeBranches.length > 1 || topBarBranch === 'all');
 
   const categoriesQuery = useQuery({
     queryKey: ['categories', 'active'],
@@ -312,6 +305,8 @@ function ProductForm({
     });
   };
   const say = (m) => messageText(t, m);
+  // "More details" opens for good (a typed value is never hidden): 'tap' moves focus to its heading
+  const [more, setMore] = useState(isEdit ? 'open' : null);
   const [camera, setCamera] = useState(false);
   // A scan fills the SKU or barcode box it lands in; anywhere else it is ignored
   useScanGuard({ scopeRef: formRef });
@@ -347,8 +342,26 @@ function ProductForm({
   const serverRowErrors = Object.fromEntries(
     Object.entries(serverError.lineErrors.openingStock ?? {})
       .filter(([i]) => sentRowKeys[i])
-      .map(([i, e]) => [sentRowKeys[i], e.text])
+      .map(([i, e]) => [sentRowKeys[i], e])
   );
+
+  const dearer = dearerThanLoose(current);
+
+  // Required boxes still empty: the button is off and the line in the footer names them
+  const missing = missingLabels(
+    {
+      name: t('productForm.name'),
+      categoryId: t('productForm.category'),
+      unit: t('productForm.unit'),
+      packName: t('productForm.pack.name'),
+      packSize: t('productForm.needs.packSize', { pack: current.packName && t(`packs.${current.packName}`) }),
+      costPrice: t('productForm.cost'),
+      ...(priceLocked ? {} : { sellingPrice: t('productForm.price') }),
+    },
+    current,
+    errors
+  );
+  if (pickBranch && Object.values(errors.rows ?? {}).includes('branch')) missing.push(t('productForm.stock.branch'));
 
   const save = useMutation({
     mutationFn: (body) =>
@@ -377,6 +390,7 @@ function ProductForm({
       setServerError(
         lost.length && !parsed.formError ? { ...parsed, formError: { text: lost.join(' ') } } : parsed
       );
+      if (parsed.fieldErrors.sku || parsed.fieldErrors.reorderLevel) setMore((m) => m ?? 'open');
       focusError();
     },
   });
@@ -384,7 +398,11 @@ function ProductForm({
   const submit = (e) => {
     e.preventDefault();
     setTried(true);
-    if (hasErrors || save.isPending) return;
+    if (save.isPending) return;
+    if (hasErrors) {
+      focusError();
+      return;
+    }
     setServerError(NO_SERVER_ERROR);
     // Same filter as buildPayload: which row each openingStock entry came from.
     setSentRowKeys(withStock ? filledRows(current.stockRows).filter((r) => r.branchId).map((r) => r.key) : []);
@@ -394,67 +412,52 @@ function ProductForm({
   return (
     <>
       <form ref={formRef} noValidate onSubmit={submit} className="flex flex-col gap-4">
-        <Input
-          label={t('productForm.name')}
-          required
-          autoFocus
-          maxLength={150}
-          value={form.name}
-          onChange={(e) => set('name')(e.target.value)}
-          error={err('name')}
-        />
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="flex flex-col gap-1.5">
-            <Select
-              label={t('productForm.category')}
-              required
-              value={categoryId}
-              onValueChange={set('categoryId')}
-              placeholder={t('productForm.chooseCategory')}
-              disabled={!categories.length}
-              options={categories.map((c) => ({ value: String(c._id), label: c.name }))}
-              error={err('categoryId')}
-            />
-            {!categories.length && !categoriesQuery.isLoading && (
-              <p className="text-caption text-muted">
-                {t('productForm.noCategories')}{' '}
-                <Link
-                  to="/categories"
-                  target={categoryInNewTab ? '_blank' : undefined}
-                  className={linkClass}
-                >
-                  {t('productForm.addCategory')}
-                </Link>
-              </p>
-            )}
-          </div>
-          <Select
-            label={t('productForm.unit')}
-            required
-            value={form.unit}
-            onValueChange={set('unit', withUnit)}
-            options={UNITS.map((u) => ({ value: u, label: t(`setup.units.${u}`) }))}
-            error={err('unit')}
-          />
-        </div>
-        {isEdit && form.unit !== initial.unit && <UnitWarning item={item} from={initial.unit} to={form.unit} />}
-
-        <div className="grid gap-4 sm:grid-cols-2">
+        <Section id="product-main-title" title={t('productForm.sections.product')}>
           <Input
-            label={t('productForm.sku')}
-            hint={isEdit ? undefined : t('productForm.skuHint')}
-            maxLength={50}
-            dir="ltr"
-            data-scan="field"
-            inputClassName="uppercase"
-            value={form.sku}
-            onChange={(e) => {
-              setSkuEdited(true);
-              set('sku')(e.target.value);
-            }}
-            error={err('sku')}
+            label={t('productForm.name')}
+            required
+            autoFocus
+            maxLength={150}
+            value={form.name}
+            onChange={(e) => set('name')(e.target.value)}
+            error={err('name')}
           />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="flex flex-col gap-1.5">
+              <Select
+                label={t('productForm.category')}
+                required
+                value={categoryId}
+                onValueChange={set('categoryId')}
+                placeholder={t('productForm.chooseCategory')}
+                disabled={!categories.length}
+                options={categories.map((c) => ({ value: String(c._id), label: c.name }))}
+                error={err('categoryId')}
+              />
+              {!categories.length && !categoriesQuery.isLoading && (
+                <p className="text-caption text-muted">
+                  {t('productForm.noCategories')}{' '}
+                  <Link
+                    to="/categories"
+                    target={categoryInNewTab ? '_blank' : undefined}
+                    className={linkClass}
+                  >
+                    {t('productForm.addCategory')}
+                  </Link>
+                </p>
+              )}
+            </div>
+            <Select
+              label={t('productForm.unit')}
+              required
+              value={form.unit}
+              onValueChange={set('unit', withUnit)}
+              options={UNITS.map((u) => ({ value: u, label: t(`setup.units.${u}`) }))}
+              error={err('unit')}
+            />
+          </div>
+          {isEdit && form.unit !== initial.unit && <UnitWarning item={item} from={initial.unit} to={form.unit} />}
+          <PackFields form={current} set={set} err={err} />
           <Field label={t('productForm.barcode')} hint={t(initial?.barcode ? 'productForm.barcodeClearHint' : 'productForm.barcodeHint')} error={err('barcode')}>
             {(fieldProps) => (
               <div className="flex gap-2">
@@ -472,77 +475,90 @@ function ProductForm({
               </div>
             )}
           </Field>
-        </div>
+        </Section>
 
-        {isOwner && (
-          <RadioGroup
-            label={t('productForm.priceType')}
-            value={current.openPrice ? 'openPrice' : current.dailyRate ? 'dailyRate' : 'fixed'}
-            onChange={(type) => {
-              set('dailyRate')(type === 'dailyRate');
-              set('openPrice')(type === 'openPrice');
-            }}
-            options={[
-              { value: 'fixed', label: t('productForm.typeFixed') },
-              { value: 'openPrice', label: t('productForm.typeOpen'), hint: t('productForm.typeOpenHint') },
-              { value: 'dailyRate', label: t('productForm.dailyRate'), hint: t('productForm.dailyRateHint') },
-            ]}
-            error={err('openPrice') || err('dailyRate')}
-          />
-        )}
-        <PackSection form={current} set={set} err={err} costHidden={costHidden} savedCost={initial?.costPrice} />
-
-        <div className="grid gap-4 sm:grid-cols-2">
+        <Section id="product-prices-title" title={t('productForm.sections.prices')}>
           {!costHidden && (
-            <MoneyInput
-              label={t('productForm.cost')}
-              hint={t(form.packOn ? 'productForm.pack.costHint' : 'productForm.costHint')}
-              required
-              value={form.costPrice}
-              onChange={(v) => set('costPrice', withCost)(keepSaved(v, initial?.costPrice))}
-              error={err('costPrice')}
+            <div className="grid gap-4 sm:grid-cols-2">
+              {current.packOn && (
+                <MoneyInput
+                  label={t(`packs.costOf.${current.packName}`)}
+                  value={shownPackCost(current)}
+                  onChange={set('costPrice', (f, v) => withPackCost(f, v, initial?.costPrice))}
+                />
+              )}
+              <MoneyInput
+                label={t('productForm.cost')}
+                hint={t(form.packOn ? 'productForm.pack.costHint' : 'productForm.costHint')}
+                required
+                value={form.costPrice}
+                onChange={(v) => set('costPrice', withCost)(keepSaved(v, initial?.costPrice))}
+                error={err('costPrice')}
+              />
+            </div>
+          )}
+          {isOwner && (
+            <RadioGroup
+              label={t('productForm.priceType')}
+              value={current.openPrice ? 'openPrice' : current.dailyRate ? 'dailyRate' : 'fixed'}
+              onChange={(type) => {
+                set('dailyRate')(type === 'dailyRate');
+                set('openPrice')(type === 'openPrice');
+              }}
+              options={[
+                { value: 'fixed', label: t('productForm.typeFixed') },
+                { value: 'openPrice', label: t('productForm.typeOpen'), hint: t('productForm.typeOpenHint') },
+                { value: 'dailyRate', label: t('productForm.dailyRate'), hint: t('productForm.dailyRateHint') },
+              ]}
+              error={err('openPrice') || err('dailyRate')}
             />
           )}
-          <MoneyInput
-            label={t(current.openPrice ? 'productForm.usualPrice' : 'productForm.price')}
-            hint={t(priceLocked ? 'productForm.ownerSetsRate' : 'productForm.priceHint')}
-            disabled={priceLocked}
-            required={!current.openPrice}
-            value={form.sellingPrice}
-            onChange={set('sellingPrice')}
-            error={err('sellingPrice')}
-          />
-        </div>
-        {current.openPrice && (
-          <MoneyInput
-            label={t('productForm.lowestPrice')}
-            hint={t('productForm.lowestPriceHint')}
-            disabled={!isOwner}
-            value={form.minPrice}
-            onChange={set('minPrice')}
-            error={err('minPrice')}
-          />
-        )}
-        {current.dailyRate && !priceLocked && sellsBelowCost(current) && (
-          <p className="rounded-md bg-warning/10 p-3 text-body-sm text-warning" role="status">
-            {t('rates.belowCost', { cost: money(current.costPrice) })}
-          </p>
-        )}
-        {legacyBelowCost && (
-          <p className="rounded-md bg-warning/10 p-3 text-body-sm text-warning" role="status">
-            {t('productForm.belowCost')}
-          </p>
-        )}
-
-        <NumberInput
-          decimals={3}
-          label={t('productForm.reorder')}
-          hint={t('productForm.reorderHint')}
-          inputClassName="sm:w-40"
-          value={form.reorderLevel}
-          onChange={set('reorderLevel')}
-          error={err('reorderLevel')}
-        />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <MoneyInput
+              label={t(current.openPrice ? 'productForm.usualPrice' : 'productForm.price')}
+              hint={t(priceLocked ? 'productForm.ownerSetsRate' : 'productForm.priceHint')}
+              disabled={priceLocked}
+              required={!current.openPrice}
+              value={form.sellingPrice}
+              onChange={set('sellingPrice')}
+              error={err('sellingPrice')}
+            />
+            {current.openPrice && (
+              <MoneyInput
+                label={t('productForm.lowestPrice')}
+                hint={t('productForm.lowestPriceHint')}
+                disabled={!isOwner}
+                value={form.minPrice}
+                onChange={set('minPrice')}
+                error={err('minPrice')}
+              />
+            )}
+            {canPricePack(current) && (
+              <MoneyInput
+                label={t(`packs.wholePrice.${current.packName}`)}
+                hint={t('productForm.pack.priceHint')}
+                value={current.packPrice}
+                onChange={set('packPrice')}
+                error={err('packPrice')}
+              />
+            )}
+          </div>
+          {dearer !== null && (
+            <p className="rounded-md bg-warning/10 p-3 text-body-sm text-warning" role="status" data-testid="pack-dearer">
+              {t('productForm.pack.dearer', { price: money(dearer) })}
+            </p>
+          )}
+          {current.dailyRate && !priceLocked && sellsBelowCost(current) && (
+            <p className="rounded-md bg-warning/10 p-3 text-body-sm text-warning" role="status">
+              {t('rates.belowCost', { cost: money(current.costPrice) })}
+            </p>
+          )}
+          {legacyBelowCost && (
+            <p className="rounded-md bg-warning/10 p-3 text-body-sm text-warning" role="status">
+              {t('productForm.belowCost')}
+            </p>
+          )}
+        </Section>
 
         {withStock && (
           <StockSection
@@ -553,6 +569,7 @@ function ProductForm({
             serverRowErrors={serverRowErrors}
             costPrice={form.costPrice}
             unit={form.unit}
+            pickBranch={pickBranch}
           />
         )}
 
@@ -572,12 +589,56 @@ function ProductForm({
           </div>
         )}
 
+        {more ? (
+          <Section id="product-more-title" title={t('productForm.sections.more')} focused={more === 'tap'}>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Input
+                label={t('productForm.sku')}
+                hint={isEdit ? undefined : t('productForm.skuHint')}
+                maxLength={50}
+                dir="ltr"
+                data-scan="field"
+                inputClassName="uppercase"
+                value={form.sku}
+                onChange={(e) => {
+                  setSkuEdited(true);
+                  set('sku')(e.target.value);
+                }}
+                error={err('sku')}
+              />
+              <NumberInput
+                decimals={3}
+                label={t('productForm.reorder')}
+                hint={t('productForm.reorderHint')}
+                value={form.reorderLevel}
+                onChange={set('reorderLevel')}
+                error={err('reorderLevel')}
+              />
+            </div>
+          </Section>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setMore('tap')}
+            className={cn('flex min-h-touch items-center justify-between gap-3 rounded-md border border-border px-3 py-2 text-start hover:bg-fg/5', focusRing)}
+          >
+            <span>
+              <span className="block text-body-sm font-semibold text-fg">{t('productForm.sections.more')}</span>
+              <span className="ds-name block text-caption text-muted">{t('productForm.sections.moreHint')}</span>
+            </span>
+            <svg className="h-5 w-5 shrink-0 text-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          </button>
+        )}
+
         <FormError ref={formErrorRef} message={say(serverError.formError)} />
         <DialogFooter>
+          <StillNeeded names={missing} />
           <Button variant="secondary" onClick={onClose} disabled={save.isPending}>
             {t('productForm.cancel')}
           </Button>
-          <Button type="submit" loading={save.isPending}>
+          <Button type="submit" loading={save.isPending} disabled={missing.length > 0}>
             {isEdit ? t('productForm.saveChanges') : t('productForm.add')}
           </Button>
         </DialogFooter>

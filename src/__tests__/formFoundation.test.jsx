@@ -3,6 +3,7 @@ import { act, render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { setLanguage } from '../i18n';
 import { Button, FormError, Input, MoneyInput, NativeSelect } from '../design-system';
 import {
+  StillNeeded,
   compose,
   dateRange,
   date,
@@ -10,6 +11,7 @@ import {
   isBelowCost,
   maxLen,
   minLen,
+  missingLabels,
   money,
   parseServerError,
   phonePk,
@@ -20,6 +22,7 @@ import {
   wholeNumber,
 } from '../forms';
 import { changeValue } from '../test/select';
+import { stillNeeded } from '../test/forms';
 
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock('react-hot-toast', () => ({ default: toast }));
@@ -277,5 +280,49 @@ describe('parseServerError', () => {
     expect(parseServerError(err)).toEqual({ fieldErrors: {}, formError: { text: '"value" must be an object' } });
     expect(parseServerError({ code: 'ERR_CANCELED' })).toEqual({ fieldErrors: {}, formError: null });
     expect(parseServerError(new TypeError('bug')).formError).toEqual({ key: 'validation.unexpected' });
+  });
+});
+
+describe('what is still needed', () => {
+  const labels = { name: 'Name', amount: 'Amount', note: 'Note' };
+
+  it('lists a box only when it is empty and the rules refuse it', () => {
+    const rules = validateWith({
+      name: [required(), minLen(2)],
+      amount: money({ min: 1 }),
+      note: (v, all) => (all.other ? required()(v) : undefined),
+    });
+    const missing = (values) => missingLabels(labels, values, rules(values));
+    expect(missing({ name: '', amount: '', note: '' })).toEqual(['Name']);
+    expect(missing({ name: '   ' })).toEqual(['Name']);
+    expect(missing({ name: 'A', amount: '0' })).toEqual([]); // filled but wrong
+    expect(missing({ name: 'Ali', other: true })).toEqual(['Note']);
+    expect(missingLabels(labels, {}, {})).toEqual([]);
+    expect(missingLabels(labels, {}, undefined)).toEqual([]);
+  });
+
+  it('missingOf follows the values, also before a field was touched', () => {
+    function Form() {
+      const { field, missingOf } = useForm({ initialValues: { name: '', amount: '' }, validate: { name: required(), amount: [required(), money({ min: 5 })] } });
+      const missing = missingOf({ name: 'Name', amount: 'Amount' });
+      return (
+        <>
+          <Input label="Name" {...field('name')} />
+          <Input label="Amount" {...field('amount')} />
+          <StillNeeded names={missing} />
+          <Button disabled={missing.length > 0}>Save</Button>
+        </>
+      );
+    }
+    render(<Form />);
+    const line = screen.getByRole('status');
+    expect(stillNeeded()).toBe('Still needed: Name, Amount');
+    expect(screen.queryByText('This is required')).toBeNull();
+    changeValue(screen.getByLabelText('Name'), 'Ali');
+    expect(stillNeeded()).toBe('Still needed: Amount');
+    changeValue(screen.getByLabelText('Amount'), '2');
+    expect(stillNeeded()).toBe('');
+    expect(screen.getByRole('status')).toBe(line); // stays, so changes are read out
+    expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
   });
 });
