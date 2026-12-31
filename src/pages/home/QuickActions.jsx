@@ -32,7 +32,7 @@ export default function QuickActions() {
               )}
             >
               <NavIcon name={icon} className={cn('h-5 w-5 shrink-0', !primary && 'text-primary')} />
-              <span className="min-w-0">{t(`home.actions.${key}`)}</span>
+              <span className="ds-name min-w-0">{t(`home.actions.${key}`)}</span>
             </Link>
           </li>
         ))}

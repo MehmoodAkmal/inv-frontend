@@ -1,4 +1,8 @@
 import { karachiHour } from '../../design-system/period';
+import { isolate } from '../dayclose/closeShare';
+
+/** Branch names written out before "+N". */
+const NAMES_MAX = 2;
 
 /** Percent change from `previous` to `current`; null when there is nothing to compare with. */
 export function percentChange(current, previous) {
@@ -32,4 +36,34 @@ export function salesSplit({ drawer, other, credit }) {
   const first = Math.round((parts[0] / sum) * 100);
   const second = Math.min(100 - first, Math.round((parts[1] / sum) * 100));
   return [first, second, 100 - first - second];
+}
+
+/**
+ * The server's "cash in the drawer now" (today.drawerNow), ready to show. Null
+ * when it was not sent (older server). known: false comes with the one reason
+ * that fits every branch, else 'notCounted'. partial: some branches are left
+ * out of the amount; their names, at most two.
+ */
+export function drawerView(drawerNow, lang = 'en') {
+  if (!drawerNow) return null;
+  const unknown = Array.isArray(drawerNow.unknown) ? drawerNow.unknown : [];
+  if (typeof drawerNow.amount !== 'number') {
+    const reasons = new Set(unknown.map((u) => u.reason));
+    return { known: false, reason: reasons.size === 1 ? unknown[0].reason : 'notCounted' };
+  }
+  const names = unknown.map((u) => u.branchName).filter(Boolean);
+  const more = names.length - NAMES_MAX;
+  const shown = names.slice(0, NAMES_MAX).join(lang === 'ur' ? '، ' : ', ');
+  return {
+    known: true,
+    amount: drawerNow.amount,
+    openDays: Number(drawerNow.openDays) || 0,
+    partial: unknown.length
+      ? {
+          known: Number(drawerNow.branchesKnown) || 0,
+          total: Number(drawerNow.branchesTotal) || 0,
+          names: more > 0 ? `${shown} ${isolate(`+${more}`)}` : shown,
+        }
+      : null,
+  };
 }

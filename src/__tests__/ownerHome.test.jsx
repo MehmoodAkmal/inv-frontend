@@ -162,7 +162,12 @@ describe('OwnerHome', () => {
     expect(within(branches).getByText('Multan')).toBeInTheDocument();
 
     expect(await screen.findByText('Fungicide 500g')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'New sale' })).toHaveAttribute('href', '/pos');
+    // One "New sale" on the page: it is among the quick buttons, under the greeting and above the till
+    const actions = screen.getByRole('navigation', { name: 'Quick actions' });
+    expect(within(actions).getByRole('link', { name: 'New sale' })).toHaveAttribute('href', '/pos');
+    expect(screen.getAllByRole('link', { name: 'New sale' })).toHaveLength(1);
+    expect(screen.getByRole('heading', { level: 1 }).compareDocumentPosition(actions)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(actions.compareDocumentPosition(till)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 
   it('hides owner-only parts and profit figures from a manager without those rights', async () => {

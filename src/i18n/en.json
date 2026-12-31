@@ -202,7 +202,18 @@
       "otherAccounts": "In other accounts (JazzCash, bank)",
       "owedToday": "Left on credit today",
       "splitTitle": "How today's sales were paid",
-      "paymentsUndone": "Payments undone"
+      "paymentsUndone": "Payments undone",
+      "drawerUnknown": "Not known",
+      "drawerNotCounted": "Count the drawer in Close the day to see it.",
+      "drawerNotCountedPlain": "The drawer has not been counted.",
+      "drawerSentBack": "The last day close was sent back. Count the drawer again.",
+      "drawerOverdrawn": "More cash went out than the app knows came in. Count the drawer.",
+      "drawerPartial": "In {{known}} of {{total}} branches. Not known: {{names}}",
+      "drawerOpenDays_one": "Includes {{count}} day not closed",
+      "drawerOpenDays_other": "Includes {{count}} days not closed",
+      "cashToday": "Cash in and out today",
+      "salesCount_one": "{{count}} sale",
+      "salesCount_other": "{{count}} sales"
     },
     "attention": {
       "title": "Needs your attention",

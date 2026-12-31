@@ -45,6 +45,7 @@ describe('Owner Home "Today\'s till" (item 4)', () => {
       cashSales: 9000,
       creditSales: 3000,
       saleCount: 4,
+      drawerNow: { amount: 9250, branchesKnown: 1, branchesTotal: 1, openDays: 0, unknown: [] },
       till: { salesToday: 12000, cashInDrawerNow: 7250, otherAccounts: 2000, owedFromToday: 1000, cashSalesInDrawer: 9000, customerPaymentsCash: 0 },
     },
   };
@@ -54,7 +55,9 @@ describe('Owner Home "Today\'s till" (item 4)', () => {
     const card = screen.getByRole('region', { name: "Today's till" });
     expect(within(card).getByText('Sales today')).toBeInTheDocument();
     expect(within(card).getByText('Cash in drawer now')).toBeInTheDocument();
-    expect(within(card).getByTestId('till-drawer')).toHaveTextContent('Rs. 7,250');
+    // What is really in the drawer (from the last count), not what came in and went out today
+    expect(within(card).getByTestId('till-drawer')).toHaveTextContent('Rs. 9,250');
+    expect(within(card).queryByText(/7,250/)).not.toBeInTheDocument();
     expect(within(card).getByText(/Rs\. 12,000/)).toBeInTheDocument();
     expect(within(card).getByTestId('till-other')).toHaveTextContent('Rs. 2,000');
     expect(within(card).getByTestId('till-owed')).toHaveTextContent('Rs. 1,000');

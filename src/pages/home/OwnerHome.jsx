@@ -35,10 +35,14 @@ export default function OwnerHome() {
   const quarterLabel = formatPeriod(getPeriod('quarter'), t, i18n.language);
 
   return (
-    <div className="mx-auto max-w-[1280px] space-y-6">
+    <div className="mx-auto max-w-[1280px] space-y-4 sm:space-y-6">
       <header>
         <p className="text-body-sm text-muted">
-          {dateLabel} <span aria-hidden="true">·</span> {quarterLabel}
+          {dateLabel}
+          <span className="hidden sm:inline">
+            {' '}
+            <span aria-hidden="true">·</span> {quarterLabel}
+          </span>
         </p>
         <h1 className="mt-1 text-title font-bold text-fg sm:text-display">
           {t(greetingKey(now), { name: user?.firstName ?? '' })}
@@ -51,12 +55,13 @@ export default function OwnerHome() {
       {d.isOwner && <SetupCard />}
 
       {/* Today: the till and the to-do list */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <TillCard
           summary={d.summary.data}
           loading={d.summary.isLoading}
           showCredit={udhaar}
           showAccounts={on('moneyAccounts')}
+          canCloseDay={d.can('dayClose', 'close')}
         />
         <AttentionList
           lowStock={d.lowStock.data}

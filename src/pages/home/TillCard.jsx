@@ -1,19 +1,19 @@
 import { useTranslation } from 'react-i18next';
 import { Skeleton, cn } from '../../design-system';
 import { useCurrency } from '../../utils/currency';
-import { percentChange, salesSplit } from './homeUtils';
+import { drawerView, percentChange, salesSplit } from './homeUtils';
 
-/** Change versus yesterday as a small chip. */
+/** Change versus yesterday as a small chip. On a phone it shares the line with the sales, so it may wrap. */
 function ChangeChip({ value }) {
   const { t } = useTranslation();
   if (value === null) {
-    return <span className="text-caption text-hero-muted">{t('home.till.noCompare')}</span>;
+    return <span className="min-w-0 text-caption text-hero-muted">{t('home.till.noCompare')}</span>;
   }
   const up = value >= 0;
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-caption font-semibold',
+        'ds-name inline-flex min-w-0 items-center gap-1 rounded-xl px-2 py-0.5 text-caption font-semibold sm:rounded-full sm:px-2.5 sm:py-1',
         up ? 'bg-white/15 text-hero-accent' : 'bg-white/10 text-hero-fg'
       )}
     >
@@ -23,94 +23,138 @@ function ChangeChip({ value }) {
   );
 }
 
+/** One small number of the till. notes: plain lines under it. */
+function Figure({ label, value, notes = [], testId, className }) {
+  return (
+    <div className={cn('min-w-0', className)}>
+      <dt className="ds-name text-hero-muted">{label}</dt>
+      <dd className="money font-semibold text-white sm:mt-1" data-testid={testId}>
+        {value}
+      </dd>
+      {notes.map((note) => (
+        <dd key={note} className="ds-name mt-0.5 text-caption text-hero-muted" data-testid={testId && `${testId}-note`}>
+          {note}
+        </dd>
+      ))}
+    </div>
+  );
+}
+
+/** The lines under "Cash in drawer now": why it is not known, or what the number covers. */
+function drawerNotes(drawer, canCloseDay, t) {
+  if (!drawer.known) {
+    if (drawer.reason === 'sentBack') return [t('home.till.drawerSentBack')];
+    if (drawer.reason === 'overdrawn') return [t('home.till.drawerOverdrawn')];
+    return [t(canCloseDay ? 'home.till.drawerNotCounted' : 'home.till.drawerNotCountedPlain')];
+  }
+  const { partial, openDays } = drawer;
+  return [
+    ...(partial ? [t('home.till.drawerPartial', { known: partial.known, total: partial.total, names: partial.names })] : []),
+    ...(openDays > 0 ? [t('home.till.drawerOpenDays', { count: openDays })] : []),
+  ];
+}
+
 /**
  * "Today's till": today's sales (big) and the cash in the drawer right now,
- * shown separately because they are different numbers. The bar only shows how
- * today's sales were paid (cash in the drawer, another account, on credit);
- * it is never called "the till".
+ * shown separately because they are different numbers. "Cash in drawer now"
+ * starts from the last count of the drawer (today.drawerNow); when that is not
+ * known, or the server is older, the card shows today's cash in and out under
+ * its own name, never as the drawer. The bar only shows how today's sales were
+ * paid. On a phone the card keeps to what the owner looks at first.
  */
-export default function TillCard({ summary, loading, showCredit = true, showAccounts = true }) {
-  const { t } = useTranslation();
+export default function TillCard({ summary, loading, showCredit = true, showAccounts = true, canCloseDay = false }) {
+  const { t, i18n } = useTranslation();
   const { fmtCurr } = useCurrency();
   const today = summary?.today ?? {};
   const till = today.till ?? null;
   const sales = Number(till?.salesToday ?? today.totalAmount) || 0;
-  const inDrawer = Number(till?.cashInDrawerNow) || 0;
+  const drawer = drawerView(today.drawerNow, i18n.language);
   const other = showAccounts ? Number(till?.otherAccounts) || 0 : 0;
-  const owed = showCredit ? Number(till?.owedFromToday) || 0 : 0;
+  const owedToday = Number(till ? till.owedFromToday : today.creditSales) || 0;
+  const owed = till && showCredit ? owedToday : 0;
   const drawerSales = Number(till?.cashSalesInDrawer) || 0;
   const [drawerShare, otherShare, creditShare] = salesSplit({ drawer: drawerSales, other, credit: owed });
   const hasSplit = drawerShare + otherShare + creditShare > 0;
   const change = percentChange(sales, summary?.yesterday?.totalAmount);
+  const saleCount = today.saleCount ?? 0;
+  const amount = (v) => <bdi dir="ltr">{fmtCurr(v, 0)}</bdi>;
 
   return (
     <section
       aria-labelledby="till-title"
-      className="relative overflow-hidden rounded-t-xl bg-hero px-5 pb-9 pt-5 text-hero-fg sm:px-7"
+      className="relative overflow-hidden rounded-t-xl bg-hero px-4 pb-6 pt-4 text-hero-fg sm:px-7 sm:pb-9 sm:pt-5"
     >
       {/* Torn-receipt edge: notches the page colour into the bottom of the card */}
       <div
         aria-hidden="true"
         className="absolute inset-x-0 -bottom-1.5 h-3 bg-[radial-gradient(circle_at_8px_12px,rgb(var(--surface))_7px,transparent_7.5px)] bg-[length:16px_12px] bg-repeat-x"
       />
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
+      <div className="flex items-end justify-between gap-2 sm:flex-wrap sm:items-start sm:gap-3">
+        <div className="shrink-0">
           <h2 id="till-title" className="text-caption font-semibold uppercase tracking-[0.18em] text-hero-muted rtl:tracking-normal">
             {t('home.till.title')}
           </h2>
-          <p className="mt-2 text-body-sm text-hero-muted">{t('home.till.salesToday')}</p>
+          <p className="mt-1 text-body-sm text-hero-muted sm:mt-2">
+            {t('home.till.salesToday')}
+            {!loading && (
+              <span className="sm:hidden">
+                {' '}
+                <span aria-hidden="true">·</span> {t('home.till.salesCount', { count: saleCount })}
+              </span>
+            )}
+          </p>
           {loading ? (
-            <Skeleton className="mt-2 h-12 w-56 bg-white/10" />
+            <Skeleton className="mt-1 h-8 w-40 bg-white/10 sm:mt-2 sm:h-12 sm:w-56" />
           ) : (
-            <p className="money mt-1 text-[2.75rem] font-bold leading-none text-white sm:text-[3.25rem]">
-              {fmtCurr(sales, 0)}
-            </p>
+            <p className="money mt-1 text-[2rem] font-bold leading-none text-white sm:text-[3.25rem]">{amount(sales)}</p>
           )}
         </div>
         {!loading && <ChangeChip value={change} />}
       </div>
 
-      <dl className="mt-6 grid grid-cols-2 gap-3 text-body-sm sm:grid-cols-4">
-        {till && (
-          <div>
-            <dt className="text-hero-muted">{t('home.till.cashInDrawer')}</dt>
-            <dd className="money mt-1 font-semibold text-white" data-testid="till-drawer">
-              {loading ? '…' : fmtCurr(inDrawer, 0)}
-            </dd>
-          </div>
+      <dl className="mt-3 grid grid-cols-2 gap-2 text-body-sm sm:mt-6 sm:grid-cols-4 sm:gap-3">
+        {/* Keeps the place of the drawer line on a phone while the numbers load */}
+        {loading && <Skeleton className="h-10 w-32 bg-white/10 sm:hidden" />}
+        {!loading && drawer && (
+          <Figure
+            label={t('home.till.cashInDrawer')}
+            value={drawer.known ? amount(drawer.amount) : t('home.till.drawerUnknown')}
+            notes={drawerNotes(drawer, canCloseDay, t)}
+            testId="till-drawer"
+          />
+        )}
+        {!loading && till && !drawer?.known && (
+          <Figure label={t('home.till.cashToday')} value={amount(Number(till.cashInDrawerNow) || 0)} testId="till-cash-today" />
         )}
         {!loading && Number(till?.paymentsUndone) > 0 && (
-          <div>
-            <dt className="text-hero-muted">{t('home.till.paymentsUndone')}</dt>
-            <dd className="money mt-1 font-semibold text-white" data-testid="till-payments-undone">
-              <bdi dir="ltr">−{fmtCurr(till.paymentsUndone, 0)}</bdi>
-            </dd>
-          </div>
+          <Figure
+            className="hidden sm:block"
+            label={t('home.till.paymentsUndone')}
+            value={<bdi dir="ltr">−{fmtCurr(till.paymentsUndone, 0)}</bdi>}
+            testId="till-payments-undone"
+          />
         )}
         {showAccounts && (loading || other > 0) && (
-          <div>
-            <dt className="text-hero-muted">{t('home.till.otherAccounts')}</dt>
-            <dd className="money mt-1 font-semibold text-white" data-testid="till-other">
-              {loading ? '…' : fmtCurr(other, 0)}
-            </dd>
-          </div>
+          <Figure
+            className={loading ? 'hidden sm:block' : undefined}
+            label={t('home.till.otherAccounts')}
+            value={loading ? '…' : amount(other)}
+            testId="till-other"
+          />
         )}
         {showCredit && (
-          <div>
-            <dt className="text-hero-muted">{t('home.till.owedToday')}</dt>
-            <dd className="money mt-1 font-semibold text-white" data-testid="till-owed">
-              {loading ? '…' : fmtCurr(till ? owed : Number(today.creditSales) || 0, 0)}
-            </dd>
-          </div>
+          <Figure
+            className={loading || owedToday === 0 ? 'hidden sm:block' : undefined}
+            label={t('home.till.owedToday')}
+            value={loading ? '…' : amount(owedToday)}
+            testId="till-owed"
+          />
         )}
-        <div>
-          <dt className="text-hero-muted">{t('home.till.sales')}</dt>
-          <dd className="money mt-1 font-semibold text-white">{loading ? '…' : today.saleCount ?? 0}</dd>
-        </div>
+        <Figure className="hidden sm:block" label={t('home.till.sales')} value={loading ? '…' : saleCount} />
       </dl>
 
       {till && hasSplit && !loading && (
-        <div className="mt-5">
+        <div className="mt-5 hidden sm:block">
           <p className="mb-1.5 text-caption text-hero-muted">{t('home.till.splitTitle')}</p>
           <div
             className="flex h-2.5 overflow-hidden rounded-full bg-white/10"

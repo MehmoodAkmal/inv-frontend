@@ -202,7 +202,18 @@
       "otherAccounts": "دوسرے اکاؤنٹ میں (جیز کیش، بینک)",
       "owedToday": "آج ادھار پر رہا",
       "splitTitle": "آج کی سیل کیسے ادا ہوئی",
-      "paymentsUndone": "منسوخ ادائیگیاں"
+      "paymentsUndone": "منسوخ ادائیگیاں",
+      "drawerUnknown": "معلوم نہیں",
+      "drawerNotCounted": "دیکھنے کے لیے \"دن بند کریں\" میں گلہ گنیں۔",
+      "drawerNotCountedPlain": "گلہ گنا نہیں گیا۔",
+      "drawerSentBack": "پچھلی دن بندی واپس بھیجی گئی۔ گلہ دوبارہ گنیں۔",
+      "drawerOverdrawn": "جتنا نقد آیا لکھا ہے اس سے زیادہ گیا ہے۔ گلہ گنیں۔",
+      "drawerPartial": "{{total}} میں سے {{known}} برانچوں میں۔ معلوم نہیں: {{names}}",
+      "drawerOpenDays_one": "اس میں {{count}} دن شامل ہے جو بند نہیں ہوا",
+      "drawerOpenDays_other": "اس میں {{count}} دن شامل ہیں جو بند نہیں ہوئے",
+      "cashToday": "آج نقد آیا اور گیا",
+      "salesCount_one": "{{count}} سیل",
+      "salesCount_other": "{{count}} سیلز"
     },
     "attention": {
       "title": "آپ کی توجہ چاہیے",

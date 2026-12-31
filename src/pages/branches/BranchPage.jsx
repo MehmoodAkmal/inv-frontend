@@ -89,6 +89,7 @@ function BranchView({ id }) {
             loading={d.summary.isLoading}
             showCredit={on('udhaar')}
             showAccounts={on('moneyAccounts')}
+            canCloseDay={can('dayClose', 'close')}
           />}
         {on('profitReports') && (showPnl || showMoney) && (
           <MonthLedger
