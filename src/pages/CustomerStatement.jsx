@@ -1,4 +1,5 @@
-import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { useState, useEffect, useMemo, useCallback, useContext, useRef } from 'react';
+import { QueryClientContext } from '@tanstack/react-query';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
@@ -15,6 +16,7 @@ import {
 
 import { useAuth } from '../context/AuthContext';
 import { useBusinessName } from '../utils/useBusinessName';
+import { refreshHome } from '../utils/refreshHome';
 import { recordPayment } from '../services/paymentService';
 import { buildStatement, loadStatement } from './customers/statement';
 import { periodText, signOf, statementCsv, statementPaper, totalLabel } from './customers/statementPaper';
@@ -367,13 +369,17 @@ function Statement({ customerId }) {
     ? (customer?.branchId?._id ?? customer?.branchId ?? user?.branchId)
     : user?.branchId;
 
+  const qc = useContext(QueryClientContext);
+  const refreshAfterPayment = () => {
+    fetchLedger();
+    refreshHome(qc);
+  };
   const afterPayment = (data) => {
     toast.success(t('statementPage.paymentRecorded'));
     noticeIfSavedLate(savedEntry(data));
     setSlip(paymentSlip(data, { customer, user }));
     setPayModalOpen(false);
-    // Refresh customer ledger and balance
-    fetchLedger();
+    refreshAfterPayment();
   };
 
   const afterUndo = (data) => {
@@ -991,7 +997,7 @@ function Statement({ customerId }) {
             customerSales={customerSales}
             loadingSales={loadingSales}
             onDone={afterPayment}
-            onRefresh={fetchLedger}
+            onRefresh={refreshAfterPayment}
             onCancel={() => setPayModalOpen(false)}
           />
         </Modal>

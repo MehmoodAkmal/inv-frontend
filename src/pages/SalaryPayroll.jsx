@@ -1,4 +1,5 @@
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback, useContext } from 'react';
+import { QueryClientContext } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
@@ -16,6 +17,7 @@ import { Button, DateInput, FormError, NativeSelect, RowActions, todayKarachi } 
 import { BranchFilter, SearchFilter } from './filters/FilterParts';
 import { EmployeeForm, SalaryPaymentForm } from './salary/SalaryForms';
 import { isOwnEmployee } from './salary/salaryFormRules';
+import { refreshHome } from '../utils/refreshHome';
 import { loadAllPages } from '../utils/loadAllPages';
 import { useServerList } from '../utils/useServerList';
 import CorrectPaymentDialog from './salary/CorrectPaymentDialog';
@@ -418,12 +420,17 @@ export default function SalaryPayroll() {
     return p ? Number(p.amount) || 0 : 0;
   };
 
+  const qc = useContext(QueryClientContext);
+  const refreshPayments = () => {
+    fetchPaymentsData();
+    refreshHome(qc);
+  };
   const afterRecord = (res) => {
     // A repeat of a save that had worked is a normal success too
     const message = res?.data?.replayed ? null : res?.data?.message;
     toast.success(message || t('salaryPage.toast.recorded'));
     setRecordInitial(null);
-    fetchPaymentsData();
+    refreshPayments();
   };
 
   // Active employees this person can pay (managers: their own branch, never themselves)
@@ -1010,7 +1017,7 @@ export default function SalaryPayroll() {
             paidSoFar={paidSoFar}
             onSave={recordSalaryPayment}
             onSaved={afterRecord}
-            onRefresh={fetchPaymentsData}
+            onRefresh={refreshPayments}
             onCancel={() => setRecordInitial(null)}
           />
         </Modal>
@@ -1026,7 +1033,7 @@ export default function SalaryPayroll() {
           }}
           onChanged={() => {
             setCorrectRow(null);
-            fetchPaymentsData();
+            refreshPayments();
           }}
         />
 

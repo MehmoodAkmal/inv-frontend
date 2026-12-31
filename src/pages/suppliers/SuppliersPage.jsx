@@ -7,11 +7,15 @@ import ListSkeleton from '../stock/parts/ListSkeleton';
 import QuickFilter from '../stock/parts/QuickFilter';
 import StockIcon from '../stock/parts/StockIcon';
 import StockSubnav from '../stock/parts/StockSubnav';
+import { useFormInUrl } from '../../forms';
+import { useBranchCount } from '../../navigation/branchSelection';
 import { useMoney } from '../dayclose/useMoney';
 import { useSupplierAccess } from './useSupplierAccess';
 import { refreshSuppliers, suppliersQuery } from './supplierQueries';
 import TurnOnDialog from '../customers/TurnOnDialog';
 import { filterSuppliers, sortSuppliers, totalOwed } from './supplierUtils';
+import PaySupplierDialog from './PaySupplierDialog';
+import PaySupplierPicker from './PaySupplierPicker';
 import SupplierFormDrawer from './SupplierFormDrawer';
 import BalanceText from './BalanceText';
 
@@ -28,6 +32,13 @@ export default function SuppliersPage() {
   const q = useQuery(suppliersQuery());
 
   const all = q.data ?? [];
+  // ?pay=1 asks which supplier, ?pay=<id> opens the payment form for that one.
+  // An id we can't pay (unknown, switched off) asks again.
+  const [pay, setPay] = useFormInUrl('pay', access.canPay);
+  const paying = pay ? all.find((s) => String(s._id) === pay && s.isActive !== false) : null;
+  const picking = Boolean(pay) && !paying && (pay === '1' || !q.isLoading);
+  // The form starts with the only branch, so it waits for the branch list
+  const { isLoading: branchesLoading } = useBranchCount();
   const shown = sortSuppliers(filterSuppliers(all, { search, showInactive: show === 'all' }));
   const owed = totalOwed(all);
   const owingCount = all.filter((s) => Number(s.currentBalance) > 0).length;
@@ -145,6 +156,25 @@ export default function SuppliersPage() {
       {body}
 
       {access.canCreate && <SupplierFormDrawer open={adding} onOpenChange={setAdding} supplier={null} />}
+      <PaySupplierPicker
+        open={picking}
+        onOpenChange={(o) => !o && setPay(null)}
+        query={q}
+        onPick={(s) => setPay(String(s._id))}
+        onAdd={
+          access.canCreate
+            ? () => {
+                setPay(null);
+                setAdding(true);
+              }
+            : null
+        }
+      />
+      <PaySupplierDialog
+        supplier={paying}
+        open={Boolean(paying) && !branchesLoading}
+        onOpenChange={(o) => !o && setPay(null)}
+      />
       <TurnOnDialog
         kind="supplier"
         customer={turningOn}

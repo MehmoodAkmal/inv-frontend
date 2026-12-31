@@ -180,7 +180,14 @@
     },
     "actions": {
       "newSale": "New sale",
-      "stockIn": "Stock in"
+      "stockIn": "Stock in",
+      "label": "Quick actions",
+      "receivePayment": "Receive payment",
+      "addExpense": "Add expense",
+      "addProduct": "Add product",
+      "paySupplier": "Pay supplier",
+      "addCustomer": "Add customer",
+      "closeDay": "Close the day"
     },
     "till": {
       "title": "Today's till",
@@ -2972,7 +2979,8 @@
         "overpaidNow": "The balance changed: this is now more than you have to pay. Tick “Pay in advance” to pay more.",
         "nothingOwed": "Nothing to pay now. Tick “Pay in advance” to pay ahead.",
         "branch": "Choose the branch that paid."
-      }
+      },
+      "pickTitle": "Which supplier are you paying?"
     }
   },
   "stockIn": {

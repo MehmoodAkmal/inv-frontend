@@ -26,7 +26,8 @@ import RepackDialog from './stock/repack/RepackDialog';
 import { canRepack } from './stock/repack/repackRules';
 import { catalogTotals } from './stock/products/catalogTotals';
 import { useServerList } from '../utils/useServerList';
-import { messageText, parseServerError, useFocusOnError } from '../forms';
+import { messageText, parseServerError, useFocusOnError, useFormInUrl } from '../forms';
+import { useBranchSelection } from '../navigation/branchSelection';
 import RatesLink from './rates/RatesLink';
 import { refreshAfterRates } from './rates/rateQueries';
 import CategoryForm from './categories/CategoryForm';
@@ -84,8 +85,12 @@ export default function ItemsCatalog() {
   // The server searches and filters; what it sends is shown as it is
   const { text, setText, search, page, setPage, startRequest } = useServerList([selectedCategory]);
 
-  // Add / edit product dialog (item = null: add)
-  const [productDialog, setProductDialog] = useState({ open: false, item: null });
+  // Product dialog: adding is in the address (?new=1), editing is not.
+  // It waits for the branch list, which decides how "Stock you have now" starts.
+  const [adding, setAdding] = useFormInUrl('new', canCreate);
+  const { branchesStatus } = useBranchSelection();
+  const addOpen = Boolean(adding) && branchesStatus !== 'loading';
+  const [editing, setEditing] = useState({ open: false, item: null });
 
   // "Sell this loose": the product being moved
   const [repacking, setRepacking] = useState(null);
@@ -158,11 +163,14 @@ export default function ItemsCatalog() {
   const filtered = Boolean(search) || selectedCategory !== 'all';
 
   // ── 6. Add / Edit Product (design-system dialog) ──────────────────────────
-  const openCreateModal = () => setProductDialog({ open: true, item: null });
+  const openCreateModal = () => {
+    setEditing({ open: false, item: null });
+    setAdding('1');
+  };
 
   const openEditModal = (item, e) => {
     e?.stopPropagation();
-    setProductDialog({ open: true, item });
+    setEditing({ open: true, item });
   };
 
   // ── 8. Deactivate Item Handlers ───────────────────────────────────────────
@@ -795,9 +803,13 @@ export default function ItemsCatalog() {
 
         {/* ── Add / Edit Product ─────────────────────────────────────── */}
         <ProductFormDialog
-          open={productDialog.open}
-          onOpenChange={(open) => setProductDialog((d) => ({ ...d, open }))}
-          item={productDialog.item}
+          open={addOpen || editing.open}
+          onOpenChange={(open) => {
+            if (open) return;
+            setAdding(null);
+            setEditing((d) => ({ ...d, open: false }));
+          }}
+          item={addOpen ? null : editing.item}
           categories={categories}
           defaultCategoryId={selectedCategory}
           onSaved={() => fetchItemsData()}

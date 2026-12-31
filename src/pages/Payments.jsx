@@ -1,4 +1,5 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useContext } from 'react';
+import { QueryClientContext } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -14,6 +15,8 @@ import { percentOf } from './customers/paymentRules';
 import SwitchedOffBadge from './customers/SwitchedOffBadge';
 import { useCurrency } from '../utils/currency';
 import { can } from '../utils/features';
+import { refreshHome } from '../utils/refreshHome';
+import { useFormInUrl } from '../forms';
 import { getOutstandingBalance } from '../services/paymentService';
 import { getBranches } from '../services/branchService';
 import Modal from '../components/ui/Modal';
@@ -40,8 +43,9 @@ export default function Payments() {
   const [pagination, setPagination] = useState(null);
   const [summary, setSummary] = useState(null);
 
-  // Record payment modal
-  const [payOpen, setPayOpen] = useState(false);
+  // Record payment modal: from "Record payment" (?new=1, no customer chosen) or from a row's "Pay"
+  const [adding, setAdding] = useFormInUrl('new', canRecord);
+  const qc = useContext(QueryClientContext);
   const [slip, setSlip] = useState(null); // offered after a payment was saved
   const [preselectedCustomer, setPreselectedCustomer] = useState(null);
 
@@ -80,19 +84,26 @@ export default function Payments() {
     fetchOutstanding();
   }, [fetchOutstanding]);
 
+  const closePayment = () => {
+    setAdding(null);
+    setPreselectedCustomer(null);
+  };
+  const refreshAfterPayment = () => {
+    fetchOutstanding();
+    refreshHome(qc);
+  };
+
   const afterPayment = (data, customer) => {
     toast.success(t('paymentsPage.recorded'));
     noticeIfSavedLate(savedEntry(data));
     setSlip(paymentSlip(data, { customer, user }));
-    setPayOpen(false);
-    setPreselectedCustomer(null);
-    fetchOutstanding();
+    closePayment();
+    refreshAfterPayment();
   };
 
   const openPayFor = (customer, e) => {
     e?.stopPropagation();
     setPreselectedCustomer(customer);
-    setPayOpen(true);
   };
 
   const totalOutstanding =
@@ -109,10 +120,7 @@ export default function Payments() {
         </div>
         {canRecord && (
           <Button variant="primary"
-            onClick={() => {
-              setPreselectedCustomer(null);
-              setPayOpen(true);
-            }}
+            onClick={() => setAdding('1')}
           >
             {t('paymentsPage.record')}
           </Button>
@@ -286,11 +294,8 @@ export default function Payments() {
 
       {/* ── Record Payment modal ─────────────────────────────────────── */}
       <Modal
-        isOpen={payOpen}
-        onClose={() => {
-          setPayOpen(false);
-          setPreselectedCustomer(null);
-        }}
+        isOpen={Boolean(adding || preselectedCustomer)}
+        onClose={closePayment}
         title={t('paymentsPage.record')}
       >
         <RecordPaymentForm
@@ -300,11 +305,8 @@ export default function Payments() {
           isAdmin={isAdmin}
           allowedBranchId={user?.branchId}
           onDone={afterPayment}
-          onRefresh={fetchOutstanding}
-          onCancel={() => {
-            setPayOpen(false);
-            setPreselectedCustomer(null);
-          }}
+          onRefresh={refreshAfterPayment}
+          onCancel={closePayment}
         />
       </Modal>
 

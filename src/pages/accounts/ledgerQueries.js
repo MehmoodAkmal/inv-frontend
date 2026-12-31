@@ -128,13 +128,15 @@ export const useMoves = (args) => useQuery(movesQuery(args));
 
 /**
  * What changes after a move is recorded or reversed: the books and every
- * report, the money accounts and the day-close figures (expected cash).
+ * report, the money accounts and the day-close figures (expected cash), and
+ * the cash in the drawer on Home.
  */
 export const refreshAfterMove = (qc) =>
   Promise.all([
     qc.invalidateQueries({ queryKey: ['ledger'] }),
     qc.invalidateQueries({ queryKey: ['moneyAccounts'] }),
     qc.invalidateQueries({ queryKey: ['dayClose'] }),
+    qc.invalidateQueries({ queryKey: ['home'] }),
   ]);
 
 /** Record a move. variables: { body, idempotencyKey }. The caller shows errors inline. */

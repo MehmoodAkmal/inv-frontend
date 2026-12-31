@@ -1,4 +1,5 @@
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback, useContext } from 'react';
+import { QueryClientContext } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import {
@@ -24,7 +25,9 @@ import {
 } from '../services/expenseService';
 import { getBranches } from '../services/branchService';
 import { Button, FormError, NativeSelect, RowActions, Textarea } from '../design-system';
-import { dayClosedInfo, messageText, parseServerError } from '../forms';
+import { dayClosedInfo, messageText, parseServerError, useFormInUrl } from '../forms';
+import { can } from '../utils/features';
+import { refreshHome } from '../utils/refreshHome';
 import { REASON_MAX, closedDayReasonError, dayClosedMessage } from './expenses/expenseFormRules';
 import { BranchFilter, DateRangeFilter } from './filters/FilterParts';
 import { rangeIsValid } from './filters/filterRules';
@@ -136,7 +139,7 @@ function ChartTooltip({ active, payload, currencySymbol }) {
 
 export default function Expenses() {
   const { t, i18n } = useTranslation();
-  const { user } = useAuth();
+  const { user, permissions } = useAuth();
   const { currencySymbol, fmtCurr } = useCurrency();
   const isAdmin = user?.role === 'admin';
   const isManager = user?.role === 'manager';
@@ -169,8 +172,10 @@ export default function Expenses() {
   // Chart View Toggle ('bar' | 'donut')
   const [chartView, setChartView] = useState('bar');
 
-  // Add Expense Modal
-  const [createOpen, setCreateOpen] = useState(false);
+  // Add Expense Modal (?new=1)
+  const canCreate = can(user, permissions, 'expenses', 'create');
+  const [adding, setAdding] = useFormInUrl('new', canCreate);
+  const qc = useContext(QueryClientContext);
 
   // Edit Expense Modal (open while there is a target)
   const [editTarget, setEditTarget] = useState(null);
@@ -317,8 +322,6 @@ export default function Expenses() {
   // The forms (ExpenseForms.jsx) show their own errors; here only success.
   const categoryOptions = CATEGORIES.map((c) => ({ value: c, label: categoryLabel(t, c) }));
 
-  const openCreateModal = () => setCreateOpen(true);
-
   const hasFilters = Boolean(filterStartDate || filterEndDate || filterBranch || filterCategory);
   const monthMoney = (total) => {
     if (loadingMoM) return '…';
@@ -328,10 +331,11 @@ export default function Expenses() {
   const refreshExpenses = () => {
     fetchExpensesList();
     fetchMoMData();
+    refreshHome(qc);
   };
   const afterCreate = () => {
     toast.success(t('expensesPage.toast.created'));
-    setCreateOpen(false);
+    setAdding(null);
     refreshExpenses();
   };
 
@@ -343,8 +347,7 @@ export default function Expenses() {
   const afterEdit = () => {
     toast.success(t('expensesPage.toast.updated'));
     setEditTarget(null);
-    fetchExpensesList();
-    fetchMoMData();
+    refreshExpenses();
   };
 
   // ── Delete Handlers ───────────────────────────────────────────────────────
@@ -379,8 +382,7 @@ export default function Expenses() {
       setConfirmOpen(false);
       setDeleteTarget(null);
       setDeleteLock(null);
-      fetchExpensesList();
-      fetchMoMData();
+      refreshExpenses();
     } catch (err) {
       const lock = dayClosedInfo(err);
       if (lock?.canOverride) {
@@ -549,12 +551,11 @@ export default function Expenses() {
           </div>
 
           <div className="flex items-center gap-2.5">
-            <Button variant="primary"
-              type="button"
-              onClick={openCreateModal}
-            >
-              <span>{t('expensesPage.add')}</span>
-            </Button>
+            {canCreate && (
+              <Button variant="primary" onClick={() => setAdding('1')}>
+                {t('expensesPage.add')}
+              </Button>
+            )}
           </div>
         </div>
 
@@ -865,8 +866,8 @@ export default function Expenses() {
 
         {/* ── Add Expense Modal ───────────────────────────────────────── */}
         <Modal
-          isOpen={createOpen}
-          onClose={() => setCreateOpen(false)}
+          isOpen={Boolean(adding)}
+          onClose={() => setAdding(null)}
           title={t('expensesPage.modal.create')}
         >
           <ExpenseCreateForm
@@ -878,7 +879,7 @@ export default function Expenses() {
             onSave={createExpense}
             onSaved={afterCreate}
             onRefresh={refreshExpenses}
-            onCancel={() => setCreateOpen(false)}
+            onCancel={() => setAdding(null)}
           />
         </Modal>
 

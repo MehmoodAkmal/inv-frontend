@@ -18,7 +18,7 @@ import { submitWhileOff } from '../test/forms';
 
 let authUser = { id: 'u1', role: 'admin', branchId: null };
 vi.mock('../context/AuthContext', () => ({
-  useAuth: () => ({ user: authUser, permissions: null }),
+  useAuth: () => ({ user: authUser, permissions: { expenses: { view: true, create: true, edit: true } } }),
 }));
 vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
 vi.mock('../components/ui/DashboardLayout', () => ({ default: ({ children }) => <>{children}</> }));

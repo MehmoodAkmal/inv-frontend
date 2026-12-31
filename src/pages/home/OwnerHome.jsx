@@ -1,7 +1,6 @@
-import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../context/AuthContext';
-import { BUSINESS_TIMEZONE, buttonVariants, formatPeriod, getPeriod } from '../../design-system';
+import { BUSINESS_TIMEZONE, formatPeriod, getPeriod } from '../../design-system';
 import { useOwnerHomeData } from './useOwnerHomeData';
 import { greetingKey } from './homeUtils';
 import TillCard from './TillCard';
@@ -10,6 +9,7 @@ import BranchStrip from './BranchStrip';
 import MonthLedger from './MonthLedger';
 import WeekBars from './WeekBars';
 import RecentSales from './RecentSales';
+import QuickActions from './QuickActions';
 import SetupCard from './SetupCard';
 import { hasFeature } from '../../utils/features';
 
@@ -36,29 +36,16 @@ export default function OwnerHome() {
 
   return (
     <div className="mx-auto max-w-[1280px] space-y-6">
-      {/* Greeting and the two things owners do most */}
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-body-sm text-muted">
-            {dateLabel} <span aria-hidden="true">·</span> {quarterLabel}
-          </p>
-          <h1 className="mt-1 text-title font-bold text-fg sm:text-display">
-            {t(greetingKey(now), { name: user?.firstName ?? '' })}
-          </h1>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {(d.isOwner || d.can('stock', 'addPurchase')) && (
-            <Link to="/stock/in" className={buttonVariants({ variant: 'secondary' })}>
-              {t('home.actions.stockIn')}
-            </Link>
-          )}
-          {d.can('sales', 'create') && (
-            <Link to="/pos" className={buttonVariants({ variant: 'primary' })}>
-              {t('home.actions.newSale')}
-            </Link>
-          )}
-        </div>
+      <header>
+        <p className="text-body-sm text-muted">
+          {dateLabel} <span aria-hidden="true">·</span> {quarterLabel}
+        </p>
+        <h1 className="mt-1 text-title font-bold text-fg sm:text-display">
+          {t(greetingKey(now), { name: user?.firstName ?? '' })}
+        </h1>
       </header>
+
+      <QuickActions />
 
       {/* Guided setup progress until the owner has finished (or skipped) every step */}
       {d.isOwner && <SetupCard />}

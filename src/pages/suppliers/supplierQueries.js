@@ -1,4 +1,5 @@
 import { getSupplier, getSuppliers } from '../../services/supplierService';
+import { refreshHome } from '../../utils/refreshHome';
 import { unwrap } from '../stock/stockShared';
 
 /** Every supplier (active and not); the screens filter and sort on the device. */
@@ -13,9 +14,10 @@ export const supplierQuery = (id) => ({
   enabled: Boolean(id),
 });
 
-/** After any supplier change: lists, pages, ledgers and the dues report. */
+/** After any supplier change: lists, pages, ledgers, the dues report and Home. */
 export function refreshSuppliers(qc) {
   qc.invalidateQueries({ queryKey: ['suppliers'] });
   qc.invalidateQueries({ queryKey: ['reports', 'supplier-dues'] });
   qc.invalidateQueries({ queryKey: ['reports', 'business-summary'] });
+  refreshHome(qc);
 }

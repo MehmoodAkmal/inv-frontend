@@ -1,4 +1,5 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useContext } from 'react';
+import { QueryClientContext } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
@@ -14,7 +15,7 @@ import {
   RowActions,
 } from '../design-system';
 import { BranchFilter, SearchFilter } from './filters/FilterParts';
-import { ALREADY_SAVED, AlreadySaved, useForm, useSaveOnce } from '../forms';
+import { ALREADY_SAVED, AlreadySaved, useForm, useFormInUrl, useSaveOnce } from '../forms';
 import { CustomerCreateForm, CustomerEditForm } from './customers/CustomerForms';
 import {
   noteRule,
@@ -43,6 +44,7 @@ import { markUndone } from './undo/undoRules';
 import { recordPayment, getCustomerLedger } from '../services/paymentService';
 import MoneyAccountPicker from './accounts/MoneyAccountPicker';
 import { can as canDo } from '../utils/features';
+import { refreshHome } from '../utils/refreshHome';
 import { accountField } from '../services/moneyAccountService';
 import Modal from '../components/ui/Modal';
 import SwitchOffDialog from './customers/SwitchOffDialog';
@@ -465,8 +467,9 @@ export default function Customers() {
     setSelectedCustomer(c);
   };
 
-  // Create
-  const [createOpen, setCreateOpen] = useState(false);
+  // Create (?new=1)
+  const [adding, setAdding] = useFormInUrl('new', canCreate);
+  const qc = useContext(QueryClientContext);
 
   // Edit
   const [editOpen, setEditOpen] = useState(false);
@@ -513,6 +516,11 @@ export default function Customers() {
   }, [fetchCustomers]);
 
   // ── Handlers ───────────────────────────────────────────────────────────
+  // A customer or a balance changed: this list and Home
+  const refreshCustomers = () => {
+    fetchCustomers();
+    refreshHome(qc);
+  };
   // Form errors stay in the form (under the field, or above the buttons); only success is a toast.
   const saveNewCustomer = (values) =>
     createCustomer({
@@ -522,13 +530,13 @@ export default function Customers() {
     });
   const afterCreate = () => {
     toast.success(t('customers.page.toast.added'));
-    setCreateOpen(false);
-    fetchCustomers();
+    setAdding(null);
+    refreshCustomers();
   };
   // An old customer turned back on from the Add form (the form already said so in a message)
   const afterReactivateFromForm = () => {
-    setCreateOpen(false);
-    fetchCustomers();
+    setAdding(null);
+    refreshCustomers();
   };
 
   const openEdit = (c, e) => {
@@ -543,14 +551,14 @@ export default function Customers() {
     if (selectedCustomer?._id === editTarget._id) {
       setSelectedCustomer((prev) => ({ ...prev, ...values }));
     }
-    fetchCustomers();
+    refreshCustomers();
   };
 
   const afterSwitchOff = (c) => {
     toast.success(t('customers.page.toast.deactivated'));
     setSwitchOffTarget(null);
     if (selectedCustomer?._id === c._id) setSelectedCustomer(null);
-    fetchCustomers();
+    refreshCustomers();
   };
 
   // ── Render ─────────────────────────────────────────────────────────────
@@ -571,7 +579,7 @@ export default function Customers() {
           </Button>
         )}
         {canCreate && (
-          <Button variant="primary" onClick={() => setCreateOpen(true)}>
+          <Button variant="primary" onClick={() => setAdding('1')}>
             {t('customers.page.add')}
           </Button>
         )}
@@ -762,12 +770,12 @@ export default function Customers() {
           userRole={user?.role}
           allowedBranchId={user?.branchId}
           onClose={() => setSelectedCustomer(null)}
-          onCustomerUpdated={fetchCustomers}
+          onCustomerUpdated={refreshCustomers}
         />
       )}
 
       {/* ── Modals ────────────────────────────────────────────────────── */}
-      <Modal isOpen={createOpen} onClose={() => setCreateOpen(false)} title={t('customers.page.addTitle')}>
+      <Modal isOpen={Boolean(adding)} onClose={() => setAdding(null)} title={t('customers.page.addTitle')}>
         <CustomerCreateForm
           branches={branches}
           isAdmin={isAdmin}
@@ -775,7 +783,7 @@ export default function Customers() {
           onSave={saveNewCustomer}
           onSaved={afterCreate}
           onReactivated={afterReactivateFromForm}
-          onCancel={() => setCreateOpen(false)}
+          onCancel={() => setAdding(null)}
         />
       </Modal>
 
@@ -793,7 +801,7 @@ export default function Customers() {
         onOpenChange={(o) => !o && setReactivateTarget(null)}
         onDone={() => {
           setReactivateTarget(null);
-          fetchCustomers();
+          refreshCustomers();
         }}
       />
 
@@ -803,7 +811,7 @@ export default function Customers() {
         onDone={() => {
           setWriteOffTarget(null);
           toast.success(t('customers.writeOff.toast.done'));
-          fetchCustomers();
+          refreshCustomers();
         }}
         onRefresh={fetchCustomers}
       />
