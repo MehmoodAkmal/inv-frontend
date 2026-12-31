@@ -4,6 +4,7 @@ import {
   Button,
   Checkbox,
   DateInput,
+  DialogFooter,
   FormError,
   Input,
   MoneyInput,
@@ -94,14 +95,14 @@ function LockedBranch({ name }) {
 function Actions({ submitting, onCancel, label, blocked = false }) {
   const { t } = useTranslation();
   return (
-    <div className="flex flex-wrap items-center justify-end gap-2 border-t border-neutral-100 pt-3 dark:border-neutral-800">
+    <DialogFooter>
       <Button variant="secondary" onClick={onCancel} disabled={submitting}>
         {t('common.cancel')}
       </Button>
       <Button type="submit" loading={submitting} disabled={blocked}>
         {label}
       </Button>
-    </div>
+    </DialogFooter>
   );
 }
 

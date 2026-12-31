@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
-import { Button, Dialog, DialogContent, FormError, Textarea } from '../../design-system';
+import { Button, Dialog, DialogContent, DialogFooter, FormError, Textarea } from '../../design-system';
 import { ALREADY_SAVED, useForm, useSaveOnce } from '../../forms';
 import { reversePayment } from '../../services/paymentService';
 import { useCurrency } from '../../utils/currency';
@@ -15,8 +15,9 @@ import { REASON_MAX, reasonRule, undoErrorKey } from './undoRules';
  * Asks before a customer payment is undone, and why. payment: a "payment" row
  * of the customer's entries. onDone(data) gets the server's answer, or null
  * when it was already undone (on another phone, or by an earlier try).
+ * inDialog: the buttons become the dialog's fixed footer (not in a page).
  */
-export function UndoPaymentForm({ payment, customerName, onDone, onCancel, onRefresh }) {
+export function UndoPaymentForm({ payment, customerName, onDone, onCancel, onRefresh, inDialog = false }) {
   const { t, i18n } = useTranslation();
   const { fmtCurr } = useCurrency();
   const qc = useQueryClient();
@@ -53,6 +54,9 @@ export function UndoPaymentForm({ payment, customerName, onDone, onCancel, onRef
     },
   });
 
+  const Row = inDialog ? DialogFooter : 'div';
+  const rowClass = inDialog ? undefined : 'flex flex-wrap justify-end gap-2';
+
   const amount = isolate(fmtCurr(payment.amount));
   const summary = (
     <div className="rounded-md bg-fg/5 p-3 text-body-sm" data-testid="undo-payment-summary">
@@ -69,9 +73,11 @@ export function UndoPaymentForm({ payment, customerName, onDone, onCancel, onRef
       <div className="flex flex-col gap-4">
         {summary}
         <p className="text-body-sm text-fg">{t('undo.errors.PAID_AT_SALE')}</p>
-        <Button variant="secondary" className="self-end" onClick={onCancel}>
-          {t('undo.back')}
-        </Button>
+        <Row className={rowClass}>
+          <Button variant="secondary" onClick={onCancel}>
+            {t('undo.back')}
+          </Button>
+        </Row>
       </div>
     );
   }
@@ -92,14 +98,14 @@ export function UndoPaymentForm({ payment, customerName, onDone, onCancel, onRef
         {...field('reason')}
       />
       <FormError ref={formErrorRef} message={formError} />
-      <div className="flex flex-wrap justify-end gap-2">
+      <Row className={rowClass}>
         <Button variant="secondary" onClick={onCancel} disabled={submitting}>
           {t('undo.back')}
         </Button>
         <Button type="submit" variant="danger" loading={submitting}>
           {t('undo.payment.confirm')}
         </Button>
-      </div>
+      </Row>
     </form>
   );
 }
@@ -111,7 +117,7 @@ export default function UndoPaymentDialog({ payment, onClose, ...props }) {
     <Dialog open={Boolean(payment)} onOpenChange={(o) => !o && onClose()}>
       {payment && (
         <DialogContent title={t('undo.payment.title')}>
-          <UndoPaymentForm key={payment._id} payment={payment} onCancel={onClose} {...props} />
+          <UndoPaymentForm inDialog key={payment._id} payment={payment} onCancel={onClose} {...props} />
         </DialogContent>
       )}
     </Dialog>

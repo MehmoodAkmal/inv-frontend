@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Button, Dialog, DialogContent, Skeleton } from '../../design-system';
+import { Button, Dialog, DialogContent, DialogFooter, Skeleton, cn } from '../../design-system';
 import PaperPicker from '../../components/PaperPicker';
 import { useAuth } from '../../context/AuthContext';
 import { getBranchById } from '../../services/branchService';
@@ -14,8 +14,8 @@ import { unwrap } from '../stock/stockShared';
 import ShareText from './ShareText';
 import { slipRows, withReturn } from './slip';
 
-/** The slip of a payment or return (see slip.js) to read, print or send, and Done. */
-export function SlipPanel({ slip, onDone }) {
+/** The slip of a payment or return (see slip.js) to read, print or send, and Done. inDialog: Done sits in the dialog's fixed footer. */
+export function SlipPanel({ slip, onDone, inDialog = false }) {
   const { t, i18n } = useTranslation();
   const { user } = useAuth();
   const { fmtCurr } = useCurrency();
@@ -46,17 +46,18 @@ export function SlipPanel({ slip, onDone }) {
     business,
     branch: branch.data ?? readBranchContact(slip.branchId),
   });
+  const Row = inDialog ? DialogFooter : 'div';
   return (
     <div className="flex flex-col gap-3" data-testid="slip">
       <ShareText text={closeSummaryText(rows, { lang })} phone={slip.phone}>
         <Button onClick={() => printSlip({ rows, title: t(`slips.${slip.kind}.title`) })}>{t('slips.print')}</Button>
       </ShareText>
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
+      <Row className={cn('items-center justify-between', !inDialog && 'flex flex-wrap gap-2 border-t border-border pt-3')}>
         <PaperPicker />
         <Button variant="secondary" onClick={onDone}>
           {t('slips.done')}
         </Button>
-      </div>
+      </Row>
     </div>
   );
 }
@@ -68,7 +69,7 @@ export default function SlipDialog({ slip, onClose }) {
     <Dialog open={Boolean(slip)} onOpenChange={(o) => !o && onClose()}>
       {slip && (
         <DialogContent title={t(`slips.${slip.kind}.title`)}>
-          <SlipPanel slip={slip} onDone={onClose} />
+          <SlipPanel inDialog slip={slip} onDone={onClose} />
         </DialogContent>
       )}
     </Dialog>

@@ -2,6 +2,7 @@ import {
   Button,
   Checkbox,
   DateInput,
+  DialogFooter,
   FormError,
   Input,
   MoneyInput,
@@ -37,14 +38,14 @@ import { latestSalaryPayout, noticeIfSavedLate } from '../dayclose/afterCloseNot
 function Actions({ submitting, onCancel, label, blocked = false }) {
   const { t } = useTranslation();
   return (
-    <div className="flex flex-wrap items-center justify-end gap-2 border-t border-neutral-100 pt-3 dark:border-neutral-800">
+    <DialogFooter>
       <Button variant="secondary" onClick={onCancel} disabled={submitting}>
         {t('common.cancel')}
       </Button>
       <Button type="submit" loading={submitting} disabled={blocked}>
         {label}
       </Button>
-    </div>
+    </DialogFooter>
   );
 }
 
@@ -200,14 +201,14 @@ export function SalaryReverseForm({ payout, onSave, onSaved, onCancel }) {
         {...field('reason')}
       />
       <FormError ref={formErrorRef} message={formError} />
-      <div className="flex flex-wrap items-center justify-end gap-2">
+      <DialogFooter>
         <Button variant="secondary" onClick={onCancel} disabled={submitting}>
           {t('salaryForms.reverse.back')}
         </Button>
         <Button type="submit" variant="danger" loading={submitting}>
           {t('salaryForms.reverse.confirm')}
         </Button>
-      </div>
+      </DialogFooter>
     </form>
   );
 }

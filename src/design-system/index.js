@@ -25,7 +25,7 @@ export { default as PageHeader } from './PageHeader';
 export { default as StatCard } from './StatCard';
 export { default as Badge } from './Badge';
 export { default as EmptyState } from './EmptyState';
-export { Dialog, DialogTrigger, DialogClose, DialogContent, DialogFooter } from './Dialog';
+export { Dialog, DialogTrigger, DialogClose, DialogBody, DialogContent, DialogFooter } from './Dialog';
 export { Drawer, DrawerTrigger, DrawerClose, DrawerContent } from './Drawer';
 export { Tabs, TabsList, TabsTrigger, TabsContent } from './Tabs';
 export { default as Tooltip, TooltipProvider } from './Tooltip';

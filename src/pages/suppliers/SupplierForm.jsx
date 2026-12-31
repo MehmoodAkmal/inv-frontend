@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
-import { Button, FormError, Input, MoneyInput, PhoneInput, Textarea } from '../../design-system';
+import { Button, DialogFooter, FormError, Input, MoneyInput, PhoneInput, Textarea } from '../../design-system';
 import { DuplicateNotice, duplicateInfo, duplicateKey, maxLen, money, pkPhone, required, useDuplicate, useForm, validateWith } from '../../forms';
 import { createSupplier, reactivateSupplier, updateSupplier } from '../../services/supplierService';
 import { unwrap } from '../stock/stockShared';
@@ -113,9 +113,11 @@ export default function SupplierForm({ supplier, initialName = '', compact = fal
         busy={reactivating || submitting}
       />
       <FormError ref={formErrorRef} message={formError} />
-      <Button type="submit" loading={submitting} className="w-full">
-        {editing ? t('suppliers.form.saveChanges') : t('suppliers.form.add')}
-      </Button>
+      <DialogFooter>
+        <Button type="submit" loading={submitting} className="w-full">
+          {editing ? t('suppliers.form.saveChanges') : t('suppliers.form.add')}
+        </Button>
+      </DialogFooter>
     </form>
   );
 }

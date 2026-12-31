@@ -17,7 +17,7 @@ import SkeletonRow from '../components/ui/SkeletonRow';
 import SaleReturns, { ReturnBadge } from './sales/SaleReturns';
 import ReturnDialog from './sales/ReturnDialog';
 import NewSaleForm from './sales/NewSaleForm';
-import { Button, FormError, NativeSelect } from '../design-system';
+import { Button, DialogFooter, FormError, NativeSelect } from '../design-system';
 import { BranchFilter, DateRangeFilter } from './filters/FilterParts';
 import { rangeIsValid } from './filters/filterRules';
 import { formatDate, formatDateTime } from '../utils/dates';
@@ -248,7 +248,7 @@ export function SaleDetail({ sale, onClose, onReturn, businessName = '', branchN
 
       <SaleReturns sale={sale} onReturn={onReturn} />
 
-      <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
+      <DialogFooter>
         <PaperPicker className="me-auto" />
         <Button variant="secondary" onClick={print}>
           {t('salesPage.printReceipt')}
@@ -256,7 +256,7 @@ export function SaleDetail({ sale, onClose, onReturn, businessName = '', branchN
         <Button variant="secondary" onClick={onClose}>
           {t('salesPage.close')}
         </Button>
-      </div>
+      </DialogFooter>
     </div>
   );
 }
@@ -599,24 +599,22 @@ export default function Sales() {
         title={t('salesPage.newTitle')}
         maxWidth="max-w-3xl"
       >
-        <div className="max-h-[75vh] overflow-y-auto pe-1">
-          <NewSaleForm
-            showCredit={udhaar}
-            showDiscount={hasFeature(user, 'discounts')}
-            branches={branches}
-            items={items}
-            customers={customers}
-            isAdmin={isAdmin}
-            allowedBranchId={user?.branchId}
-            listsFailed={listsFailed}
-            listsLoading={itemsLoading && !items.length}
-            onRetryLists={loadFormLists}
-            onSave={createSale}
-            onSaved={afterCreate}
-            onRefresh={fetchSales}
-            onCancel={() => setNewOpen(false)}
-          />
-        </div>
+        <NewSaleForm
+          showCredit={udhaar}
+          showDiscount={hasFeature(user, 'discounts')}
+          branches={branches}
+          items={items}
+          customers={customers}
+          isAdmin={isAdmin}
+          allowedBranchId={user?.branchId}
+          listsFailed={listsFailed}
+          listsLoading={itemsLoading && !items.length}
+          onRetryLists={loadFormLists}
+          onSave={createSale}
+          onSaved={afterCreate}
+          onRefresh={fetchSales}
+          onCancel={() => setNewOpen(false)}
+        />
       </Modal>
 
       {/* Detail modal */}

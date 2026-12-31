@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
-import { Button, Dialog, DialogContent, FormError, Skeleton, Textarea } from '../../design-system';
+import { Button, Dialog, DialogContent, DialogFooter, FormError, Skeleton, Textarea } from '../../design-system';
 import { ALREADY_SAVED, messageText, useForm, useSaveOnce } from '../../forms';
 import { reversePurchase } from '../../services/purchaseService';
 import { useMoney } from '../dayclose/useMoney';
@@ -98,14 +98,14 @@ function UndoForm({ bill, check, onClose }) {
       )}
       <Textarea label={t('bills.undo.reason')} hint={t('bills.undo.reasonHint')} required maxLength={UNDO_REASON_MAX} {...field('reason')} />
       <FormError ref={formErrorRef} message={formError} />
-      <div className="flex flex-wrap justify-end gap-2">
+      <DialogFooter>
         <Button variant="secondary" onClick={onClose} disabled={submitting}>
           {t('bills.undo.back')}
         </Button>
         <Button type="submit" variant="danger" loading={submitting}>
           {t('bills.undo.confirm')}
         </Button>
-      </div>
+      </DialogFooter>
     </form>
   );
 }
@@ -125,9 +125,11 @@ function UndoPanel({ bill, onClose }) {
       <p className="rounded-md bg-warning/10 p-3 text-body-sm text-fg" role="status">
         {messageText(t, blockedMessage(check))}
       </p>
-      <Button variant="secondary" className="self-end" onClick={onClose}>
-        {t('bills.undo.back')}
-      </Button>
+      <DialogFooter>
+        <Button variant="secondary" onClick={onClose}>
+          {t('bills.undo.back')}
+        </Button>
+      </DialogFooter>
     </div>
   );
 }

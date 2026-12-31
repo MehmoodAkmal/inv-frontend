@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, FormError, Input, MoneyInput, NativeSelect } from '../../design-system';
+import { Button, DialogFooter, FormError, Input, MoneyInput, NativeSelect } from '../../design-system';
 import { ALREADY_SAVED, AlreadySaved, required, useForm, useSaveOnce, validateWith } from '../../forms';
 import { accountField } from '../../services/moneyAccountService';
 import { recordPayment } from '../../services/paymentService';
@@ -141,14 +141,14 @@ export default function RecordPaymentForm({ customer, knownRows, branches, isAdm
 
       <AlreadySaved once={once} onFinish={onCancel} onAnother={handleSubmit} />
       <FormError ref={formErrorRef} message={formError} />
-      <div className="flex flex-wrap justify-end gap-2 pt-1">
+      <DialogFooter>
         <Button variant="secondary" onClick={onCancel} disabled={submitting}>
           {t('paymentsPage.form.cancel')}
         </Button>
         <Button type="submit" loading={submitting} disabled={Boolean(once.saved) || (Boolean(picked) && !canPay)}>
           {t('paymentsPage.form.record')}
         </Button>
-      </div>
+      </DialogFooter>
     </form>
   );
 }

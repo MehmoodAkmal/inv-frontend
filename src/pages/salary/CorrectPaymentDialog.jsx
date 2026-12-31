@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
-import { Badge, Button, Dialog, DialogContent } from '../../design-system';
+import { Badge, Button, Dialog, DialogContent, DialogFooter } from '../../design-system';
 import { reverseSalaryPayment } from '../../services/salaryService';
 import { useCurrency } from '../../utils/currency';
 import { noticeIfSavedLate } from '../dayclose/afterCloseNotice';
@@ -95,12 +95,12 @@ export default function CorrectPaymentDialog({ record, employeeName, onOpenChang
                 })}
               </ul>
             )}
-            <div className="flex flex-wrap items-center justify-end gap-2">
+            <DialogFooter>
               <Button variant="secondary" onClick={() => close(false)}>
                 {t('salaryForms.correct.close')}
               </Button>
               <Button onClick={onRecordNew}>{t('salaryForms.correct.recordNew')}</Button>
-            </div>
+            </DialogFooter>
           </div>
         )}
       </DialogContent>

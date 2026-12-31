@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
+import { DialogBody } from '../../design-system';
 
 export default function Modal({ isOpen, onClose, title, children, maxWidth = 'max-w-md' }) {
   const { t } = useTranslation();
@@ -39,9 +40,9 @@ export default function Modal({ isOpen, onClose, title, children, maxWidth = 'ma
       <div
         ref={panelRef}
         tabIndex={-1}
-        className={`outline-none bg-surface-raised rounded-2xl w-full ${maxWidth} shadow-card-lg border border-border p-6 max-h-[90vh] overflow-y-auto overflow-x-hidden`}
+        className={`outline-none bg-surface-raised rounded-2xl w-full ${maxWidth} shadow-card-lg border border-border flex flex-col overflow-hidden max-h-[90vh] supports-[height:100dvh]:max-h-[90dvh]`}
       >
-        <div className="flex items-center justify-between mb-5">
+        <div className="flex shrink-0 items-center justify-between px-5 pb-1 pt-4">
           <h2 id="modal-title" className="text-base font-bold text-fg">
             {title}
           </h2>
@@ -61,7 +62,7 @@ export default function Modal({ isOpen, onClose, title, children, maxWidth = 'ma
             </svg>
           </button>
         </div>
-        {children}
+        <DialogBody>{children}</DialogBody>
       </div>
     </div>,
     document.body

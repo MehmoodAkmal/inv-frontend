@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, Dialog, DialogContent, cn } from '../../../design-system';
+import { Button, Dialog, DialogContent, DialogFooter, cn } from '../../../design-system';
 import PaperPicker from '../../../components/PaperPicker';
 import { useCurrency } from '../../../utils/currency';
 import CounterIcon from './CounterIcon';
@@ -81,7 +81,8 @@ export default function SuccessPanel({ done, onPrint, onNewSale }) {
               </p>
             )}
 
-            <div className="flex flex-col gap-2 sm:flex-row">
+            <PaperPicker />
+            <DialogFooter className="flex-col sm:flex-row">
               <Button variant="secondary" size="lg" className="h-14 w-full sm:w-auto sm:flex-1" onClick={onPrint}>
                 <CounterIcon name="printer" />
                 {t('counter.done.print')}
@@ -89,8 +90,7 @@ export default function SuccessPanel({ done, onPrint, onNewSale }) {
               <Button size="lg" className="h-14 w-full sm:w-auto sm:flex-1" onClick={onNewSale} ref={newSaleRef} data-testid="new-sale">
                 {t('counter.done.newSale')}
               </Button>
-            </div>
-            <PaperPicker />
+            </DialogFooter>
           </div>
         )}
       </DialogContent>

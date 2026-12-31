@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Button,
+  DialogFooter,
   FormError,
   Input,
   MoneyInput,
@@ -352,14 +353,14 @@ export default function NewSaleForm({
 
       <AlreadySaved once={once} onFinish={onCancel} onAnother={handleSubmit} />
       <FormError ref={formErrorRef} message={formError} />
-      <div className="flex justify-end gap-2 pt-2">
+      <DialogFooter>
         <Button variant="secondary" onClick={onCancel} disabled={submitting}>
           {t('saleForm.form.cancel')}
         </Button>
         <Button type="submit" loading={submitting} disabled={Boolean(once.saved)}>
           {t('saleForm.form.record')}
         </Button>
-      </div>
+      </DialogFooter>
     </form>
   );
 }

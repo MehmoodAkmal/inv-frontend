@@ -38,6 +38,7 @@ import {
 } from '../components/ui';
 import {
   Button,
+  DialogFooter,
   FormError,
   Input as DsInput,
   MoneyInput,
@@ -236,14 +237,14 @@ function StatementPaymentForm({
 
       <AlreadySaved once={once} onFinish={onCancel} onAnother={handleSubmit} />
       <FormError ref={formErrorRef} message={formError} />
-      <div className="flex flex-wrap items-center justify-end gap-2 pt-3 border-t border-border">
+      <DialogFooter>
         <Button variant="secondary" onClick={onCancel} disabled={submitting}>
           {t('statementPage.form.cancel')}
         </Button>
         <Button type="submit" loading={submitting} disabled={Boolean(once.saved)}>
           {t('statementPage.form.record')}
         </Button>
-      </div>
+      </DialogFooter>
     </form>
   );
 }

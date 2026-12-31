@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, Dialog, DialogClose, DialogContent, cn } from '../../design-system';
+import { Button, Dialog, DialogClose, DialogContent, DialogFooter, cn } from '../../design-system';
 import { useScanGuard } from '../../utils/useScanGuard';
 import { loadDecoder } from './decoder';
 import { signalRead } from './feedback';
@@ -198,9 +198,13 @@ function ScannerBody({ onCode, message, footer, paused, once, onClose }) {
 
       {footer}
 
-      <DialogClose asChild>
-        <Button size="lg">{t('camera.done')}</Button>
-      </DialogClose>
+      <DialogFooter className="pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <DialogClose asChild>
+          <Button size="lg" className="w-full">
+            {t('camera.done')}
+          </Button>
+        </DialogClose>
+      </DialogFooter>
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import {
   Button,
+  DialogFooter,
   FormError,
   Input,
   MoneyInput,
@@ -77,14 +78,14 @@ export function CustomerCreateForm({ branches, isAdmin, allowedBranchId, onSave,
         busy={flow.reactivating || submitting}
       />
       <FormError ref={formErrorRef} message={formError} />
-      <div className="flex flex-wrap justify-end gap-2 pt-1">
+      <DialogFooter>
         <Button variant="secondary" onClick={onCancel} disabled={submitting}>
           {t('customerForms.form.cancel')}
         </Button>
         <Button type="submit" loading={submitting}>
           {t('customerForms.form.add')}
         </Button>
-      </div>
+      </DialogFooter>
     </form>
   );
 }
@@ -127,14 +128,14 @@ export function CustomerEditForm({ customer, onSave, onSaved, onCancel }) {
         busy={submitting}
       />
       <FormError ref={formErrorRef} message={formError} />
-      <div className="flex flex-wrap justify-end gap-2 pt-1">
+      <DialogFooter>
         <Button variant="secondary" onClick={onCancel} disabled={submitting}>
           {t('customerForms.form.cancel')}
         </Button>
         <Button type="submit" loading={submitting}>
           {t('customerForms.form.save')}
         </Button>
-      </div>
+      </DialogFooter>
     </form>
   );
 }

@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
-import { Button, Dialog, DialogContent, FormError, Skeleton, Textarea } from '../../design-system';
+import { Button, Dialog, DialogContent, DialogFooter, FormError, Skeleton, Textarea } from '../../design-system';
 import { ALREADY_SAVED, messageText, useForm, useSaveOnce } from '../../forms';
 import { checkStockInReverse, reverseStockIn } from '../../services/stockService';
 import { useMoney } from '../dayclose/useMoney';
@@ -103,6 +103,7 @@ function UndoStockInForm({ batchId, check, onClose, onOutOfDate }) {
 
   return (
     <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
+      <Facts check={check} />
       <QtyInput
         label={t('undo.stock.quantity')}
         hint={t('undo.stock.quantityHint', { left: formatQty(check.left) })}
@@ -125,14 +126,14 @@ function UndoStockInForm({ batchId, check, onClose, onOutOfDate }) {
         </div>
       )}
       <FormError ref={formErrorRef} message={formError} />
-      <div className="flex flex-wrap justify-end gap-2">
+      <DialogFooter>
         <Button variant="secondary" onClick={onClose} disabled={submitting}>
           {t('undo.back')}
         </Button>
         <Button type="submit" variant="danger" loading={submitting}>
           {t('undo.stock.confirm')}
         </Button>
-      </div>
+      </DialogFooter>
     </form>
   );
 }
@@ -153,21 +154,18 @@ function UndoStockInPanel({ batchId, onClose }) {
     return <FormError message={t(key ?? 'stock.errors.load')} onRetry={key ? undefined : () => q.refetch()} />;
   }
   const open = check.canReverse && Number(check.left) > 0;
+  if (open) return <UndoStockInForm batchId={batchId} check={check} onClose={onClose} onOutOfDate={() => q.refetch()} />;
   return (
     <div className="flex flex-col gap-4">
       <Facts check={check} />
-      {open ? (
-        <UndoStockInForm batchId={batchId} check={check} onClose={onClose} onOutOfDate={() => q.refetch()} />
-      ) : (
-        <>
-          <p className="rounded-md bg-warning/10 p-3 text-body-sm text-fg" role="status">
-            {messageText(t, blockedMessage(check))}
-          </p>
-          <Button variant="secondary" className="self-end" onClick={onClose}>
-            {t('undo.back')}
-          </Button>
-        </>
-      )}
+      <p className="rounded-md bg-warning/10 p-3 text-body-sm text-fg" role="status">
+        {messageText(t, blockedMessage(check))}
+      </p>
+      <DialogFooter>
+        <Button variant="secondary" onClick={onClose}>
+          {t('undo.back')}
+        </Button>
+      </DialogFooter>
     </div>
   );
 }

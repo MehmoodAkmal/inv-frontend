@@ -239,7 +239,7 @@ export default function ReturnDialog({ sale, open, onOpenChange, onDone, onRefre
   return (
     <Dialog open={open} onOpenChange={change}>
       <DialogContent title={slip ? t('slips.return.title') : t('returns.title')}>
-        {open && slip && <SlipPanel slip={slip} onDone={() => change(false)} />}
+        {open && slip && <SlipPanel inDialog slip={slip} onDone={() => change(false)} />}
         {open && sale && !slip && (
           <ReturnForm
             sale={sale}

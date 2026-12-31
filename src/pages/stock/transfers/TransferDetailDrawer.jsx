@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Button, Drawer, DrawerContent, Skeleton, cn } from '../../../design-system';
+import { Button, DialogFooter, Drawer, DrawerContent, Skeleton, cn } from '../../../design-system';
 import { useCurrency } from '../../../utils/currency';
 import { getTransferById } from '../../../services/transferService';
 import { formatDateTime, formatQty, unwrap } from '../stockShared';
@@ -108,14 +108,14 @@ export default function TransferDetailDrawer({ transferId, branches, showValue, 
             </ul>
 
             {(rights.canReceive || rights.canCancel) && (
-              <div className="flex flex-wrap gap-2">
+              <DialogFooter className="-mx-4 px-4">
                 {rights.canReceive && <Button onClick={() => onReceive(tr)}>{t('transfers.actions.receive')}</Button>}
                 {rights.canCancel && (
                   <Button variant="secondary" onClick={() => onCancel(tr)}>
                     {t('transfers.actions.cancel')}
                   </Button>
                 )}
-              </div>
+              </DialogFooter>
             )}
           </div>
         ) : null}

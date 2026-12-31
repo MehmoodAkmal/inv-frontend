@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, FormError, Input } from '../../design-system';
+import { Button, DialogFooter, FormError, Input } from '../../design-system';
 import { useForm } from '../../forms';
 import { formatCategoryName } from '../../utils/formatters';
 import {
@@ -103,14 +103,14 @@ export default function CategoryForm({
       )}
       <SkippedCategories skipped={skipped} />
       <FormError ref={formErrorRef} message={formError} />
-      <div className="flex flex-wrap justify-end gap-2">
+      <DialogFooter>
         <Button variant="secondary" onClick={onCancel} disabled={submitting}>
           {skipped.length ? t('categoryForm.close') : t('categoryForm.cancel')}
         </Button>
         <Button type="submit" loading={submitting}>
           {isEdit ? t('categoryForm.save') : t('categoryForm.create')}
         </Button>
-      </div>
+      </DialogFooter>
     </form>
   );
 }

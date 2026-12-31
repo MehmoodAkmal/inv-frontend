@@ -12,7 +12,7 @@ export default function SupplierFormDrawer({ open, onOpenChange, supplier, onSav
         className="w-[min(28rem,100vw)]"
       >
         {open && (
-          <div className="px-4 pb-4">
+          <div className="px-5 pb-4">
             <SupplierForm
               key={supplier?._id ?? 'new'}
               supplier={supplier}

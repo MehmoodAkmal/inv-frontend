@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import {
   Button,
   Checkbox,
+  DialogFooter,
   FormError,
   Input,
   NativeSelect,
@@ -41,14 +42,14 @@ const branchOptions = (branches) =>
 function Actions({ submitting, onCancel, label }) {
   const { t } = useTranslation();
   return (
-    <div className="flex flex-wrap items-center justify-end gap-2 border-t border-neutral-100 pt-3 dark:border-neutral-800">
+    <DialogFooter>
       <Button variant="secondary" onClick={onCancel} disabled={submitting}>
         {t('common.cancel')}
       </Button>
       <Button type="submit" loading={submitting}>
         {label}
       </Button>
-    </div>
+    </DialogFooter>
   );
 }
 
