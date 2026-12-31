@@ -28,7 +28,7 @@ export default function BalancesCard({ balances, loading, topCustomer, payIsForA
   const notes = {
     toReceive:
       topCustomer && balances?.toReceive?.amount > 0
-        ? t('home.attention.owedDetail', { name: topCustomer.name, amount: isolate(fmtCurr(topCustomer.currentBalance, 0)) })
+        ? t('home.attention.owedDetail', { name: topCustomer.name, amount: isolate(fmtCurr(topCustomer.currentBalance, 0).replace(/ /g, '\u00a0')) }) // never cut in two
         : null,
     toPay: payIsForAll ? t('home.balances.allBranches') : null,
   };

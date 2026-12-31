@@ -120,7 +120,8 @@ export default function TillCard({ summary, loading, showCredit = true, showAcco
           <p className="mt-1 text-body-sm text-hero-muted sm:mt-2">
             {t('home.till.salesToday')}
             {!loading && (
-              <span className="sm:hidden">
+              // Beside the label on a phone, and wherever profit takes a place below
+              <span className={profit === null ? 'sm:hidden' : undefined}>
                 {' '}
                 <span aria-hidden="true">·</span> {t('home.till.salesCount', { count: saleCount })}
               </span>
@@ -185,7 +186,7 @@ export default function TillCard({ summary, loading, showCredit = true, showAcco
             testId="till-owed"
           />
         )}
-        <Figure className="hidden sm:block" label={t('home.till.sales')} value={loading ? '…' : saleCount} />
+        {profit === null && <Figure className="hidden sm:block" label={t('home.till.sales')} value={loading ? '…' : saleCount} />}
       </dl>
 
       {till && hasSplit && !loading && (

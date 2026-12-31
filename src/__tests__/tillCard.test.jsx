@@ -129,6 +129,9 @@ describe("Profit on today's sales", () => {
     const tile = screen.getByTestId('till-profit').parentElement;
     expect(plain(tile.textContent)).toBe("Profit on today's salesRs. 2,400Before expenses and salariesYesterday, whole day: Rs. 3,100");
     expect(screen.getByTestId('till-drawer').parentElement.nextElementSibling).toBe(tile);
+    // Its place: the number of sales is then beside "Sales today" on a computer too
+    expect(screen.getByText(/4 sales/)).not.toHaveClass('sm:hidden');
+    expect(screen.queryByText('Sales')).not.toBeInTheDocument();
     // Yesterday is for wider screens
     expect(screen.getByText(/Yesterday, whole day/)).toHaveClass('hidden', 'sm:block');
   });
