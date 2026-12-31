@@ -75,7 +75,6 @@ export function UndoPaymentForm({ payment, customerName, onDone, onCancel, onRef
         {summary}
         <p className="text-body-sm text-fg">{t('undo.errors.PAID_AT_SALE')}</p>
         <Row className={rowClass}>
-          <StillNeeded names={missing} />
           <Button variant="secondary" onClick={onCancel}>
             {t('undo.back')}
           </Button>
@@ -101,6 +100,7 @@ export function UndoPaymentForm({ payment, customerName, onDone, onCancel, onRef
       />
       <FormError ref={formErrorRef} message={formError} />
       <Row className={rowClass}>
+        <StillNeeded names={missing} />
         <Button variant="secondary" onClick={onCancel} disabled={submitting}>
           {t('undo.back')}
         </Button>

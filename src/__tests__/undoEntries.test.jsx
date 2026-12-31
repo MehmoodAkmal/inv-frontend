@@ -25,6 +25,7 @@ import { getCustomers } from '../services/customerService';
 import { checkStockInReverse, getMovements, getStockBatches, reverseStockIn } from '../services/stockService';
 import { getSupplierLedger } from '../services/supplierService';
 import { statuses } from '../test/forms';
+import { stillNeeded } from '../test/forms';
 
 vi.mock('react-hot-toast', () => ({ default: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }) }));
 vi.mock('../services/paymentService', () => ({ recordPayment: vi.fn(), getCustomerLedger: vi.fn(), getOutstandingBalance: vi.fn(), reversePayment: vi.fn() }));
@@ -90,6 +91,8 @@ describe('Undo a customer payment', () => {
     expect(dialog).toHaveTextContent(/50,000.*goes back out today, from the same drawer or account/);
     expect(dialog).toHaveTextContent(/Ali Khan will owe this .*50,000.* again/);
     expect(dialog).toHaveTextContent('The old entry stays in the list');
+    expect(screen.getByRole('button', { name: 'Undo this payment' })).toBeDisabled();
+    expect(stillNeeded(dialog)).toMatch(/^Still needed: Why are you undoing it/);
 
     giveReason('ab');
     confirmPayment();
