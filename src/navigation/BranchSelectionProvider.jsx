@@ -21,7 +21,8 @@ export default function BranchSelectionProvider({ children }) {
   const own = useMemo(() => ownBranchOf(user), [user]);
 
   const [fetchedName, setFetchedName] = useState('');
-  const [selected, setSelected] = useState(readStoredBranch);
+  const organizationId = user?.organizationId;
+  const [selected, setSelected] = useState(() => readStoredBranch(organizationId));
 
   // Full list when allowed (shared with Owner Home and the Branches page);
   // otherwise just the active branch names (enough for branch colours and the
@@ -65,6 +66,12 @@ export default function BranchSelectionProvider({ children }) {
     };
   }, [isOwner, isSuperAdmin, own?.id, own?.name]);
 
+  // The list says the saved choice is ours: write down whose it is (older versions did not)
+  const confirmed = isOwner && branches.some((b) => String(b._id) === selected);
+  useEffect(() => {
+    if (confirmed) storeBranch(selected, organizationId);
+  }, [confirmed, selected, organizationId]);
+
   const value = useMemo(() => {
     const activeIds = branches.filter((b) => b.isActive !== false).map((b) => String(b._id));
     // Forget a stored branch that no longer exists (or was closed).
@@ -76,7 +83,7 @@ export default function BranchSelectionProvider({ children }) {
       branchesStatus: isSuperAdmin ? 'ready' : status,
       selectedBranchId: isOwner ? selectedBranchId : (own?.id ?? 'all'),
       setSelectedBranchId: (id) => {
-        storeBranch(id);
+        storeBranch(id, organizationId);
         setSelected(id);
       },
       ownBranch: own ? { ...own, name: own.name || listedOwn?.name || fetchedName } : null,
@@ -84,7 +91,7 @@ export default function BranchSelectionProvider({ children }) {
       reloadBranches: () =>
         client.invalidateQueries({ queryKey: ['branches', 'list'] }, { cancelRefetch: false }),
     };
-  }, [branches, status, isSuperAdmin, selected, isOwner, own, fetchedName, client]);
+  }, [branches, status, isSuperAdmin, selected, isOwner, own, fetchedName, client, organizationId]);
 
   return (
     <BranchSelectionContext.Provider value={value}>{children}</BranchSelectionContext.Provider>

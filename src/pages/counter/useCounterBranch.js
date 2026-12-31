@@ -1,17 +1,8 @@
 import { useEffect, useMemo } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useBranchSelection } from '../../navigation/branchSelection';
-
-const BRANCHES_KEY = 'counterBranches';
-
-function readSaved() {
-  try {
-    const list = JSON.parse(window.localStorage.getItem(BRANCHES_KEY) ?? '[]');
-    return Array.isArray(list) ? list : [];
-  } catch {
-    return [];
-  }
-}
+import { useOnline } from './offline/connectivity';
+import { saveBranches, useSavedBranches } from './savedBranches';
 
 /**
  * The branch the Counter sells for.
@@ -19,11 +10,15 @@ function readSaved() {
  * must pick one (picking it also sets the top bar). An owner with a single
  * open branch sells for it straight away (derived only; the top bar keeps
  * 'all'). Staff: their own branch.
- * Branch names are remembered so the Counter can show them offline.
+ * The branches are remembered so the Counter can offer them offline. A top-bar
+ * branch that is not among them (closed, or of another shop used in this
+ * browser before) does not count.
  */
 export function useCounterBranch() {
   const { user } = useAuth();
   const { branches, branchesStatus, selectedBranchId, setSelectedBranchId, ownBranch } = useBranchSelection();
+  const online = useOnline();
+  const organizationId = user?.organizationId;
   const isOwner = user?.role === 'admin';
 
   const live = useMemo(
@@ -32,16 +27,13 @@ export function useCounterBranch() {
   );
 
   useEffect(() => {
-    if (!live.length) return;
-    try {
-      window.localStorage.setItem(BRANCHES_KEY, JSON.stringify(live));
-    } catch {
-      // ignore
-    }
-  }, [live]);
+    if (live.length) saveBranches(organizationId, live);
+  }, [live, organizationId]);
 
-  const list = live.length ? live : readSaved();
-  const picked = selectedBranchId && selectedBranchId !== 'all' ? String(selectedBranchId) : null;
+  const chosen = isOwner && selectedBranchId && selectedBranchId !== 'all' ? String(selectedBranchId) : null;
+  const saved = useSavedBranches({ organizationId, needed: !live.length, picked: chosen });
+  const list = live.length ? live : saved.branches;
+  const picked = list.some((b) => b._id === chosen) ? chosen : null;
   const branchId = isOwner ? (picked ?? (list.length === 1 ? list[0]._id : null)) : (ownBranch?.id ?? null);
   const branchName = list.find((b) => b._id === branchId)?.name || (!isOwner ? ownBranch?.name : '') || '';
 
@@ -53,7 +45,8 @@ export function useCounterBranch() {
     // Nothing to choose with one branch: show its name, not a picker.
     multiBranch: list.length >= 2,
     // First load with nothing saved yet: wait instead of flashing the branch chooser.
-    loading: branchesStatus === 'loading' && list.length === 0,
+    // Offline the list is not coming, so the chooser says to connect once.
+    loading: list.length === 0 && (saved.checking || (branchesStatus === 'loading' && online)),
     choose: (id) => setSelectedBranchId(id),
   };
 }

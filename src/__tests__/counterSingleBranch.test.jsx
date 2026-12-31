@@ -1,9 +1,11 @@
+import 'fake-indexeddb/auto';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, act } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { setLanguage } from '../i18n';
 import CounterPage from '../pages/counter/CounterPage';
 import { getBranches } from '../services/branchService';
+import { writeCatalog } from '../pages/counter/offline/catalogCache';
 
 // Real CounterLayout, branch provider, useCounterBranch and top bar; only the
 // selling screen, the network and the offline sync are stubbed.
@@ -61,7 +63,9 @@ describe('Counter for an owner with one open branch', () => {
   });
 
   it('works offline from the saved list of one branch', async () => {
+    // Saved by an older version; the products saved for this shop's branch prove it is theirs
     window.localStorage.setItem('counterBranches', JSON.stringify([{ _id: 'b1', name: 'Lahore' }]));
+    await writeCatalog({ organizationId: 'o1', branchId: 'b1', items: {}, customers: {}, categories: [] });
     getBranches.mockRejectedValue(new Error('Network Error'));
     renderCounter();
 

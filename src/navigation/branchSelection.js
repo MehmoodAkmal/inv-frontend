@@ -1,6 +1,8 @@
 import { createContext, useContext, useMemo } from 'react';
 
 export const SELECTED_BRANCH_KEY = 'selectedBranchId';
+/** The shop the saved choice belongs to: another owner may sign in on the same browser. */
+const SELECTED_BRANCH_ORG_KEY = 'selectedBranchOrg';
 
 export const BranchSelectionContext = createContext({
   branches: [],
@@ -44,17 +46,22 @@ export function useBranchCount() {
   return useMemo(() => branchCountState(branches, branchesStatus), [branches, branchesStatus]);
 }
 
-export function readStoredBranch() {
+/** The saved choice, or 'all'. One saved by another shop does not count; an older version did not say whose it was. */
+export function readStoredBranch(organizationId) {
   try {
+    const savedFor = window.localStorage.getItem(SELECTED_BRANCH_ORG_KEY);
+    if (savedFor && organizationId && savedFor !== String(organizationId)) return 'all';
     return window.localStorage.getItem(SELECTED_BRANCH_KEY) || 'all';
   } catch {
     return 'all';
   }
 }
 
-export function storeBranch(id) {
+export function storeBranch(id, organizationId) {
   try {
     window.localStorage.setItem(SELECTED_BRANCH_KEY, id);
+    if (organizationId) window.localStorage.setItem(SELECTED_BRANCH_ORG_KEY, String(organizationId));
+    else window.localStorage.removeItem(SELECTED_BRANCH_ORG_KEY);
   } catch {
     // ignore — selection still works for this visit
   }
