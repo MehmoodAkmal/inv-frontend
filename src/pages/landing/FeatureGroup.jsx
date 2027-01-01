@@ -4,14 +4,14 @@ import LandingIcon from './LandingIcon';
 import Screenshot from './Screenshot';
 import { BrowserFrame, PhoneFrame } from './ScreenFrame';
 
-/** One job: icon, name, one line promise, its points and a few screenshots. */
-export default function FeatureGroup({ group, big = false }) {
+/** One job as its own full width section (no card): text on one side, screenshots on the other. */
+export default function FeatureGroup({ group, big = false, flip = false }) {
   const { t } = useTranslation();
   const k = (name) => t(`landing.groups.${group.id}.${name}`);
   const titleId = `feat-${group.id}-title`;
 
   const points = (
-    <ul className="mt-5 flex flex-col gap-3">
+    <ul className={cn('mt-5 gap-3', group.shots?.length ? 'flex flex-col' : 'grid sm:grid-cols-2 lg:grid-cols-3')}>
       {group.points.map((icon, i) => (
         <li key={i} className="flex items-start gap-3 text-body-sm text-fg">
           <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
@@ -30,7 +30,7 @@ export default function FeatureGroup({ group, big = false }) {
         name={s.name}
         kind={s.kind}
         alt={t(`landing.groups.alts.${s.alt}`)}
-        sizes={phone ? '160px' : big ? '(min-width: 1024px) 460px, calc(100vw - 3rem)' : '(min-width: 1024px) 340px, calc(100vw - 3rem)'}
+        sizes={phone ? '160px' : big ? '(min-width: 1024px) 460px, calc(100vw - 3rem)' : '(min-width: 1024px) 640px, calc(100vw - 3rem)'}
       />
     );
     return phone ? (
@@ -44,28 +44,26 @@ export default function FeatureGroup({ group, big = false }) {
     );
   });
 
+  const hasShots = shots.length > 0;
   return (
     <section
       id={`feat-${group.id}`}
       aria-labelledby={titleId}
-      className={cn(
-        'lift scroll-mt-20 w-full rounded-xl border border-border bg-surface-raised shadow-sm',
-        big ? 'p-6 lg:p-8' : 'flex flex-col p-5'
-      )}
+      className="scroll-mt-20 border-t border-border py-12 first:border-t-0 first:pt-0 lg:py-16"
     >
-      <div className={cn(big && 'grid items-center gap-8 lg:grid-cols-12 lg:gap-10')}>
-        <div className={cn(big && 'lg:col-span-5')}>
+      <div className={cn('grid items-center gap-8 lg:gap-12', hasShots && 'lg:grid-cols-12')}>
+        <div className={cn(hasShots && 'lg:col-span-5', hasShots && flip && 'lg:order-2')}>
           <div className="flex items-center gap-3">
             <span
               className={cn(
                 'flex shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary',
-                big ? 'h-12 w-12' : 'h-10 w-10'
+                big ? 'h-12 w-12' : 'h-11 w-11'
               )}
             >
-              <LandingIcon name={group.icon} className={big ? 'h-6 w-6' : 'h-5 w-5'} />
+              <LandingIcon name={group.icon} className="h-6 w-6" />
             </span>
             <div className="min-w-0">
-              <h3 id={titleId} className={cn('font-bold tracking-tight text-fg', big ? 'text-title' : 'text-body')}>
+              <h3 id={titleId} className="text-title font-bold tracking-tight text-fg">
                 {k('name')}
               </h3>
               {big && (
@@ -76,14 +74,20 @@ export default function FeatureGroup({ group, big = false }) {
               )}
             </div>
           </div>
-          <p className={cn('mt-3 font-semibold text-fg', big ? 'text-body' : 'text-body-sm')}>{k('promise')}</p>
+          <p className="mt-3 text-body font-semibold text-fg">{k('promise')}</p>
           {points}
         </div>
-        {big && shots.length > 0 && (
-          <div className="flex flex-col items-center gap-4 sm:flex-row lg:col-span-7">{shots}</div>
+        {hasShots && (
+          <div
+            className={cn(
+              'flex flex-col items-center gap-4 sm:flex-row lg:col-span-7',
+              flip && 'lg:order-1'
+            )}
+          >
+            {shots}
+          </div>
         )}
       </div>
-      {!big && shots.length > 0 && <div className="flex flex-col gap-3 pt-5">{shots}</div>}
     </section>
   );
 }

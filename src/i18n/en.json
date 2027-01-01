@@ -3471,6 +3471,73 @@
       "whatsapp": "Contact us on WhatsApp",
       "message": "Assalam o alaikum, I would like a demo of Smart Counter POS.",
       "haveAccount": "Already have an account?"
+    },
+    "modules": {
+      "eyebrow": "Every part of the shop",
+      "title": "Fifteen parts, one connected system",
+      "sub": "Some parts are available depending on your plan.",
+      "items": {
+        "home": {
+          "name": "Home",
+          "text": "What needs you today, with quick actions."
+        },
+        "counter": {
+          "name": "Counter",
+          "text": "Sales, discounts, udhaar, loose weight and returns."
+        },
+        "products": {
+          "name": "Products",
+          "text": "Categories, prices, barcodes and a CSV or Excel import."
+        },
+        "stock": {
+          "name": "Stock levels",
+          "text": "Every branch side by side, with low and out marks."
+        },
+        "stockin": {
+          "name": "Stock in",
+          "text": "Purchases recorded with supplier bills."
+        },
+        "counts": {
+          "name": "Counts and corrections",
+          "text": "Count the shelves, fix differences, big ones wait for the owner."
+        },
+        "transfers": {
+          "name": "Transfers",
+          "text": "Move stock from one branch to another."
+        },
+        "customers": {
+          "name": "Customers",
+          "text": "Udhaar by age, statements and payments."
+        },
+        "suppliers": {
+          "name": "Suppliers",
+          "text": "What you owe each supplier and what you paid."
+        },
+        "expenses": {
+          "name": "Expenses",
+          "text": "Daily shop costs, by category."
+        },
+        "accounts": {
+          "name": "Cash and bank",
+          "text": "Cash, bank, JazzCash and Easypaisa accounts."
+        },
+        "salaries": {
+          "name": "Salaries",
+          "text": "Staff wages recorded and paid."
+        },
+        "dayclose": {
+          "name": "Day close",
+          "text": "Count the cash and see the difference."
+        },
+        "reports": {
+          "name": "Reports",
+          "text": "Sales, profit, stock and dues, in PDF and Excel."
+        },
+        "team": {
+          "name": "Team and branches",
+          "text": "Owner, manager and cashier, each with their own rights and branch."
+        }
+      }
     }
   },
   "auth": {
