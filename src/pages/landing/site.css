@@ -8,3 +8,43 @@ html[lang='ur'] .ds-site * {
 html[lang='ur'] .ds-site :is(h1, h2, h3) {
   line-height: 1.7;
 }
+
+/*
+ * Light motion for the website. Only opacity and transform move, so nothing
+ * shifts the layout. Content is hidden only under .js-reveal, which the page
+ * adds once JavaScript runs (and not at all for reduced motion).
+ */
+.reveal {
+  transition:
+    opacity 400ms ease-out,
+    transform 400ms ease-out;
+  transition-delay: calc(var(--reveal-i, 0) * 60ms);
+}
+.js-reveal .reveal:not(.is-in) {
+  opacity: 0;
+  transform: translateY(12px);
+}
+.lift {
+  transition:
+    transform 150ms ease-out,
+    box-shadow 150ms ease-out;
+}
+@media (hover: hover) {
+  .lift:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-card-lg, 0 8px 24px rgb(0 0 0 / 0.08));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reveal,
+  .lift {
+    transition: none;
+  }
+  .js-reveal .reveal:not(.is-in) {
+    opacity: 1;
+    transform: none;
+  }
+  .lift:hover {
+    transform: none;
+  }
+}

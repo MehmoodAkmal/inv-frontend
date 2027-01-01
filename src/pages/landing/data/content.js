@@ -9,16 +9,6 @@ export const NAV_LINKS = [
   { id: 'faq', label: 'landing.nav.faq' },
 ];
 
-/** Feature grid: what the carousel does not show. */
-export const GRID_ITEMS = [
-  { id: 'transfers', icon: 'transfer' },
-  { id: 'reports', icon: 'download' },
-  { id: 'suppliers', icon: 'truck' },
-  { id: 'money', icon: 'cash' },
-  { id: 'roles', icon: 'lock' },
-  { id: 'counts', icon: 'count' },
-];
-
 /** From sign in to selling: landing.how.steps.<id>. */
 export const SETUP_STEPS = ['shop', 'stock', 'sell'];
 
