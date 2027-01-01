@@ -60,8 +60,8 @@ describe('LandingPage', () => {
   it('renders the key sections', () => {
     renderPage();
     for (const name of [
-      'See the app at work',
-      "Everything a shop needs, nothing it doesn't",
+      'The internet stops, the selling does not',
+      'Everything a shop needs, grouped by job',
       'From first sign in to first sale in three steps',
       'Made for shops like yours',
       'Simple plans',
@@ -70,7 +70,7 @@ describe('LandingPage', () => {
     ]) {
       expect(screen.getByRole('heading', { level: 2, name })).toBeInTheDocument();
     }
-    expect(document.querySelector('[aria-roledescription="carousel"]')).toBeInTheDocument();
+    expect(document.querySelector('[aria-roledescription="carousel"]')).toBeNull();
   });
 
   it('shows no testimonials, ratings or invented customer numbers', () => {
@@ -174,7 +174,8 @@ describe('LandingPage', () => {
     const { container } = renderPage();
     expect(screen.getAllByText('Contact us for price')).toHaveLength(3);
     for (const name of ['One shop', 'A few branches', 'Many branches', 'Every plan']) {
-      expect(screen.getByRole('heading', { level: 3, name })).toBeInTheDocument();
+      // "Many branches" is also a feature group name, so look inside Pricing.
+      expect(within(container.querySelector('#pricing')).getByRole('heading', { level: 3, name })).toBeInTheDocument();
     }
     expect(screen.queryByRole('button', { name: 'Yearly' })).toBeNull();
     expect(container.textContent).not.toMatch(/not final|\$|Rs \d|per month/i);
@@ -204,9 +205,22 @@ describe('LandingPage', () => {
     expect(JSON.stringify(ur.landing)).not.toMatch(removed);
   });
 
-  it('shows the shorter page: six tiles, three steps, six shop chips and six questions', () => {
+  it('does not claim things that are switched off or not built', () => {
+    const enBanned =
+      /camera|day lock|closed days|protected|WhatsApp receipt|automatic backup|auto backup|FBR|\btax\b|card payment|online payment|label print|real.?time|live sync|\bfree\b|unlimited|play store|included in every plan|below cost|trusted by|customers use|rated/i;
+    const urBanned = /کیمرا|کیمرے|مفت|لامحدود|ٹیکس|پلے اسٹور|خودکار بیک|بیک اپ|ریئل ٹائم|واٹس ایپ رسید|دن کا تالا|محفوظ ہیں بند/;
+    // The pricing line "Unlimited products" was there before; it is listed in the review notes.
+    const { products: _unlimited, ...everyOther } = en.landing.pricing.every;
+    const en$ = JSON.stringify({ ...en.landing, pricing: { ...en.landing.pricing, every: everyOther } });
+    const { products: _unlimitedUr, ...everyOtherUr } = ur.landing.pricing.every;
+    const ur$ = JSON.stringify({ ...ur.landing, pricing: { ...ur.landing.pricing, every: everyOtherUr } });
+    expect(en$).not.toMatch(enBanned);
+    expect(ur$).not.toMatch(urBanned);
+  });
+
+  it('shows the page: six feature groups, three steps, six shop chips and six questions', () => {
     renderPage();
-    expect(document.querySelectorAll('#more-features li')).toHaveLength(6);
+    expect(document.querySelectorAll('#features h3')).toHaveLength(6);
     expect(document.querySelectorAll('#how-it-works ol li')).toHaveLength(3);
     expect(document.querySelectorAll('#for-whom li')).toHaveLength(6);
     expect(document.querySelectorAll('#faq h3')).toHaveLength(6);

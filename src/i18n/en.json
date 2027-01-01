@@ -3262,92 +3262,96 @@
       "alt": "Owner Home screen showing today's till, a Needs your attention list and today's sales for three branches",
       "setupNote": "Accounts are set up by the Smart Counter POS team."
     },
-    "carousel": {
-      "eyebrow": "A look inside",
-      "title": "See the app at work",
-      "sub": "Real screens from a demo shop with three branches.",
-      "label": "Smart Counter POS features",
-      "pick": "Choose a feature",
-      "prev": "Previous feature",
-      "next": "Next feature",
-      "slideOf": "{{n}} of {{total}}",
-      "goTo": "Show {{title}}",
-      "slides": {
-        "counter": {
-          "tab": "Counter",
-          "title": "A quick counter for busy hours",
-          "desc": "Scan a barcode or type a name and the item goes into the cart. Take cash or sell on credit to a customer, then print the receipt.",
-          "p1": "Works with barcode scanners",
-          "p2": "Cash or credit (udhaar) sales, with discounts",
-          "p3": "Prints receipts on thermal printers",
-          "alt": "Counter screen with product tiles and a cart of five items ready for payment"
-        },
-        "offline": {
-          "tab": "Works offline",
-          "title": "Keeps selling when the internet stops",
-          "desc": "The Counter saves sales on the device while you are offline and sends them when the connection comes back. Install it on a phone or tablet like an app.",
-          "p1": "Sales are kept on the device and sent later",
-          "p2": "Sales that sold more than the stock are flagged for you to check",
-          "p3": "Install it on a phone, tablet or computer",
-          "alt": "Counter on a phone with three items in the cart and the total at the bottom"
-        },
-        "stock": {
-          "tab": "Stock levels",
-          "title": "Every branch's stock in one table",
-          "desc": "See how many of each product every branch has, side by side, with low and out of stock items marked.",
-          "p1": "One column per branch, plus the total",
-          "p2": "Filter by category, low stock or out of stock",
-          "p3": "Stock is kept in lots at the price you paid, first in, first out",
-          "alt": "Stock table with a column for each of three branches and low stock labels"
-        },
-        "dues": {
-          "tab": "Money to receive",
-          "title": "Keep track of udhaar",
-          "desc": "See who you need to receive money from, how much and since when. Payments clear the oldest amount first, and every customer has a statement.",
-          "p1": "Money to receive grouped by age: up to 30, 60, 90 and over 90 days",
-          "p2": "A statement for each customer",
-          "p3": "Take payments at the counter or later",
-          "alt": "Money to receive report with the total, an ageing bar and a list of customers"
-        },
-        "dayClose": {
-          "tab": "Close the day",
-          "title": "Count the cash at closing time",
-          "desc": "Day close shows what the cash drawer should hold. Count the cash, note any difference and save it, once a day for each branch.",
-          "p1": "Expected cash from sales, refunds and payments",
-          "p2": "Count by note to add it up quickly",
-          "p3": "Days not closed yet are listed, so none are missed",
-          "alt": "Close the day screen with the expected cash, a box for the counted cash and a list of days not closed yet"
-        }
-      }
+    "stats": {
+      "eyebrow": "At a glance",
+      "langs": "languages",
+      "roles": "roles",
+      "paper": "receipt paper",
+      "jobs": "jobs in one app",
+      "label": "Smart Counter POS in numbers"
     },
-    "grid": {
-      "eyebrow": "And there is more",
-      "title": "Everything a shop needs, nothing it doesn't",
-      "items": {
-        "transfers": {
-          "title": "Move stock between branches",
-          "desc": "Send stock from one branch to another. The other branch confirms what arrived."
-        },
-        "reports": {
-          "title": "Reports in PDF and Excel",
-          "desc": "Reports by month, quarter or year, ready to download and share."
-        },
-        "suppliers": {
-          "title": "Suppliers",
-          "desc": "Record stock you buy and see how much you have to pay each supplier."
-        },
-        "money": {
-          "title": "Cash, bank and wallets",
-          "desc": "Keep track of your cash, bank, JazzCash and Easypaisa accounts. An accounting ledger is available if you need it."
-        },
-        "roles": {
-          "title": "Staff roles",
-          "desc": "Owner, branch manager and cashier, each with their own sign in and permissions."
-        },
-        "counts": {
-          "title": "Stock counts and corrections",
-          "desc": "Count the shelves and fix differences. Big corrections wait for the owner's approval."
-        }
+    "demo": {
+      "eyebrow": "The Counter at work",
+      "title": "The internet stops, the selling does not",
+      "sub": "Watch a sale being saved on the device and sent later, without any waiting.",
+      "cart": "Cart",
+      "total": "Total",
+      "online": "Online",
+      "offline": "Offline, saved on this device",
+      "waiting": "1 waiting to send",
+      "sent": "Sent",
+      "line1": "Sugar 2 kg",
+      "line2": "Rice 1 kg",
+      "line3": "Cooking oil 1 litre",
+      "sr": "Demo: with no internet, a sale is saved on the device and sent when the connection is back."
+    },
+    "groups": {
+      "eyebrow": "Everything in the shop",
+      "title": "Everything a shop needs, grouped by job",
+      "sub": "Six jobs, one app. Jump straight to the one you need.",
+      "jump": "Jump to a job",
+      "offlineBadge": "Works without internet",
+      "sell": {
+        "name": "Sell",
+        "promise": "Sell, even when the internet stops",
+        "p1": "Keeps selling without internet and sends the sales later",
+        "p2": "Scan a barcode and print receipts on 58 or 80 mm paper",
+        "p3": "Cash or udhaar, with discounts and returns",
+        "p4": "Sell loose by weight in grams or pao, with daily rates for things like tomatoes and chicken",
+        "p5": "Agree a price at the counter, staff cannot sell below the lowest price"
+      },
+      "stock": {
+        "name": "Stock",
+        "promise": "Know what is on every shelf",
+        "p1": "Stock of every branch side by side, with low and out of stock items marked",
+        "p2": "Record stock you buy, with supplier bills",
+        "p3": "Count the shelves and fix differences",
+        "p4": "Move stock between branches",
+        "p5": "Bring in your products from a CSV or Excel file"
+      },
+      "money": {
+        "name": "Money and udhaar",
+        "promise": "Know who owes you and whom you owe",
+        "p1": "Each customer's udhaar by age, with a statement",
+        "p2": "Payments clear the oldest amount first",
+        "p3": "What you owe each supplier",
+        "p4": "Expenses, salaries, and cash, bank, JazzCash and Easypaisa accounts are available",
+        "p5": "Count the cash at closing time and see any difference"
+      },
+      "reports": {
+        "name": "Reports",
+        "promise": "See how the shop is doing",
+        "p1": "Home shows what needs you today",
+        "p2": "Sales, profit, stock and dues reports",
+        "p3": "Month, quarter and year reports in PDF and Excel"
+      },
+      "branches": {
+        "name": "Many branches",
+        "promise": "Every branch, one place",
+        "p1": "Each branch has its own stock, sales and cash count",
+        "p2": "Compare your branches",
+        "p3": "Managers and cashiers see only their branch"
+      },
+      "safety": {
+        "name": "Safety",
+        "promise": "Keep the shop under your control",
+        "p1": "Owner, manager and cashier, each with their own rights",
+        "p2": "Close the day and count the cash once a day",
+        "p3": "Big stock corrections wait for your approval",
+        "p4": "Sales that need a check are listed for you"
+      },
+      "extras": {
+        "langs": "English and Urdu",
+        "theme": "Light and dark",
+        "install": "Install as an app from your browser"
+      },
+      "alts": {
+        "counterPhone": "Counter on a phone with three items in the cart and the total at the bottom",
+        "counter": "Counter screen with product tiles and a cart of five items ready for payment",
+        "stock": "Stock table with a column for each of three branches and low stock labels",
+        "dues": "Money to receive report with the total, an ageing bar and a list of customers",
+        "dayClose": "Close the day screen with the expected cash, a box for the counted cash and a list of days not closed yet",
+        "ownerHome": "Owner Home screen showing today's till, a Needs your attention list and today's sales for three branches"
       }
     },
     "how": {

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, beforeAll, afterAll } from 'vitest';
 import { render, screen, within, act, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -130,6 +130,11 @@ function renderAt(path, { setSelectedBranchId = vi.fn(), ownBranch = null } = {}
   );
   return { setSelectedBranchId };
 }
+
+// On the 1st of a month "today" and "this month" are the same day, so the mock below
+// could not tell the two requests apart. Pin the date to the middle of a month.
+beforeAll(() => vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-15T10:00:00') }));
+afterAll(() => vi.useRealTimers());
 
 describe('Branch page', () => {
   beforeEach(async () => {
