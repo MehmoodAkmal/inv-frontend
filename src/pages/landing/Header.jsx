@@ -23,7 +23,7 @@ export default function Header() {
           <BrandName className="text-body text-fg sm:text-title-sm" tagClassName="hidden sm:inline-flex" />
         </Link>
 
-        <nav aria-label={t('landing.nav.label')} className="hidden lg:block">
+        <nav aria-label={t('landing.nav.label')} className="hidden xl:block">
           <ul className="flex items-center gap-1">
             {NAV_LINKS.map((l) => (
               <li key={l.id}>

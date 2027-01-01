@@ -3,7 +3,9 @@ import { useTranslation } from 'react-i18next';
 import DirectionProvider from '../../i18n/DirectionProvider';
 import CounterDemo from './CounterDemo';
 import FeatureGroups from './FeatureGroups';
+import ContactSection from './ContactSection';
 import Faq from './Faq';
+import FloatingWhatsApp from './FloatingWhatsApp';
 import FinalCta from './FinalCta';
 import Footer from './Footer';
 import ForWhom from './ForWhom';
@@ -55,9 +57,11 @@ export default function LandingPage() {
           {/* Renders nothing until real customer quotes are added (see Testimonials.jsx). */}
           <Testimonials />
           <Faq />
+          <ContactSection />
           <FinalCta />
         </main>
         <Footer />
+        <FloatingWhatsApp />
       </div>
     </DirectionProvider>
   );

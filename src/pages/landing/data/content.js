@@ -7,6 +7,7 @@ export const NAV_LINKS = [
   { id: 'for-whom', label: 'landing.nav.forWhom' },
   { id: 'pricing', label: 'landing.nav.pricing' },
   { id: 'faq', label: 'landing.nav.faq' },
+  { id: 'contact', label: 'landing.nav.contact' },
 ];
 
 /** From sign in to selling: landing.how.steps.<id>. */

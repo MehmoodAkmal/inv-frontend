@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { buttonVariants, cn } from '../../design-system';
-import { supportWhatsApp } from '../auth/supportContact';
+import { landingWhatsApp } from './data/contact';
 import { useDashboardLink } from './useDashboardLink';
 
 /**
@@ -11,7 +11,7 @@ import { useDashboardLink } from './useDashboardLink';
 export default function ContactCta({ label = 'whatsapp', size = 'lg', variant = 'primary', className, onClick }) {
   const { t } = useTranslation();
   const dashboard = useDashboardLink();
-  const support = supportWhatsApp();
+  const support = landingWhatsApp();
   if (!support || dashboard) return null;
   return (
     <a
