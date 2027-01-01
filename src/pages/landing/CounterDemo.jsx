@@ -70,10 +70,28 @@ export default function CounterDemo() {
         aria-hidden="true"
         data-testid="counter-demo"
         data-stage={stage}
-        className="mx-auto w-full max-w-sm rounded-xl border border-border bg-surface-raised p-4 shadow-card-lg"
+        className="mx-auto w-full max-w-xl"
       >
-        <div className="flex items-center justify-between gap-3">
-          <span className="text-body-sm font-semibold text-fg">{t('landing.demo.cart')}</span>
+        <ol className="mb-6 grid grid-cols-3 gap-2">
+          {[0, 1, 2].map((n) => {
+            const active = (stage < 4 ? 0 : stage < 6 ? 1 : 2) >= n;
+            return (
+              <li key={n} className="flex flex-col gap-2">
+                <span
+                  className={cn(
+                    'h-1 rounded-full transition-colors duration-500 motion-reduce:transition-none',
+                    active ? 'bg-primary' : 'bg-border'
+                  )}
+                />
+                <span className={cn('text-caption font-semibold', active ? 'text-fg' : 'text-muted')}>
+                  {t(`landing.demo.${['online', 'offline', 'sent'][n]}`)}
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+        <div className="flex items-center justify-between gap-3 border-b border-border pb-3">
+          <span className="text-title font-bold text-fg">{t('landing.demo.cart')}</span>
           <span
             data-testid="demo-pill"
             className={cn('rounded-full px-3 py-1 text-caption font-semibold transition-colors duration-300 motion-reduce:transition-none', tone)}
@@ -81,12 +99,12 @@ export default function CounterDemo() {
             {t(`landing.demo.${pill}`)}
           </span>
         </div>
-        <ul className="mt-4 flex flex-col gap-2">
+        <ul className="flex flex-col">
           {LINES.map((l, i) => (
             <li
               key={l.id}
               className={cn(
-                'flex min-h-[2.5rem] items-center justify-between gap-3 rounded-md bg-surface px-3 text-body-sm text-fg',
+                'flex min-h-[3.25rem] items-center justify-between gap-3 border-b border-border text-body text-fg',
                 'transition-[opacity,transform] duration-300 ease-out motion-reduce:transition-none',
                 stage > i ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0'
               )}
@@ -96,7 +114,7 @@ export default function CounterDemo() {
             </li>
           ))}
         </ul>
-        <div className="mt-4 flex items-center justify-between border-t border-border pt-3 text-body font-bold text-fg">
+        <div className="flex items-center justify-between pt-4 text-title font-bold text-fg">
           <span>{t('landing.demo.total')}</span>
           <Amount value={total} data-testid="demo-total" />
         </div>
