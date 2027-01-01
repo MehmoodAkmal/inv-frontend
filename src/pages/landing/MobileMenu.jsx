@@ -25,7 +25,7 @@ export default function MobileMenu() {
     <>
       <Drawer open={open} onOpenChange={setOpen}>
         <DrawerTrigger asChild>
-          <Button variant="ghost" size="icon" className="lg:hidden" aria-label={t('landing.nav.openMenu')}>
+          <Button variant="ghost" size="icon" className="xl:hidden" aria-label={t('landing.nav.openMenu')}>
             <NavIcon name="menu" />
           </Button>
         </DrawerTrigger>

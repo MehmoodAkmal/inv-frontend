@@ -102,6 +102,14 @@ describe('LandingPage', () => {
     expect(screen.queryByRole('link', { name: /Go to dashboard/i })).toBeNull();
   });
 
+  it('shows phone and email in the Contact section, with or without a WhatsApp number', () => {
+    vi.stubEnv('VITE_SUPPORT_WHATSAPP', '');
+    const { container } = renderPage();
+    expect(container.querySelector('#contact a[href="tel:+923327003019"]')).not.toBeNull();
+    expect(container.querySelector('#contact a[href^="mailto:"]')).not.toBeNull();
+    expect(container.querySelector('#contact a[href^="https://wa.me"]')).toBeNull();
+  });
+
   it('with a number: WhatsApp buttons that open safely with a ready message', () => {
     vi.stubEnv('VITE_SUPPORT_WHATSAPP', TEST_NUMBER);
     const { container } = renderPage();
@@ -110,7 +118,8 @@ describe('LandingPage', () => {
     // three plans, closing band and footer
     expect(screen.getAllByRole('link', { name: 'Contact us on WhatsApp' })).toHaveLength(5);
     const links = waLinks();
-    expect(links).toHaveLength(7);
+    // the seven above, the Contact section and the floating button
+    expect(links).toHaveLength(9);
     links.forEach((l) => {
       expect(l.getAttribute('href')).toBe(
         `https://wa.me/923000000000?text=${encodeURIComponent('Assalam o alaikum, I would like a demo of Smart Counter POS.')}`

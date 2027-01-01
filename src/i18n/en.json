@@ -3250,7 +3250,8 @@
       "menu": "Menu",
       "openMenu": "Open menu",
       "signIn": "Sign in",
-      "dashboard": "Go to dashboard"
+      "dashboard": "Go to dashboard",
+      "contact": "Contact"
     },
     "hero": {
       "eyebrow": "For shops with one branch or many",
@@ -3538,6 +3539,18 @@
           "text": "Owner, manager and cashier, each with their own rights and branch."
         }
       }
+    },
+    "contactSection": {
+      "eyebrow": "Contact us",
+      "title": "Talk to us",
+      "sub": "Ask for a demo, a price or help. We reply on WhatsApp first.",
+      "whatsapp": "WhatsApp",
+      "whatsappButton": "Chat on WhatsApp",
+      "call": "Phone",
+      "callButton": "Call us",
+      "email": "Email",
+      "emailButton": "Send an email",
+      "floating": "Chat with us on WhatsApp"
     }
   },
   "auth": {
