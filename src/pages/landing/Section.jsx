@@ -1,4 +1,5 @@
 import { cn } from '../../design-system';
+import Reveal from './Reveal';
 
 /** Page width and side padding shared by every section of the website. */
 export const CONTAINER = 'mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8';
@@ -20,13 +21,13 @@ export default function Section({ id, eyebrow, title, sub, raised = false, class
       )}
     >
       <div className={CONTAINER}>
-        <div className="mx-auto max-w-2xl text-center">
+        <Reveal className="mx-auto max-w-2xl text-center">
           {eyebrow && <p className="text-body-sm font-semibold text-primary">{eyebrow}</p>}
           <h2 id={titleId} className="mt-2 text-title font-bold tracking-tight text-fg sm:text-display">
             {title}
           </h2>
           {sub && <p className="mt-3 text-body text-muted">{sub}</p>}
-        </div>
+        </Reveal>
         <div className="mt-10 lg:mt-12">{children}</div>
       </div>
     </section>

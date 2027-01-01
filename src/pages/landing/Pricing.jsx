@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import BillingToggle from './BillingToggle';
+import Reveal from './Reveal';
 import LandingIcon from './LandingIcon';
 import PlanCard from './PlanCard';
 import Section from './Section';
@@ -26,10 +27,10 @@ export default function Pricing({ mode = PRICING_MODE, plans = PLANS }) {
         </div>
       )}
       <ul className="grid gap-6 md:grid-cols-3">
-        {plans.map((plan) => (
-          <li key={plan.id}>
+        {plans.map((plan, i) => (
+          <Reveal as="li" index={i} key={plan.id}>
             <PlanCard plan={plan} billing={showPrices ? billing : null} />
-          </li>
+          </Reveal>
         ))}
       </ul>
       <div className="mt-8 rounded-xl border border-border bg-surface-raised p-6 shadow-sm">
