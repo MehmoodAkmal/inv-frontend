@@ -90,3 +90,17 @@ describe('FeatureGroups', () => {
     expect(document.getElementById('features').textContent).not.toMatch(/camera/i);
   });
 });
+
+describe('ModulesIndex', () => {
+  it('lists every part of the shop in English and Urdu, with no hyphens in English', async () => {
+    const { MODULES } = await import('../pages/landing/data/modules');
+    const en = (await import('../i18n/en.json')).default.landing.modules;
+    const ur = (await import('../i18n/ur.json')).default.landing.modules;
+    expect(MODULES).toHaveLength(15);
+    for (const id of MODULES) {
+      expect(en.items[id].name).toBeTruthy();
+      expect(ur.items[id].text).toBeTruthy();
+      expect(`${en.items[id].name} ${en.items[id].text}`).not.toMatch(/[-_]/);
+    }
+  });
+});

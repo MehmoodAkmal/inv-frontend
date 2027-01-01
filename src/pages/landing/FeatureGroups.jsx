@@ -8,7 +8,7 @@ import { EXTRAS, GROUPS } from './data/groups';
 
 /**
  * The features, grouped by job and stacked (no tabs): Sell first and big,
- * then the other five in a grid, a row of jump links and a strip of extras.
+ * then the other five one after another, each its own section, sides alternating, a row of jump links and a strip of extras.
  */
 export default function FeatureGroups() {
   const { t } = useTranslation();
@@ -34,16 +34,14 @@ export default function FeatureGroups() {
         </ul>
       </nav>
 
-      <div className="flex flex-col gap-6">
+      <div className="flex flex-col">
         {/* The first group is never scroll revealed: it is the first thing people read. */}
         <FeatureGroup group={sell} big />
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-6">
-          {others.map((g, i) => (
-            <Reveal key={g.id} index={i % 3} className={cn('flex', g.span, g.selfStart && 'self-start')}>
-              <FeatureGroup group={g} />
-            </Reveal>
-          ))}
-        </div>
+        {others.map((g, i) => (
+          <Reveal key={g.id}>
+            <FeatureGroup group={g} flip={i % 2 === 0} />
+          </Reveal>
+        ))}
       </div>
 
       <Reveal as="ul" className="mt-8 flex flex-wrap justify-center gap-3">

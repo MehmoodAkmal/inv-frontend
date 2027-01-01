@@ -10,6 +10,7 @@ import ForWhom from './ForWhom';
 import Header from './Header';
 import Hero from './Hero';
 import HowItWorks from './HowItWorks';
+import ModulesIndex from './ModulesIndex';
 import Pricing from './Pricing';
 import StatsStrip from './StatsStrip';
 import Testimonials from './Testimonials';
@@ -47,6 +48,7 @@ export default function LandingPage() {
           <StatsStrip />
           <CounterDemo />
           <FeatureGroups />
+          <ModulesIndex />
           <HowItWorks />
           <ForWhom />
           <Pricing />
