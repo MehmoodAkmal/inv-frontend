@@ -91,10 +91,21 @@ describe('landing motion', () => {
     expect(container.querySelector('#features h3')).toHaveTextContent('Sell');
   });
 
-  it('does not add the guard with reduced motion', () => {
+  it('keeps the guard with reduced motion: the CSS then only fades, it does not move', () => {
     setReducedMotion(true);
     const { container } = wrap(<LandingPage />);
-    expect(container.querySelector('.ds-site')).not.toHaveClass('js-reveal');
+    expect(container.querySelector('.ds-site')).toHaveClass('js-reveal');
+  });
+
+  it('reveals each section heading, the feature columns, the shop types, the plans and the questions', () => {
+    const { container } = wrap(<LandingPage />);
+    expect(container.querySelectorAll('.reveal').length).toBeGreaterThan(30);
+    expect(container.querySelector('#features .reveal-start')).not.toBeNull();
+    expect(container.querySelector('#features .reveal-end')).not.toBeNull();
+    expect(container.querySelector('#features .reveal-zoom')).not.toBeNull();
+    expect(container.querySelector('#faq .reveal')).not.toBeNull();
+    expect(container.querySelector('#pricing li.reveal')).not.toBeNull();
+    expect(container.querySelector('#for-whom li.reveal')).not.toBeNull();
   });
 
   it('has the final stat numbers in the page from the start', () => {

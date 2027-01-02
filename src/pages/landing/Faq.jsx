@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn, focusRing } from '../../design-system';
+import Reveal from './Reveal';
 import LandingIcon from './LandingIcon';
 import Section from './Section';
 import { FAQ_IDS } from './data/content';
@@ -19,7 +20,7 @@ export default function Faq() {
 
   return (
     <Section id="faq" raised eyebrow={t('landing.faq.eyebrow')} title={t('landing.faq.title')}>
-      <div className="mx-auto max-w-3xl divide-y divide-border rounded-lg border border-border bg-surface">
+      <Reveal className="mx-auto max-w-3xl divide-y divide-border rounded-lg border border-border bg-surface">
         {FAQ_IDS.map((id) => {
           const isOpen = open.has(id);
           return (
@@ -55,7 +56,7 @@ export default function Faq() {
             </div>
           );
         })}
-      </div>
+      </Reveal>
     </Section>
   );
 }

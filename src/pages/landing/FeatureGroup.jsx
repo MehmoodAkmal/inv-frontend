@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Badge, cn } from '../../design-system';
 import LandingIcon from './LandingIcon';
+import Reveal from './Reveal';
 import Screenshot from './Screenshot';
 import { BrowserFrame, PhoneFrame } from './ScreenFrame';
 
@@ -52,7 +53,7 @@ export default function FeatureGroup({ group, big = false, flip = false }) {
       className="scroll-mt-20 border-t border-border py-12 first:border-t-0 first:pt-0 lg:py-16"
     >
       <div className={cn('grid items-center gap-8 lg:gap-12', hasShots && 'lg:grid-cols-12')}>
-        <div className={cn(hasShots && 'lg:col-span-5', hasShots && flip && 'lg:order-2')}>
+        <Reveal from={flip ? 'end' : 'start'} className={cn(hasShots && 'lg:col-span-5', hasShots && flip && 'lg:order-2')}>
           <div className="flex items-center gap-3">
             <span
               className={cn(
@@ -76,16 +77,18 @@ export default function FeatureGroup({ group, big = false, flip = false }) {
           </div>
           <p className="mt-3 text-body font-semibold text-fg">{k('promise')}</p>
           {points}
-        </div>
+        </Reveal>
         {hasShots && (
-          <div
+          <Reveal
+            from="zoom"
+            index={1}
             className={cn(
               'flex flex-col items-center gap-4 sm:flex-row lg:col-span-7',
               flip && 'lg:order-1'
             )}
           >
             {shots}
-          </div>
+          </Reveal>
         )}
       </div>
     </section>

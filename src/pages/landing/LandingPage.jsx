@@ -16,7 +16,6 @@ import ModulesIndex from './ModulesIndex';
 import Pricing from './Pricing';
 import StatsStrip from './StatsStrip';
 import Testimonials from './Testimonials';
-import { usePrefersReducedMotion } from './usePrefersReducedMotion';
 import './site.css';
 
 /**
@@ -25,16 +24,15 @@ import './site.css';
  */
 export default function LandingPage() {
   const { t } = useTranslation();
-  const reduced = usePrefersReducedMotion();
   const rootRef = useRef(null);
-  // Sections only start hidden (for the fade in) once JavaScript is running
-  // and the person has not asked for less motion. Otherwise all text is there.
+  // Sections only start hidden (for the fade in) once JavaScript is running,
+  // so without it all text is there. With reduced motion they only fade.
   useEffect(() => {
     const el = rootRef.current;
-    if (!el || reduced) return undefined;
+    if (!el) return undefined;
     el.classList.add('js-reveal');
     return () => el.classList.remove('js-reveal');
-  }, [reduced]);
+  }, []);
   return (
     <DirectionProvider>
       <div ref={rootRef} className="ds-site min-h-screen bg-surface font-sans text-fg antialiased">

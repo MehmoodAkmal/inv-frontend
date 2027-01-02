@@ -35,12 +35,9 @@ export default function FeatureGroups() {
       </nav>
 
       <div className="flex flex-col">
-        {/* The first group is never scroll revealed: it is the first thing people read. */}
         <FeatureGroup group={sell} big />
         {others.map((g, i) => (
-          <Reveal key={g.id}>
-            <FeatureGroup group={g} flip={i % 2 === 0} />
-          </Reveal>
+          <FeatureGroup key={g.id} group={g} flip={i % 2 === 0} />
         ))}
       </div>
 
