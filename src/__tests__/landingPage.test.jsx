@@ -227,11 +227,11 @@ describe('LandingPage', () => {
     expect(ur$).not.toMatch(urBanned);
   });
 
-  it('shows the page: six feature groups, three steps, six shop chips and six questions', () => {
+  it('shows the page: six feature groups, three steps, four shop chips and six questions', () => {
     renderPage();
     expect(document.querySelectorAll('#features h3')).toHaveLength(6);
     expect(document.querySelectorAll('#how-it-works ol li')).toHaveLength(3);
-    expect(document.querySelectorAll('#for-whom li')).toHaveLength(6);
+    expect(document.querySelectorAll('#for-whom li')).toHaveLength(4);
     expect(document.querySelectorAll('#faq h3')).toHaveLength(6);
   });
 

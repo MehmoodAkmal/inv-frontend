@@ -18,8 +18,6 @@ export const SHOP_TYPES = [
   { id: 'retail', icon: 'bag' },
   { id: 'wholesale', icon: 'box' },
   { id: 'agri', icon: 'sprout' },
-  { id: 'pharmacy', icon: 'medical' },
-  { id: 'electronics', icon: 'phone' },
   { id: 'hardware', icon: 'wrench' },
 ];
 
